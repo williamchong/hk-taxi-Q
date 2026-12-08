@@ -3113,11 +3113,14 @@ turn resizes nothing, so a re-read would need a poll.
 
 ## `Q228` — The pedals show how far they are pushed: a green level up the accelerator, a red one down the brake
 
-**Status.** Built 2026-11-16, arrows amended 2026-11-17, the user's asks. Owed: a handset and a new player's hands.
+**Status.** Built 2026-11-16, arrows amended 2026-11-17 and 2026-12-08, the user's asks. Owed: a handset and a new player's hands.
 
 - A level, not a fade (`TouchSticks.level_box`): the accelerator fills upward, the brake downward,
   by the share of `drive_travel_px`. `hud_style.tres` `touch_go` / `touch_stop` are the only red
   or green on the sticks.
+- The slide arrows stand beside the pedals, both sides, from the thumb's ring past each pedal's
+  far end (`TouchSticks.SLIDE_ARROW_SIDES`): a new player read the stack with a chevron on each
+  end as two buttons and tapped it.
 - Open: fading the hint after a first drive (`Q204`); a line of words on the guide page.
 
 ## `Q229` — The pause has RESET CAR: back onto the nearest road, the run going on

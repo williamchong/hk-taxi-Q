@@ -42,6 +42,8 @@ const SPIN_ARROW_FROM_DEG: float = 12.0
 const SPIN_ARROW_TO_DEG: float = 48.0
 ## The straight bars each arc is drawn in.
 const SPIN_ARROW_STEPS: int = 4
+## Which side of the pedals their slide arrows stand: -1 the left, 1 the right.
+const SLIDE_ARROW_SIDES: Array[float] = [-1.0, 1.0]
 ## The least turn of the wheel worth a redraw, as a share of its lock.
 const WHEEL_TURN_STEP: float = 1.0 / 256.0
 ## The least change of the pedals' push worth a redraw: a pixel of the
@@ -261,8 +263,8 @@ static func _curved_arrow(
 ## narrow, the brake below it, wide — slide up onto the one, down onto the
 ## other. The pressed one fills as far as it is pushed, as a level growing
 ## away from the thumb: green up the accelerator, red down the brake (`Q228`).
-## An arrow beyond each pedal says which way to slide, and takes its pedal's
-## colour while the thumb is that way.
+## A long arrow beside each pedal, from the thumb's ring, says which way to
+## slide, and takes its pedal's colour while the thumb is that way.
 func _pedals(
 	points: PackedVector2Array,
 	colours: PackedColorArray,
@@ -281,13 +283,32 @@ func _pedals(
 	_pedal(points, colours, gas, push, true, 4, ink, style.touch_go)
 	_pedal(points, colours, brake, -push, false, 3, ink, style.touch_stop)
 	_ring(points, colours, at, width * 1.6, width * 0.5, ink)
-	# In the sticks' ink like the wheel's, and in its pedal's paint only while
-	# the thumb is pushing that way.
-	var reach: float = width * 2.0
-	var above := Vector2(at.x, gas.position.y - reach * 1.6)
-	var below := Vector2(at.x, brake.end.y + reach * 1.6)
-	_chevron(points, colours, above, Vector2.UP, reach, style.touch_go if push > 0.0 else ink)
-	_chevron(points, colours, below, Vector2.DOWN, reach, style.touch_stop if push < 0.0 else ink)
+	# Beside the pedals, not in line with them: a stack with a chevron on each
+	# end read as two buttons, and a new player tapped them. In the sticks' ink
+	# like the wheel's.
+	var head: float = width * 2.0
+	var go: Color = style.touch_go if push > 0.0 else ink
+	var stop: Color = style.touch_stop if push < 0.0 else ink
+	for side: float in SLIDE_ARROW_SIDES:
+		var x: float = at.x + side * (brake.size.x * 0.5 + width * 3.0)
+		_slide_arrow(points, colours, Vector2(x, at.y - gap), gas.position.y, head, go)
+		_slide_arrow(points, colours, Vector2(x, at.y + gap), brake.end.y, head, stop)
+
+
+## A straight arrow from `from` up or down to the height `to_y`, its head's
+## tip there.
+static func _slide_arrow(
+	points: PackedVector2Array,
+	colours: PackedColorArray,
+	from: Vector2,
+	to_y: float,
+	head: float,
+	ink: Color
+) -> void:
+	var towards := Vector2(0.0, signf(to_y - from.y))
+	var tip := Vector2(from.x, to_y)
+	_bar(points, colours, from, tip - towards * head, head * 0.4, ink)
+	_chevron(points, colours, tip - towards * head * 0.6, towards, head, ink)
 
 
 ## The part of a pedal `amount` (0 to 1) of the way pressed: the whole width,
