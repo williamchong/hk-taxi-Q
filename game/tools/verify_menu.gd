@@ -1758,8 +1758,21 @@ func _check_run_save() -> void:
 	run.pose = Transform3D(Basis(Vector3.UP, 0.7), Vector3(12.0, 6.5, -40.0))
 	run.books = {"earned_hkd": 210.5, "tally": tally.to_dict(), "fare": {"pickup": "a/f_001"}}
 	run.regions = PackedStringArray(["a"])
+	run.run_id = "00c0ffee12345678"
+	run.pauses = 3
+	run.resets = 1
 	_expect(run.write(), "run save", "the run writes")
 	var back: RunSaveScript = RunSaveScript.load_saved(PackedStringArray(["a"]))
+	_expect(
+		(
+			back != null
+			and back.run_id == "00c0ffee12345678"
+			and back.pauses == 3
+			and back.resets == 1
+		),
+		"run save",
+		"the run's analytics id and its pauses and resets read back: a CONTINUE is the same run (Q278)"
+	)
 	_expect(
 		(
 			back != null

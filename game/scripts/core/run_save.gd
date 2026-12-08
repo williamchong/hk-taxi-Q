@@ -42,6 +42,12 @@ var pose: Transform3D = Transform3D.IDENTITY
 var books: Dictionary = {}
 ## The resident regions the run was driven over, in the frame the pose is in.
 var regions: PackedStringArray = []
+## The run's anonymous id for `Analytics` (`Q278`), so a CONTINUE is the same
+## run and not another; "" in a save from before it was kept.
+var run_id: String = ""
+## The player's own pauses and RESET CARs so far, for `run_ended` (`Q278`).
+var pauses: int = 0
+var resets: int = 0
 
 
 ## The HK$ the run had banked, off its books.
@@ -73,6 +79,9 @@ func write() -> bool:
 		file.set_value(SECTION, "hour_h", hour_h)
 	file.set_value(SECTION, "pose", pose)
 	file.set_value(SECTION, "books", books)
+	file.set_value(SECTION, "run_id", run_id)
+	file.set_value(SECTION, "pauses", pauses)
+	file.set_value(SECTION, "resets", resets)
 	var error: Error = file.save(_path)
 	if error != OK:
 		push_warning("run save: could not write %s (%s)" % [_path, error_string(error)])
@@ -113,6 +122,9 @@ static func load_saved(resident: PackedStringArray = GeneratedRegions.resident()
 	var saved_books: Variant = file.get_value(SECTION, "books", {})
 	run.books = saved_books if saved_books is Dictionary else {}
 	run.regions = resident
+	run.run_id = str(file.get_value(SECTION, "run_id", ""))
+	run.pauses = int(file.get_value(SECTION, "pauses", 0))
+	run.resets = int(file.get_value(SECTION, "resets", 0))
 	return run
 
 

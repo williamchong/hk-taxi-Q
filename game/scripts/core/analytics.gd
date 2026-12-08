@@ -23,6 +23,11 @@ extends RefCounted
 const CONFIG_PATH: String = "res://tuning/analytics.tres"
 const ARG: String = "--analytics="
 const CLIENT: NodePath = ^"/root/PostHog"
+## The build's stamp (`Q278`), written by `tools/ios.sh` and `tools/export.sh`
+## for the length of an export and never committed: `{"build": "<id>"}`, the
+## store's build number for a TestFlight upload, else the commit. Absent at a
+## desk, where `$app_build` goes out empty.
+const STAMP_PATH: String = "res://build_stamp.json"
 
 ## Whether `Main` has called this run a player's.
 static var _eligible: bool = false
@@ -75,15 +80,24 @@ static func _apply(on: bool) -> void:
 		push_warning("analytics: no %s autoload; nothing is sent" % CLIENT)
 		return
 	if not _started:
-		var config: Resource = load(CONFIG_PATH)
+		var config: PostHogConfig = load(CONFIG_PATH) as PostHogConfig
 		if config == null:
 			push_warning("analytics: %s did not load; nothing is sent" % CONFIG_PATH)
 			return
+		config.app_build = _build_stamp()
 		_started = bool(client.call(&"setup", config))
 		if not _started:
 			return
 	if bool(client.get(&"is_opted_out")):
 		client.call(&"opt_in")
+
+
+## The build this is, off `STAMP_PATH`, or "" where it was not stamped.
+static func _build_stamp() -> String:
+	if not FileAccess.file_exists(STAMP_PATH):
+		return ""
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(STAMP_PATH))
+	return str((parsed as Dictionary).get("build", "")) if parsed is Dictionary else ""
 
 
 static func _client() -> Node:

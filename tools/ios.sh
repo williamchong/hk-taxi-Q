@@ -55,7 +55,18 @@ restore_presets() {
 		BACKUP=""
 	fi
 }
-trap restore_presets EXIT
+# The build's id for Analytics' $app_build (Q278), in the PCK for the length of
+# the export and never left behind: a stale one would name another build.
+STAMP="$ROOT/game/build_stamp.json"
+stamp_build() {
+	printf '{"build": "%s"}\n' "$1" >"$STAMP"
+}
+commit_stamp() {
+	local dirty=""
+	[[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]] || dirty="-dirty"
+	echo "$(git -C "$ROOT" rev-parse --short HEAD)$dirty"
+}
+trap 'restore_presets; rm -f "$STAMP"' EXIT
 trap 'exit 130' INT TERM
 
 # Run a command into a log; on failure show its errors and where the rest is.
@@ -156,6 +167,7 @@ case "$MODE" in
 		DEVICE="${2:-${IOS_DEVICE:-}}"
 		[[ -n "$DEVICE" ]] || DEVICE="$(one_physical_device)"
 		BUNDLE_ID="$(sed -n 's|^application/bundle_identifier="\(.*\)"|\1|p' "$PRESETS" | tail -1)"
+		stamp_build "$(commit_stamp)"
 		export_project
 		echo "==> build for $DEVICE"
 		build device -destination "id=$DEVICE" build
@@ -175,6 +187,7 @@ case "$MODE" in
 			echo "game/project.godot names no config/version" >&2
 			exit 1
 		fi
+		stamp_build "$BUILD_NUMBER"
 		export_project
 		flatten_icons
 		echo "==> archive build $BUILD_NUMBER"

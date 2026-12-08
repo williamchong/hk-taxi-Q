@@ -35,6 +35,15 @@ if [[ -z "$templates" ]]; then
 	exit 1
 fi
 
+# The build's id for Analytics' $app_build (Q278): the commit, in the PCK for
+# the length of the export and never left behind. tools/ios.sh stamps an upload
+# with its store build number instead.
+STAMP="$ROOT/game/build_stamp.json"
+dirty=""
+[[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]] || dirty="-dirty"
+printf '{"build": "%s"}\n' "$(git -C "$ROOT" rev-parse --short HEAD)$dirty" >"$STAMP"
+trap 'rm -f "$STAMP"' EXIT
+
 export_preset() {
 	echo "==> $1"
 	"$GODOT" --headless --path "$ROOT/game" --export-release "$1"

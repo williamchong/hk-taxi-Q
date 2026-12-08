@@ -4086,3 +4086,28 @@ pick, replacing `P0-3`'s 128 px flat SVG. Owed: an Icon Composer `.icon` from th
 - No city in it (hard rule 7), and no Android themed layer: the silhouette read as a blob.
 - Cost: web PCK +305,960 B (`--export-pack` A/B against `icon.svg`): `config/icon` ships for the
   desktop window icon. The layers are kept out of the PCK by `exclude_filter`.
+
+## `Q278` — The analytics events carry a run id, its length, its options and the build
+
+**Status.** Built 2026-12-09 on the user's ask to fill the gaps a read of PostHog found (30 days:
+513 `run_started` against 332 `run_ended`, 12 of 60 installs with no run, `$app_build` empty on
+every event, `$app_version` empty on 1,002 events from 23 devices of the 1.0.0 build). Owed: a
+played run's new properties seen in PostHog, and a stamped build's `$app_build`.
+
+- **`run_id`** on `run_started`, `fare_*` and `run_ended`: random per PLAY, kept in `RunSave`, so a
+  CONTINUE is the same run. A run with no `run_ended` and no later continue is the abandonment; no
+  event of its own, since the kill that leaves a run sends nothing anyway.
+- **`run_ended`** gains `driven_s` (`SessionTally.driven_s`), `pauses` (the player's: Esc or the
+  button, never the app losing the screen) and `resets` (RESET CAR, `Q229`), both kept in
+  `RunSave`. **`fare_*`** gain `fare_s`, the meter's seconds (`allowance_s - remaining_s`).
+- **`run_started`** carries the options in effect (`ControlOptions`' resolved values, `Locale`,
+  `HudLayout.is_touch`); the touch options only on touch. Per run, not a `settings_changed` event:
+  what is driven with, not what was tried.
+- **`menu_ready`**, the one new event: as the boot cover lifts, `boot_ms` since the process began
+  and `warmup_ms` under the cover. It splits the installs with no run between the boot and the menu.
+- **`$app_build`**: `game/build_stamp.json`, gitignored, written by `tools/ios.sh` (the store
+  build number on an upload, else the commit) and `tools/export.sh` (the commit, `-dirty` on a
+  dirty tree) and removed on exit. `Analytics` sets it on the config before `setup`.
+- **Not built: frame rate** (`fps_p50` / `fps_p05` on `run_ended`), on the user's call: Apple
+  counts it as Performance Data, a new row in the privacy manifest and both store forms.
+- Still Q256's rule: numbers, enums and flags; no position, name or free text.

@@ -57,6 +57,13 @@ var _pause_menu: StartMenu = null
 ## Saves the run every `MenuProfile.autosave_s` of game time; a child, so it
 ## holds with the tree under the pause.
 var _autosave: Timer = null
+## The run in play's anonymous id and the player's pauses and resets in it
+## (`Q278`): kept in `RunSave`, so a CONTINUE goes on counting the same run.
+var _run_id: String = ""
+var _pauses: int = 0
+var _resets: int = 0
+## `Time.get_ticks_msec` as the boot's cover went up, for `menu_ready`.
+var _cover_from_ms: int = 0
 
 
 func _ready() -> void:
@@ -113,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			pause()
+			pause(false)
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			_save_run()
 
@@ -131,10 +138,13 @@ func _can_pause() -> bool:
 	)
 
 
-## Hold the drive where it stands and put the pause over it.
-func pause() -> void:
+## Hold the drive where it stands and put the pause over it. `by_player` is
+## false where the app lost the screen: that pause is no sign of the drive.
+func pause(by_player: bool = true) -> void:
 	if not _can_pause():
 		return
+	if by_player:
+		_pauses += 1
 	get_tree().paused = true
 	var profile: MenuProfile = load(MenuProfile.PATH) as MenuProfile
 	if profile != null:
@@ -176,6 +186,7 @@ func _release_pause() -> void:
 
 ## RESET CAR (`Q229`): the run goes on from the nearest road.
 func _on_reset() -> void:
+	_resets += 1
 	_release_pause()
 	level.recover()
 
@@ -200,15 +211,21 @@ func _on_run_ended() -> void:
 
 
 ## The run's end as an event (`Q256`): `finished` is 交更's alone, END from the
-## pause is not. Whole dollars: the cents say nothing a chart needs.
+## pause is not. Whole dollars: the cents say nothing a chart needs. A run
+## left by a kill sends none: its `run_id` with no end is the abandonment
+## (`Q278`).
 func _track_run_ended(report: StartMenu.Report, mode: DayClock.Mode, finished: bool) -> void:
 	var properties: Dictionary = {
+		"run_id": _run_id,
 		"mode": _mode_name(mode),
 		"finished": finished,
 		"total_hkd": roundi(report.total_hkd),
 		"deliveries": report.deliveries,
 		"bails": report.bails,
 		"new_best": report.new_best,
+		"driven_s": roundi(_driven_s()),
+		"pauses": _pauses,
+		"resets": _resets,
 	}
 	Analytics.track("run_ended", properties)
 
@@ -217,7 +234,9 @@ func _track_run_ended(report: StartMenu.Report, mode: DayClock.Mode, finished: b
 ## paid in whole dollars — never where it went.
 func _track_fare(fare: Fare, delivered: bool) -> void:
 	var properties: Dictionary = {
+		"run_id": _run_id,
 		"kind": str(Fare.Kind.find_key(fare.kind)).to_lower(),
+		"fare_s": roundi(maxf(fare.allowance_s - fare.remaining_s, 0.0)),
 		"banked_hkd": roundi(fare.banked_hkd),
 		"tip_hkd": roundi(fare.tip_hkd),
 		"skills": fare.awards.size(),
@@ -227,6 +246,38 @@ func _track_fare(fare: Fare, delivered: bool) -> void:
 
 static func _mode_name(mode: DayClock.Mode) -> String:
 	return str(DayClock.Mode.find_key(mode)).to_lower()
+
+
+## Seconds the run has driven, the menu and the pause not counted.
+func _driven_s() -> float:
+	return level.fares.tally.driven_s if is_instance_valid(level.fares) else 0.0
+
+
+## `run_started`'s properties (`Q278`): the run, and the options it is driven
+## with — every one a choice from a fixed list, as the menu offers them.
+func _run_properties(mode: DayClock.Mode, continued: bool) -> Dictionary:
+	var touch: bool = HudLayout.is_touch()
+	var properties: Dictionary = {
+		"run_id": _run_id,
+		"mode": _mode_name(mode),
+		"continued": continued,
+		"language": Locale.language(),
+		"camera": ControlOptions.camera(),
+		"frame_cap": ControlOptions.frame_cap(),
+		"touch": touch,
+	}
+	if touch:
+		properties["steering"] = ControlOptions.steering()
+		properties["wheel"] = ControlOptions.wheel()
+		properties["anchor"] = ControlOptions.anchor()
+		properties["steer_side"] = "right" if ControlOptions.steer_on_right() else "left"
+		properties["control_size"] = ControlOptions.touch_size()
+	return properties
+
+
+## A new run's anonymous id: random, and nothing else on the device names it.
+static func _new_run_id() -> String:
+	return Crypto.new().generate_random_bytes(8).hex_encode()
 
 
 ## A free drive's books for its REPORT, or null for a shift ended early, which
@@ -262,12 +313,18 @@ func _cover_boot(shown: StartMenu) -> void:
 	_gui.add_child(cover)
 	shown.process_mode = Node.PROCESS_MODE_DISABLED
 	cover.finished.connect(_uncover.bind(shown))
+	_cover_from_ms = Time.get_ticks_msec()
 	cover.warm(level, level.regions, hud if is_instance_valid(hud) else null)
 
 
+## The cover lifts on a menu that takes input (`Q278`): `boot_ms` from the
+## process's start, `warmup_ms` the cover's own share — what an install that
+## never starts a run waited through.
 func _uncover(shown: StartMenu) -> void:
 	if is_instance_valid(shown):
 		shown.process_mode = Node.PROCESS_MODE_INHERIT
+	var now_ms: int = Time.get_ticks_msec()
+	Analytics.track("menu_ready", {"boot_ms": now_ms, "warmup_ms": now_ms - _cover_from_ms})
 
 
 func _follow_menu(shown: StartMenu) -> void:
@@ -299,20 +356,27 @@ func _on_started(mode: DayClock.Mode) -> void:
 	# A new run replaces the saved one, before its first save can.
 	if _records_run():
 		RunSave.clear()
+	_run_id = _new_run_id()
+	_pauses = 0
+	_resets = 0
 	_take_the_wheel()
 	level.play(mode)
 	if is_instance_valid(hud):
 		hud.visible = true
-	Analytics.track("run_started", {"mode": _mode_name(mode), "continued": false})
+	Analytics.track("run_started", _run_properties(mode, false))
 
 
 ## CONTINUE (`Q253`): the saved run HOME read, back where it was left.
 func _on_continued(run: RunSave) -> void:
+	# A save from before the id was kept goes on as a run of its own.
+	_run_id = run.run_id if not run.run_id.is_empty() else _new_run_id()
+	_pauses = run.pauses
+	_resets = run.resets
 	_take_the_wheel()
 	level.continue_run(run)
 	if is_instance_valid(hud):
 		hud.visible = true
-	Analytics.track("run_started", {"mode": _mode_name(run.mode), "continued": true})
+	Analytics.track("run_started", _run_properties(run.mode, true))
 
 
 ## A fresh HUD where the last run's receipt and total are still on its face.
@@ -381,6 +445,9 @@ func _save_run() -> void:
 	var run: RunSave = level.capture_run()
 	if run == null:
 		return
+	run.run_id = _run_id
+	run.pauses = _pauses
+	run.resets = _resets
 	run.write()
 	# Any save restarts the count: the timer bounds the time since the last.
 	if _autosave != null:
