@@ -4065,3 +4065,19 @@ hit). Owed: the handset drive, and the user's pick of `size_large` and `size_max
 - Not built: a dead band round a fixed pedal's middle (changes the pedals' feel; not asked for),
   and scaling the menu (its pages fill a phone's height; would need two columns or `Q223`'s
   scroll).
+## `Q277` — The app icon is the taxi's tail mid-drift, layered on night asphalt
+
+**Status.** Built 2026-12-08 on the user's ask ("the back of a drifting taxi in chase cam") and
+pick, replacing `P0-3`'s 128 px flat SVG. Owed: an Icon Composer `.icon` from the two layers
+(`application/liquid_glass_icon`), and the handset look.
+
+- Two layers, as iOS 26's layered icons want them: `taxi_layer.png`, the game's own `taxi.tscn`
+  rendered transparent by `scenes/dev/icon_render.tscn` (34° drift, brake lamps lit, four smoke
+  puffs a wheel), and a radial gradient drawn by `tools/make_icon.py`, which flattens them with a
+  drop shadow into `icon.png` and Android's adaptive pair. `test_make_icon.py` fails on a stale icon.
+- Picked from sheets at 40–320 px: a full chase-cam scene (road, lane lines, skid marks, sky) read
+  as noise below 60 px and gave the layered style nothing to separate; of four fields (asphalt,
+  harbour teal, marking yellow, neon blue) the user took asphalt.
+- No city in it (hard rule 7), and no Android themed layer: the silhouette read as a blob.
+- Cost: web PCK +305,960 B (`--export-pack` A/B against `icon.svg`): `config/icon` ships for the
+  desktop window icon. The layers are kept out of the PCK by `exclude_filter`.

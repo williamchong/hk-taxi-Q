@@ -42,6 +42,7 @@ any key equal to its default; such a key stays in force.
 |---|---|---|
 | `application/config/name` | `Hong Kong Taxi Ace` | `Q208`; `name_localized` has `zh_HK` 香港的士車神. Kept in step by hand with `menu_text.json`'s `title` and the Android preset's `package/name`. A desktop names `user://` after this key |
 | `application/config/version` | `1.0.2` | The store version every preset stamps (`CFBundleShortVersionString`); Godot's default without it is 1.0.0. Kept in step by hand with `fastlane/Fastfile`'s `APP_VERSION`. Bump it once Apple approves a version: that train takes no more builds |
+| `application/config/icon` | `assets/authored/icon/icon.png` | The drifting taxi on night asphalt, 1024 px and opaque (`Q277`, `tools/make_icon.py`); every export without its own icon slot scales from it, so only Android's adaptive layers are set. The PCK carries it for the desktop window icon |
 | `application/boot_splash/image`, `bg_color` | `assets/authored/loading/boot_splash.png`, `HudStyle.plate_field` | The loading cover's still (`Q209`, `tools/make_splash.py`); `verify_menu` holds both |
 | `application/run/max_fps.mobile` | `60` | Desktop uncapped. The player's FRAME RATE pick replaces it on a phone (`Q223`) |
 | `display/window/size`, `stretch/mode`, `stretch/aspect` | 1920 × 1080, `canvas_items`, `expand` | Resolution-independent UI over the HUD's design frame |
@@ -96,7 +97,8 @@ passwords, provisioning profiles, signing identities or the App Store Team ID in
 
 | Setting | Value | Why |
 |---|---|---|
-| `exclude_filter` (all four) | `tools/*`, `scenes/dev/*`, `scripts/dev/*`, `assets/authored/fixtures/*`, `assets/authored/greybox_wanchai.json` | The dev tree stays out of the PCK; the four move together |
+| `exclude_filter` (all four) | `tools/*`, `scenes/dev/*`, `scripts/dev/*`, `assets/authored/fixtures/*`, `assets/authored/greybox_wanchai.json`, `assets/authored/icon/taxi_layer.png`, `assets/authored/icon/android_*` | The dev tree stays out of the PCK, and so do the icon's inputs: the exporter reads the Android layers from the project, not the PCK. The four move together |
+| `launcher_icons/adaptive_foreground_432x432`, `adaptive_background_432x432` (Android) | `assets/authored/icon/android_*.png` | `tools/make_icon.py`'s two layers; the taxi is scaled into the 66 dp safe circle. No `adaptive_monochrome`: the silhouette reads as a blob |
 | `application/bundle_identifier` (macOS, iOS), `package/unique_name` (Android) | `cloud.williamchong.hktaxiq` | Move together. Permanent once published |
 | `shader_baker/enabled` (iOS) | `true` | First frame in ~12 s on an iPhone Air instead of none in 260 s (`Q207`). Others `false` until a handset measures them |
 | `storyboard/image_scale_mode` (iOS) | `2` (Scale to Fit) | Matches the boot splash's fit, so the taxi does not shrink at the hand-over (`Q209`) |
@@ -827,6 +829,7 @@ tools/export.sh [macos|web|android|ios]             # default: macos + web
 | `scenes/main.tscn` | Drive |
 | `scenes/dev/city_preview.tscn` | Fly around; every tile at one tier, not a performance measurement |
 | `scenes/dev/asset_viewer.tscn` | One `.glb` named by `--asset=`; needs no built region |
+| `scenes/dev/icon_render.tscn` | Renders the app icon's taxi layer, then quits; `tools/make_icon.py` composes the rest |
 | `scenes/dev/skidpad.tscn`, `greybox.tscn` | The handling pad (`tools/skidpad.sh`, fixed-step and deterministic); the grey-box circuit |
 
 - The spawn passes no heading: `nearest_edge` then takes the edge's vertex order, the legal

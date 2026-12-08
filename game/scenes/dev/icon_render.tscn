@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ldhn60wwyfe8"]
+
+[ext_resource type="Script" uid="uid://bh0dk2y8a0b0o" path="res://scripts/dev/icon_render.gd" id="1_icon"]
+[ext_resource type="PackedScene" uid="uid://b4u0ble8tc3t" path="res://scenes/world/clean_daylight.tscn" id="2_light"]
+
+[node name="IconRender" type="Node3D" unique_id=1580211547]
+script = ExtResource("1_icon")
+
+[node name="Lighting" parent="." unique_id=914367082 instance=ExtResource("2_light")]
