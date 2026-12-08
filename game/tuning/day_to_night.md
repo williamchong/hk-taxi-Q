@@ -68,7 +68,7 @@ is the look at `day_at`, read off the scene. A rig nobody moves is resting and w
   way from the 20:00 moon to the 03:30 one.
 - `night_lights` is the dial every lit layer multiplies its own strength by: lanterns and pools
   (`lamps.tres`, `lamp_pools.tres`), floodlights (`city_facade.tres`), road paint
-  (`paint_night_glow`), the outline (`cel_outline.tres`). 0.25 at dusk is the lamps coming on
+  (`paint_night_glow`), the outline (`cel_outline.tres`, black at night since `Q275`). 0.25 at dusk is the lamps coming on
   before the light has gone.
 - `exposure_anchor` is not here and must not be: it scales `COLOR_0` alone, so the dark comes from
   the light.

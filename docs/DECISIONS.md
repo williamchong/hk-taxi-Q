@@ -2414,7 +2414,7 @@ forces", so that another car is a spec sheet and not a re-tune.
 - Game time is `DayClock`'s: seconds driven on the physics tick, held under the menu. `--day-cycle=off` (appended by `drive.sh`) keeps scripted frames in daylight; `--time-of-day=<0..1>` pins a rig.
 - Two shader globals: `night_lights` (0 day, 1 night), which every lit layer multiplies its own `.tres` strength by, and `sky_light`, which scales the painted sky. Nothing lights by day.
 - `exposure_anchor` does not move with the hour: it scales `COLOR_0` alone and would split walls from paint, fences and glass. The dark comes from the light.
-- Lit layers: the lantern (`COLOR_0` alpha 0 marks luminous faces, `lantern_glow`); the pool on the road (`lamp_pool.gdshader`, a shader volume, not a light); floodlit buildings (`night_spot_*`); road paint (`paint_night_glow`); the outline's `night_colour`; tail lamps (`tail_lit`).
+- Lit layers: the lantern (`COLOR_0` alpha 0 marks luminous faces, `lantern_glow`); the pool on the road (`lamp_pool.gdshader`, a shader volume, not a light); floodlit buildings (`night_spot_*`); road paint (`paint_night_glow`); the outline's `night_colour` (dark since `Q275`); tail lamps (`tail_lit`).
 - Refused on the user's look: lit windows and an all-over building glow (`lit_window_share` stays 0.0); a cyan outline over a black sky.
 - Trap: the daylight frame is not byte-identical to a build without the cycle. The cause is five recompiled shaders (0 px differ with the shaders reverted), not a value.
 - Owed: the handset (the sky's radiance re-renders as the rig moves; levers `update_hz` and the pools' `radius_m`). No neon (`P3-8`).
