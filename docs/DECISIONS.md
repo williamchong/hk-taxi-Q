@@ -4135,3 +4135,17 @@ pick over physics-driven traffic. Owed: the user's look at a street, by day and 
   gap and signal logic all assume a car is where its plan puts it.
 - Above ~36 km/h at 60 fps a 0.32 m wheel turns more than half its six slots' spacing a frame,
   and the hub strobes as a real wheel on film does; the tread's twelve facets alias at twice that.
+
+## `Q280` — The taxi's beams start at its headlamp lenses
+
+**Status.** Built 2026-12-09, the user's pick (variant G of seven rendered).
+
+- `HeadlampL`/`R` stood at y 0.5, 0.47 m over the lenses (`headlamp_y_m` 0.03) and over the bonnet
+  line. From the BUMPER and HOOD views (`Q274`) the two pools read as one blob mid-lane; the user
+  asked for them to start at the left and right of the car.
+- Now on the lenses, 0.73 m over the road: `spot_angle` 9 (a half angle) at 9.5° down, so the top
+  edge stays 0.5° under the horizon (`verify_vehicle.gd`'s rule), each turned 4° outward. The pools
+  part into a V from the corners and land about 4.4 m out, past the bonnet.
+- Refused: the 13° cone at the lens's height (its pools land under the bonnet in HOOD view); a 28°
+  wide cone (one merged pool, which the sidecar's twin-root rule refuses, and it lit upward). A
+  long flat low beam needs a cutoff projector texture, not a wider cone. Draw calls unchanged.

@@ -42,14 +42,21 @@ Traps:
   rear kerbside seat, where a face (`grin`, `angry`, `hurt`) rises through the roof. Origin
   (−0.45, 0.55, 0.8): on the door's side, behind the hinge and ahead of `cabin_rear_z_m` 1.74, so
   the roof hides the face at the pop. `verify_vehicle.gd` holds that. No collider, unshaded.
-- `HeadlampL`, `HeadlampR` (`SpotLight3D`, x ±0.58, the lenses' x in `tools/make_vehicle.py`): the
+- `HeadlampL`, `HeadlampR` (`SpotLight3D`, at (±0.58, 0.03, −2.05), the lenses' centres in
+  `tools/make_vehicle.py`: `headlamp_x_m`, `headlamp_y_m` and the nose): the
   light the headlamps throw, switched by `vehicle_lamps.gd`. This node owns brightness and reach:
   the script reads `light_energy` and `spot_range` once in `_ready` and only scales them by
   `sidelamp_beam`.
   - Two cones, not one central spot: the twin roots at the bumper are what reads as a car.
-  - `spot_angle = 13` is a half angle, read with the 14° down tilt: the cone's top edge must stay
+  - Rooted on the lenses (`Q280`). They stood 0.47 m higher, over the bonnet line, until the
+    BUMPER and HOOD views (`Q274`) looked along them: from there the two pools read as one
+    blurred blob in the middle of the lane.
+  - `spot_angle = 9` is a half angle, read with the 9.5° down tilt: the cone's top edge must stay
     below horizontal or the beam climbs the screen as a dome. `tools/verify_vehicle.gd` checks it.
-    13 also keeps the two pools apart to about 2.5 m; 15 and 22 merged them.
+    From the lens's 0.73 m over the road that puts each pool's middle about 4.4 m out, past the
+    bonnet in the HOOD view. The 13° cone at 14° down landed its pools under the bonnet there.
+  - Each lamp is turned 4° outward, so the pools part into a V from the corners. Unturned they
+    met in the middle of the lane.
   - `spot_angle_attenuation = 2.2` softens the rim; `spot_attenuation = 0.9` fades the far end.
   - Shadows stay off (the engine default, so not in the file): `ART_DESIGN.md` allows no realtime
     shadow maps on the mobile tier.
