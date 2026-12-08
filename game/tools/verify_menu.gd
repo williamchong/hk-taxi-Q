@@ -511,7 +511,8 @@ func _check_groups() -> void:
 	var display: Control = desk._pages[pages.DISPLAY]
 	_expect(
 		(
-			display.get_node_or_null("Cameras") != null
+			display.get_node_or_null("ChaseCameras") != null
+			and display.get_node_or_null("CarCameras") != null
 			and display.get_node_or_null("FrameCaps") == null
 			and display.get_node_or_null("Times") == null
 		),
@@ -1913,42 +1914,41 @@ func _forget_settings_file() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
 
 
-## The camera (`Q274`): CLOSE marked where none was saved,
+## The camera (`Q274`): NEAR marked where none was saved,
 ## a press saves the pick and says so, and the flag beats the save.
 func _check_camera(menu: StartMenuScript) -> void:
-	var row: Node = menu._pages[StartMenuScript.Page.DISPLAY].get_node("Cameras")
+	var page: Node = menu._pages[StartMenuScript.Page.DISPLAY]
+	var chase: Node = page.get_node("ChaseCameras")
+	var car: Node = page.get_node("CarCameras")
 	_expect(
 		(
-			row.get_child_count() == ControlOptionsScript.CAMERAS.size()
-			and (row.get_node("Close/Button") as Button).disabled
-			and not (row.get_node("First/Button") as Button).disabled
+			chase.get_child_count() + car.get_child_count() == ControlOptionsScript.CAMERAS.size()
+			and (chase.get_node("Near/Button") as Button).disabled
+			and not (chase.get_node("Far/Button") as Button).disabled
+			and not (car.get_node("Bumper/Button") as Button).disabled
 		),
 		"camera",
-		"DISPLAY offers CLOSE, FAR and FIRST PERSON with CLOSE marked"
+		"DISPLAY offers the four views in two rows with NEAR marked"
 	)
 	var heard: Array[bool] = [false]
 	var hear: Callable = func() -> void: heard[0] = true
 	menu.camera_changed.connect(hear)
-	(row.get_node("First/Button") as Button).pressed.emit()
+	(car.get_node("Hood/Button") as Button).pressed.emit()
 	menu.camera_changed.disconnect(hear)
 	_expect(
-		(
-			SettingsScript.camera() == "first"
-			and ControlOptionsScript.camera() == "first"
-			and heard[0]
-		),
+		SettingsScript.camera() == "hood" and ControlOptionsScript.camera() == "hood" and heard[0],
 		"camera",
-		"a press saves FIRST PERSON and says so"
+		"a press saves HOOD and says so"
 	)
 	SettingsScript.set_camera("")
 	_expect(
 		(
-			ControlOptionsScript.resolve_camera("far", "first") == "far"
-			and ControlOptionsScript.resolve_camera("", "first") == "first"
-			and ControlOptionsScript.resolve_camera("", "") == "close"
-			and ControlOptionsScript.resolve_camera("", "sideways") == "close"
+			ControlOptionsScript.resolve_camera("far", "hood") == "far"
+			and ControlOptionsScript.resolve_camera("", "hood") == "hood"
+			and ControlOptionsScript.resolve_camera("", "") == "near"
+			and ControlOptionsScript.resolve_camera("", "first") == "near"
 		),
 		"camera",
-		"--camera-view= beats the save, and nothing or junk is CLOSE"
+		"--camera-view= beats the save, and nothing or an old code is NEAR"
 	)
 	await process_frame

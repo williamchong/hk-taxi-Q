@@ -21,7 +21,7 @@ const SIDE_ARG: String = "--touch-side="
 const ANCHOR_ARG: String = "--touch-anchor="
 ## `--touch-wheel=spin|slide`: how the steering thumb turns the wheel (`Q251`).
 const WHEEL_ARG: String = "--touch-wheel="
-## `--camera-view=close|far|first`: the drive's framing (`Q274`).
+## `--camera-view=far|near|hood|bumper`: the drive's framing (`Q274`).
 const CAMERA_ARG: String = "--camera-view="
 ## `--touch-size=small|normal|large`: the thumbs' controls' size (`Q276`).
 const SIZE_ARG: String = "--touch-size="
@@ -44,13 +44,20 @@ const ANCHORS: PackedStringArray = [RELATIVE, FIXED]
 const SPIN: String = "spin"
 const SLIDE: String = "slide"
 const WHEELS: PackedStringArray = [SPIN, SLIDE]
-## The chase as first shipped (`camera.tres`), one further back and higher
-## (`camera_far.tres`), and one from the car's nose with the car left out of
-## the frame (`camera_first.tres`). In the order the menu offers them.
-const CAMERA_CLOSE: String = "close"
+## Forza's ladder, outside in, in the order the menu offers them (`Q274`): two
+## chase views — one further back and higher (`camera_far.tres`), the chase as
+## first shipped (`camera.tres`) — then two fixed to the body: over the hood,
+## and at the bumper with the car out of the frame. No cockpit or driver's
+## view: the taxi has no interior.
 const CAMERA_FAR: String = "far"
-const CAMERA_FIRST: String = "first"
-const CAMERAS: PackedStringArray = [CAMERA_CLOSE, CAMERA_FAR, CAMERA_FIRST]
+const CAMERA_NEAR: String = "near"
+const CAMERA_HOOD: String = "hood"
+const CAMERA_BUMPER: String = "bumper"
+const CAMERAS: PackedStringArray = [CAMERA_FAR, CAMERA_NEAR, CAMERA_HOOD, CAMERA_BUMPER]
+## The menu's two rows: chased, and fixed to the car. Four 420 px choices do
+## not fit one row beside the column.
+const CHASE_CAMERAS: PackedStringArray = [CAMERA_FAR, CAMERA_NEAR]
+const CAR_CAMERAS: PackedStringArray = [CAMERA_HOOD, CAMERA_BUMPER]
 ## The thumbs' controls' sizes (`Q276`).
 const SIZE_SMALL: String = "small"
 const SIZE_NORMAL: String = "normal"
@@ -107,12 +114,12 @@ static func camera() -> String:
 	return resolve_camera(Cmdline.value(CAMERA_ARG), Settings.camera())
 
 
-## `flag`, else `saved`, else CLOSE, the view as first shipped.
+## `flag`, else `saved`, else NEAR, the view as first shipped.
 static func resolve_camera(flag: String, saved: String) -> String:
 	for asked: String in [flag.to_lower(), saved]:
 		if asked in CAMERAS:
 			return asked
-	return CAMERA_CLOSE
+	return CAMERA_NEAR
 
 
 ## `flag`, else `saved`, else SPIN (the user's call, `Q251`).

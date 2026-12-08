@@ -5,10 +5,12 @@
 [resource]
 script = ExtResource("1_camera")
 distance = 0.05
-height = 1.1
-pitch_deg = -3.0
-forward_m = 2.0
+height = 0.0
+pitch_deg = -2.0
+forward_m = 2.15
 hide_target = true
+mounted = true
+look_back_m = 2.6
 follow_response = 40.0
 yaw_response = 30.0
 fov_base = 60.0

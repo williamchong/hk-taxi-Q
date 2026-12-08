@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ChaseProfile" format=3 uid="uid://61hokl6alpdt"]
+
+[ext_resource type="Script" uid="uid://c0hyyqr0ueicu" path="res://scripts/camera/chase_profile.gd" id="1_camera"]
+
+[resource]
+script = ExtResource("1_camera")
+distance = 0.05
+height = 0.58
+pitch_deg = -4.0
+forward_m = 0.95
+mounted = true
+look_back_m = 2.6
+follow_response = 40.0
+yaw_response = 30.0
+fov_base = 58.0
+fov_boost = 6.0
+fov_full_kph = 140.0

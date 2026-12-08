@@ -26,11 +26,10 @@ extends SpringArm3D
 const TARGET_LAYER: int = 1 << 19
 
 @export var profile: ChaseProfile
-## The other two framings OPTIONS → DISPLAY offers (`Q274`), by
-## `ControlOptions.CAMERAS`; `profile` is the close one. A rig
-## without them, the dev scenes', drives on `profile` whatever was picked.
-@export var far_profile: ChaseProfile
-@export var first_profile: ChaseProfile
+## The other framings OPTIONS → DISPLAY offers (`Q274`), keyed by
+## `ControlOptions.CAMERAS`; `profile` is the near one and stands in for any
+## code missing here, so the dev scenes' rigs drive on it whatever was picked.
+@export var views: Dictionary[String, ChaseProfile] = {}
 ## Where the look-back button is read from. A `NodePath` to the `InputRouter`
 ## autoload rather than its global name, for `VehicleController.input_path`'s
 ## reason (`Q119`); a rig with no router simply never looks back.
@@ -57,15 +56,13 @@ func _ready() -> void:
 	# two render perfectly while being wrong — a rig that never yaws, and a spring
 	# arm collapsed into the car — which is why they are caught here and not left
 	# to be noticed. vehicle_controller.gd guards its own profile the same way.
-	for view: ChaseProfile in [profile, far_profile, first_profile]:
-		if view == null:
-			continue
+	for view: ChaseProfile in [profile] + views.values():
 		assert(view.distance > 0.0, "ChaseProfile.distance is zero.")
 		assert(view.follow_response > 0.0, "ChaseProfile.follow_response is zero.")
 		assert(view.yaw_response > 0.0, "ChaseProfile.yaw_response is zero.")
 		assert(view.fov_full_kph > 0.0, "ChaseProfile.fov_full_kph is zero.")
-	# The car never blocks its own camera: the first-person anchor is inside
-	# its body box.
+	# The car never blocks its own camera: a mounted anchor is inside its body
+	# box.
 	if target is CollisionObject3D:
 		add_excluded_object((target as CollisionObject3D).get_rid())
 
@@ -92,17 +89,26 @@ func show_target() -> void:
 
 
 func _profile_of(code: String) -> ChaseProfile:
-	match code:
-		ControlOptions.CAMERA_FAR:
-			if far_profile != null:
-				return far_profile
-		ControlOptions.CAMERA_FIRST:
-			if first_profile != null:
-				return first_profile
-	return profile
+	return views.get(code, profile)
 
 
-## The point the rig hangs off: above the car's origin, and `forward_m` along
+## A mounted view's whole pose: fixed to the body like a camera bolted to it,
+## so it pitches and rolls with the car and the hood holds still in the frame.
+## Looking back cuts to a lens on the tail facing the road behind
+## (`look_back_m`), as in Forza: easing a turn through the filtered heading
+## would make the hood lag the car in every corner.
+## ⚠️ In step with the car only while physics interpolation is off: the body
+## then draws where the tick put it. Turned on, this must move to `_process`
+## and read `get_global_transform_interpolated()`.
+func _mounted(look_back: bool) -> Transform3D:
+	var turn := Basis(Vector3.UP, PI if look_back else 0.0)
+	var tilt := Basis(Vector3.RIGHT, deg_to_rad(_view.pitch_deg))
+	var along: float = _view.look_back_m if look_back else -_view.forward_m
+	var mount := Transform3D(turn * tilt, Vector3(0.0, _view.height, along))
+	return target.global_transform.orthonormalized() * mount
+
+
+## The point a chase rig hangs off: above the car's origin, and `forward_m` along
 ## its heading, levelled so a pitching body does not bob the view.
 func _anchor() -> Vector3:
 	var ahead: Vector3 = -target.global_basis.z
@@ -143,8 +149,11 @@ func snap_to_target() -> void:
 	# was `profile.height` under the anchor, so every snap eased up for a few
 	# ticks, and the streamer measures from this camera.
 	spring_length = _view.distance
-	global_position = _anchor()
-	global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw, 0.0)
+	if _view.mounted:
+		global_transform = _mounted(false)
+	else:
+		global_position = _anchor()
+		global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw, 0.0)
 	_hide_target(_view.hide_target)
 
 
@@ -169,8 +178,13 @@ func _physics_process(delta: float) -> void:
 	# Written every tick rather than at _ready, so a live edit to any dial takes
 	# effect on the next frame — vehicle_controller.gd states that house rule.
 	spring_length = _view.distance
-	global_position = global_position.lerp(_anchor(), _closed(_view.follow_response, delta))
-	global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw, 0.0)
+	if _view.mounted:
+		# The filtered yaw still runs underneath, so leaving for a chase view
+		# swings from where the car points rather than from a stale heading.
+		global_transform = _mounted(look_back)
+	else:
+		global_position = global_position.lerp(_anchor(), _closed(_view.follow_response, delta))
+		global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw, 0.0)
 
 	var kph: float = 0.0
 	if target is VehicleController:

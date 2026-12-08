@@ -97,11 +97,11 @@ case " $* " in
 *" --touch-wheel="*) ;;
 *) set -- "$@" --touch-wheel=spin ;;
 esac
-# And the drive's camera view (`ControlOptions.CAMERAS`), at the close chase every older frame was
+# And the drive's camera view (`ControlOptions.CAMERAS`), at the near chase every older frame was
 # shot at. Not `--camera=`, which is the harness's fixed pose.
 case " $* " in
 *" --camera-view="*) ;;
-*) set -- "$@" --camera-view=close ;;
+*) set -- "$@" --camera-view=near ;;
 esac
 case " $* " in
 *" --touch-size="*) ;;

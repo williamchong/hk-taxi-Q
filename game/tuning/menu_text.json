@@ -214,17 +214,21 @@
       "en": "CAMERA",
       "zh": "鏡頭"
     },
-    "camera_close": {
-      "en": "CLOSE",
-      "zh": "近"
-    },
     "camera_far": {
       "en": "FAR",
       "zh": "遠"
     },
-    "camera_first": {
-      "en": "FIRST PERSON",
-      "zh": "第一身"
+    "camera_near": {
+      "en": "NEAR",
+      "zh": "近"
+    },
+    "camera_hood": {
+      "en": "HOOD",
+      "zh": "車頭蓋"
+    },
+    "camera_bumper": {
+      "en": "BUMPER",
+      "zh": "泵把"
     },
     "guide": {
       "en": "HOW TO PLAY",

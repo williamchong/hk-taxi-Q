@@ -614,12 +614,18 @@ func _pick_analytics(on: bool) -> void:
 ## hour (`Q160`, the user's ask) — the day running to night, or the daylight
 ## or the night held; a shift always runs the day (`Q162`).
 func _display(column: VBoxContainer) -> void:
-	var cameras: Array = []
-	for code: String in ControlOptions.CAMERAS:
-		cameras.append([code.capitalize(), "camera_" + code, _pick_camera.bind(code)])
-	_choices(
-		column, "Cameras", "camera", cameras, ControlOptions.CAMERAS.find(ControlOptions.camera())
-	)
+	# Two rows under one heading, chased and fixed to the car: four choices do
+	# not fit one beside the column. The marker is in whichever row holds the pick.
+	var picked: String = ControlOptions.camera()
+	for row: Array in [
+		["ChaseCameras", "camera", ControlOptions.CHASE_CAMERAS],
+		["CarCameras", "", ControlOptions.CAR_CAMERAS],
+	]:
+		var codes: PackedStringArray = row[2]
+		var cameras: Array = []
+		for code: String in codes:
+			cameras.append([code.capitalize(), "camera_" + code, _pick_camera.bind(code)])
+		_choices(column, row[0], row[1], cameras, codes.find(picked))
 	if phone:
 		var offered: PackedInt32Array = ControlOptions.frame_caps()
 		var caps: Array = []

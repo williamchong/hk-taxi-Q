@@ -24,8 +24,9 @@ extends Resource
 @export_group("Framing")
 
 ## How far behind the car the rig sits, as the spring arm's length. Never
-## zero (`ChaseCamera` asserts it): the first-person view keeps a few
-## centimetres, so the arm still has a direction to cast in.
+## zero (`ChaseCamera` asserts it): a mounted view keeps a few centimetres, so
+## the arm still has a direction to cast in, and its lens sits that far behind
+## the `forward_m` anchor.
 @export_range(0.01, 15.0, 0.1, "suffix:m") var distance: float
 
 ## How far above the car's origin the rig's anchor sits.
@@ -37,13 +38,26 @@ extends Resource
 @export_range(-60.0, 0.0, 0.5, "suffix:°") var pitch_deg: float
 
 ## How far ahead of the car's origin, along its heading, the anchor sits: 0 for
-## a chase, the nose for the first-person view (`Q274`).
+## a chase, the hood's or bumper's spot for a mounted view (`Q274`).
 @export_range(0.0, 5.0, 0.1, "suffix:m") var forward_m: float
 
 ## Whether the car's own meshes are left out of the frame, for a view from
 ## inside its bodywork. `ChaseCamera` does it with the camera's cull mask, so
 ## the car still casts its shadow and its lamps still light the road.
 @export var hide_target: bool
+
+## Whether the rig is fixed to the body (`Q274`): the hood and bumper views,
+## which pitch and roll with the car, so its own bodywork holds still in the
+## frame. `follow_response` is unused there and `yaw_response` only eases the
+## heading a later chase view swings from. A chase view trails the car through
+## both and keeps a level horizon.
+@export var mounted: bool
+
+## Where a mounted view's lens moves while looking back: this far behind the
+## car's origin, at the same height, facing the road behind. Turned round on
+## the hood instead, it looked into the cabin's own glass and roof. Past the
+## tail (z 2.49 in `make_vehicle.py`), so no bodywork is in the frame.
+@export_range(0.0, 5.0, 0.1, "suffix:m") var look_back_m: float
 
 @export_group("Follow")
 

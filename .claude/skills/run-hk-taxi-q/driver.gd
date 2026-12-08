@@ -924,7 +924,7 @@ func _parse_args() -> bool:
 					return false
 			"--camera-view":
 				if not ControlOptions.CAMERAS.has(value):
-					_fail("--camera-view=%s is not close, far or first" % value)
+					_fail("--camera-view=%s is not far, near, hood or bumper" % value)
 					return false
 			"--touch-size":
 				if not ControlOptions.SIZES.has(value):

@@ -4016,21 +4016,26 @@ drive4.
 - Web PCK 100,016,056 → 100,270,872 bytes (+254,816). Hennessy Road on Mobile: one pixel moves, at
   the far end where the signs are smallest.
 
-## `Q274` — Three camera views on OPTIONS → DISPLAY
+## `Q274` — Four camera views on OPTIONS → DISPLAY, Forza's ladder
 
-**Status.** Built 2026-11-24 for comparison (a player's request, relayed by the user); the user
-has not yet picked which views stay.
+**Status.** Built 2026-11-24 as CLOSE / FAR / FIRST PERSON; cut on 2026-12-09 to the user's four
+after GT7 and Forza: FAR, NEAR, HOOD, BUMPER. Owed: the user's drive of each, handset frames.
 
-- CLOSE (`camera.tres`, unchanged, the default), FAR (`camera_far.tres`: 10 m back, 2 m up,
-  −12°) and FIRST PERSON (`camera_first.tres`: 2.0 m ahead of the car's origin, 1.1 m up, the car's
-  meshes on `ChaseCamera.TARGET_LAYER`, left out of the camera's cull mask so the car still casts its
-  shadow). One `ChaseCamera`, never a second camera, for `MenuOrbit`'s reason: the streamer
-  measures from the rig.
-- DISPLAY is now on every menu, the desk's boot menu and a shift's pause included. Saved in
-  `Settings`; `--camera-view=` beats the save (`--camera=` was taken by the harness's fixed pose),
-  and `drive.sh` pins `close`.
-- The rig now excludes the car's own body from the spring arm's cast, since the first-person anchor
-  sits inside it.
+- Two chase views — FAR (`camera_far.tres`: 10 m back, 2 m up, −12°) and NEAR (`camera.tres`,
+  unchanged, the default) — then two `mounted` on the body, which pitch and roll with it so the
+  bodywork holds still in frame: HOOD (`camera_hood.tres`, over the bonnet ahead of the windscreen)
+  and BUMPER (`camera_bumper.tres`, 0.10 m past the nose, the car's meshes on
+  `ChaseCamera.TARGET_LAYER` and out of the cull mask, so its shadow and lamps stay). No roof view
+  (the user's cut), no cockpit or driver's view (the taxi has no interior).
+- One `ChaseCamera`, never a second camera, for `MenuOrbit`'s reason: the streamer measures from
+  the rig. Its `views` maps each code to a profile; `profile` stands in for a missing one.
+- DISPLAY is on every menu, the camera in two rows (chased, on the car). Saved in `Settings`;
+  `--camera-view=` beats the save (`--camera=` is the harness's fixed pose), and `drive.sh` pins
+  `near`. The rig excludes the car's own body from the spring arm's cast, since a mounted anchor sits
+  inside it.
+- A mounted view looks back by cutting to a lens 0.11 m past the tail (`look_back_m`), as Forza
+  does. Turned round on the hood, the frame was the inside of the windscreen and roof; an eased
+  turn would make the hood lag the car in every corner.
 
 ## `Q275` — The city's line stays black at night
 
