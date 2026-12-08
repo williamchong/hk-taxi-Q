@@ -24,6 +24,7 @@ const KEY_STEERING: String = "steering"
 const KEY_STEER_ON_RIGHT: String = "steer_on_right"
 const KEY_ANCHOR: String = "anchor"
 const KEY_WHEEL: String = "wheel"
+const KEY_TOUCH_SIZE: String = "touch_size"
 const KEY_FRAME_CAP: String = "frame_cap"
 const KEY_CAMERA: String = "camera"
 const KEY_ANALYTICS: String = "analytics"
@@ -167,6 +168,16 @@ static func anchor() -> String:
 
 static func set_anchor(choice: String) -> void:
 	_write(KEY_ANCHOR, choice)
+
+
+## The thumbs' controls' size as saved (`Q276`), or "" where none was:
+## `ControlOptions.touch_size` reads this after its flag and names the default.
+static func touch_size() -> String:
+	return str(_read().get_value(SECTION, KEY_TOUCH_SIZE, ""))
+
+
+static func set_touch_size(choice: String) -> void:
+	_write(KEY_TOUCH_SIZE, choice)
 
 
 ## How the steering thumb turns the wheel as saved (`Q251`), or "" where none

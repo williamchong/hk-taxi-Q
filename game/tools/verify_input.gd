@@ -1029,6 +1029,82 @@ func _check_anchor() -> void:
 	_lift(FINGER_A, steer_at)
 
 
+## CONTROL SIZE (`Q276`): the pick's factor times a short screen's growth,
+## capped, and every distance the router reads multiplied by it — the drawn
+## wheel and the travel alike, so a LARGE pedal needs a longer slide.
+func _check_size() -> void:
+	_expect(
+		(
+			ControlOptionsScript.resolve_touch_size("LARGE", "small") == "large"
+			and ControlOptionsScript.resolve_touch_size("", "small") == "small"
+			and ControlOptionsScript.resolve_touch_size("huge", "") == "normal"
+		),
+		"size",
+		"the size reads the flag, then the saved pick, then normal"
+	)
+	var reference: float = _touch.size_reference_height_in
+	var most: float = _touch.size_max
+	_expect(
+		(
+			_touch.size_small < 1.0
+			and _touch.size_large > 1.0
+			and _touch.size_large <= most
+			and reference > 0.0
+		),
+		"size",
+		(
+			"small %.2f < 1 < large %.2f <= the cap %.2f, on a %.2f in screen"
+			% [_touch.size_small, _touch.size_large, most, reference]
+		)
+	)
+	_expect(
+		(
+			is_equal_approx(_touch.size_for("normal", 0.0), 1.0)
+			and is_equal_approx(_touch.size_for("large", 0.0), _touch.size_large)
+			and is_equal_approx(_touch.size_for("small", reference * 2.0), _touch.size_small)
+			and is_equal_approx(_touch.size_for("normal", reference / 1.25), 1.25)
+			and is_equal_approx(_touch.size_for("large", reference / 2.0), most)
+		),
+		"size",
+		"a desk grows nothing, a tall screen is never shrunk, a short one grows by the ratio, capped"
+	)
+	var travel: float = _touch.drive_travel_px
+	var radius: float = _touch.wheel_radius_px
+	SettingsScript.set_touch_size("large")
+	_router.refresh_options()
+	var large: float = _touch.size_large
+	_expect(
+		(
+			is_equal_approx(_router.travel_px().y, travel * large)
+			and is_equal_approx(_router.wheel_radius_px(), radius * large)
+		),
+		"size",
+		"LARGE reads and draws the pedals' travel and the wheel %.2fx" % large
+	)
+	var at: Vector2 = _zone("DriveZone").get_center()
+	_press(FINGER_B, at)
+	_move(FINGER_B, at + Vector2(0.0, -travel))
+	var short: float = _accelerate()
+	_move(FINGER_B, at + Vector2(0.0, -travel * large))
+	_expect(
+		short < 0.9 and is_equal_approx(_accelerate(), 1.0),
+		"size",
+		"the shipped travel is %.2f of the throttle at LARGE, and its own travel is full" % short
+	)
+	_lift(FINGER_B, at)
+	SettingsScript.set_touch_size("normal")
+	_router.refresh_options()
+	SettingsScript.set_touch_size("large")
+	_router.refresh_options()
+	SettingsScript.set_touch_size("")
+	_router.refresh_options()
+	_expect(
+		is_equal_approx(_router.travel_px().y, travel),
+		"size",
+		"picked again and back, the travel is the table's: sizes never compound"
+	)
+
+
 ## A spun fixed wheel (`Q251`), read with the thumb down on its rim at nine
 ## o'clock: pushed straight up and down, the way the rim moves there,
 ## `push_travel_px` to full lock and back in one stroke; or gone round, a
@@ -1165,6 +1241,7 @@ func _check_options() -> void:
 	)
 
 	_check_anchor()
+	_check_size()
 
 	var home: Vector2 = _zone("SteerZone").get_center()
 	var half: float = (

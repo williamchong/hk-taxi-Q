@@ -69,6 +69,9 @@ var _values_drawn := Vector2.ZERO
 var _turn_drawn: float = 0.0
 ## Whether the wheel was drawn spun (`Q251`): a pick over the pause changes it.
 var _spins_drawn: bool = true
+## The travels and the wheel's radius drawn last: a CONTROL SIZE picked on the
+## pause (`Q276`) changes them with no thumb down, and the sticks must follow.
+var _size_drawn: Vector3 = Vector3.ZERO
 var _mesh: ArrayMesh = null
 
 
@@ -115,18 +118,22 @@ func _process(_delta: float) -> void:
 	)
 	var steer_side: float = signf(_router.steer)
 	var spins: bool = _router.wheel_spins()
+	var travel: Vector2 = _router.travel_px()
+	var sized := Vector3(travel.x, travel.y, _router.wheel_radius_px())
 	if (
 		steer != _steer_drawn
 		or drive != _drive_drawn
 		or values != _values_drawn
 		or steer_side != _turn_drawn
 		or spins != _spins_drawn
+		or sized != _size_drawn
 	):
 		_steer_drawn = steer
 		_drive_drawn = drive
 		_values_drawn = values
 		_turn_drawn = steer_side
 		_spins_drawn = spins
+		_size_drawn = sized
 		queue_redraw()
 
 

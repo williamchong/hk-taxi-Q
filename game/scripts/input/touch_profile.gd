@@ -138,6 +138,23 @@ extends Resource
 ## wheel at the finger's pace.
 @export_range(0.0, 400.0, 1.0) var round_floor_px: float
 
+## The player's CONTROL SIZE (`Q276`, `ControlOptions.SIZES`): every distance
+## above is multiplied by the pick's factor, so the wheel, the pedals and the
+## travel that reads them grow together and a sloppy landing on a fixed pedal
+## (`Q239`) is a smaller share of its travel. NORMAL is 1, the table as tuned.
+@export_range(0.5, 1.0, 0.05) var size_small: float
+@export_range(1.0, 2.0, 0.05) var size_large: float
+
+## The physical height, in inches, of the landscape screen these distances were
+## picked on (`Q204`'s iPhone Air). A phone shorter than this has its controls
+## grown by the ratio, so they keep their size under the thumb rather than
+## shrinking with the glass; a taller one keeps the table's (never shrunk).
+@export_range(1.0, 10.0, 0.01, "suffix:in") var size_reference_height_in: float
+
+## The most the size may grow, the pick and the short screen together: past
+## it the wheel and the pedals run off the foot of the screen.
+@export_range(1.0, 3.0, 0.05) var size_max: float
+
 ## Path to the shipped table. Named here so `input_router.gd` and
 ## `verify_input.gd` cannot end up loading two different files — a check that
 ## names its own path can go green while the game reads something else.
@@ -220,3 +237,36 @@ func _axis_from(offset_px: float, travel_px: float) -> float:
 	# shipped file, and this keeps a bad edit from crashing the car instead.
 	var usable: float = maxf(travel_px - jitter_deadzone_px, 1.0)
 	return clampf(beyond / usable, 0.0, 1.0) * signf(offset_px)
+
+
+## The factor `size` (one of `ControlOptions.SIZES`) draws and reads at on a
+## screen `height_in` inches tall: the pick's factor, times the short screen's
+## growth, capped at `size_max`. A height of 0 or less (a desk, or a screen
+## that does not say) grows nothing. Pure, so a check can ask about a phone.
+func size_for(size: String, height_in: float) -> float:
+	var picked: float = 1.0
+	match size:
+		ControlOptions.SIZE_SMALL:
+			picked = size_small
+		ControlOptions.SIZE_LARGE:
+			picked = size_large
+	var grown: float = 1.0
+	if height_in > 0.0:
+		grown = maxf(size_reference_height_in / height_in, 1.0)
+	return minf(picked * grown, size_max)
+
+
+## A copy with every distance multiplied by `factor` (`size_for`): the travels,
+## the wheel and its hub, the push and its floor, and the tremor's dead band,
+## which is a share of the same thumb. Curves, times and the lock's angle are
+## not distances and are kept.
+func scaled(factor: float) -> TouchProfile:
+	var copy: TouchProfile = duplicate() as TouchProfile
+	copy.steer_travel_px = steer_travel_px * factor
+	copy.drive_travel_px = drive_travel_px * factor
+	copy.jitter_deadzone_px = jitter_deadzone_px * factor
+	copy.wheel_radius_px = wheel_radius_px * factor
+	copy.wheel_hub_px = wheel_hub_px * factor
+	copy.push_travel_px = push_travel_px * factor
+	copy.round_floor_px = round_floor_px * factor
+	return copy

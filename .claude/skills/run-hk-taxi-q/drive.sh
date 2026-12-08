@@ -103,6 +103,10 @@ case " $* " in
 *" --camera-view="*) ;;
 *) set -- "$@" --camera-view=close ;;
 esac
+case " $* " in
+*" --touch-size="*) ;;
+*) set -- "$@" --touch-size=normal ;;
+esac
 
 # Godot reports a failure with any of these and still exits 0.
 case " $* " in

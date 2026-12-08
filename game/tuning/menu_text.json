@@ -166,6 +166,22 @@
       "en": "SLIDE",
       "zh": "滑動"
     },
+    "touch_size": {
+      "en": "CONTROL SIZE",
+      "zh": "操控大小"
+    },
+    "touch_size_small": {
+      "en": "SMALL",
+      "zh": "小"
+    },
+    "touch_size_normal": {
+      "en": "NORMAL",
+      "zh": "標準"
+    },
+    "touch_size_large": {
+      "en": "LARGE",
+      "zh": "大"
+    },
     "side": {
       "en": "STEERING THUMB",
       "zh": "軚盤位置"

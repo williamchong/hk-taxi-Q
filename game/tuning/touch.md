@@ -62,4 +62,14 @@ travel is full lock the instant a thumb lands. `verify_input.gd` refuses one.
   - Lower `spin_lock_deg` for a quicker spin (90 is lock at three o'clock); it is also the angle
     the drawn wheel turns at full lock on a slid wheel.
 
+- `size_small = 0.8`, `size_large = 1.3` (`Q276`): CONTROL SIZE on OPTIONS → DISPLAY. Every
+  distance above (travels, wheel, hub, push, floor, dead band) is multiplied by the pick, so the
+  drawn wheel and pedals and the slide that reads them grow together; NORMAL is the table. At
+  1.3 the wheel's arrows reach the street plate's baseline on the Air; above it they cross it.
+- `size_reference_height_in = 2.74` (`Q276`): the Air's landscape height (1260 px at 460 ppi),
+  where these numbers were picked. A shorter phone grows by the ratio (an SE-class 2.30 in:
+  1.19x); a taller one is never shrunk. A desk grows nothing.
+- `size_max = 1.6` (`Q276`): the most the pick and a short screen give together; past it the
+  wheel runs off the foot of the screen.
+
 The handbrake threshold and its hysteresis are not declared (`Q83`, deferred by `Q97`).

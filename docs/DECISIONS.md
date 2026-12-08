@@ -4046,3 +4046,22 @@ white outline round buildings at night looks strange. Amends `Q160`'s pale rim.
 - Cost: black is lost on dark road and sky, the taxi's silhouette against the road included.
   The skyline was never drawn by it, since the line is gone by 240 m.
 - Way back: `night_glow` 0.45. `night_colour` stays in the file for it.
+## `Q276` — The wheel and the pedals take a size: SMALL / NORMAL / LARGE, grown on a short screen
+
+**Status.** Built 2026-12-08 on the user's ask (a player found the driving controls too small to
+hit). Owed: the handset drive, and the user's pick of `size_large` and `size_max` from frames.
+
+- `touch.tres` `size_small` 0.8, `size_large` 1.3: every distance the router reads (travels,
+  wheel, hub, push, floor, dead band) is multiplied, so the drawn controls and the slide that
+  reads them grow together. On FIXED (`Q239`) a thumb landing a few mm off a pedal's middle was
+  half a pedal; at LARGE it is 0.76 of that share.
+- A phone shorter than `size_reference_height_in` 2.74 in (the iPhone Air, where `Q204` was
+  picked) grows by the ratio; a taller one is never shrunk; capped at `size_max` 1.6. A desk and a
+  scripted run grow nothing (`ControlOptions.screen_height_in`), so frames stay machine-free.
+  Web reads 160 points to the inch times `devicePixelRatio`, not the browser's 96-dpi figure.
+- `ControlOptions.touch_size`, `--touch-size=`, picked on OPTIONS → DISPLAY on any touch screen
+  and its pause. Not CONTROLS: with a fourth row it runs off a phone's top, as it already does
+  on SLIDE (four rows, before this).
+- Not built: a dead band round a fixed pedal's middle (changes the pedals' feel; not asked for),
+  and scaling the menu (its pages fill a phone's height; would need two columns or `Q223`'s
+  scroll).

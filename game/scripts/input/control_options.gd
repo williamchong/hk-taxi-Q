@@ -2,8 +2,9 @@ class_name ControlOptions
 extends RefCounted
 ## The player's picks that change how a drive handles or runs (`Q223`): the
 ## touch steering's response, whether the thumbs' controls stand still (`Q239`),
-## whether the wheel is spun or slid (`Q251`), which thumb steers, and a
-## phone's frame cap — and the drive's camera, though it is no control.
+## whether the wheel is spun or slid (`Q251`), which thumb steers, how large
+## the thumbs' controls are (`Q276`), and a phone's frame cap — and the
+## drive's camera, though it is no control.
 ##
 ## ⚠️ **A dev flag beats a saved option**, as `Locale.language()` reads
 ## `--lang=` first: a scripted touch run must steer the same on every machine
@@ -22,6 +23,8 @@ const ANCHOR_ARG: String = "--touch-anchor="
 const WHEEL_ARG: String = "--touch-wheel="
 ## `--camera-view=close|far|first`: the drive's framing (`Q274`).
 const CAMERA_ARG: String = "--camera-view="
+## `--touch-size=small|normal|large`: the thumbs' controls' size (`Q276`).
+const SIZE_ARG: String = "--touch-size="
 
 const GENTLE: String = "gentle"
 const NORMAL: String = "normal"
@@ -48,6 +51,16 @@ const CAMERA_CLOSE: String = "close"
 const CAMERA_FAR: String = "far"
 const CAMERA_FIRST: String = "first"
 const CAMERAS: PackedStringArray = [CAMERA_CLOSE, CAMERA_FAR, CAMERA_FIRST]
+## The thumbs' controls' sizes (`Q276`).
+const SIZE_SMALL: String = "small"
+const SIZE_NORMAL: String = "normal"
+const SIZE_LARGE: String = "large"
+## In the order the menu offers them; each a factor in `touch.tres`.
+const SIZES: PackedStringArray = [SIZE_SMALL, SIZE_NORMAL, SIZE_LARGE]
+## Points to the inch on a phone's browser: a CSS pixel is about one, which
+## the browser's `devicePixelRatio` (`screen_get_scale`) turns into screen
+## pixels. Its own DPI is the desk's 96 times that ratio, which no phone is.
+const WEB_POINTS_PER_IN: float = 160.0
 const SIDE_LEFT: String = "left"
 const SIDE_RIGHT: String = "right"
 const MAX_FPS_SETTING: String = "application/run/max_fps"
@@ -127,6 +140,36 @@ static func resolve_steer_on_right(flag: String, saved: bool) -> bool:
 		SIDE_LEFT:
 			return false
 	return saved
+
+
+## The size the thumbs' controls are this run: one of `SIZES`.
+static func touch_size() -> String:
+	return resolve_touch_size(Cmdline.value(SIZE_ARG), Settings.touch_size())
+
+
+## `flag`, else `saved`, else NORMAL: the first that names a size.
+static func resolve_touch_size(flag: String, saved: String) -> String:
+	for asked: String in [flag.to_lower(), saved]:
+		if asked in SIZES:
+			return asked
+	return SIZE_NORMAL
+
+
+## The physical height of the screen in inches, held as the game holds it
+## (the shorter side, landscape), or 0 where it is not a phone or does not
+## say: a desk's thumbs are a mouse, and a scripted run's frames must not
+## depend on the screen it ran on (`Q27`). `TouchProfile.size_for` reads it.
+static func screen_height_in() -> float:
+	if not caps_frames():
+		return 0.0
+	var screen: Vector2i = DisplayServer.screen_get_size()
+	var pixels: float = float(mini(screen.x, screen.y))
+	var per_in: float = float(DisplayServer.screen_get_dpi())
+	if OS.has_feature("web"):
+		per_in = WEB_POINTS_PER_IN * DisplayServer.screen_get_scale()
+	if pixels <= 0.0 or per_in <= 0.0:
+		return 0.0
+	return pixels / per_in
 
 
 ## Whether this run takes a frame cap at all: a phone, the app or its browser.

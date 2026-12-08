@@ -609,9 +609,10 @@ func _pick_analytics(on: bool) -> void:
 	_relabel.call_deferred()
 
 
-## What is drawn: the drive's camera (`Q274`), a phone's
-## frame cap (`Q223`), and on a free drive's pause its hour (`Q160`, the user's ask) — the day running to night, or the daylight or
-## the night held; a shift always runs the day (`Q162`).
+## What is drawn: the drive's camera (`Q274`), a phone's frame cap (`Q223`), a
+## touch screen's controls' size (`Q276`), and on a free drive's pause its
+## hour (`Q160`, the user's ask) — the day running to night, or the daylight
+## or the night held; a shift always runs the day (`Q162`).
 func _display(column: VBoxContainer) -> void:
 	var cameras: Array = []
 	for code: String in ControlOptions.CAMERAS:
@@ -625,6 +626,20 @@ func _display(column: VBoxContainer) -> void:
 		for fps: int in offered:
 			caps.append(["Fps%d" % fps, "frame_%d" % fps, _pick_frame_cap.bind(fps)])
 		_choices(column, "FrameCaps", "frame_rate", caps, offered.find(ControlOptions.frame_cap()))
+	if stacked:
+		# How large the wheel and the pedals are drawn and read (`Q276`), on any
+		# touch screen and its pause: the sticks draw at the router's sizes and need
+		# no new HUD. Here, not on CONTROLS, which fills the phone's height already.
+		var sizes: Array = []
+		for size: String in ControlOptions.SIZES:
+			sizes.append([size.capitalize(), "touch_size_" + size, _pick_touch_size.bind(size)])
+		_choices(
+			column,
+			"TouchSizes",
+			"touch_size",
+			sizes,
+			ControlOptions.SIZES.find(ControlOptions.touch_size())
+		)
 	if _pausing_free():
 		var current: int = _free_times().find(DayClock.free_time())
 		_choices(column, "Times", "time", _time_choices(_pick_time), current)
@@ -747,6 +762,16 @@ func _pick_wheel(choice: String) -> void:
 	Settings.set_wheel(choice)
 	if ControlOptions.wheel() != choice:
 		push_warning("menu: --touch-wheel= pins the wheel this run; the choice is saved")
+		return
+	steering_changed.emit()
+	_relabel.call_deferred()
+
+
+## Save how large the thumbs' controls are and say so, as the anchor is said.
+func _pick_touch_size(choice: String) -> void:
+	Settings.set_touch_size(choice)
+	if ControlOptions.touch_size() != choice:
+		push_warning("menu: --touch-size= pins the controls' size this run; the choice is saved")
 		return
 	steering_changed.emit()
 	_relabel.call_deferred()

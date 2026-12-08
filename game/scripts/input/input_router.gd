@@ -165,6 +165,9 @@ class Thumb:
 		return true
 
 
+## The table as shipped, and `_touch` the copy this run reads, sized to the
+## player's CONTROL SIZE and the screen (`Q276`) on `refresh_options`.
+var _touch_table: TouchProfile = null
 var _touch: TouchProfile = null
 ## The steering thumb's curve: a slid wheel's is the player's pick of
 ## `_touch`'s three (`Q223`), a spun wheel's its own `spin_curve`;
@@ -262,8 +265,8 @@ func _notification(what: int) -> void:
 ## which is a *driving* test that turns the HUD off.
 func _build_zones() -> void:
 	var layout: HudLayout = HudLayout.for_device()
-	_touch = load(TouchProfile.PATH) as TouchProfile
-	if layout == null or _touch == null:
+	_touch_table = load(TouchProfile.PATH) as TouchProfile
+	if layout == null or _touch_table == null:
 		# Warned rather than fatal: keyboard and gamepad are unaffected and the
 		# game is still playable, which is the honest state to leave a desktop
 		# run in. On a handset it is fatal in practice, and the warning is what
@@ -271,6 +274,7 @@ func _build_zones() -> void:
 		push_warning(
 			"input: no touch zones this run; the layout or %s did not load" % TouchProfile.PATH
 		)
+		_touch_table = null
 		_touch = null
 		return
 	refresh_options()
@@ -304,7 +308,13 @@ func refresh_options() -> void:
 	_steer_thumb.fixed = fixed
 	_drive_thumb.fixed = fixed
 	_spin = ControlOptions.wheel() == ControlOptions.SPIN
-	if _touch != null:
+	if _touch_table != null:
+		# Sized afresh from the table, never from the last copy: a pick made
+		# twice must not compound (`Q276`). At 1 the table itself, as before.
+		var size: float = _touch_table.size_for(
+			ControlOptions.touch_size(), ControlOptions.screen_height_in()
+		)
+		_touch = _touch_table if is_equal_approx(size, 1.0) else _touch_table.scaled(size)
 		_steer_curve = _touch.curve_for(ControlOptions.steering(), _spin)
 
 
@@ -590,7 +600,9 @@ func keyboard_profile() -> KeyboardSteerProfile:
 	return _keys
 
 
-## The touch table, for the skidpad's `--sweep=touch.…`.
+## The touch table as this run reads it, for the skidpad's `--sweep=touch.…`:
+## the shipped one at NORMAL, a sized copy otherwise (`Q276`), which the next
+## `refresh_options` replaces.
 func touch_profile() -> TouchProfile:
 	return _touch
 

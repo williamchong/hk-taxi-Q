@@ -129,6 +129,10 @@ const KEYS: PackedStringArray = [
 	"wheel",
 	"wheel_spin",
 	"wheel_slide",
+	"touch_size",
+	"touch_size_small",
+	"touch_size_normal",
+	"touch_size_large",
 	"side",
 	"side_left",
 	"side_right",
@@ -602,6 +606,23 @@ func _check_groups() -> void:
 		"groups",
 		"the rebuilt pages mark the picks"
 	)
+	# CONTROL SIZE (`Q276`), on DISPLAY: NORMAL marked as shipped, LARGE saved
+	# and said.
+	var phone_display: Node = phone._pages[pages.DISPLAY]
+	var sized_normal: bool = (
+		controls.get_node_or_null("TouchSizes") == null
+		and (phone_display.get_node("TouchSizes/Normal/Button") as Button).disabled
+		and not (phone_display.get_node("TouchSizes/Large/Button") as Button).disabled
+	)
+	(phone_display.get_node("TouchSizes/Large/Button") as Button).pressed.emit()
+	_expect(
+		sized_normal and SettingsScript.touch_size() == "large" and steerings[0] == 2,
+		"groups",
+		"DISPLAY's CONTROL SIZE marks NORMAL, and LARGE is saved and said once"
+	)
+	await process_frame
+	controls = phone._pages[pages.CONTROLS]
+	SettingsScript.set_touch_size("")
 	# Tapping SPIN takes the response away, and SLIDE brings it back.
 	(controls.get_node("Wheels/Spin/Button") as Button).pressed.emit()
 	await process_frame
@@ -624,13 +645,14 @@ func _check_groups() -> void:
 	_expect(
 		(
 			held._pages[pages.CONTROLS].get_node_or_null("Steerings") != null
+			and held._pages[pages.DISPLAY].get_node_or_null("TouchSizes") != null
 			and held._pages[pages.CONTROLS].get_node_or_null("Sides") == null
 			and held._pages[pages.DISPLAY].get_node_or_null("FrameCaps") != null
 			and held._pages[pages.DISPLAY].get_node_or_null("Times") != null
 			and not held._pages.has(pages.LANGUAGE)
 		),
 		"groups",
-		"its CONTROLS has no sides, its DISPLAY the frame cap and the hour, and no LANGUAGE"
+		"its CONTROLS has no sides; DISPLAY the size, cap and hour; no LANGUAGE"
 	)
 	SettingsScript.set_wheel("")
 	_expect(
@@ -655,6 +677,22 @@ func _check_groups() -> void:
 		"a desk's shift pause has the sound and the camera, never the hour; back is the pause"
 	)
 	held_desk.queue_free()
+
+	# A touch screen that is no phone (`Q276`): no frame cap, but DISPLAY for
+	# the controls' size, on a shift's pause too.
+	var touch_shift: StartMenuScript = await _menu_for(true, false, true, true)
+	var display_page: Node = touch_shift._pages.get(pages.DISPLAY)
+	_expect(
+		(
+			touch_shift._shown_groups == [pages.SOUND, pages.CONTROLS, pages.DISPLAY]
+			and display_page != null
+			and display_page.get_node_or_null("TouchSizes") != null
+			and display_page.get_node_or_null("FrameCaps") == null
+		),
+		"groups",
+		"a touch screen's shift pause has DISPLAY for the controls' size, without a frame cap"
+	)
+	touch_shift.queue_free()
 	await _check_pause_hour()
 
 
