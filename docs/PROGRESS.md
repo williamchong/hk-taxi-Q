@@ -269,6 +269,9 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q274` camera views (2026-11-24): CLOSE, FAR and FIRST PERSON on OPTIONS → DISPLAY, first trial
+  values. Owed: the user's comparison by driving, which views stay, and handset frames.
+
 ### Residue inside closed questions
 
 - `e257` paints 2.45 m inside its own bracket; a lane count cannot vary along an edge (`Q113`,

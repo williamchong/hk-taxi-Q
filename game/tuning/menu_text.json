@@ -194,6 +194,22 @@
       "en": "30 FPS",
       "zh": "30 幀"
     },
+    "camera": {
+      "en": "CAMERA",
+      "zh": "鏡頭"
+    },
+    "camera_close": {
+      "en": "CLOSE",
+      "zh": "近"
+    },
+    "camera_far": {
+      "en": "FAR",
+      "zh": "遠"
+    },
+    "camera_first": {
+      "en": "FIRST PERSON",
+      "zh": "第一身"
+    },
     "guide": {
       "en": "HOW TO PLAY",
       "zh": "玩法"

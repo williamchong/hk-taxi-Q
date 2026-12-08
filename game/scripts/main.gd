@@ -154,6 +154,7 @@ func pause() -> void:
 	# steering response and a free drive's hour. Never the side: that is a new HUD, which the pause does not offer.
 	shown.steering_changed.connect(_on_steering_changed)
 	shown.free_time_changed.connect(_on_free_time_changed)
+	shown.camera_changed.connect(_on_camera_changed)
 	shown.ended.connect(_on_run_ended)
 	_gui.add_child(shown)
 	_pause_menu = shown
@@ -275,6 +276,7 @@ func _follow_menu(shown: StartMenu) -> void:
 	shown.language_changed.connect(_on_language_changed)
 	shown.steering_changed.connect(_on_steering_changed)
 	shown.side_changed.connect(_on_side_changed)
+	shown.camera_changed.connect(_on_camera_changed)
 	shown.page_shown.connect(level.frame_menu)
 	# The page it opened on was shown before anything listened; cut to it.
 	level.frame_menu(shown.shot(), true)
@@ -435,6 +437,13 @@ func _on_language_changed(_code: String) -> void:
 ## over a paused drive — the thumbs were let go as the pause began.
 func _on_steering_changed() -> void:
 	_tell_router(&"refresh_options")
+
+
+## The drive's camera was picked again: the rig takes it, at once under a
+## pause and from the drive's first tick under the boot menu.
+func _on_camera_changed() -> void:
+	if level.camera_rig != null:
+		level.camera_rig.use_view()
 
 
 ## The thumbs swapped sides: the zones are built afresh, and the HUD with them,

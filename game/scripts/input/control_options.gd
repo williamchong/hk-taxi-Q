@@ -3,7 +3,7 @@ extends RefCounted
 ## The player's picks that change how a drive handles or runs (`Q223`): the
 ## touch steering's response, whether the thumbs' controls stand still (`Q239`),
 ## whether the wheel is spun or slid (`Q251`), which thumb steers, and a
-## phone's frame cap.
+## phone's frame cap — and the drive's camera, though it is no control.
 ##
 ## ⚠️ **A dev flag beats a saved option**, as `Locale.language()` reads
 ## `--lang=` first: a scripted touch run must steer the same on every machine
@@ -20,6 +20,8 @@ const SIDE_ARG: String = "--touch-side="
 const ANCHOR_ARG: String = "--touch-anchor="
 ## `--touch-wheel=spin|slide`: how the steering thumb turns the wheel (`Q251`).
 const WHEEL_ARG: String = "--touch-wheel="
+## `--camera-view=close|far|first`: the drive's framing (`Q274`).
+const CAMERA_ARG: String = "--camera-view="
 
 const GENTLE: String = "gentle"
 const NORMAL: String = "normal"
@@ -39,6 +41,13 @@ const ANCHORS: PackedStringArray = [RELATIVE, FIXED]
 const SPIN: String = "spin"
 const SLIDE: String = "slide"
 const WHEELS: PackedStringArray = [SPIN, SLIDE]
+## The chase as first shipped (`camera.tres`), one further back and higher
+## (`camera_far.tres`), and one from the car's nose with the car left out of
+## the frame (`camera_first.tres`). In the order the menu offers them.
+const CAMERA_CLOSE: String = "close"
+const CAMERA_FAR: String = "far"
+const CAMERA_FIRST: String = "first"
+const CAMERAS: PackedStringArray = [CAMERA_CLOSE, CAMERA_FAR, CAMERA_FIRST]
 const SIDE_LEFT: String = "left"
 const SIDE_RIGHT: String = "right"
 const MAX_FPS_SETTING: String = "application/run/max_fps"
@@ -78,6 +87,19 @@ static func resolve_anchor(flag: String, saved: String) -> String:
 ## How the steering thumb turns the wheel this run: one of `WHEELS`.
 static func wheel() -> String:
 	return resolve_wheel(Cmdline.value(WHEEL_ARG), Settings.wheel())
+
+
+## The camera this run drives with: one of `CAMERAS`.
+static func camera() -> String:
+	return resolve_camera(Cmdline.value(CAMERA_ARG), Settings.camera())
+
+
+## `flag`, else `saved`, else CLOSE, the view as first shipped.
+static func resolve_camera(flag: String, saved: String) -> String:
+	for asked: String in [flag.to_lower(), saved]:
+		if asked in CAMERAS:
+			return asked
+	return CAMERA_CLOSE
 
 
 ## `flag`, else `saved`, else SPIN (the user's call, `Q251`).

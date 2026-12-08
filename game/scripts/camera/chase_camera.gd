@@ -20,7 +20,17 @@ extends SpringArm3D
 @export var target: Node3D
 @export var camera: Camera3D
 
+## The render layer the car's own meshes go on while a view hides them, and
+## which that view's camera leaves out of its cull mask. No other layer user
+## takes bit 20 (`GeneratedLayer.FAR_VISUAL_LAYER` is bit 2).
+const TARGET_LAYER: int = 1 << 19
+
 @export var profile: ChaseProfile
+## The other two framings OPTIONS → DISPLAY offers (`Q274`), by
+## `ControlOptions.CAMERAS`; `profile` is the close one. A rig
+## without them, the dev scenes', drives on `profile` whatever was picked.
+@export var far_profile: ChaseProfile
+@export var first_profile: ChaseProfile
 ## Where the look-back button is read from. A `NodePath` to the `InputRouter`
 ## autoload rather than its global name, for `VehicleController.input_path`'s
 ## reason (`Q119`); a rig with no router simply never looks back.
@@ -32,6 +42,8 @@ var _yaw: float = 0.0
 ## overridden by a VehicleController target's own HandlingProfile — see
 ## chase_profile.gd's fov_full_kph for which of those the shipped scenes use.
 var _fov_full_kph: float = 0.0
+## The framing in force: `profile`, or the one `use_view` picked.
+var _view: ChaseProfile = null
 
 
 func _ready() -> void:
@@ -45,16 +57,73 @@ func _ready() -> void:
 	# two render perfectly while being wrong — a rig that never yaws, and a spring
 	# arm collapsed into the car — which is why they are caught here and not left
 	# to be noticed. vehicle_controller.gd guards its own profile the same way.
-	assert(profile.distance > 0.0, "ChaseProfile.distance is zero.")
-	assert(profile.follow_response > 0.0, "ChaseProfile.follow_response is zero.")
-	assert(profile.yaw_response > 0.0, "ChaseProfile.yaw_response is zero.")
-	assert(profile.fov_full_kph > 0.0, "ChaseProfile.fov_full_kph is zero.")
+	for view: ChaseProfile in [profile, far_profile, first_profile]:
+		if view == null:
+			continue
+		assert(view.distance > 0.0, "ChaseProfile.distance is zero.")
+		assert(view.follow_response > 0.0, "ChaseProfile.follow_response is zero.")
+		assert(view.yaw_response > 0.0, "ChaseProfile.yaw_response is zero.")
+		assert(view.fov_full_kph > 0.0, "ChaseProfile.fov_full_kph is zero.")
+	# The car never blocks its own camera: the first-person anchor is inside
+	# its body box.
+	if target is CollisionObject3D:
+		add_excluded_object((target as CollisionObject3D).get_rid())
 
 	top_level = true
 	_fov_full_kph = profile.fov_full_kph
 	if target is VehicleController:
 		_fov_full_kph = (target as VehicleController).top_speed_kph()
+	_view = _profile_of(ControlOptions.camera())
 	snap_to_target()
+
+
+## Frame the car the way the player's pick (`ControlOptions.camera`) names, at
+## once where this rig is chasing — a pick under the pause shows in the held
+## frame — else from the next `snap_to_target`, under the menu's orbit.
+func use_view() -> void:
+	_view = _profile_of(ControlOptions.camera())
+	if is_physics_processing():
+		snap_to_target()
+
+
+## Put the car back in the frame, for the menu's orbit round it.
+func show_target() -> void:
+	camera.cull_mask |= TARGET_LAYER
+
+
+func _profile_of(code: String) -> ChaseProfile:
+	match code:
+		ControlOptions.CAMERA_FAR:
+			if far_profile != null:
+				return far_profile
+		ControlOptions.CAMERA_FIRST:
+			if first_profile != null:
+				return first_profile
+	return profile
+
+
+## The point the rig hangs off: above the car's origin, and `forward_m` along
+## its heading, levelled so a pitching body does not bob the view.
+func _anchor() -> Vector3:
+	var ahead: Vector3 = -target.global_basis.z
+	ahead.y = 0.0
+	if ahead.length_squared() > 0.0:
+		ahead = ahead.normalized()
+	return target.global_position + Vector3.UP * _view.height + ahead * _view.forward_m
+
+
+func _hide_target(hidden: bool) -> void:
+	if not hidden:
+		show_target()
+		return
+	# Walked on every hide, not once: some meshes are built after `_ready`, and
+	# a snap is rare. Top-level meshes are the trail the car leaves in the
+	# world — skid marks, smoke, sparks, the light streak — and stay in frame.
+	for found: Node in target.find_children("*", "GeometryInstance3D", true, false):
+		var mesh := found as GeometryInstance3D
+		if not mesh.top_level:
+			mesh.layers = TARGET_LAYER
+	camera.cull_mask &= ~TARGET_LAYER
 
 
 ## Jump to the target instead of easing toward it, for a car that was teleported.
@@ -73,9 +142,10 @@ func snap_to_target() -> void:
 	# The whole pose the tick below settles on, not the car's origin alone: that
 	# was `profile.height` under the anchor, so every snap eased up for a few
 	# ticks, and the streamer measures from this camera.
-	spring_length = profile.distance
-	global_position = target.global_position + Vector3.UP * profile.height
-	global_rotation = Vector3(deg_to_rad(profile.pitch_deg), _yaw, 0.0)
+	spring_length = _view.distance
+	global_position = _anchor()
+	global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw, 0.0)
+	_hide_target(_view.hide_target)
 
 
 func _physics_process(delta: float) -> void:
@@ -94,19 +164,18 @@ func _physics_process(delta: float) -> void:
 	# that residual is float noise, so two identical presses can swing opposite
 	# ways. Harmless, and not worth a bias term that would lie about the frame.
 	var yaw_error: float = angle_difference(_yaw, desired_yaw)
-	_yaw = wrapf(_yaw + yaw_error * _closed(profile.yaw_response, delta), -PI, PI)
+	_yaw = wrapf(_yaw + yaw_error * _closed(_view.yaw_response, delta), -PI, PI)
 
 	# Written every tick rather than at _ready, so a live edit to any dial takes
 	# effect on the next frame — vehicle_controller.gd states that house rule.
-	spring_length = profile.distance
-	var anchor: Vector3 = target.global_position + Vector3.UP * profile.height
-	global_position = global_position.lerp(anchor, _closed(profile.follow_response, delta))
-	global_rotation = Vector3(deg_to_rad(profile.pitch_deg), _yaw, 0.0)
+	spring_length = _view.distance
+	global_position = global_position.lerp(_anchor(), _closed(_view.follow_response, delta))
+	global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw, 0.0)
 
 	var kph: float = 0.0
 	if target is VehicleController:
 		kph = absf((target as VehicleController).forward_speed_kph())
-	var fov: float = profile.fov_base + profile.fov_boost * clampf(kph / _fov_full_kph, 0.0, 1.0)
+	var fov: float = _view.fov_base + _view.fov_boost * clampf(kph / _fov_full_kph, 0.0, 1.0)
 	if not is_equal_approx(fov, camera.fov):
 		camera.fov = fov
 

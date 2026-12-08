@@ -4012,3 +4012,19 @@ drive4.
   reseeded); `verify_settings` pins the values.
 - Web PCK 100,016,056 → 100,270,872 bytes (+254,816). Hennessy Road on Mobile: one pixel moves, at
   the far end where the signs are smallest.
+
+## `Q274` — Three camera views on OPTIONS → DISPLAY
+
+**Status.** Built 2026-11-24 for comparison (a player's request, relayed by the user); the user
+has not yet picked which views stay.
+
+- CLOSE (`camera.tres`, unchanged, the default), FAR (`camera_far.tres`: 10 m back, 2 m up,
+  −12°) and FIRST PERSON (`camera_first.tres`: 2.0 m ahead of the car's origin, 1.1 m up, the car's
+  meshes on `ChaseCamera.TARGET_LAYER`, left out of the camera's cull mask so the car still casts its
+  shadow). One `ChaseCamera`, never a second camera, for `MenuOrbit`'s reason: the streamer
+  measures from the rig.
+- DISPLAY is now on every menu, the desk's boot menu and a shift's pause included. Saved in
+  `Settings`; `--camera-view=` beats the save (`--camera=` was taken by the harness's fixed pose),
+  and `drive.sh` pins `close`.
+- The rig now excludes the car's own body from the spring arm's cast, since the first-person anchor
+  sits inside it.

@@ -89,6 +89,7 @@ frame does not depend on this machine's saved options.
 | `--out=dir` | default `build/driver/`; relative paths anchor to the repo root |
 | `--hold=action@start+duration` | press an action; repeatable. Actions are `[input]` in `game/project.godot`: `accelerate`, `brake_reverse`, `steer_left`, `steer_right`, `handbrake`, `horn`, `look_back` |
 | `--camera=x,y,z` / `--look=x,y,z` | place the camera — preview scenes only; the chase camera overwrites it in a drive |
+| `--camera-view=close\|far\|first` | the drive's camera view (OPTIONS → DISPLAY → CAMERA), beating the saved pick; `drive.sh` pins `close` |
 | `--spawn-fare=<region>/<id>` | start the drive on that fare node, no setback (`wan_chai/f_004` is the start line itself). |
 | `--spawn-at=x,y,z` + `--spawn-facing=x,y,z` | put the car at a point in engine metres facing another; the way to start on a deck (`--spawn-at=268,10.5,531 --spawn-facing=268,10,600` is Fleming Road's flyover) |
 | `--tyres=res://tuning/<table>.tres` | run the car's tyre model on a trial table (the shipped car is on `tyre.tres`) |

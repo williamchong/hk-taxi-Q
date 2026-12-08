@@ -484,14 +484,15 @@ func _check_music(menu: Node, master: int) -> void:
 ## device's and the menu's, a list of one is skipped, the way back is one
 ## step, and a pause never offers what needs a new HUD — the language, the
 ## thumbs' sides. The hour is a free drive's pause's alone (the user's ask):
-## never HOME's OPTIONS, never a shift's pause.
+## never HOME's OPTIONS, never a shift's pause. The camera is every menu's
+## DISPLAY (`Q274`), so a desk lists DISPLAY too.
 func _check_groups() -> void:
 	var pages: Dictionary = StartMenuScript.Page
 	var desk: StartMenuScript = await _menu_for(false, false, false)
 	_expect(
-		desk._shown_groups == [pages.SOUND, pages.LANGUAGE, pages.PRIVACY],
+		desk._shown_groups == [pages.SOUND, pages.DISPLAY, pages.LANGUAGE, pages.PRIVACY],
 		"groups",
-		"a desk lists SOUND, LANGUAGE and PRIVACY: its DISPLAY has nothing"
+		"a desk lists SOUND, DISPLAY, LANGUAGE and PRIVACY"
 	)
 	var list: Control = desk._pages[pages.OPTIONS]
 	_expect(
@@ -503,7 +504,17 @@ func _check_groups() -> void:
 		"groups",
 		"the list carries a choice per group and none for CONTROLS"
 	)
-	_expect(not desk._pages.has(pages.DISPLAY), "groups", "a desk's boot menu builds no DISPLAY")
+	var display: Control = desk._pages[pages.DISPLAY]
+	_expect(
+		(
+			display.get_node_or_null("Cameras") != null
+			and display.get_node_or_null("FrameCaps") == null
+			and display.get_node_or_null("Times") == null
+		),
+		"groups",
+		"a desk's boot DISPLAY is the camera alone: no frame cap, no hour"
+	)
+	await _check_camera(desk)
 	desk._show(pages.SOUND)
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
@@ -631,12 +642,17 @@ func _check_groups() -> void:
 
 	var held_desk: StartMenuScript = await _menu_for(false, false, true, true)
 	held_desk._show(held_desk._options_page())
-	var on_sound: bool = held_desk._page == pages.SOUND
+	var held_on_list: bool = held_desk._page == pages.OPTIONS
 	held_desk._show(held_desk._back_of(held_desk._page))
 	_expect(
-		held_desk._shown_groups == [pages.SOUND] and on_sound and held_desk._page == pages.PAUSE,
+		(
+			held_desk._shown_groups == [pages.SOUND, pages.DISPLAY]
+			and held_on_list
+			and held_desk._page == pages.PAUSE
+			and held_desk._pages[pages.DISPLAY].get_node_or_null("Times") == null
+		),
 		"groups",
-		"a desk's shift pause has the sound alone: OPTIONS opens it, and its way back is the pause"
+		"a desk's shift pause has the sound and the camera, never the hour; back is the pause"
 	)
 	held_desk.queue_free()
 	await _check_pause_hour()
@@ -1857,3 +1873,44 @@ func _check_image_of(
 ## A missing file is the state wanted, so the error is not read.
 func _forget_settings_file() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
+
+
+## The camera (`Q274`): CLOSE marked where none was saved,
+## a press saves the pick and says so, and the flag beats the save.
+func _check_camera(menu: StartMenuScript) -> void:
+	var row: Node = menu._pages[StartMenuScript.Page.DISPLAY].get_node("Cameras")
+	_expect(
+		(
+			row.get_child_count() == ControlOptionsScript.CAMERAS.size()
+			and (row.get_node("Close/Button") as Button).disabled
+			and not (row.get_node("First/Button") as Button).disabled
+		),
+		"camera",
+		"DISPLAY offers CLOSE, FAR and FIRST PERSON with CLOSE marked"
+	)
+	var heard: Array[bool] = [false]
+	var hear: Callable = func() -> void: heard[0] = true
+	menu.camera_changed.connect(hear)
+	(row.get_node("First/Button") as Button).pressed.emit()
+	menu.camera_changed.disconnect(hear)
+	_expect(
+		(
+			SettingsScript.camera() == "first"
+			and ControlOptionsScript.camera() == "first"
+			and heard[0]
+		),
+		"camera",
+		"a press saves FIRST PERSON and says so"
+	)
+	SettingsScript.set_camera("")
+	_expect(
+		(
+			ControlOptionsScript.resolve_camera("far", "first") == "far"
+			and ControlOptionsScript.resolve_camera("", "first") == "first"
+			and ControlOptionsScript.resolve_camera("", "") == "close"
+			and ControlOptionsScript.resolve_camera("", "sideways") == "close"
+		),
+		"camera",
+		"--camera-view= beats the save, and nothing or junk is CLOSE"
+	)
+	await process_frame

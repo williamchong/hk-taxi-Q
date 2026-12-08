@@ -25,6 +25,7 @@ const KEY_STEER_ON_RIGHT: String = "steer_on_right"
 const KEY_ANCHOR: String = "anchor"
 const KEY_WHEEL: String = "wheel"
 const KEY_FRAME_CAP: String = "frame_cap"
+const KEY_CAMERA: String = "camera"
 const KEY_ANALYTICS: String = "analytics"
 ## The frame caps a phone is offered (`Q223`): the project's own 60
 ## (`application/run/max_fps.mobile`) and half of it, which is a whole number
@@ -186,6 +187,16 @@ static func steer_on_right() -> bool:
 
 static func set_steer_on_right(on: bool) -> void:
 	_write(KEY_STEER_ON_RIGHT, on)
+
+
+## The drive's camera as saved, or "" where none was: `ControlOptions.camera`
+## reads this after its flag and names the default.
+static func camera() -> String:
+	return str(_read().get_value(SECTION, KEY_CAMERA, ""))
+
+
+static func set_camera(choice: String) -> void:
+	_write(KEY_CAMERA, choice)
 
 
 ## A phone's frame cap (`Q223`): one of `offered` — what this screen can show,

@@ -16,7 +16,7 @@ extends CanvasLayer
 ## `pausing` set on the PAUSE page, over a tree it has paused, so this one
 ## alone runs — RESUME, HOW TO PLAY, OPTIONS, and the way out of the run. Its
 ## OPTIONS are the ones a held drive can take (`Q223`): the sound, the
-## steering thumb's response, a phone's frame cap, a free drive's hour. Never the language nor the
+## steering thumb's response, the camera, a phone's frame cap, a free drive's hour. Never the language nor the
 ## thumbs' sides: each is a new HUD (`Main._renew_hud`), and a HUD readied
 ## mid-fare would never hear the fare's signals already sent.
 ##
@@ -62,6 +62,9 @@ signal language_changed(code: String)
 signal steering_changed
 ## The player swapped the thumbs' sides: new touch zones and a new HUD, `Main`'s.
 signal side_changed
+## The player picked the drive's camera; `ControlOptions.camera()` already
+## answers it, and `Main` tells the rig.
+signal camera_changed
 ## A page opened; `Main` hands `shot` to the camera round the parked car.
 signal page_shown(shot: MenuShot)
 ## The pause's RESUME: `Main` unpauses the drive where it stood and frees this.
@@ -360,11 +363,9 @@ func _groups() -> Array[Page]:
 	# The thumbs' own: nothing in it for a keyboard or a pad.
 	if stacked:
 		groups.append(Page.CONTROLS)
-	# The frame cap is a phone's and the hour a free drive's pause's (it is
-	# picked as the drive begins, never on HOME), so a desk's boot menu and its
-	# shift's pause have nothing to show here.
-	if phone or _pausing_free():
-		groups.append(Page.DISPLAY)
+	# Every menu's: the camera is on it (`Q274`), beside a
+	# phone's frame cap and a free drive's pause's hour.
+	groups.append(Page.DISPLAY)
 	# The language and the usage events (`Q256`) are the boot menu's alone.
 	if not pausing:
 		groups.append(Page.LANGUAGE)
@@ -608,10 +609,16 @@ func _pick_analytics(on: bool) -> void:
 	_relabel.call_deferred()
 
 
-## What is drawn: a phone's frame cap (`Q223`), and on a free drive's pause its
-## hour (`Q160`, the user's ask) — the day running to night, or the daylight or
+## What is drawn: the drive's camera (`Q274`), a phone's
+## frame cap (`Q223`), and on a free drive's pause its hour (`Q160`, the user's ask) — the day running to night, or the daylight or
 ## the night held; a shift always runs the day (`Q162`).
 func _display(column: VBoxContainer) -> void:
+	var cameras: Array = []
+	for code: String in ControlOptions.CAMERAS:
+		cameras.append([code.capitalize(), "camera_" + code, _pick_camera.bind(code)])
+	_choices(
+		column, "Cameras", "camera", cameras, ControlOptions.CAMERAS.find(ControlOptions.camera())
+	)
 	if phone:
 		var offered: PackedInt32Array = ControlOptions.frame_caps()
 		var caps: Array = []
@@ -753,6 +760,16 @@ func _pick_side(on_right: bool) -> void:
 		push_warning("menu: --touch-side= pins the thumbs' sides this run; the choice is saved")
 		return
 	side_changed.emit()
+	_relabel.call_deferred()
+
+
+## Save the drive's camera and say so: under the pause the held frame shows it.
+func _pick_camera(choice: String) -> void:
+	Settings.set_camera(choice)
+	if ControlOptions.camera() != choice:
+		push_warning("menu: --camera-view= pins the camera this run; the choice is saved")
+		return
+	camera_changed.emit()
 	_relabel.call_deferred()
 
 

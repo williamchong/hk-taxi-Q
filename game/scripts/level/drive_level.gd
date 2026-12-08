@@ -274,6 +274,8 @@ func park() -> void:
 		fares.set_physics_process(false)
 	if camera_rig != null:
 		camera_rig.set_physics_process(false)
+		# A first-person view left the car out of the frame; the menu shows it.
+		camera_rig.show_target()
 	if attract != null:
 		attract.begin()
 

@@ -23,8 +23,10 @@ extends Resource
 
 @export_group("Framing")
 
-## How far behind the car the rig sits, as the spring arm's length.
-@export_range(1.0, 15.0, 0.1, "suffix:m") var distance: float
+## How far behind the car the rig sits, as the spring arm's length. Never
+## zero (`ChaseCamera` asserts it): the first-person view keeps a few
+## centimetres, so the arm still has a direction to cast in.
+@export_range(0.01, 15.0, 0.1, "suffix:m") var distance: float
 
 ## How far above the car's origin the rig's anchor sits.
 @export_range(0.0, 5.0, 0.1, "suffix:m") var height: float
@@ -33,6 +35,15 @@ extends Resource
 ## reach the camera through nothing, which is why suspension heave does not tip
 ## the horizon.
 @export_range(-60.0, 0.0, 0.5, "suffix:°") var pitch_deg: float
+
+## How far ahead of the car's origin, along its heading, the anchor sits: 0 for
+## a chase, the nose for the first-person view (`Q274`).
+@export_range(0.0, 5.0, 0.1, "suffix:m") var forward_m: float
+
+## Whether the car's own meshes are left out of the frame, for a view from
+## inside its bodywork. `ChaseCamera` does it with the camera's cull mask, so
+## the car still casts its shadow and its lamps still light the road.
+@export var hide_target: bool
 
 @export_group("Follow")
 
