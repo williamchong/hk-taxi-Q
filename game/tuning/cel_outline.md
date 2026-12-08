@@ -24,9 +24,12 @@ quad in both rig scenes. The shader's header says how it works and why it reads 
   plane seen grazing, draws rows of ink stripes from depth rounding.
 - `fade_start_m` 120, `fade_end_m` 240: the line is gone before the 250 m LOD1 switch
   (`streaming.tres`).
-- `night_colour` `(0.6, 0.66, 0.8)`, `night_glow` 0.45 (`Q160`): as the rig's `night_lights` rises
-  the colour blends, on the square, to a pale moonlit rim. `night_width_px` 0.0 and `night_reach`
-  1.0 are no-ops. The shader's own defaults are the cyan, wider line the user refused as "too
+- `night_glow` 0.0 (`Q275`): the line stays black at night. The shader blends, on the
+  `night_lights` square, to `night_colour` times `night_glow`, so at 0 it darkens from
+  `ink_colour` to pure black. A player found `Q160`'s pale rim (0.45) a white outline round
+  dark buildings; the user picked black over no line, 0.25 and 0.12 from night frames on
+  2026-12-08. `night_colour` `(0.6, 0.66, 0.8)` is kept for the way back. `night_width_px` 0.0
+  and `night_reach` 1.0 are no-ops. The shader's own defaults are the cyan, wider line the user refused as "too
   scifi"; do not let a key fall back to them.
 
 Thin things ink solid: a pole narrower than about two line widths is outlined from both sides. No

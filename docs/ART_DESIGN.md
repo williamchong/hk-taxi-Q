@@ -115,7 +115,7 @@ Rules any façade change must keep:
 Every crease and silhouette carries a thin black line — the user's pick on 2026-11-18, to sit with
 the vehicles' comic line (`Q248`), reversing the first pick of each surface's own hue darkened. `cel_outline.gdshader` on the rig's `CelOutline` quad
 (`visible` is the switch; values in `tuning/cel_outline.tres`): depth-only edges, one ink
-colour, faded out by 240 m, a pale rim at night. One draw call;
+colour, faded out by 240 m, black at night too (`Q275`). One draw call;
 it inks everything on screen. Vehicles add detail lines from their own mesh (`Q196`, `Q232`).
 
 ### What buildings will not get
@@ -244,7 +244,7 @@ unused.
 - **The day runs to night as game time** (`Q160`, `Q222`): one rig blending keyframes in
   `tuning/day_to_night.tres` (morning, noon, afternoon, dusk, twilight, night, dawn), never two
   rigs cross-fading. Night is a realistic one with lit touches — lantern pools, floodlit blocks,
-  lit paint, the pale outline rim. A lit layer multiplies the rig's `night_lights`; nothing lights
+  lit paint. A lit layer multiplies the rig's `night_lights`; nothing lights
   by day. `lit_window_share` ships 0.0; neon signage is not built.
 - Shade is lit by the street (`Q215`): sky contribution 0.4, the rest a warm grey bounce. A
   saturated sky paints dark asphalt blue; do not reach for the road palette.

@@ -4031,3 +4031,18 @@ has not yet picked which views stay.
   and `drive.sh` pins `close`.
 - The rig now excludes the car's own body from the spring arm's cast, since the first-person anchor
   sits inside it.
+
+## `Q275` — The city's line stays black at night
+
+**Status.** Built 2026-12-08, the user's pick from night frames, on a player's report that the
+white outline round buildings at night looks strange. Amends `Q160`'s pale rim.
+
+- `cel_outline.tres` `night_glow` 0.45 → 0.0: the line darkens from `ink_colour` to black as
+  `night_lights` rises, rather than blending to `night_colour`'s moonlit rim. One value; no
+  shader change.
+- On the sheet, Hennessy Road and the chase camera at HKCEC, held at night: current (0.45), no line,
+  black, 0.25, 0.12. The rim read brighter than the asphalt it edged; no line flattened the blocks;
+  0.25 kept a grey line along the kerbs; 0.12 was close to no line.
+- Cost: black is lost on dark road and sky, the taxi's silhouette against the road included.
+  The skyline was never drawn by it, since the line is gone by 240 m.
+- Way back: `night_glow` 0.45. `night_colour` stays in the file for it.
