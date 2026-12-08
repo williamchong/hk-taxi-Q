@@ -1162,6 +1162,7 @@ func _check_lane_looks(
 	)
 	_check_steer(system, ahead, behind)
 	_check_grade(system, behind)
+	_check_roll(system, behind)
 
 
 ## A car moving across the lanes is drawn turned the way it moves (`Q244`, the
@@ -1255,6 +1256,43 @@ func _check_grade(system: TrafficSystem, car: TrafficSystem.Car) -> void:
 		(
 			"a car is drawn nose-up climbing e%d (%.1f%%) and nose-down coming down it (%.3f, %.3f)"
 			% [steepest, grade * 100.0, noses[0], noses[1]]
+		)
+	)
+
+
+## Of a turn: a car hundreds of metres out carries its position in single
+## floats, a few tenths of a millimetre apart.
+const ROLL_SLACK: float = 1e-4
+
+
+## A car's wheels turn as it rolls (`Q279`): a car kind reads a wheel off its
+## mesh, a quarter of its tread forward turns it a quarter and as far back
+## undoes it, and neither a sideways shove nor a car put down somewhere new
+## turns it at all.
+func _check_roll(system: TrafficSystem, car: TrafficSystem.Car) -> void:
+	var radius: float = system._wheel_radii[car.kind]
+	_expect(radius > 0.0, "roll", "a '%s' reads its wheel off its mesh" % system._kinds[car.kind])
+	if radius <= 0.0:
+		return
+	var at: Transform3D = car.pose
+	var quarter: Vector3 = -at.basis.z * TAU * radius * 0.25
+	var ahead: float = TrafficSystem.wheel_turned(0.5, at, at.translated(quarter), radius)
+	var back: float = TrafficSystem.wheel_turned(ahead, at.translated(quarter), at, radius)
+	var shoved: float = TrafficSystem.wheel_turned(0.5, at, at.translated(at.basis.x), radius)
+	var moved: float = TrafficSystem.wheel_turned(
+		0.5, at, at.translated(-at.basis.z * (TrafficSystem.ROLL_JUMP_M + 1.0)), radius
+	)
+	_expect(
+		(
+			absf(ahead - 0.75) < ROLL_SLACK
+			and absf(back - 0.5) < ROLL_SLACK
+			and absf(shoved - 0.5) < ROLL_SLACK
+			and absf(moved - 0.5) < ROLL_SLACK
+		),
+		"roll",
+		(
+			"a quarter of a %.2f m wheel's tread forward turns it a quarter and back undoes it (%.3f, %.3f); a shove and a jump turn none (%.3f, %.3f)"
+			% [radius, ahead, back, shoved, moved]
 		)
 	)
 

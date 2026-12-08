@@ -71,6 +71,7 @@ from make_vehicle import (  # noqa: E402
     MARKER_PAINT,
     RED,
     SILVER,
+    WHEEL,
     Chassis,
     Proportions,
     _marked,
@@ -1722,6 +1723,8 @@ def _liveried(body: MeshData, shape: Shape) -> MeshData:
     assert body.colours is not None and body.uvs is not None
     hit = np.all(body.colours[:, :3] == np.array(shape.livery, dtype=np.uint8), axis=1)
     hit &= body.uvs[:, 1] == MARKER_PAINT
+    # A wheel rolls in its own slot (`WHEEL`) and wears no livery.
+    hit &= body.uvs[:, 0] != WHEEL
     if not hit.any():
         raise ValueError(f"{shape.kind}: livery {shape.livery} is on no painted vertex")
     uvs = body.uvs.copy()

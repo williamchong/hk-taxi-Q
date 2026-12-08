@@ -51,6 +51,8 @@ const LIT_CABINS: Dictionary[String, float] = {
 const PRESSED: Array[String] = ["car_a", "car_b", "minibus", "bus", "van", "lorry"]
 const RELIEF_MARKERS: Array[float] = [0.0, 3.0, 4.0]
 const RELIEF_SPAN: float = 256.0
+## The kinds whose wheels do not roll (`Q279`): skirted to the sill.
+const UNROLLED: Array[String] = ["tram"]
 
 var _problems: PackedStringArray = []
 
@@ -79,6 +81,7 @@ func _init() -> void:
 				_check_liveries(library)
 				_check_cabins(library)
 				_check_relief(library)
+				_check_wheels(library)
 			_check_entries(document)
 	for problem: String in _problems:
 		printerr("  FAIL  ", problem)
@@ -224,6 +227,23 @@ func _check_relief(library: Dictionary[String, Mesh]) -> void:
 		if not codes.is_empty():
 			pressed.append("%s %d" % [kind, codes.keys()[0]])
 	print("  info  pressed kinds: %s" % ", ".join(pressed))
+
+
+## Every kind but the tram rolls (`Q279`): the import door found its axles, so
+## `VehicleBodyBatch.wheel_radius_m` reads a wheel the roster's size — a door
+## that drops `CUSTOM0` or the wheel slots reads 0, and the traffic's wheels
+## stand still with no error. The tram's trucks are skirted and do not roll.
+func _check_wheels(library: Dictionary[String, Mesh]) -> void:
+	var rolled: PackedStringArray = []
+	for kind: String in library:
+		var radius: float = VehicleBodyBatch.wheel_radius_m(library[kind])
+		_expect(
+			(radius > 0.0) == (kind not in UNROLLED),
+			"'%s' rolls wheels of %.2f m; every kind but %s rolls one" % [kind, radius, UNROLLED]
+		)
+		if radius > 0.0:
+			rolled.append("%s %.2f" % [kind, radius])
+	print("  info  rolling wheels: %s" % ", ".join(rolled))
 
 
 ## Every entry's `hours` is a window or null and its `chance` a share.

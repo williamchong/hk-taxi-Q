@@ -154,6 +154,9 @@ const STRUCK_SLACK_M: float = 0.5
 const SWEEP_LIFT_M: float = 0.3
 ## Under this spin, in rad/s, a knocked car under `STOPPED_MPS` has settled.
 const STILL_SPIN: float = 0.05
+## A drawn step longer than this, in metres, is a car put down somewhere new,
+## not one that rolled there: no car covers a metre in a tick.
+const ROLL_JUMP_M: float = 5.0
 ## Pieces a knocked car's way back to its lane is tested in.
 const RECOVER_SAMPLES: int = 6
 ## Under this many metres to one side of where it stands, a rejoin is straight on
@@ -339,6 +342,9 @@ class Car:
 	var knocked: bool = false
 	var slide: Vector3 = Vector3.ZERO
 	var spin: float = 0.0
+	## How far round its wheels are, 0 to 1 a turn (`Q279`): the instance's
+	## colour alpha, which `vehicle_wheel.gdshaderinc` turns them by.
+	var wheel_turn: float = 0.0
 	## Seconds since the knock, for its driver's reaction; seconds stood still.
 	var knocked_s: float = 0.0
 	var still_s: float = 0.0
@@ -444,6 +450,8 @@ var _met := KinematicCollision3D.new()
 var _kinds: PackedStringArray = []
 var _meshes: Array[Mesh] = []
 var _extents: Array[AABB] = []
+## Each kind's wheel radius, 0 where it has none that roll (`Q279`).
+var _wheel_radii: PackedFloat32Array = []
 var _batches: Array[MultiMesh] = []
 ## Every live car's headlamp beam at night (`TrafficBeams`); null where its
 ## material did not load, and the cars then run with their lenses alone.
@@ -808,6 +816,7 @@ func _add_kind(kind: String, mesh: Mesh, by_hour: PackedFloat32Array) -> int:
 	_kinds.append(kind)
 	_meshes.append(mesh)
 	_extents.append(mesh.get_aabb())
+	_wheel_radii.append(VehicleBodyBatch.wheel_radius_m(mesh))
 	fleet_mix.add_kind(by_hour)
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -1142,6 +1151,8 @@ func step(delta: float) -> void:
 				_take_slot(car)
 			var drawn: Transform3D = drawn_pose(car)
 			if fresh or drawn != car.posed_at:
+				if not fresh:
+					_roll(car, drawn)
 				car.posed_at = drawn
 				car.body.global_transform = drawn
 				_batches[car.kind].set_instance_transform(car.slot, drawn)
@@ -3093,6 +3104,33 @@ func _write_instance(car: Car) -> void:
 	var batch: MultiMesh = _batches[car.kind]
 	batch.set_instance_transform(car.slot, drawn_pose(car))
 	batch.set_instance_custom_data(car.slot, _datum(car))
+	batch.set_instance_color(car.slot, _wheel_colour(car))
+
+
+## Turn `car`'s wheels by how far it moved along its own nose from where it
+## was last drawn to `drawn` (`Q279`) — forward or back, and a knocked car's
+## slide too; a sideways shove turns nothing. A step past `ROLL_JUMP_M` is a
+## car put down somewhere new, and rolls nothing.
+func _roll(car: Car, drawn: Transform3D) -> void:
+	var radius: float = _wheel_radii[car.kind]
+	if radius <= 0.0:
+		return
+	car.wheel_turn = wheel_turned(car.wheel_turn, car.posed_at, drawn, radius)
+	_batches[car.kind].set_instance_color(car.slot, _wheel_colour(car))
+
+
+## A wheel of `radius` metres `turn` round, carried from `was` to `now`: on by
+## the travel along `now`'s nose over its circumference, 0 to 1.
+static func wheel_turned(turn: float, was: Transform3D, now: Transform3D, radius: float) -> float:
+	var travel: float = (now.origin - was.origin).dot(-now.basis.z)
+	if absf(travel) > ROLL_JUMP_M:
+		return turn
+	return fposmod(turn + travel / (TAU * radius), 1.0)
+
+
+## The instance colour that carries `car`'s wheel turn: white, its alpha the turn.
+static func _wheel_colour(car: Car) -> Color:
+	return Color(1.0, 1.0, 1.0, car.wheel_turn)
 
 
 ## Whether `car` is drawn, by the system's own record, from the batch of the

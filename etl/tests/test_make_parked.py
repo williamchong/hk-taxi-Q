@@ -12,6 +12,7 @@ the material door every part goes through; and the winding, for the reason
 from __future__ import annotations
 
 import math
+import re
 import sys
 from dataclasses import replace
 from itertools import pairwise
@@ -77,6 +78,7 @@ from make_vehicle import (  # noqa: E402
     RELIEF_COURSES,
     RELIEF_UNIT_M,
     SILVER,
+    WHEEL,
     Chassis,
     Proportions,
     _wheel,
@@ -224,6 +226,48 @@ class TestLiveries:
         shape = replace(_shape("car_a"), livery=GLASS)
         with pytest.raises(ValueError, match="no painted vertex"):
             _liveried(by_name["car_a"], shape)
+
+
+class TestRollingWheels:
+    """`Q279`: every wheel is in its own slots, and the import door can find its
+    axle — runs of wheel vertices along the body, cut at `AXLE_GAP_M`, each as
+    tall as it is long."""
+
+    HOOK = ROOT / "game" / "tools" / "generated_scene_import.gd"
+
+    def _hook_constant(self, name: str) -> float:
+        """The import door's own `const <name>`, read from its source."""
+        found = re.search(rf"^const {name}: float = ([0-9.]+)$", self.HOOK.read_text(), re.M)
+        assert found, f"{self.HOOK.name} has no const {name}"
+        return float(found.group(1))
+
+    def test_every_wheeled_kind_rolls_and_only_its_wheels(
+        self, by_name: dict[str, MeshData]
+    ) -> None:
+        for name, mesh in by_name.items():
+            rolling = mesh.uvs[:, 0] == WHEEL
+            shape = next((s for s in SHAPES if s.kind == name), None)
+            assert rolling.any() == (shape is None or shape.arches), name
+            # Tread and hub alone: paint and trim, never a livery or a lens.
+            assert set(mesh.uvs[rolling, 1].tolist()) <= {MARKER_PAINT, MARKER_TRIM}, name
+
+    def test_each_axle_is_found_round(self, by_name: dict[str, MeshData]) -> None:
+        gap = self._hook_constant("AXLE_GAP_M")
+        round_m = self._hook_constant("AXLE_ROUND_M")
+        for name, mesh in by_name.items():
+            rolling = mesh.positions[mesh.uvs[:, 0] == WHEEL]
+            if not len(rolling):
+                continue
+            rolling = rolling[np.argsort(rolling[:, 2])]
+            cuts = np.where(np.diff(rolling[:, 2]) > gap)[0] + 1
+            axles = np.split(rolling, cuts)
+            assert len(axles) == (2 if name in TAXIS else len(_shape(name).axles_m)), name
+            for axle in axles:
+                assert np.ptp(axle[:, 1]) == pytest.approx(np.ptp(axle[:, 2]), abs=round_m), name
+
+    def test_the_wheels_ship_in_their_own_slots(self, by_name: dict[str, MeshData]) -> None:
+        names = {part.material for part in material_parts(by_name["car_a"]).parts}
+        assert {"vehicle_wheel", "vehicle_wheel_trim"} <= names
 
 
 # The kinds whose windows light at night, and at which level.

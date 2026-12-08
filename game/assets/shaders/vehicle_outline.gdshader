@@ -24,6 +24,7 @@ uniform float outline_soft_m : hint_range(0.01, 1.0) = 0.1;
 #ifdef VEHICLE_BATCHED
 // The line leaves with its car.
 #include "res://assets/shaders/vehicle_fade.gdshaderinc"
+#include "res://assets/shaders/vehicle_wheel.gdshaderinc"
 #endif
 
 void vertex() {
@@ -35,6 +36,9 @@ void vertex() {
 	if (IN_SHADOW_PASS) {
 		VERTEX = vec3(0.0);
 	} else {
+#ifdef VEHICLE_BATCHED
+		roll_wheel(VERTEX, NORMAL, CUSTOM0, COLOR.a);
+#endif
 		vec3 from = VERTEX - vec3(0.0, outline_height_m, 0.0);
 		vec3 grow = clamp(from / outline_soft_m, vec3(-1.0), vec3(1.0));
 		// A face turned back toward the middle stays where it is on that axis: a

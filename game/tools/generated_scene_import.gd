@@ -215,7 +215,26 @@ const VEHICLE: Dictionary = {
 	"vehicle_lamp_sidelamp": Vector2(5.0, 2.0),
 	"vehicle_lamp_headlamp": Vector2(6.0, 2.0),
 	"vehicle_lamp_roofsign": Vector2(7.0, 2.0),
+	"vehicle_wheel": Vector2(0.0, 0.0),
+	"vehicle_wheel_trim": Vector2(0.0, 3.0),
 }
+## The slots that roll (`Q279`): stamped as the paint and trim they are, and
+## each vertex given its wheel's axle in `CUSTOM0` — `(hub y, hub z, 1, radius)`,
+## and 0 everywhere else — for `vehicle_wheel.gdshaderinc` to turn it about. Every
+## body carries the channel, wheeled or not, so the shader never reads a
+## renderer's default for a missing attribute. The largest radius also rides on
+## the mesh as `VehicleBodyBatch.WHEEL_RADIUS_META`, so the traffic reads it at boot without
+## pulling the vertex buffers back off the GPU.
+const WHEELS: Array[String] = ["vehicle_wheel", "vehicle_wheel_trim"]
+## A gap along the body this wide between two wheel vertices starts another
+## axle. Over the widest inside one wheel — 0.18 m on the bus's 0.5 m wheel,
+## whose twelve facets leave gaps up and down its sides — and under the
+## narrowest between two: the bus's tandem tyres, 0.6 m apart.
+## `test_make_parked.py` holds the roster to both.
+const AXLE_GAP_M: float = 0.3
+## How far from round an axle's wheels may be — the span up against the span
+## along — before the body is refused: past it, two axles were read as one.
+const AXLE_ROUND_M: float = 0.02
 const VEHICLE_PREFIX: String = "vehicle_"
 ## The pressed relief (`tools/make_vehicle.py`'s `embossed`): a painted slot's
 ## `COLOR_0.a` is `255 - code`, and the code leaves here as `UV.y`'s FRACTION,
@@ -299,6 +318,7 @@ static func vehicle_body(mesh: Mesh) -> ArrayMesh:
 	# without them — a DCC export — is filled with 0, which draws no line.
 	var inks := PackedVector2Array()
 	var indices := PackedInt32Array()
+	var rolling := PackedInt32Array()
 	for surface: int in mesh.get_surface_count():
 		var arrays: Array = mesh.surface_get_arrays(surface)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -309,6 +329,9 @@ static func vehicle_body(mesh: Mesh) -> ArrayMesh:
 		var base: int = positions.size()
 		positions.append_array(vertices)
 		normals.append_array(surface_normals)
+		if WHEELS.has(names[surface]):
+			for vertex: int in vertices.size():
+				rolling.append(base + vertex)
 		var payload: Vector2 = VEHICLE[names[surface]]
 		var stamp := PackedVector2Array()
 		stamp.resize(vertices.size())
@@ -350,8 +373,17 @@ static func vehicle_body(mesh: Mesh) -> ArrayMesh:
 			for vertex: int in vertices.size():
 				indices.append(base + vertex)
 
+	var hubs: Variant = _hubs(positions, rolling)
+	if hubs == null:
+		return null
+	# The wheel's turn rides on `COLOR.a` (the instance's alpha times this), so a
+	# rolling vertex's own alpha is 1, whatever it was authored.
+	for vertex: int in rolling:
+		colours[vertex].a = 1.0
+
 	var merged: Array = []
 	merged.resize(Mesh.ARRAY_MAX)
+	merged[Mesh.ARRAY_CUSTOM0] = hubs
 	merged[Mesh.ARRAY_VERTEX] = positions
 	merged[Mesh.ARRAY_NORMAL] = normals
 	merged[Mesh.ARRAY_COLOR] = colours
@@ -359,10 +391,67 @@ static func vehicle_body(mesh: Mesh) -> ArrayMesh:
 	merged[Mesh.ARRAY_TEX_UV2] = inks
 	merged[Mesh.ARRAY_INDEX] = indices
 	var body := ArrayMesh.new()
-	body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, merged)
+	body.add_surface_from_arrays(
+		Mesh.PRIMITIVE_TRIANGLES,
+		merged,
+		[],
+		{},
+		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	)
 	body.surface_set_name(0, VEHICLE_BODY)
 	body.surface_set_material(0, load(SHADERS[VEHICLE_BODY]))
+	var radius: float = 0.0
+	for slot: int in range(3, (hubs as PackedFloat32Array).size(), 4):
+		radius = maxf(radius, hubs[slot])
+	body.set_meta(VehicleBodyBatch.WHEEL_RADIUS_META, radius)
 	return body
+
+
+## `CUSTOM0` for every vertex of a body: `(hub y, hub z, 1, radius)` on each of
+## `rolling`, its axle's — the middle of its wheels' span up and along, one
+## axle per run of vertices along the body with no `AXLE_GAP_M` gap — and 0
+## on the rest. Both flanks' wheels on one axle turn about the one line, so
+## an axle is found and not a wheel. Null, with the axle named, where one is
+## not round: two axles read as one would swing their wheels about a point
+## between them.
+static func _hubs(positions: PackedVector3Array, rolling: PackedInt32Array) -> Variant:
+	var hubs := PackedFloat32Array()
+	hubs.resize(positions.size() * 4)
+	var along: Array[int] = []
+	along.assign(Array(rolling))
+	along.sort_custom(func(a: int, b: int) -> bool: return positions[a].z < positions[b].z)
+	var first: int = 0
+	while first < along.size():
+		var last: int = first
+		while (
+			last + 1 < along.size()
+			and positions[along[last + 1]].z - positions[along[last]].z <= AXLE_GAP_M
+		):
+			last += 1
+		var low := Vector2(INF, INF)
+		var high := Vector2(-INF, -INF)
+		for at: int in range(first, last + 1):
+			var point := Vector2(positions[along[at]].y, positions[along[at]].z)
+			low = low.min(point)
+			high = high.max(point)
+		var span: Vector2 = high - low
+		var hub: Vector2 = (low + high) / 2.0
+		if absf(span.x - span.y) > AXLE_ROUND_M:
+			push_error(
+				(
+					"generated_scene_import: the wheels at z %.2f are %.2f m tall and %.2f m long, so the axle is unread and the body is left as authored"
+					% [hub.y, span.x, span.y]
+				)
+			)
+			return null
+		for at: int in range(first, last + 1):
+			var slot: int = along[at] * 4
+			hubs[slot] = hub.x
+			hubs[slot + 1] = hub.y
+			hubs[slot + 2] = 1.0
+			hubs[slot + 3] = maxf(span.x, span.y) / 2.0
+		first = last + 1
+	return hubs
 
 
 ## A slot named from the vocabulary, or misnamed into it — a body that arrives

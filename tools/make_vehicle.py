@@ -235,6 +235,16 @@ CIRCUIT_HEADLAMP = 6.0
 # and this one is a read-out of whether the car is in service: lit for hire,
 # dark with a fare aboard — see `for_hire` in `vehicle_lamps.gd`.
 CIRCUIT_ROOFSIGN = 7.0
+# A rolling wheel (`Q279`): not a circuit, but the circuit slot is the one the
+# payload has free on a part that is no lens, and the shader reads `UV.x` only in
+# its `MARKER_LAMP` branch. It never reaches `UV.x`: it names the wheel's own
+# material slots (`vehicle_wheel`, `vehicle_wheel_trim`), and the import door
+# stamps those as plain paint and trim and finds each wheel's axle for
+# `vehicle_wheel.gdshaderinc` to turn it about. Negative, so no ordering of the
+# circuits above can reach it.
+WHEEL = -1.0
+# Parts that roll, by name prefix: `make_parked`'s `wheel_{axle}_{side}`.
+WHEEL_PARTS = ("wheel_",)
 
 # ⚠️ **Left and right are separate circuits, and that is the whole point of
 # indicators** — one amber circuit would flash both flanks, which is a hazard
@@ -2116,6 +2126,8 @@ def _marked(part: MeshData) -> MeshData:
 
     uvs = np.zeros((len(part.colours), 2), dtype=np.float32)
     uvs[:, 0] = LAMP_CIRCUITS.get(part.name, CIRCUIT_NONE)
+    if part.name.startswith(WHEEL_PARTS):
+        uvs[:, 0] = WHEEL
     uvs[:, 1] = markers
     return replace(part, uvs=uvs)
 
@@ -2201,6 +2213,8 @@ MATERIAL_OF_PAYLOAD: dict[tuple[float, float], str] = {
     (CIRCUIT_SIDELAMP, MARKER_LAMP): "vehicle_lamp_sidelamp",
     (CIRCUIT_HEADLAMP, MARKER_LAMP): "vehicle_lamp_headlamp",
     (CIRCUIT_ROOFSIGN, MARKER_LAMP): "vehicle_lamp_roofsign",
+    (WHEEL, MARKER_PAINT): "vehicle_wheel",
+    (WHEEL, MARKER_TRIM): "vehicle_wheel_trim",
 }
 
 

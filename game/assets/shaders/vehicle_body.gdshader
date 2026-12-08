@@ -407,6 +407,7 @@ varying flat float for_hire;
 
 #ifdef VEHICLE_BATCHED
 #include "res://assets/shaders/vehicle_fade.gdshaderinc"
+#include "res://assets/shaders/vehicle_wheel.gdshaderinc"
 #endif
 
 // A wall's slope `off_m` from its line: `slope` inside `reach_m`, none past
@@ -418,6 +419,9 @@ vec2 held_wall(vec2 off_m, vec2 px_m, float reach_m, float slope) {
 }
 
 void vertex() {
+#ifdef VEHICLE_BATCHED
+	roll_wheel(VERTEX, NORMAL, CUSTOM0, COLOR.a);
+#endif
 	marker = floor(UV.y);
 	circuit = floor(UV.x);
 	// Swapped per vertex, not per fragment: a livery face is flat and every

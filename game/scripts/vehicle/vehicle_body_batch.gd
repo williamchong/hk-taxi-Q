@@ -32,6 +32,8 @@ const ROOF_SIGN: int = 32
 const FADE_BIT: int = 64
 const FADE_STEPS: int = 7
 const DEFINE: String = "#define VEHICLE_BATCHED"
+## The mesh meta the import door writes a body's wheel radius under (`Q279`).
+const WHEEL_RADIUS_META: StringName = &"wheel_radius_m"
 const SHADER_TYPE: String = "shader_type spatial;"
 
 static var _material: ShaderMaterial = null
@@ -63,6 +65,16 @@ static func batched(mesh: Mesh) -> Mesh:
 		return mesh
 	_meshes[key] = copy
 	return copy
+
+
+## The radius of `mesh`'s rolling wheels (`Q279`), as the import door measured
+## its largest axle, under `WHEEL_RADIUS_META`; 0 where
+## nothing rolls. Off the meta, not the vertices: `surface_get_arrays` pulls the
+## buffers back off the GPU, a stall a kind at boot. One for the body: every
+## roster kind's wheels are one size, and a mixed pair would roll at the
+## larger's rate.
+static func wheel_radius_m(mesh: Mesh) -> float:
+	return float(mesh.get_meta(WHEEL_RADIUS_META, 0.0))
 
 
 ## The batched material, built on first use.

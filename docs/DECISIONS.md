@@ -4111,3 +4111,27 @@ played run's new properties seen in PostHog, and a stamped build's `$app_build`.
 - **Not built: frame rate** (`fps_p50` / `fps_p05` on `run_ended`), on the user's call: Apple
   counts it as Performance Data, a new row in the privacy manifest and both store forms.
 - Still Q256's rule: numbers, enums and flags; no position, name or free text.
+
+## `Q279` — A traffic car's wheels turn as it rolls, in the shader
+
+**Status.** Built 2026-12-09 on the user's report ("traffic cars wheels are not spinning") and
+pick over physics-driven traffic. Owed: the user's look at a street, by day and at night.
+
+- The wheels stay baked into each kind's one `MultiMesh` mesh, turned in the vertex shader
+  (`vehicle_wheel.gdshaderinc`, body and outline pass): the instance's colour alpha is the turn,
+  0 to 1, and `CUSTOM0` is each wheel vertex's axle `(hub y, hub z, 1, radius)`, 0 elsewhere.
+  The traffic reads the radius off the mesh's meta, never its vertices: a GPU read-back at boot.
+- **The colour's alpha because nothing else is free**: `INSTANCE_CUSTOM` is the livery and the lamp
+  bits, and the Compatibility renderer stores it in half floats (exact to 2048). The alpha was
+  white everywhere and read nowhere; half precision is 1/2048 of a turn.
+- `make_parked`'s `wheel_*` parts ship in their own slots, `vehicle_wheel` (paint) and
+  `vehicle_wheel_trim` (trim); the import door stamps them as paint and trim, finds each axle as a
+  run of wheel vertices along the body cut at `AXLE_GAP_M` 0.3 m (0.18 m inside the bus's wheel,
+  0.6 m between its tandem tyres) and refuses one not round. Every vehicle body carries `CUSTOM0`.
+- `TrafficSystem.wheel_turned`: travel along the drawn nose over the circumference, a knocked car's
+  slide included; a step past `ROLL_JUMP_M` 5 m is a respawn and turns nothing. A parked vehicle
+  and a tram write alpha 1, a whole turn: they stand still. The tram's trucks are skirted.
+- Not physics (`VehicleBody3D` per car): about 60 times the player's wheel solve, and the lane,
+  gap and signal logic all assume a car is where its plan puts it.
+- Above ~36 km/h at 60 fps a 0.32 m wheel turns more than half its six slots' spacing a frame,
+  and the hub strobes as a real wheel on film does; the tread's twelve facets alias at twice that.
