@@ -123,7 +123,9 @@ static func segment_gap(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> f
 
 ## The curve's middle control point: where the line in along `into` meets the
 ## line out along `out`, in plan, or the chord's middle where they do not meet
-## ahead of both (straight on, or a kink the wrong way).
+## ahead of both (straight on, or a kink the wrong way). Mirrored by
+## `etl/pipeline/signals.py`'s `turn_control`, which holds a stop clear of the
+## curves this draws (`Q287`): change both together.
 static func turn_control(p0: Vector3, into: Vector3, p2: Vector3, out: Vector3) -> Vector3:
 	var chord: Vector3 = p2 - p0
 	var middle: Vector3 = p0.lerp(p2, 0.5)

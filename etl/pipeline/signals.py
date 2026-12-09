@@ -30,6 +30,11 @@ the ribbon gives way to the junction's surface.
 
 ⚠️ **A junction a neighbour's edge reaches is refused (`at_seam`)**: its
 approaches are split across two bundles and neither could stage it whole.
+
+⚠️ **A stop is held clear of the flows that run while it is red** (`hold_clear`,
+`Q287`): a mouth reached through a junction whose far carriageway lies off its
+centreline — Percival Street's at Hennessy Road, 6 m inside the eastbound lanes —
+held its queue in another stage's traffic.
 """
 
 from __future__ import annotations
@@ -43,12 +48,15 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry.base import BaseGeometry
+from shapely.ops import unary_union
 
 from pipeline import gdb
 from pipeline.config import Config, SignalHeads, load_config
 from pipeline.crossings import CrossingReport, read_crossings
 from pipeline.documents import read_document, write_document
-from pipeline.drawnroad import Ribbon, kerbed_ribbons
+from pipeline.drawnroad import Ribbon, kerbed_ribbons, nearside
 from pipeline.fetch import source_reads
 from pipeline.placements import placement, write_placements
 from pipeline.polyline import (
@@ -145,6 +153,11 @@ class SignalReport:
     # and how far back from its mouth each moved stop came, in metres.
     stops_by_source: dict[str, int] = field(default_factory=dict)
     stop_moved_m: list[float] = field(default_factory=list)
+    # Stops held back clear of another stage's straight-on flow (`hold_clear`),
+    # how far each came, and those the flow reaches past the floor: kept.
+    stops_held_clear: int = 0
+    stop_held_m: list[float] = field(default_factory=list)
+    stops_unclearable: int = 0
 
     # Each post bound to the approach it shows (`bind_heads`, `P3-3e`):
     #     head_posts == bound_primary + bound_secondary + every bind_* refusal
@@ -165,6 +178,11 @@ class SignalReport:
     head_shift_m: list[float] = field(default_factory=list)
     # Staged junctions with a head for every one of their stages.
     stages_shown: int = 0
+
+
+# Samples along a swept curve, enough that the band follows the curve and not
+# a few long chords across its inside.
+CURVE_SAMPLES = 24
 
 
 @dataclass(frozen=True)
@@ -431,6 +449,203 @@ def _stopped(
         return approach
     report.stop_moved_m.append(round(mouth - stop, 3))
     return replace(approach, stop_m=stop if approach.along else length - stop)
+
+
+@dataclass(frozen=True)
+class Mouth:
+    """Where an edge's drawn ribbon meets a junction, read from its rails' ends.
+
+    `travel` is the unit plan direction at the mouth's station, into the junction
+    for a way in and out of it for a way out, as `TrafficSystem._travel_dir`
+    reads it half a metre either side. `left` and `right` are the rail ends left
+    and right of that travel.
+    """
+
+    left: np.ndarray
+    right: np.ndarray
+    travel: np.ndarray
+
+
+def mouth_of(
+    edge: dict[str, Any], rails: list[np.ndarray], trim: list[float], at_end: bool, inward: bool
+) -> Mouth:
+    """`edge`'s mouth at its end (`at_end`) or start, travelling in or out of it."""
+    plan = LineString(np.asarray(edge["polyline"], dtype=np.float64)[:, [0, 2]])
+    station = plan.length - trim[1] if at_end else trim[0]
+    behind = np.asarray(plan.interpolate(max(station - 0.5, 0.0)).coords[0])
+    ahead = np.asarray(plan.interpolate(min(station + 0.5, plan.length)).coords[0])
+    along = ahead - behind
+    # Drawn direction points into the junction at the edge's end and out of it
+    # at its start, so travel is drawn direction when those agree with `inward`.
+    travel = along if at_end == inward else -along
+    travel = travel / max(float(np.linalg.norm(travel)), 1e-12)
+    index = -1 if at_end else 0
+    one, two = rails[0][index], rails[1][index]
+    left = nearside(bearing_deg(travel))
+    middle = (one + two) / 2.0
+    if np.dot(one - middle, left) >= np.dot(two - middle, left):
+        return Mouth(one, two, travel)
+    return Mouth(two, one, travel)
+
+
+def turn_control(p0: np.ndarray, into: np.ndarray, p2: np.ndarray, out: np.ndarray) -> np.ndarray:
+    """`TrafficTurns.turn_control` in plan: the curve's middle control point.
+
+    Where the line in along `into` meets the line out along `out`, or the
+    chord's middle where they do not meet ahead of both. A mirror of the
+    engine's rule, so the flow swept here is the one the cars drive.
+    """
+    chord = p2 - p0
+    middle = (p0 + p2) / 2.0
+    denom = into[0] * out[1] - into[1] * out[0]
+    if abs(denom) < 0.05:
+        return middle
+    a = (chord[0] * out[1] - chord[1] * out[0]) / denom
+    b = (into[0] * chord[1] - chord[0] * into[1]) / denom
+    reach = float(np.hypot(*chord))
+    if a <= 0.0 or b <= 0.0 or a > reach * 2.0 or b > reach * 2.0:
+        return middle
+    return p0 + into * a
+
+
+def _curve(p0: np.ndarray, into: np.ndarray, p2: np.ndarray, out: np.ndarray) -> np.ndarray:
+    p1 = turn_control(p0, into, p2, out)
+    u = np.linspace(0.0, 1.0, CURVE_SAMPLES + 1)[:, None]
+    return (1.0 - u) ** 2 * p0 + 2.0 * (1.0 - u) * u * p1 + u**2 * p2
+
+
+def straight_flow(entry: Mouth, exit_: Mouth, tolerance_deg: float) -> Polygon | None:
+    """The plan band a straight-on move from `entry` to `exit_` sweeps, or None for a turn.
+
+    Straight on, a car keeps its lane, so the move fills the road rail to rail:
+    the band between the curve joining the left rails and the one joining the
+    right. A turn keeps to one kerb's lane and is not swept. Straight is within
+    `tolerance_deg` of one axis, the plan's own staging tolerance.
+    """
+    turn = directed_residual_deg(bearing_deg(entry.travel), bearing_deg(exit_.travel))
+    if turn >= tolerance_deg:
+        return None
+    left = _curve(entry.left, entry.travel, exit_.left, exit_.travel)
+    right = _curve(entry.right, entry.travel, exit_.right, exit_.travel)
+    band = Polygon(np.vstack([left, right[::-1]])).buffer(0)
+    return None if band.is_empty else band
+
+
+def hold_clear(
+    plan: np.ndarray,
+    stop_m: float,
+    rails: tuple[np.ndarray, np.ndarray],
+    lanes: int,
+    two_way: bool,
+    flows: BaseGeometry,
+) -> tuple[float, bool]:
+    """Where an approach stops clear of `flows`, and whether it could.
+
+    `plan` and `rails` run in the direction of travel, `stop_m` along `plan`;
+    the rails are (left of travel, right).
+    Each of the approach's lanes — its half of the rails on a two-way road, the
+    nearside one — is a line between them; the stop comes back to the first
+    point any of them meets a flow, so a queue at red stands out of it. Back
+    only, never forward, and never past the edge's middle (`own_stop`'s floor):
+    a flow that reaches that far runs along the approach, not across its
+    mouth, and no stop answers it — the stop is kept and `False` returned.
+    """
+    centre = LineString(plan)
+    left, right = rails
+    count = max(lanes, 1)
+    shares = [(index + 0.5) / count for index in range(count)]
+    if two_way:
+        # The nearside half: from the middle out to the left rail.
+        half = max(count // 2, 1)
+        shares = [0.5 + 0.5 * (index + 0.5) / half for index in range(half)]
+    first = stop_m
+    for share in shares:
+        lane = LineString(right + (left - right) * share)
+        met = lane.intersection(flows)
+        if met.is_empty:
+            continue
+        points = [point for part in getattr(met, "geoms", [met]) for point in part.coords]
+        first = min(first, min(centre.project(Point(point)) for point in points))
+    if first >= stop_m:
+        return stop_m, True
+    if first < 0.5 * centre.length:
+        return stop_m, False
+    return first, True
+
+
+def _held_clear(
+    approaches: list[Approach],
+    stage_of: list[int],
+    nodes: set[int],
+    edges: list[dict[str, Any]],
+    by_id: dict[int, dict[str, Any]],
+    rails: dict[int, list[np.ndarray]],
+    trims: dict[int, list[float]],
+    tolerance_deg: float,
+    report: SignalReport,
+) -> list[Approach]:
+    """`approaches`, each stop held clear of the other stages' straight-on flows."""
+    exits: list[tuple[int, Mouth]] = []
+    for edge in edges:
+        ident = int(edge["id"])
+        starts, ends = int(edge["from"]) in nodes, int(edge["to"]) in nodes
+        if starts == ends or ident not in rails:
+            continue
+        if starts:
+            exits.append((ident, mouth_of(edge, rails[ident], trims[ident], False, False)))
+        elif edge["direction"] == "both":
+            exits.append((ident, mouth_of(edge, rails[ident], trims[ident], True, False)))
+    entries = {
+        one.edge: (
+            one,
+            stage,
+            mouth_of(by_id[one.edge], rails[one.edge], trims[one.edge], one.along, True),
+        )
+        for one, stage in zip(approaches, stage_of, strict=True)
+        if one.edge in rails
+    }
+    held: list[Approach] = []
+    for one, stage in zip(approaches, stage_of, strict=True):
+        if one.edge not in rails:
+            held.append(one)
+            continue
+        bands = [
+            band
+            for other, other_stage, entry in entries.values()
+            if other_stage != stage and other.edge != one.edge
+            for ident, exit_ in exits
+            if ident not in (one.edge, other.edge)
+            and (band := straight_flow(entry, exit_, tolerance_deg)) is not None
+        ]
+        if not bands:
+            held.append(one)
+            continue
+        edge = by_id[one.edge]
+        plan = np.asarray(edge["polyline"], dtype=np.float64)[:, [0, 2]]
+        one_rail, two_rail = rails[one.edge]
+        length = float(plan_lengths_2d(plan)[-1])
+        stop = one.stop_m
+        if not one.along:
+            plan, one_rail, two_rail = plan[::-1], one_rail[::-1], two_rail[::-1]
+            stop = length - one.stop_m
+        if not np.array_equal(one_rail[-1], entries[one.edge][2].left):
+            one_rail, two_rail = two_rail, one_rail
+        clear, cleared = hold_clear(
+            plan,
+            stop,
+            (one_rail, two_rail),
+            int(edge.get("lanes") or 1),
+            edge["direction"] == "both",
+            unary_union(bands),
+        )
+        if not cleared:
+            report.stops_unclearable += 1
+        if clear < stop:
+            report.stops_held_clear += 1
+            report.stop_held_m.append(round(stop - clear, 3))
+            one = replace(one, stop_m=clear if one.along else length - clear)
+        held.append(one)
+    return held
 
 
 @dataclass(frozen=True)
@@ -747,6 +962,11 @@ def build_region(
     positions = {int(node["id"]): node["pos"] for node in graph["nodes"]}
     owner_of = Ownership(city, region_id, city.game_transform(region_id))
     trims = {int(row["edge"]): row["trim_m"] for row in surface["carriageway"]}
+    rails = {
+        int(row["edge"]): [np.asarray(rail, dtype=np.float64)[:, [0, 2]] for rail in row["rails"]]
+        for row in surface["ribbons"]
+        if int(row["level"]) == 0 and len(row["rails"]) == 2
+    }
 
     junctions: list[dict[str, Any]] = []
     for root in sorted(set(stop_lines) | set(heads_at)):
@@ -775,6 +995,17 @@ def build_region(
             report.no_approach += 1
             continue
         stage_of = stages_of([one.heading_deg for one in approaches], spec.axis_tolerance_deg)
+        approaches = _held_clear(
+            approaches,
+            stage_of,
+            nodes,
+            edges,
+            by_id,
+            rails,
+            trims,
+            spec.axis_tolerance_deg,
+            report,
+        )
         stages = max(stage_of) + 1
         crossing = stages == 1
         report.staged += 1
@@ -900,6 +1131,7 @@ def main(argv: list[str] | None = None) -> int:
         "heads %d features (%d refused, %d on structure, %d empty) -> %d posts "
         "(%d no host, %d at a dead end, %d hosted); junctions by stop line %d, heads %d, "
         "both %d; heads-only by posts %s; stops by source %s, moved back p50 %.1f max %.1f m; "
+        "held clear of another stage's flow %d (p50 %.1f max %.1f m, %d unclearable); "
         "bound %d primary + %d secondary (%d no host, %d no ribbon, %d over shift, "
         "%d in a carriageway, %d on a stub, %d unstaged, %d no straight, %d ambiguous) %s, "
         "shift p90 %.2f max %.2f m, every stage shown at %d of %d",
@@ -933,6 +1165,10 @@ def main(argv: list[str] | None = None) -> int:
         dict(sorted(report.stops_by_source.items())),
         float(np.median(report.stop_moved_m)) if report.stop_moved_m else 0.0,
         max(report.stop_moved_m, default=0.0),
+        report.stops_held_clear,
+        float(np.median(report.stop_held_m)) if report.stop_held_m else 0.0,
+        max(report.stop_held_m, default=0.0),
+        report.stops_unclearable,
         report.bound_primary,
         report.bound_secondary,
         report.bind_no_host,

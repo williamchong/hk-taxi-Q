@@ -4220,6 +4220,30 @@ PLAY was built and reverted the same day: `Q266`'s PLAY → FREE page stands.
   byte for byte; `vertices` +94 / +26, the vertices two cells share. `verify_tramway.gd` grades
   each cell and asks for rail and bed across the cells, not in each.
 
+## `Q287` — A signal stop is held clear of the straight-on flows that run while it is red
+
+**Status.** Built 2026-12-10, on the user's ask after `verify_traffic` on the two regions joined.
+
+- Percival Street's stop at Hennessy Road stood 6 m inside the eastbound lanes: its node lies on
+  the carriageway's south kerb, so a 6 m trim left the mouth in the flow, and Hennessy's straight-on
+  cars drove through the queue at red (seed 7 joined: 117 car-ticks, 3 meetings).
+- `signals.hold_clear` moves a stop back, never forward, to where any of its lanes — lines between
+  its own rails, the nearside half on a two-way road — first meets a band another stage's
+  straight-on move sweeps: the curve joining the left rail ends and the one joining the right,
+  through `turn_control`, a mirror of `TrafficTurns.turn_control`. Straight is within
+  `axis_tolerance_deg` of one axis, the staging's own tolerance: no new free value.
+- Not swept: a turn, which keeps to one kerb's lane; the approach's own stage, which moves with it.
+  Hulls of whole movements and turns were tried and refused: they held 12–15 stops by up to 24 m,
+  over divided roads' twins and kerbside left turns no car drives.
+- A flow reaching past the edge's middle runs along the approach, not across its mouth: kept and
+  counted `unclearable` (Wan Chai 297 / 576, a stub chain driven as one 60 m curve; Causeway Bay
+  25 / 121, a 9 m edge).
+- Measured: Wan Chai 6 held (p50 1.8, max 13.7 m; Percival 5.1 m), Causeway Bay 1 (5.1 m);
+  `stops by source` unchanged. Joined, signalled meetings 117 → 0 (seed 7), 132 → 0 (camera),
+  128 → 2 (routed, printed); Wan Chai alone routed 73 → 1; Causeway Bay alone byte-identical.
+  Unsignalled (printed) on the joined camera drive 0 → 61 car-ticks as the fleet's paths shift.
+  Seed 4's meeting on Hysan Avenue (3 car-ticks) is two adjacent lanes' turns crossing: open.
+
 ## `Q286` — A traffic batch draws only the cars the camera, or their shadows, can see
 
 **Status.** Built 2026-12-09 (`P2-6`), from the user's audit and a probe of the same day.

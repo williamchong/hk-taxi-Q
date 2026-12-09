@@ -8,6 +8,7 @@ from typing import ClassVar
 
 import numpy as np
 import pytest
+from shapely.geometry import box
 
 from pipeline.config_blocks.base import SourceLayer
 from pipeline.config_blocks.signals import SignalHeads, _drawing, _signals, is_signal_head
@@ -17,15 +18,20 @@ from pipeline.signals import (
     Approach,
     Head,
     Line,
+    Mouth,
     Post,
     SignalReport,
+    _held_clear,
     _stopped,
     approaches_into,
     assemble,
     bind_heads,
+    hold_clear,
     host_heads,
     own_stop,
     stages_of,
+    straight_flow,
+    turn_control,
 )
 
 # `hong_kong.yaml`'s `signals.heads.drawing:`, the values `P3-17` drew.
@@ -388,6 +394,156 @@ class TestStopped:
         report = SignalReport()
         assert _stopped(approach, self.EDGE, {}, [], 30.0, report) is approach
         assert report.stops_by_source == {"no_width": 1}
+
+
+class TestTurnControl:
+    """`turn_control`: the engine's `TrafficTurns.turn_control`, in plan."""
+
+    def test_lines_meeting_ahead_of_both_meet_at_the_corner(self) -> None:
+        corner = turn_control(
+            np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([10.0, 10.0]), np.array([0.0, 1.0])
+        )
+        assert corner == pytest.approx([10.0, 0.0])
+
+    def test_parallel_lines_take_the_chords_middle(self) -> None:
+        middle = turn_control(
+            np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([20.0, 2.0]), np.array([1.0, 0.0])
+        )
+        assert middle == pytest.approx([10.0, 1.0])
+
+    def test_nearly_parallel_lines_take_the_chords_middle(self) -> None:
+        # 2 degrees apart and meeting ahead of both, but under the engine's 0.05.
+        out = np.array([math.cos(math.radians(2.0)), math.sin(math.radians(2.0))])
+        middle = turn_control(
+            np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([20.0, 0.3]), out
+        )
+        assert middle == pytest.approx([10.0, 0.15])
+
+    def test_lines_meeting_behind_take_the_chords_middle(self) -> None:
+        # A kink the wrong way: the lines meet behind the way in.
+        middle = turn_control(
+            np.array([0.0, 0.0]),
+            np.array([1.0, 0.0]),
+            np.array([-10.0, 10.0]),
+            np.array([0.0, 1.0]),
+        )
+        assert middle == pytest.approx([-5.0, 5.0])
+
+
+def _mouth(
+    left: tuple[float, float], right: tuple[float, float], travel: tuple[float, float]
+) -> Mouth:
+    return Mouth(np.array(left), np.array(right), np.array(travel))
+
+
+class TestStraightFlow:
+    """`straight_flow`: a straight-on move sweeps rail to rail; a turn sweeps nothing."""
+
+    # Eastbound (+x) through a junction at the origin; left of travel is -z.
+    ENTRY = _mouth((-10.0, -4.0), (-10.0, 4.0), (1.0, 0.0))
+
+    def test_straight_on_fills_the_road_between_its_rails(self) -> None:
+        band = straight_flow(self.ENTRY, _mouth((10.0, -4.0), (10.0, 4.0), (1.0, 0.0)), 30.0)
+        assert band is not None
+        assert band.area == pytest.approx(20.0 * 8.0, rel=1e-6)
+
+    def test_a_turn_is_not_swept(self) -> None:
+        south = _mouth((4.0, 10.0), (-4.0, 10.0), (0.0, 1.0))
+        assert straight_flow(self.ENTRY, south, 30.0) is None
+
+    def test_the_staging_tolerance_says_what_is_straight(self) -> None:
+        # 20 degrees off the axis: straight under 30, a turn under 15.
+        out = (math.cos(math.radians(20.0)), math.sin(math.radians(20.0)))
+        leaving = _mouth((10.0, -4.0), (10.0, 4.0), out)
+        assert straight_flow(self.ENTRY, leaving, 30.0) is not None
+        assert straight_flow(self.ENTRY, leaving, 15.0) is None
+
+
+class TestHoldClear:
+    """`hold_clear`: back from the mouth to where the lanes first meet a flow."""
+
+    # Southbound (+z) to a mouth at z -5 of a 60 m edge; left of travel is +x.
+    PLAN = np.array([[0.0, -60.0], [0.0, 0.0]])
+    RAILS = (np.array([[4.0, -60.0], [4.0, 0.0]]), np.array([[-4.0, -60.0], [-4.0, 0.0]]))
+
+    def _held(self, flows, two_way: bool = False) -> tuple[float, bool]:
+        return hold_clear(self.PLAN, 55.0, self.RAILS, 2, two_way, flows)
+
+    def test_a_flow_across_the_mouth_holds_the_stop_behind_it(self) -> None:
+        assert self._held(box(-30.0, -8.0, 30.0, 0.0)) == (pytest.approx(52.0), True)
+
+    def test_a_flow_past_the_mouth_moves_nothing(self) -> None:
+        assert self._held(box(-30.0, -3.0, 30.0, 0.0)) == (55.0, True)
+
+    def test_a_flow_reaching_past_the_middle_is_kept_and_counted(self) -> None:
+        assert self._held(box(-30.0, -40.0, 30.0, 0.0)) == (55.0, False)
+
+    def test_a_flow_between_the_lanes_is_not_met(self) -> None:
+        # Two lanes at x -2 and +2: a strip down the middle touches neither.
+        assert self._held(box(-1.0, -20.0, 1.0, 0.0)) == (55.0, True)
+
+    def test_on_a_two_way_road_only_the_nearside_half_holds(self) -> None:
+        # Southbound, the nearside (left of travel) is +x.
+        offside = box(-4.0, -8.0, 0.0, 0.0)
+        nearside = box(0.0, -8.0, 4.0, 0.0)
+        assert self._held(offside, two_way=True) == (55.0, True)
+        assert self._held(nearside, two_way=True) == (pytest.approx(52.0), True)
+
+
+class TestHeldClear:
+    """`_held_clear`: a stop is held clear of the other stages' straight-on flows only."""
+
+    # A crossroads at node 1. North arm 11 runs south into it, its mouth only
+    # 2 m short of the node; west arm 12 runs east in, east arm 13 east out.
+    EDGES: ClassVar[list[dict]] = [
+        _edge(11, 2, 1, [(0.0, -60.0), (0.0, 0.0)], "forward"),
+        _edge(12, 3, 1, [(-60.0, 0.0), (0.0, 0.0)], "forward"),
+        _edge(13, 1, 4, [(0.0, 0.0), (60.0, 0.0)], "forward"),
+    ]
+    TRIMS: ClassVar[dict[int, list[float]]] = {11: [0.0, 2.0], 12: [0.0, 6.0], 13: [6.0, 0.0]}
+    RAILS: ClassVar[dict[int, list[np.ndarray]]] = {
+        11: [np.array([[-4.0, -60.0], [-4.0, -2.0]]), np.array([[4.0, -60.0], [4.0, -2.0]])],
+        12: [np.array([[-60.0, -5.0], [-6.0, -5.0]]), np.array([[-60.0, 5.0], [-6.0, 5.0]])],
+        13: [np.array([[6.0, -5.0], [60.0, -5.0]]), np.array([[6.0, 5.0], [60.0, 5.0]])],
+    }
+
+    def _held(self, stages: list[int]) -> tuple[list[Approach], SignalReport]:
+        by_id = {int(edge["id"]): edge for edge in self.EDGES}
+        approaches = sorted(approaches_into({1}, self.EDGES, self.TRIMS), key=lambda one: one.edge)
+        report = SignalReport()
+        held = _held_clear(
+            approaches, stages, {1}, self.EDGES, by_id, self.RAILS, self.TRIMS, 30.0, report
+        )
+        return held, report
+
+    def test_the_cross_flow_holds_the_north_arm_behind_it(self) -> None:
+        held, report = self._held([1, 0])
+        north = next(one for one in held if one.edge == 11)
+        # The west-east band's north rail is z -5: 55 m down the arm.
+        assert north.stop_m == pytest.approx(55.0)
+        assert report.stops_held_clear == 1
+        assert report.stop_held_m == [pytest.approx(3.0)]
+
+    def test_a_two_way_arm_holds_its_nearside_lane_whichever_rail_comes_first(self) -> None:
+        # The north arm two-way, its rails listed right then left of travel, and
+        # the west arm's ribbon 5 m south of the east one's: the cross flow's
+        # north rail runs from (-6, 0) to (6, -5), meeting the nearside lane
+        # (x +2) at z -10/3 and the offside (x -2) past the mouth.
+        edges = copy.deepcopy(self.EDGES)
+        edges[0]["direction"] = "both"
+        rails = dict(self.RAILS)
+        rails[12] = [np.array([[-60.0, 0.0], [-6.0, 0.0]]), np.array([[-60.0, 10.0], [-6.0, 10.0]])]
+        by_id = {int(edge["id"]): edge for edge in edges}
+        approaches = sorted(approaches_into({1}, edges, self.TRIMS), key=lambda one: one.edge)
+        held = _held_clear(
+            approaches, [1, 0], {1}, edges, by_id, rails, self.TRIMS, 30.0, SignalReport()
+        )
+        assert held[0].stop_m == pytest.approx(60.0 - 10.0 / 3.0)
+
+    def test_a_flow_on_the_same_stage_holds_nothing(self) -> None:
+        held, report = self._held([0, 0])
+        assert next(one for one in held if one.edge == 11).stop_m == pytest.approx(58.0)
+        assert report.stops_held_clear == 0
 
 
 def _ribbon(plan: list[tuple[float, float]], one_way: bool) -> Ribbon:

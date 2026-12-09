@@ -37,6 +37,10 @@ Paste the stage's `signals:` line for both regions, before and after (`P3-3a`, `
   the approaches are every level-0 edge entering it, stopped at `trim_m`.
 - **A head is a second witness, not a second rule** (`Q173`): it signals a junction by the bar's own
   host rule. No posts floor or radius to clean up lone-head junctions.
+- **A stop is held clear of another stage's straight-on flow** (`hold_clear`, `Q287`): the band
+  between the rail-end curves of each straight move (`turn_control` mirrors
+  `TrafficTurns.turn_control`: change both together). A turn and the approach's own stage are not
+  swept; a flow past the edge's middle is `unclearable`, kept. Paste the `held clear` clause.
 - **The stop moves BACK only** (`own_stop`): to the approach's own square bar, else a crossing's
   near edge.
 - `axis_tolerance_deg` is the one free value and is authored: sweep it and paste the stages table.
