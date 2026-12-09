@@ -51,7 +51,7 @@ import logging
 import math
 from collections import Counter, defaultdict
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -65,7 +65,7 @@ from pipeline.documents import read_document, write_document
 from pipeline.fetch import source_reads
 from pipeline.gltf import MeshData, read_render, write_glb
 from pipeline.mesh import select_triangles
-from pipeline.meshbuild import MIN_TWICE_AREA_M2
+from pipeline.meshbuild import MIN_TWICE_AREA_M2, cell_name
 from pipeline.polyline import Segments, plan_lengths, plan_steps, true_runs
 from pipeline.roads import ROADGRAPH_NAME, clip, read_graph, resample, resample_anchored
 from pipeline.surface import (
@@ -207,6 +207,9 @@ class TramwayReport:
     inverted_area_m2: float = 0.0
     triangles: int = 0
     vertices: int = 0
+    # The plan cells `tram.glb` is cut into, and the most triangles one holds.
+    cells: int = 0
+    cell_triangles_max: int = 0
     bytes: int = 0
     aabb: list[list[float]] = field(default_factory=list)
 
@@ -1003,11 +1006,30 @@ def build_region(
     if mesh is not None:
         report.inverted, report.inverted_area_m2 = downward_facing(mesh)
         report.triangles = mesh.triangle_count
-        report.vertices = len(mesh.positions)
         report.aabb = mesh.aabb()
-        report.bytes = write_glb(out_dir / TRAMWAY_NAME, [mesh])
+        cells = cut_cells(mesh, spec.cell_m)
+        report.vertices = sum(len(cell.positions) for cell in cells)
+        report.cells = len(cells)
+        report.cell_triangles_max = max(cell.triangle_count for cell in cells)
+        report.bytes = write_glb(out_dir / TRAMWAY_NAME, cells)
     _write_manifest(out_dir, city, region_id, report)
     return report
+
+
+def cut_cells(mesh: MeshData, cell_m: float) -> list[MeshData]:
+    """`mesh` as one mesh a plan cell, cells sorted, so the engine can cull it
+    (`Q284`). A triangle goes whole to the cell of its centroid and no vertex
+    moves — `meshbuild.CellBuilder`'s rule — so the cells' union is `mesh`
+    triangle for triangle; a vertex two cells share is written in each.
+    """
+    centres = mesh.triangle_centroids()
+    keys = np.floor(centres[:, [0, 2]] / cell_m).astype(np.int64)
+    cells: list[MeshData] = []
+    for column, row in np.unique(keys, axis=0):
+        part = select_triangles(mesh, (keys[:, 0] == column) & (keys[:, 1] == row))
+        assert part is not None, "a key np.unique found holds a triangle"
+        cells.append(replace(part, name=cell_name(mesh.name, (int(column), int(row)))))
+    return cells
 
 
 def _write_manifest(out_dir: Path, city: Config, region_id: str, report: TramwayReport) -> int:
@@ -1057,6 +1079,8 @@ def _write_manifest(out_dir: Path, city: Config, region_id: str, report: Tramway
         "inverted_area_m2": round(report.inverted_area_m2, 3),
         "triangles": report.triangles,
         "vertices": report.vertices,
+        "cells": report.cells,
+        "cell_triangles_max": report.cell_triangles_max,
         "bytes": report.bytes,
         "aabb": report.aabb,
     }

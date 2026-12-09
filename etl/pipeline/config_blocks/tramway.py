@@ -92,6 +92,9 @@ class Tramway(LayerSpec):
     # be what the tramway lies on: a kerb top and the ground between two
     # carriageways are, a flyover's deck is not.
     surface_within_m: float
+    # The side of the plan cells `tram.glb` is cut into, one mesh a cell, so the
+    # engine can cull it (`Q284`) — `boxjunctions.cell_m`'s reasoning.
+    cell_m: float
     # Resolved through `_MaterialTable.get`, as every other material reference
     # is: that call *is* how usage gets recorded, so holding the name as a
     # string here would leave both materials looking unreferenced.
@@ -148,6 +151,10 @@ def _tramway(body: Any, where: str, table: _MaterialTable) -> Tramway | None:
     if height_step_m <= 0.0:
         raise ValueError(f"{where}:height_step_m must be positive, got {height_step_m}")
 
+    cell_m = float(_require(body, "cell_m", where))
+    if cell_m <= 0.0:
+        raise ValueError(f"{where}:cell_m must be positive, got {cell_m}")
+
     lines_body = _require(body, "lines", where)
     lines_where = f"{where}:lines"
     lines = TramLines(
@@ -174,6 +181,7 @@ def _tramway(body: Any, where: str, table: _MaterialTable) -> Tramway | None:
         max_snap_m=float(_require(body, "max_snap_m", where)),
         height_step_m=height_step_m,
         surface_within_m=float(_require(body, "surface_within_m", where)),
+        cell_m=cell_m,
         rail_material=table.get(
             str(_require(body, "rail_material", where)), f"{where}:rail_material"
         ),

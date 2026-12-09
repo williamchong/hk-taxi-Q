@@ -70,7 +70,8 @@ Phase 0–2
 - `P2-4` 🟡 `InputRouter` — touch drives three of five actions (`Q97`); every `touch.tres` value is
   a desk pick; needs `P0-3b`.
 - `P2-6` 🟡 Performance pass — `--perf-log=<s>` built; the phone's app at 0.75 scale and MSAA 2x
-  (`Q236`); owed: the A13 floor, Android, the railings in motion.
+  (`Q236`); the tramway in plan cells (`Q284`); owed: the A13 floor, Android, the railings in
+  motion, traffic batches drawn whole behind the camera (unmeasured).
 
 Phase 3 — `B2` and the road
 
@@ -272,6 +273,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q284` the tramway in the paint's 300 m cells (2026-12-09): −16,768 primitives and −1 draw on
+  the throttle route, frames pixel-identical.
 - `Q283` HOME's one shift number (the best off it) and CONTINUE a full-width choice over PLAY
   (2026-12-09); free mode's hour back on its own page after a line on PLAY confused. Owed: the
   user's hand on a handset.

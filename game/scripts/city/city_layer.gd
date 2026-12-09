@@ -4,9 +4,9 @@
 ## The game's own layer node — every one of `region.tscn`'s, with their colliders and
 ## lamp pools — and not the streamer. It began as a dev preview and was named
 ## `layer_preview.gd` until 2026-11-14. Each of these layers is region-wide — the
-## tramway as one mesh; the road marks, the boxes and the crossings as a mesh
-## per plan cell, so the engine can cull what was 72,356 + 20,642 triangles
-## from anywhere (`P3-40`, `P3-42`, `Q135`); the
+## road marks, the boxes, the crossings and the tramway as a mesh per plan cell,
+## so the engine can cull what was 72,356 + 20,642 + 16,768 triangles from
+## anywhere (`P3-40`, `P3-42`, `Q135`, `Q284`); the
 ## signs, the lamps, the arrows and the railings as a library of props stood by
 ## a placements document (`Q115`) — so there is nothing to stream, and
 ## deliberately nothing to LOD: `Q34`'s vertex clustering annihilates

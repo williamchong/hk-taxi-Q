@@ -4204,3 +4204,18 @@ PLAY was built and reverted the same day: `Q266`'s PLAY → FREE page stands.
   has.
 - Owed: the user's hand on a handset.
 
+
+## `Q284` — The tramway is cut into the paint's plan cells
+
+**Status.** Built 2026-12-09 (`P2-6`), from the user's audit of what is chunked and culled. Reverses
+`P3-14`'s one primitive, one draw a region.
+
+- `tram.glb` ships a mesh per `tramway.cell_m` cell (300.0, the paint's), `tramway_c<col>_r<row>`; a
+  triangle goes whole to the cell of its centroid and no vertex moves, so the cells are the uncut
+  mesh triangle for triangle. Wan Chai 8 cells (largest 2,947 of 16,768 triangles), Causeway Bay 3.
+- Why: one box over 1.65 km was drawn whole from any street that saw a metre of it. Throttle route
+  −16,768 primitives and −1 draw at 3 s and 6 s, traffic and trams off; Hennessy Road looking west
+  −15,000 and ±0; frames pixel-identical. A preview camera with no far plane sees every cell: +8.
+- Unchanged: every `tramway.json` counter the rule reads, `paint_clearance.py --layer tramway`
+  byte for byte; `vertices` +94 / +26, the vertices two cells share. `verify_tramway.gd` grades
+  each cell and asks for rail and bed across the cells, not in each.

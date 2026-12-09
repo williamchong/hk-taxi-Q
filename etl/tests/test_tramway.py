@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 from pipeline.config import load_config
+from pipeline.gltf import MeshData
 from pipeline.surface import downward_facing
 from pipeline.tramway import (
     TRAMWAY_CLASS_BED,
@@ -31,6 +32,7 @@ from pipeline.tramway import (
     _snap_heights,
     _stations,
     _track_centres,
+    cut_cells,
 )
 from tests.helpers import CITY_YAML
 
@@ -55,6 +57,7 @@ BLOCK: dict[str, Any] = {
     "max_snap_m": 25.0,
     "height_step_m": 4.0,
     "surface_within_m": 1.0,
+    "cell_m": 300.0,
     "rail_material": "kerb",
     "bed_material": "asphalt",
     "lines": {
@@ -500,6 +503,45 @@ class TestBuilder:
         assert _Builder().build("tramway") is None
 
 
+class TestCells:
+    """`tram.glb` is cut into plan cells so the engine can cull it (`Q284`)."""
+
+    @staticmethod
+    def _long_bed() -> MeshData:
+        builder = _Builder()
+        _draw(builder, rail(-50.0, 650.0, 10.0), 2.2, (1, 2, 3), TRAMWAY_CLASS_BED)
+        mesh = builder.build("tramway")
+        assert mesh is not None
+        return mesh
+
+    @staticmethod
+    def _triangles(mesh: MeshData) -> set[tuple[tuple[float, ...], ...]]:
+        corners = mesh.positions[mesh.triangles].round(6)
+        return {tuple(tuple(corner) for corner in triangle) for triangle in corners.tolist()}
+
+    def test_the_cells_are_the_uncut_mesh_triangle_for_triangle(self) -> None:
+        """No triangle cut and no vertex moved: the inertness proof."""
+        mesh = self._long_bed()
+        cells = cut_cells(mesh, 300.0)
+
+        assert [cell.name for cell in cells] == [
+            "tramway_c-1_r0",
+            "tramway_c0_r0",
+            "tramway_c1_r0",
+            "tramway_c2_r0",
+        ]
+        assert sum(cell.triangle_count for cell in cells) == mesh.triangle_count
+        union = set().union(*(self._triangles(cell) for cell in cells))
+        assert union == self._triangles(mesh)
+        assert all(cell.material == TRAMWAY_MATERIAL for cell in cells)
+
+    def test_a_triangle_goes_to_the_cell_of_its_centroid(self) -> None:
+        for cell in cut_cells(self._long_bed(), 300.0):
+            column = int(cell.name.split("_c")[1].split("_r")[0])
+            centres = cell.triangle_centroids()[:, 0]
+            assert np.all(np.floor(centres / 300.0) == column)
+
+
 class TestConfig:
     """The block's own refusals, which are measurements rather than taste."""
 
@@ -513,6 +555,10 @@ class TestConfig:
     def test_a_station_step_of_nothing_is_refused(self, tmp_path) -> None:
         with pytest.raises(ValueError, match="height_step_m"):
             city_with(tmp_path, {**BLOCK, "height_step_m": 0.0})
+
+    def test_a_cell_of_no_size_is_refused(self, tmp_path) -> None:
+        with pytest.raises(ValueError, match="cell_m"):
+            city_with(tmp_path, {**BLOCK, "cell_m": 0.0})
 
     def test_a_rail_wider_than_its_bed_is_refused(self, tmp_path) -> None:
         with pytest.raises(ValueError, match="rail_width_m"):

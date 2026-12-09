@@ -562,7 +562,7 @@ node in `region.tscn`: railings a box per placement (`collides`, `Q159`), lamp a
 
 | Asset | Material name → `.tres` | Attributes | Notes |
 |---|---|---|---|
-| `tram.glb` | `tramway` | `COLOR_0`; `TEXCOORD_0` (fraction across, metres along); `TEXCOORD_1` (class 0 bed / 1 rail, metres along) | One primitive. Geometry, not ribbon paint: the rails are mostly off the ribbon (`Q58`). Cut at the region's rectangle. `TEXCOORD_1.y` duplicates `TEXCOORD_0.y` on purpose |
+| `tram.glb` | `tramway` | `COLOR_0`; `TEXCOORD_0` (fraction across, metres along); `TEXCOORD_1` (class 0 bed / 1 rail, metres along) | A mesh per 300 m cell, `tramway_c<col>_r<row>` (`Q284`). Geometry, not ribbon paint: the rails are mostly off the ribbon (`Q58`). Cut at the region's rectangle. `TEXCOORD_1.y` duplicates `TEXCOORD_0.y` on purpose |
 | `arrows.glb` | `arrows` | `POSITION`, `NORMAL` only | Rigid glyphs at `arrows.lift_m` 0.015. Colour lives in the `.tres` (`Q53`) |
 | `boxjunctions.glb` | `boxjunctions` | `POSITION`, `NORMAL` | A mesh per 300 m cell; hatch at `lift_m` 0.012, border `border_lift_m` above |
 | `crossings.glb` | `crossings_signal` (→ `boxjunctions.tres`), `crossings_zebra` (→ `roadmarks.tres`) | `POSITION`, `NORMAL` | A mesh per paint per 300 m cell, `<kind>_c<col>_r<row>`; `lift_m` 0.010, the lowest paint |

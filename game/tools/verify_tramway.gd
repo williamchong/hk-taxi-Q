@@ -23,8 +23,9 @@ const GeneratedLayer = preload("res://scripts/city/generated_layer.gd")
 const VerifyLayer = preload("res://tools/verify_layer.gd")
 const MeshContract = preload("res://tools/mesh_contract.gd")
 
-## One primitive, so the whole region's tramway costs one draw call — the same
-## rule the road surface and the tiles are held to.
+## One primitive a plan cell, so a cell costs one draw call. The tramway was one
+## mesh, one draw for the region, until `Q284` cut it into the paint's cells: one
+## box over 1.65 km was drawn whole from any street that saw a metre of it.
 const SURFACES: int = 1
 
 ## The material the tramway must end up with, mirroring `SHADERS` in
@@ -73,19 +74,27 @@ func _init() -> void:
 func _check(scene_root: Node3D) -> PackedStringArray:
 	var problems: PackedStringArray = []
 
-	var mesh: ArrayMesh = MeshContract.single_primitive(scene_root, SURFACES, problems)
-	if mesh == null:
-		return problems
-
-	for surface: int in mesh.get_surface_count():
-		var where: String = "surface %d" % surface
-		problems.append_array(MeshContract.check_surface(mesh, surface, where))
-		if not (mesh.surface_get_format(surface) & Mesh.ARRAY_FORMAT_TEX_UV):
-			problems.append("%s carries no UVs" % where)
-		problems.append_array(
-			MeshContract.check_shader_material(mesh, surface, where, TRAMWAY_MATERIAL)
-		)
-		problems.append_array(_check_class_payload(mesh, surface, where))
+	var cells: Dictionary[String, Mesh] = MeshContract.library_meshes(
+		scene_root, SURFACES, problems
+	)
+	# Counted over every cell: a cell may hold a rail and no bed, the region may not.
+	var seen: Dictionary[float, bool] = {}
+	for cell: String in cells:
+		var mesh: Mesh = cells[cell]
+		for surface: int in mesh.get_surface_count():
+			var where: String = "%s surface %d" % [cell, surface]
+			problems.append_array(MeshContract.check_surface(mesh, surface, where))
+			if not (mesh.surface_get_format(surface) & Mesh.ARRAY_FORMAT_TEX_UV):
+				problems.append("%s carries no UVs" % where)
+			problems.append_array(
+				MeshContract.check_shader_material(mesh, surface, where, TRAMWAY_MATERIAL)
+			)
+			problems.append_array(_check_class_payload(mesh, surface, where, seen))
+	if not cells.is_empty():
+		if not seen.has(TRAMWAY_CLASS_RAIL):
+			problems.append("no cell carries rail vertices; the whole tramway would shade as bed")
+		if not seen.has(TRAMWAY_CLASS_BED):
+			problems.append("no cell carries bed vertices; every track lost its bed")
 
 	problems.append_array(_check_has_no_collision(scene_root))
 	problems.append_array(
@@ -124,15 +133,18 @@ func _check_has_no_collision(scene_root: Node3D) -> PackedStringArray:
 ##
 ## Three assertions, and the first is the load-bearing one:
 ##
-## - both classes are present. Either alone means the channel has stopped
-##   carrying a class, in one direction or the other.
+## - both classes are present, across the cells (`seen`, read by `_check`).
+##   Either alone means the channel has stopped carrying a class, in one
+##   direction or the other.
 ## - every value is exactly one of the two. The ETL writes no third, so anything
 ##   in between is interpolation baked into the vertices — what a lightmap
 ##   unwrap or a lossy re-export leaves behind.
 ## - `TEXCOORD_1.y` is metres along and within the region, to the tolerance
 ##   compression costs. A tramway is drawn from the source's own parts, so a
 ##   length past the region is a corrupt channel rather than a long track.
-func _check_class_payload(mesh: Mesh, surface: int, where: String) -> PackedStringArray:
+func _check_class_payload(
+	mesh: Mesh, surface: int, where: String, seen: Dictionary[float, bool]
+) -> PackedStringArray:
 	# ⚠️ The format flag is checked **before** the array is read, not after.
 	# `surface_get_arrays` returns `null` for a channel the mesh does not have,
 	# and assigning that to a typed `PackedVector2Array` is a hard script error
@@ -148,8 +160,6 @@ func _check_class_payload(mesh: Mesh, surface: int, where: String) -> PackedStri
 	if uv2s.size() != uvs.size():
 		return PackedStringArray(["%s: TEXCOORD_0 and TEXCOORD_1 do not agree in length" % where])
 
-	var seen_rail: bool = false
-	var seen_bed: bool = false
 	for index: int in uv2s.size():
 		var value: float = uv2s[index].x
 		var rounded: float = floor(value + 0.5)
@@ -165,10 +175,8 @@ func _check_class_payload(mesh: Mesh, surface: int, where: String) -> PackedStri
 					)
 				]
 			)
-		if rounded == TRAMWAY_CLASS_RAIL:
-			seen_rail = true
-		elif rounded == TRAMWAY_CLASS_BED:
-			seen_bed = true
+		if rounded == TRAMWAY_CLASS_RAIL or rounded == TRAMWAY_CLASS_BED:
+			seen[rounded] = true
 		else:
 			return PackedStringArray(
 				[
@@ -190,9 +198,4 @@ func _check_class_payload(mesh: Mesh, surface: int, where: String) -> PackedStri
 				]
 			)
 
-	var problems: PackedStringArray = []
-	if not seen_rail:
-		problems.append("%s carries no rail vertices; the whole tramway would shade as bed" % where)
-	if not seen_bed:
-		problems.append("%s carries no bed vertices; every track lost its bed" % where)
-	return problems
+	return PackedStringArray()
