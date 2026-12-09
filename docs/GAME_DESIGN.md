@@ -158,6 +158,9 @@ Built (`.claude/rules/signals.md`, `busroutes.md`, `trams.md`, `parked.md`; `tra
 - A car the taxi hits is knocked by momentum (`Q180`): it slides, stands on its hazards, and drives
   on if it can rejoin a lane, or stays a wreck the others pass. Parked vehicles stay fixed. The
   crash costs the closing speed alone, whatever the mass.
+- A lamp column or sign pole hit at 25 kph or more breaks (`Q288`): it falls with its plates and
+  its pool of light, the lantern out, and the taxi carries on less the post's mass. The hit costs
+  the fare as a wall's does. Softer, it is a wall.
 - One turn restriction in the region excludes taxis and `roadgraph.json` has no field for that, so
   the graph forbids a turn a real red taxi may make. Adding it is a schema change on both sides.
 

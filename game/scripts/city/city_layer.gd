@@ -82,6 +82,15 @@ signal built(low: Vector3, high: Vector3)
 ## says why.
 @export var posts: bool = false
 
+## Let the taxi knock every post `posts` stands down (`Q288`): a hit at
+## `breakaway.tres`' `break_kph` or more breaks it, and it falls with what hangs
+## on it. `BreakawayPosts` owns them; on for the lamps and the signs alone, and
+## `region.md` says why. Needs `posts`.
+@export var breakaway: bool = false
+
+## The posts the taxi can knock down, or null for a layer that has none.
+var breakaway_posts: BreakawayPosts = null
+
 ## The one figure worth printing beyond the plan extent: a column has a height
 ## and a painted arrow does not. The preview's own formatting, kept out of the
 ## loader's table.
@@ -243,6 +252,10 @@ func _place(library: Node3D) -> Dictionary:
 	elif cells.cell_m <= 0.0:
 		push_error("%s: %s cuts it into cells of no size" % [layer, PropCellProfile.PATH])
 		cells = null
+	if breakaway and not posts:
+		push_error("%s: breakaway is on and posts is off, so nothing stands to break" % layer)
+	elif breakaway:
+		breakaway_posts = BreakawayPosts.make(self, layer)
 	if trunks and cells == null:
 		# Every trunk in one body is the body cap's argument lost, not a crash.
 		push_warning(
@@ -254,7 +267,11 @@ func _place(library: Node3D) -> Dictionary:
 		batch.assign(transforms[mesh_name])
 		var casts: bool = GeneratedLayer.casts_shadow(layer, mesh_name)
 		var tint: PackedColorArray = tints.get(mesh_name, PackedColorArray())
-		for node: MultiMeshInstance3D in PropBatch.batches(mesh, batch, mesh_name, cells, tint):
+		var drawn: Array[MultiMeshInstance3D] = PropBatch.batches(
+			mesh, batch, mesh_name, cells, tint
+		)
+		var stood: Array[BreakawayPosts.Post] = []
+		for node: MultiMeshInstance3D in drawn:
 			if not casts:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
@@ -271,8 +288,15 @@ func _place(library: Node3D) -> Dictionary:
 			var post: AABB = PropBatch.post_of(mesh)
 			if post.has_volume():
 				posted += batch.size()
-				for body: StaticBody3D in PropBatch.posts(post, batch, mesh_name + "_posts", cells):
+				var bodies: Array[StaticBody3D] = PropBatch.posts(
+					post, batch, mesh_name + "_posts", cells
+				)
+				for body: StaticBody3D in bodies:
 					add_child(body)
+				if breakaway_posts != null:
+					stood = breakaway_posts.stand(mesh, batch, drawn, bodies, cells)
+			elif breakaway_posts != null:
+				breakaway_posts.hang(mesh, batch, drawn, cells)
 		if trunk_table.is_empty():
 			pass
 		elif not trunk_table.has(mesh_name):
@@ -284,9 +308,13 @@ func _place(library: Node3D) -> Dictionary:
 				add_child(body)
 		triangles += batch.size() * MeshMeasure.mesh_triangles(mesh)
 		if layer == GeneratedLayer.LAMPS:
-			batches += _stand_pools(mesh, batch, mesh_name, cells)
+			batches += _stand_pools(mesh, batch, mesh_name, cells, stood)
 	if posts and posted == 0:
 		push_error("%s: posts is on and no library mesh stands on a post" % layer)
+	if breakaway_posts != null:
+		var unhung: int = breakaway_posts.hang_all()
+		if unhung > 0:
+			push_error("%s: %d hanging faces stand on no post to fall with" % [layer, unhung])
 	print(
 		(
 			"%s: %d placements over %d library meshes, %d batches"
@@ -321,8 +349,14 @@ func _stand_trunks(
 ## The pool of light under each of `columns`' lanterns (`Q160`), on the lamps'
 ## own cells, and how many batches that added. Nothing — and a warning — for a
 ## library mesh that marks no lantern, or with the pools' material missing.
+## `columns_posts`, the columns as `BreakawayPosts` stood them, takes each
+## pool to hide with its column.
 func _stand_pools(
-	mesh: Mesh, columns: Array[Transform3D], mesh_name: String, cells: PropCellProfile
+	mesh: Mesh,
+	columns: Array[Transform3D],
+	mesh_name: String,
+	cells: PropCellProfile,
+	columns_posts: Array[BreakawayPosts.Post]
 ) -> int:
 	var material := load(LampPools.MATERIAL_PATH) as ShaderMaterial
 	var lantern: Vector3 = LampPools.lantern_of(mesh)
@@ -339,6 +373,8 @@ func _stand_pools(
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		LightingRig.show_at_night(node)
 		add_child(node)
+	if breakaway_posts != null:
+		breakaway_posts.pools(columns_posts, pools, stood, cells)
 	return stood.size()
 
 

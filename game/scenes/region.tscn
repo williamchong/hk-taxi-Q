@@ -58,6 +58,7 @@ collides = true
 script = ExtResource("1_layer")
 layer = "lamps"
 posts = true
+breakaway = true
 
 [node name="Trees" type="Node3D" parent="." unique_id=1779342917]
 script = ExtResource("1_layer")
@@ -84,6 +85,7 @@ layer = "direction_signs"
 script = ExtResource("1_layer")
 layer = "signs"
 posts = true
+breakaway = true
 
 [node name="Stops" type="Node3D" parent="." unique_id=1563920417]
 script = ExtResource("1_layer")

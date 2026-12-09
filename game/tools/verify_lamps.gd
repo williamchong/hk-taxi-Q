@@ -156,6 +156,7 @@ func _check(scene_root: Node3D) -> PackedStringArray:
 	)
 	problems.append_array(_check_has_no_collision(scene_root))
 	problems.append_array(VerifyLayer.check_posts(GeneratedLayer.LAMPS, library))
+	problems.append_array(VerifyLayer.check_breakaway(GeneratedLayer.LAMPS, 1))
 	return problems
 
 

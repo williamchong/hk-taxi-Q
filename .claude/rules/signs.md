@@ -66,3 +66,5 @@ paths:
   `signs.disc`, `facing_from_side` and `plate_frame` stay public for it.
 - **Colliders** (`Q191`): `region.tscn`'s `posts` stands a cylinder up every `pole`. A face drawn
   standing on its origin would gain a post (`check_posts`). Never a collider in `signs.glb`.
+- **Breakaway** (`Q288`): a broken pole hides its faces by plan position: a face's `pos` must stay
+  on its pole's in plan. `verify_signs`' `check_breakaway` counts a face joined to no pole.

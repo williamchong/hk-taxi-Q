@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BreakawayProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/city/breakaway_profile.gd" id="1_breakaway"]
+
+[resource]
+script = ExtResource("1_breakaway")
+break_kph = 25.0
+masses_kg = Dictionary[String, float]({
+"lamps": 140.0,
+"signs": 25.0
+})
+fall_s = 0.7
+lie_s = 6.0
+sink_s = 1.0
+sink_m = 0.6
+max_fallen = 6

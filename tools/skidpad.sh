@@ -5,10 +5,13 @@
 #
 # Everything after the script name is passed to skidpad_ablation.gd:
 #
-#   --only=drift                     one manoeuvre instead of all seventeen
+#   --only=drift                     one manoeuvre instead of all eighteen
 #                                    (corner, liftoff, drift, tap, brake, coast,
-#                                    wall, traffic, bump, lift, hold, catch, turn, turnin,
-#                                    flick, trailbrake, handbrake).
+#                                    wall, traffic, break, bump, lift, hold, catch, turn,
+#                                    turnin, flick, trailbrake, handbrake).
+#                                    --only=break coasts into a lamp column
+#                                    and a sign pole at 15–60 kph through the
+#                                    game's BreakawayPosts (Q288)
 #                                    --only=technique runs the three P3-54
 #                                    techniques with their controls, printed
 #                                    in windows from each one's own input

@@ -4287,3 +4287,27 @@ PLAY was built and reverted the same day: `Q266`'s PLAY → FREE page stands.
   video memory unchanged (289.6 against 289.8 MB). Frames pixel-identical.
 - Refused: merging across materials (paths and planters share a shader, not a shadow), and props
   (a `MultiMesh` repeats one mesh). The off switch is the node.
+
+## `Q288` — Lamp columns and sign poles break when the taxi hits them hard enough
+
+**Status.** Built 2026-12-10 (`P3-108`) on the user's ask: the breakaway `Q191` left for `B3`.
+Owed: the user's drive into each, by day and at night.
+
+- `breakaway = true` on `region.tscn`'s `Lamps` and `Signs`. A post whose closing speed is at
+  `breakaway.tres` `break_kph` or more breaks; under it, it is the wall it was. Stops and signal
+  posts are unchanged.
+- The user's calls: 25 kph; the hit costs the fare's BUMP or CRASH as any wall does (the latch
+  is read before the break); a fallen lamp's lantern goes out.
+- The taxi loses what a plastic hit on the post's mass takes (`Breakaway.carried`). The masses are
+  140 kg for a column (Thorn, Thorlux 10 m stepped steel) and 25 kg for a sign pole and its plate,
+  cited in `breakaway.md`. `--only=break`: on the touch tick the taxi's pace equals the plastic-hit
+  figure at 26 and 57 kph, and the shape is off by the next tick.
+- No new body, no rigid debris. `BreakawayPosts` maps each post's shape to its `MultiMesh`
+  instances (`PropBatch.slots`) and its faces by plan position. A break turns the shape off
+  (deferred), writes a zero basis to each instance and tweens a copy that falls, lies, sinks and
+  is freed (six at most). Nothing runs until a post breaks.
+- A post stays down until its region is built again.
+- Graded: `VerifyLayer.check_breakaway` (`verify_lamps`, `verify_signs`), and `--only=break`. The
+  rest of the skidpad is byte-identical but for its clock column. `--breakaway=off` restores walls.
+- Refused for now: rigid-body debris (bodies, solver cost, taxi-against-debris tuning), and a body
+  per post (`Q191`'s cap).

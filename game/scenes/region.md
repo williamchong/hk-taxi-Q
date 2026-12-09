@@ -34,7 +34,9 @@ below.
   the panel's own extent, so a bumper stops flat. `false` is the off switch.
 - `Lamps` (`P3-26`): the published lamp posts on the drawn kerb. `posts = true` (`Q191`, the
   user's call): an upright cylinder up each column (`PropBatch.post_of`), nothing for the arm or
-  lantern, one static body per plan cell. Breakaway is `B3`'s. `false` is the off switch.
+  lantern, one static body per plan cell. `false` is the off switch. `breakaway = true` (`Q288`,
+  the user's ask): a hit at `breakaway.tres`' `break_kph` or more knocks a column down, its pool
+  of light with it, and the lantern goes out as it falls. Off, every column is the wall it was.
 - `Trees` (`P3-77`, `Q171`): HyD's and LCSD's inventories as four library kinds scaled to each
   tree's height. `trunks = true` (the user's call): a cylinder of the trunk's radius up to the
   crown's base, one static body per plan cell holding a shape per tree. Never a body per tree:
@@ -42,7 +44,8 @@ below.
   the whole tree, crown included.
 - `Signs` (`P3-16`): the published signs on the poles TD surveyed. `posts = true` (`Q191`): a
   cylinder up every `pole` placement, none under a face. Not in `prop_cells.tres`, so one body a
-  region.
+  region. `breakaway = true` (`Q288`): a pole breaks as a column does, and its faces, joined to it
+  by plan position, fall with it.
 - `Backdrop` (`P3-100`, `Q249`): the region's far version — its skyline, its ground and the water
   round it, two draws — what another region sees of it. Past the camera's far plane by its
   material and skipped nearer than the plane (`tuning/backdrop.md`), so the node lifts the

@@ -774,6 +774,12 @@ func place_at(pose: Transform3D) -> void:
 ## the wall's. A second contact on the same body that tick reads the body's
 ## velocity after the push, so one hit is one exchange. The latch is not touched:
 ## the penalty stays the closing speed. An unmarked body is a wall, as before.
+##
+## 🔴 **A post breaks at `break_kph`** (`Q288`): a lamp column or sign pole its
+## layer marked `Breakaway` falls when hit that hard, and the taxi keeps its
+## pace less what it gave the post's mass. The hit is latched as any wall's, so
+## it still costs the fare. Softer, the post is a wall; once down, its contacts
+## are skipped until its cylinder is off.
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var velocity: Vector3 = _velocity_into_step
 	var struck: bool = false
@@ -786,13 +792,18 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var normal: Vector3 = state.get_contact_local_normal(i)
 		if absf(normal.y) > WALL_NORMAL_Y:
 			continue  # road surface, handled by the suspension
+		var collider: Object = state.get_contact_collider_object(i)
+		var shape: int = state.get_contact_collider_shape(i)
+		var breaker: Object = Breakaway.owner_of(collider)
+		if breaker != null and breaker.is_down(collider, shape):
+			continue  # a post already broken, until its cylinder is off
 		var moving: Vector3 = state.get_contact_collider_velocity_at_position(i)
 		if _velocity_into_step.length() >= 1.0 and _velocity_into_step.dot(normal) < 0.0:
 			var into: float = -(_velocity_into_step - moving).dot(normal)
 			_impact_mps = maxf(_impact_mps, into)
 			if into > step_hit_mps:
 				step_hit_mps = into
-				step_hit_with = state.get_contact_collider_object(i)
+				step_hit_with = collider
 		var collider_id: int = state.get_contact_collider_id(i)
 		moving = pushed.get(collider_id, moving)
 		var relative: Vector3 = velocity - moving
@@ -806,7 +817,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var slid: Vector3 = (
 			relative.slide(normal) * lerpf(retained, 1.0, profile.collision_deflection)
 		)
-		var collider: Object = state.get_contact_collider_object(i)
+		if breaker != null:
+			var closing_mps: float = -relative.dot(normal)
+			var post_kg: float = breaker.knock(collider, shape, closing_mps, -normal)
+			if post_kg > 0.0:
+				velocity += Breakaway.carried(closing_mps, mass, post_kg, normal)
+				struck = true
+				continue
 		var pusher: Object = Pushable.owner_of(collider)
 		if pusher == null:
 			velocity = moving + slid

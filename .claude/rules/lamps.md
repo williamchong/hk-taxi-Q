@@ -64,3 +64,7 @@ The stage grades itself: every failure renders as a well-drawn lamp post or as n
   not join the list (+65 to +94 draws).
 - **Colliders** (`Q191`): `region.tscn`'s `posts` stands a cylinder off the library mesh's foot, so
   a kind must be drawn standing on its origin (`check_posts`). Never a collider in `lamps.glb`.
+- **Breakaway** (`Q288`): `breakaway` knocks a column down at `breakaway.tres` `break_kph`. The
+  pool hides with its column by index, so `_stand_pools` must keep the columns' order
+  (`check_breakaway`); a sign's faces join their pole by plan position, so a face moved off its
+  pole's `pos` would stand after the pole falls. `tools/skidpad.sh --only=break` before and after.

@@ -23,6 +23,8 @@
 ## `greybox_wanchai.json`, which is committed, so this runs on a fresh clone.
 extends SceneTree
 
+const PropBatch = preload("res://scripts/city/prop_batch.gd")
+
 const DEFAULT_SCENE: String = "res://scenes/dev/skidpad.tscn"
 
 ## Every manoeuvre, in table order.
@@ -35,6 +37,7 @@ const MANOEUVRES: PackedStringArray = [
 	"coast",
 	"wall",
 	"traffic",
+	"break",
 	"bump",
 	"lift",
 	"hold",
@@ -231,6 +234,22 @@ const TRAFFIC_ROWS: Dictionary[String, Dictionary] = {
 	"head50_tram": {"kph": 50.0, "start_m": 40.0, "sign": -1.0, "push": "tram", "rails": true},
 }
 const TRAFFIC_SIZE := Vector3(1.8, 1.5, 4.5)
+## `break` (`Q288`): a post of `layer` stood `BREAK_AHEAD_M` ahead of the car's
+## centre, met square at `kph` with the throttle let go, through the game's own
+## `BreakawayPosts` at `breakaway.tres`' bar and that layer's mass. `down` says
+## whether it broke; `through` is the car's pace on the tick of the touch,
+## against `kept`, what a plastic hit on that mass leaves: the two agree, and
+## the coast drag after it is the `coast` row's.
+const BREAK_ROWS: Dictionary[String, Dictionary] = {
+	"lamp15": {"kph": 15.0, "layer": "lamps"},
+	"lamp30": {"kph": 30.0, "layer": "lamps"},
+	"lamp60": {"kph": 60.0, "layer": "lamps"},
+	"sign30": {"kph": 30.0, "layer": "signs"},
+}
+const BREAK_AHEAD_M: float = 5.0
+## The pad's post: a lamp column's 90 mm radius, 9 m up. Its size moves where
+## the touch is, not whether it breaks.
+const BREAK_POST := AABB(Vector3(-0.09, 0.0, -0.09), Vector3(0.18, 9.0, 0.18))
 
 ## The subset that can possibly move when a `DRIFT_FIELD_PREFIX` field does — the
 ## only ones such a sweep re-runs. Nothing else holds the handbrake, so nothing
@@ -537,6 +556,9 @@ class Result:
 	var pushed_kg: float = 0.0
 	var body_kph: float = NAN
 	var pushed_kph: float = 0.0
+	## `break`: whether the post broke, and the car's pace on the tick of the touch.
+	var post_down: bool = false
+	var through_kph: float = NAN
 	## The longest unbroken run at or above the threshold, in seconds — the
 	## dwell `SkillTracker` pays on, where `seconds_above_deg` sums every run.
 	var longest_above_s: float = 0.0
@@ -962,6 +984,18 @@ func _measure_all() -> void:
 						return
 					results.append(met)
 				continue
+			if manoeuvre == "break":
+				# As the wall: never swept.
+				if not is_nan(value) and value != values[0]:
+					continue
+				for row: String in BREAK_ROWS:
+					var knocked: Result = await _measure(
+						manoeuvre, "break@%s" % row, 90.0, 0.0, "", row
+					)
+					if knocked == null:
+						return
+					results.append(knocked)
+				continue
 			if manoeuvre == "bump":
 				for row: String in BUMP_ROWS:
 					var label: String = "bump@%s" % row
@@ -1036,6 +1070,7 @@ func _measure_all() -> void:
 		return
 	var handling: Array[Result] = []
 	var walls: Array[Result] = []
+	var breaks: Array[Result] = []
 	var bumps: Array[Result] = []
 	var sustained: Array[Result] = []
 	var catches: Array[Result] = []
@@ -1056,6 +1091,8 @@ func _measure_all() -> void:
 			continue
 		if manoeuvre == "wall" or manoeuvre == "traffic":
 			walls.append(result)
+		elif manoeuvre == "break":
+			breaks.append(result)
 		elif manoeuvre == "bump":
 			bumps.append(result)
 		elif manoeuvre == "catch":
@@ -1075,6 +1112,8 @@ func _measure_all() -> void:
 	if not walls.is_empty():
 		_print_wall_table(walls)
 		_print_push_table(walls)
+	if not breaks.is_empty():
+		_print_break_table(breaks)
 	if not bumps.is_empty():
 		_print_bump_table(bumps)
 	if not catches.is_empty():
@@ -1119,9 +1158,11 @@ func _measure(
 	var at_rest: bool = manoeuvre == "traffic" and TRAFFIC_ROWS[variant].get("at_rest", false)
 	if not at_rest:
 		Input.action_press(&"accelerate")
-	if not at_rest and _entry_kph > 0.0:
+	# A `break` row runs up to its own speed, whatever `--run-up` says.
+	var breaks_at: float = float(BREAK_ROWS[variant]["kph"]) if manoeuvre == "break" else 0.0
+	if not at_rest and (_entry_kph > 0.0 or breaks_at > 0.0):
 		var first_tick: int = Engine.get_physics_frames()
-		var entry_kph: float = _entry_kph * _entry_scale
+		var entry_kph: float = _entry_kph * _entry_scale if breaks_at <= 0.0 else breaks_at
 		while _speed_kph() < entry_kph:
 			await physics_frame
 			if float(Engine.get_physics_frames() - first_tick) * _step > TO_REST_LIMIT_S:
@@ -1157,6 +1198,8 @@ func _measure(
 			await _hit_wall(wall_deg, result)
 		"traffic":
 			await _meet_traffic(variant, result)
+		"break":
+			await _break_post(variant, result)
 		"bump":
 			await _cross_bump(variant, result)
 		"lift":
@@ -1431,6 +1474,68 @@ func _meet_traffic(row: String, into: Result) -> void:
 	into.seconds = t
 	if is_inf(hit_at):
 		_fail("%s: the body was never met in %.0f s" % [into.name, MANOEUVRE_S])
+
+
+## Stands `BREAK_ROWS`' `row` ahead of the car as the city stands a post —
+## `PropBatch.batches` draws it, `PropBatch.posts` stands its cylinder and a
+## `BreakawayPosts` of the row's layer owns it — and coasts into it square.
+func _break_post(row: String, into: Result) -> void:
+	var plan: Dictionary = BREAK_ROWS[row]
+	var along: Vector3 = _vehicle.linear_velocity
+	along.y = 0.0
+	if along.length() < SLIP_FLOOR_MPS:
+		_fail("%s: no speed at the end of the run-up" % into.name)
+		return
+	along = along.normalized()
+	var foot: Vector3 = _vehicle.global_position + along * BREAK_AHEAD_M
+	foot.y = _spawn.origin.y - 1.0
+	var holder := Node3D.new()
+	holder.name = "Break"
+	root.add_child(holder)
+	var owner: BreakawayPosts = BreakawayPosts.make(holder, String(plan["layer"]))
+	if owner == null:
+		holder.free()
+		_fail("%s: %s stands no breakable post" % [into.name, BreakawayProfile.PATH])
+		return
+	var stood: Array[Transform3D] = [Transform3D(Basis.IDENTITY, foot)]
+	var mesh := CylinderMesh.new()
+	var drawn: Array[MultiMeshInstance3D] = PropBatch.batches(mesh, stood, "post", null)
+	var bodies: Array[StaticBody3D] = PropBatch.posts(BREAK_POST, stood, "post_posts", null)
+	for node: MultiMeshInstance3D in drawn:
+		holder.add_child(node)
+	for body: StaticBody3D in bodies:
+		holder.add_child(body)
+	var post: BreakawayPosts.Post = owner.stand(mesh, stood, drawn, bodies, null)[0]
+	_vehicle.call("take_impact_mps")
+	Input.action_release(&"accelerate")
+
+	var first_tick: int = Engine.get_physics_frames()
+	var t: float = 0.0
+	var hit_at: float = INF
+	var last_position: Vector3 = _vehicle.global_position
+	var last_approach: float = 0.0
+	while t < MANOEUVRE_S and t < hit_at + WALL_AFTER_S:
+		last_approach = _vehicle.linear_velocity.dot(along)
+		await physics_frame
+		t = float(Engine.get_physics_frames() - first_tick) * _step
+		var position: Vector3 = _vehicle.global_position
+		into.distance_m += last_position.distance_to(position)
+		last_position = position
+		var impact: float = float(_vehicle.call("take_impact_mps"))
+		if impact > 0.0:
+			into.impact_ticks += 1
+			into.impact_kph = maxf(into.impact_kph, impact * 3.6)
+		if is_inf(hit_at) and (impact > 0.0 or post.down):
+			hit_at = t
+			into.approach_kph = last_approach * 3.6
+		if is_nan(into.through_kph) and t >= hit_at:
+			into.through_kph = _vehicle.linear_velocity.dot(along) * 3.6
+	into.seconds = t
+	into.post_down = post.down
+	into.pushed_kg = (load(BreakawayProfile.PATH) as BreakawayProfile).mass_of(plan["layer"])
+	holder.queue_free()
+	if is_inf(hit_at):
+		_fail("%s: the post was never met in %.0f s" % [into.name, MANOEUVRE_S])
 
 
 ## `Pushable` for a `push` row's body (`Q180`): a car as a free box of its kind's
@@ -1913,6 +2018,35 @@ func _print_bump_table(results: Array[Result]) -> void:
 					result.impact_kph,
 					result.exit_kph,
 					result.aloft_s,
+				]
+			)
+		)
+
+
+## The `break` rows (`Q288`): whether the post broke, and the car's pace on the
+## tick of the touch against `kept`, what a plastic hit on the post's mass leaves.
+## A post that held is a wall, so its `through` is the wall's.
+func _print_break_table(results: Array[Result]) -> void:
+	var width: int = _column_width(results)
+	var taxi_kg: float = float(_vehicle.get(&"mass"))
+	var row_format: String = "%%-%ds %%9s %%9s %%7s %%5s %%9s %%9s" % width
+	var data_format: String = "%%-%ds %%9.2f %%9.2f %%7.0f %%5s %%9.2f %%9.2f" % width
+	print("")
+	print(row_format % ["run", "approach", "impact", "mass", "down", "through", "kept"])
+	print(row_format % ["", "kph", "kph", "kg", "", "kph", "kph"])
+	for result: Result in results:
+		_printed_rows += 1
+		print(
+			(
+				data_format
+				% [
+					result.name,
+					result.approach_kph,
+					result.impact_kph,
+					result.pushed_kg,
+					"yes" if result.post_down else "no",
+					result.through_kph,
+					result.approach_kph * taxi_kg / (taxi_kg + result.pushed_kg),
 				]
 			)
 		)

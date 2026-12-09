@@ -164,3 +164,126 @@ static func check_posts(layer: String, library: Dictionary[String, Mesh]) -> Pac
 	if problems.is_empty():
 		print("  ok    %d %s posts in %d bodies" % [shapes.size(), layer, bodies])
 	return problems
+
+
+## The posts `layer`'s `breakaway` stands (`Q288`), against what draws them: a
+## post a shape; every instance claimed by one post alone, inside its
+## `MultiMesh`, and every post of one `MultiMesh` in one plan cell (so
+## `PropBatch.slots` names the instance `batches` drew it as); every hanging face
+## on a post at its own plan position; and one post knocked — held under
+## `break_kph`, broken over it, and broken once.
+##
+## ⚠️ **Headless, a `MultiMesh` keeps no instance buffer**: every instance reads
+## back as nothing, so a check that reads one fails on every post. With a display
+## (`_buffers_read`) this also reads each post's first instance back at its own
+## placement and the broken post's instances hidden; run the tool windowed for it.
+## `hangs` is how many draws other than its own each post must carry: the lamp's
+## pool of light, 0 for a sign, whose faces are counted against the document.
+static func check_breakaway(layer: String, hangs: int) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var profile := load(BreakawayProfile.PATH) as BreakawayProfile
+	var node: Node3D = CityLayer.new()
+	node.layer = layer
+	node.posts = true
+	node.breakaway = true
+	node._ready()
+	var owner: BreakawayPosts = node.breakaway_posts
+	if owner == null or profile == null:
+		node.free()
+		return ["%s: breakaway is on and stood no posts" % layer]
+	var shapes: Array[CollisionShape3D] = []
+	cylinders_under(node, POSTS, shapes)
+	var posts: Array[BreakawayPosts.Post] = owner.posts()
+	if posts.size() != shapes.size():
+		problems.append(
+			"%s: %d breakable posts for %d post shapes" % [layer, posts.size(), shapes.size()]
+		)
+	var cells := load(PropCellProfile.PATH) as PropCellProfile
+	if cells != null and (layer not in cells.layers or cells.cell_m <= 0.0):
+		cells = null
+	var claimed: Dictionary[Array, bool] = {}
+	var cell_of_multi: Dictionary[MultiMesh, Vector2i] = {}
+	var misplaced: int = 0
+	var unhung: int = 0
+	var faces: int = 0
+	for post: BreakawayPosts.Post in posts:
+		# The runtime looks a post up by this index; the engine must agree.
+		var body := post.shape.get_parent() as CollisionObject3D
+		if body.shape_owner_get_owner(body.shape_find_owner(post.shape_index)) != post.shape:
+			misplaced += 1
+		var column: BreakawayPosts.Draw = post.draws[0]
+		var cell: Vector2i = Vector2i.ZERO if cells == null else cells.cell_of(post.at.origin)
+		if cell_of_multi.get(column.multi, cell) != cell:
+			misplaced += 1
+		cell_of_multi[column.multi] = cell
+		if (
+			_buffers_read()
+			and not column.multi.get_instance_transform(column.index).is_equal_approx(post.at)
+		):
+			misplaced += 1
+		for draw: BreakawayPosts.Draw in post.draws:
+			var slot: Array = [draw.multi, draw.index]
+			if claimed.has(slot) or draw.index >= draw.multi.instance_count:
+				misplaced += 1
+			claimed[slot] = true
+		if post.draws.size() != 1 + hangs + post.faces.size():
+			unhung += 1
+		for face: BreakawayPosts.Face in post.faces:
+			if BreakawayPosts.plan_key(face.at.origin) != BreakawayPosts.plan_key(post.at.origin):
+				misplaced += 1
+		faces += post.faces.size()
+	if misplaced > 0:
+		problems.append(
+			"%s: %d breakable posts or faces drawn off their own placement" % [layer, misplaced]
+		)
+	if unhung > 0:
+		problems.append(
+			"%s: %d breakable posts without their %d hanging draws" % [layer, unhung, hangs]
+		)
+	var document: Dictionary = GeneratedPlacements.load_placements(
+		GeneratedLayer.placements_path(layer), GeneratedLayer.noun(layer)
+	)
+	var hanging: int = (document.get("placements", []) as Array).size() - posts.size()
+	if faces != hanging:
+		problems.append("%s: %d faces fall with a post, %d hang on one" % [layer, faces, hanging])
+	if not posts.is_empty():
+		problems.append_array(_check_knock(layer, owner, posts[0], profile.break_kph / 3.6))
+	node.free()
+	if problems.is_empty():
+		print("  ok    %d %s posts break, %d faces fall with them" % [posts.size(), layer, faces])
+	return problems
+
+
+## One post knocked three times: held just under the bar, broken just over it,
+## then knocked again and not broken twice.
+static func _check_knock(
+	layer: String, owner: BreakawayPosts, post: BreakawayPosts.Post, break_mps: float
+) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var body: Node = post.shape.get_parent()
+	var shape: int = post.shape_index
+	if (
+		owner.knock(body, shape, break_mps - 0.1, Vector3.FORWARD) != 0.0
+		or owner.is_down(body, shape)
+	):
+		problems.append("%s: a post broke under break_kph" % layer)
+	if (
+		owner.knock(body, shape, break_mps + 0.1, Vector3.FORWARD) <= 0.0
+		or not owner.is_down(body, shape)
+	):
+		problems.append("%s: a post held over break_kph" % layer)
+	if owner.knock(body, shape, break_mps + 0.1, Vector3.FORWARD) != 0.0:
+		problems.append("%s: a broken post broke again" % layer)
+	if not _buffers_read():
+		return problems
+	for draw: BreakawayPosts.Draw in post.draws:
+		if draw.multi.get_instance_transform(draw.index).basis != Basis.from_scale(Vector3.ZERO):
+			problems.append("%s: a broken post still draws an instance" % layer)
+			break
+	return problems
+
+
+## Whether a `MultiMesh` reads its instances back: not headless, whose
+## rendering server keeps no buffer.
+static func _buffers_read() -> bool:
+	return DisplayServer.get_name() != "headless"

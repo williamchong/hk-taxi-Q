@@ -240,6 +240,25 @@ static func posts(
 	return stood
 
 
+## Where each of `transforms` lands in what `batches` and `posts` return for
+## them: `x` its cell's place in those arrays, `y` its place in that cell — the
+## instance in the cell's `MultiMesh`, the shape in the cell's body. Both group
+## the transforms in order by the same `cell_of`, so one reading serves both.
+static func slots(transforms: Array[Transform3D], cells: PropCellProfile) -> Array[Vector2i]:
+	var ordinal: Dictionary[Vector2i, int] = {}
+	var counts: PackedInt32Array = PackedInt32Array()
+	var placed: Array[Vector2i] = []
+	for at: Transform3D in transforms:
+		var cell: Vector2i = Vector2i.ZERO if cells == null else cells.cell_of(at.origin)
+		if not ordinal.has(cell):
+			ordinal[cell] = counts.size()
+			counts.append(0)
+		var nth: int = ordinal[cell]
+		placed.append(Vector2i(nth, counts[nth]))
+		counts[nth] += 1
+	return placed
+
+
 ## The static body of the plan cell `at` falls in — one for the lot without
 ## `cells` — made, named and appended to `stood` the first time it is asked for.
 static func _cell_body(
