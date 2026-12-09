@@ -5,16 +5,18 @@ extends CanvasLayer
 ##
 ## **Two ways to play** (`Q162`): 特更 / THE SHIFT, morning to night with the
 ## total weighed against the best at 交更, and 兜風 / FREE MODE, the drive with
-## no end — one PLAY on HOME, the two behind it on PLAY (the user's call), and
-## the shift's best on HOME. FREE MODE asks its hour before it starts (the
-## user's ask): DAY TO NIGHT, ALWAYS DAY or ALWAYS NIGHT, and the pause over a
-## free drive offers the same three under DISPLAY. Never HOME's OPTIONS: the
-## hour is a drive's, not the game's. `Main` opens a fresh one on the REPORT page when a shift ends; its
-## AGAIN is a `started` like the first.
+## no end — one PLAY on HOME, the two behind it on PLAY (the user's call); the
+## shift's best is RECORD's and REPORT's, not HOME's (`Q283`). FREE MODE asks
+## its hour on its own page before it starts: DAY TO NIGHT, ALWAYS DAY or ALWAYS
+## NIGHT, and the pause over a free drive offers the same three under DISPLAY.
+## Never HOME's OPTIONS: the hour is a drive's, not the game's. `Main` opens a
+## fresh one on the REPORT page when a shift ends; its AGAIN is a `started`
+## like the first.
 ##
 ## **And over a paused drive** (the user's ask): `Main` opens a fresh one with
 ## `pausing` set on the PAUSE page, over a tree it has paused, so this one
-## alone runs — RESUME, HOW TO PLAY, OPTIONS, and the way out of the run. Its
+## alone runs — RESUME, HOW TO PLAY, OPTIONS, and the way out of the run,
+## asked again on its own page (`Q282`). Its
 ## OPTIONS are the ones a held drive can take (`Q223`): the sound, the
 ## steering thumb's response, the camera, a phone's frame cap, a free drive's hour. Never the language nor the
 ## thumbs' sides: each is a new HUD (`Main._renew_hud`), and a HUD readied
@@ -23,7 +25,7 @@ extends CanvasLayer
 ## **OPTIONS is a list of groups, a page each** (`Q223`, the user's pick):
 ## SOUND, CONTROLS, DISPLAY, LANGUAGE, PRIVACY. A group with nothing in it for this
 ## device and this menu is not listed (`_groups`), and a list of one is
-## skipped for its page.
+## skipped for its page. A group's page is one line an option (`Q282`).
 ##
 ## Under `GUI` beside the HUD, and it never reaches into the level: `Main` parks
 ## the level while this is up and resumes it on `started`, the same way it hands
@@ -110,7 +112,8 @@ enum Page {
 	DISPLAY,
 	LANGUAGE,
 	PRIVACY,
-	FREE
+	FREE,
+	END
 }
 
 ## OPTIONS' groups in the order listed, each with the key of its name.
@@ -265,6 +268,7 @@ func _build() -> void:
 		# The pages a pause reaches, and no more: built on the tap's frame, with
 		# the language and the thumbs' sides left out by construction.
 		_pages[Page.PAUSE] = _pause()
+		_pages[Page.END] = _end()
 	else:
 		_pages[Page.HOME] = _home()
 		_pages[Page.PLAY] = _play()
@@ -444,20 +448,18 @@ func _home() -> Control:
 	_size(subtitle, _profile.subtitle_size_zh, _profile.subtitle_size)
 	subtitle.add_theme_color_override(&"font_color", _style.chip_muted)
 	column.add_child(subtitle)
-	# The shift's high score (`Q162`, the user's ask), always shown — a zero
-	# before the first shift says there is one to set.
-	var record: Label = _line(
-		"Best", _text.say("best", _language) + FareFace.money(Settings.best_shift_hkd())
-	)
-	_size(record, _profile.body_size_zh, _profile.body_size)
-	record.add_theme_color_override(&"font_color", _style.dial_needle)
-	column.add_child(record)
+	# No shift best here (`Q283`, the user's call): beside a saved run's line it
+	# was two shift numbers on one page. RECORD's top line and REPORT carry it.
 	_saved = _saved_run()
+	# The gap over the choices, but for a saved run's: its line under CONTINUE
+	# is the row a handset has no room to add over the title.
 	if _saved == null:
 		column.add_child(_gap("Gap", _profile.button_gap_px * 2))
-		_first[Page.HOME] = _button(column, "Play", "start", _show.bind(Page.PLAY))
 	else:
 		_saved_choices(column, _saved)
+	var play: Button = _button(column, "Play", "start", _show.bind(Page.PLAY))
+	# CONTINUE took the focus where there is a run to continue.
+	_first[Page.HOME] = _first.get(Page.HOME, play)
 	_button(column, "Record", "record", _show.bind(Page.RECORD))
 	_button(column, "Guide", "guide", _show.bind(Page.GUIDE))
 	_button(column, "Options", "options", _show.bind(_options_page()))
@@ -465,26 +467,14 @@ func _home() -> Control:
 	return column
 
 
-## A saved run's CONTINUE (`Q253`), focused, beside PLAY in PLAY's row — two
-## half-width choices — with the run's line tight under them. The column grows
-## from the bottom and a handset has no height to spare over the title, so
-## the line stands in for half of the gap above the choices and HOME is
-## barely taller than without a save.
+## A saved run's CONTINUE (`Q253`), focused, over PLAY, with the run's line
+## tight under it: a choice of its own, as wide as any (`Q283`).
 func _saved_choices(column: VBoxContainer, saved: RunSave) -> void:
-	column.add_child(_gap("Gap", _profile.button_gap_px))
 	var block := VBoxContainer.new()
 	block.name = "Saved"
 	block.add_theme_constant_override(&"separation", 0)
 	column.add_child(block)
-	var row := HBoxContainer.new()
-	row.name = "Choices"
-	row.add_theme_constant_override(&"separation", _profile.button_gap_px)
-	block.add_child(row)
-	_first[Page.HOME] = _button(row, "Continue", "continue", _on_continue)
-	_button(row, "Play", "start", _show.bind(Page.PLAY))
-	var half := Vector2((_profile.button_px.x - _profile.button_gap_px) / 2.0, _profile.button_px.y)
-	for panel: Node in row.get_children():
-		(panel as Control).custom_minimum_size = half
+	_first[Page.HOME] = _button(block, "Continue", "continue", _on_continue)
 	var caption: Label = _line("Caption", _saved_caption(saved))
 	_size(caption, _profile.body_size_zh, _profile.body_size)
 	caption.add_theme_color_override(&"font_color", _style.chip_muted)
@@ -495,7 +485,7 @@ func _saved_choices(column: VBoxContainer, saved: RunSave) -> void:
 ## then free mode, and the way back.
 func _play() -> Control:
 	var column: VBoxContainer = _column("Play")
-	_heading(column, "Heading", _text.say("start", _language))
+	_page_heading(column, _text.say("start", _language))
 	_first[Page.PLAY] = _button(column, "Shift", "shift", _on_start.bind(DayClock.Mode.SHIFT))
 	_button(column, "Free", "free", _show.bind(Page.FREE))
 	column.add_child(_gap("Gap", _profile.button_gap_px))
@@ -503,17 +493,17 @@ func _play() -> Control:
 	return column
 
 
-## FREE MODE's hour, picked as it begins (the user's ask): each of the three
-## starts the drive, the last one picked focused, and BACK is PLAY.
+## FREE MODE's hour, picked as it begins (`Q266`): each of the three starts
+## the drive, the last one picked focused, and BACK is PLAY. Its own page: as
+## an option line on PLAY, beside the modes, it read as a third way to play
+## (`Q283`, the user's call).
 func _free() -> Control:
 	var column: VBoxContainer = _column("Free")
-	_heading(column, "Heading", _text.say("time", _language))
-	var saved: int = _free_times().find(DayClock.free_time())
-	var rows: Array = _time_choices(_on_free)
-	for index: int in rows.size():
-		var row: Array = rows[index]
-		var choice: Button = _button(column, row[0], row[1], row[2])
-		if index == saved:
+	_page_heading(column, _text.say("time", _language))
+	for time: DayClock.FreeTime in _free_times():
+		var code: String = DayClock.free_time_code(time)
+		var choice: Button = _button(column, code.capitalize(), "time_" + code, _on_free.bind(time))
+		if time == DayClock.free_time():
 			_first[Page.FREE] = choice
 	column.add_child(_gap("Gap", _profile.button_gap_px))
 	_button(column, "Back", "back", _show.bind(Page.PLAY))
@@ -528,20 +518,21 @@ static func _free_times() -> Array[DayClock.FreeTime]:
 	return times
 
 
-## A row per hour for a choice: its node name, its text key, and `pick` bound
-## to it.
-static func _time_choices(pick: Callable) -> Array:
+## Free mode's hour as an option line under `column`, named by `label_key`, the
+## saved hour marked.
+func _time_option(column: VBoxContainer, label_key: String) -> void:
+	var times: Array[DayClock.FreeTime] = _free_times()
 	var rows: Array = []
-	for time: DayClock.FreeTime in _free_times():
+	for time: DayClock.FreeTime in times:
 		var code: String = DayClock.free_time_code(time)
-		rows.append([code.capitalize(), "time_" + code, pick.bind(time)])
-	return rows
+		rows.append([code.capitalize(), "time_" + code, _pick_time.bind(time)])
+	_choices(column, "Times", label_key, rows, times.find(DayClock.free_time()))
 
 
 ## OPTIONS: its groups, a choice each, and the way back (`Q223`).
 func _options() -> Control:
 	var column: VBoxContainer = _column("Options")
-	_heading(column, "Heading", _text.say("options", _language))
+	_page_heading(column, _text.say("options", _language))
 	for group: Page in _shown_groups:
 		var choice: Button = _button(column, _group_name(group), GROUPS[group], _show.bind(group))
 		if not _first.has(Page.OPTIONS):
@@ -560,7 +551,7 @@ func _group_name(group: Page) -> String:
 ## the current one marked — and the way back.
 func _group(group: Page) -> Control:
 	var column: VBoxContainer = _column(_group_name(group))
-	_heading(column, "Heading", _text.say(GROUPS[group], _language))
+	_page_heading(column, _text.say(GROUPS[group], _language))
 	match group:
 		Page.SOUND:
 			_sound(column)
@@ -583,28 +574,66 @@ func _group(group: Page) -> Control:
 	return column
 
 
-## An option under `column`: a row named `node_name` of choices side by side,
-## the one at `current` marked, under the heading `heading_key` names — none
-## for "", where the page's own heading says it. Each of `choices` is a node
-## name, a text key and what a press does.
+## An option under `column`: one line, `label_key`'s name in the label column
+## — none for "", where the page's own heading says it — and beside it a row
+## named `node_name` of choices as wide as their words, the one at `current`
+## marked. Each of `choices` is a node name, a text key and what a press does.
+## One line an option (`Q282`) keeps a phone's tallest group on the glass.
 func _choices(
-	column: VBoxContainer, node_name: String, heading_key: String, choices: Array, current: int
+	column: VBoxContainer, node_name: String, label_key: String, choices: Array, current: int
 ) -> void:
-	if not heading_key.is_empty():
-		if column.get_child_count() > 1:
-			column.add_child(_gap(node_name + "Gap", _profile.button_gap_px))
-		var heading: Label = _line(node_name + "Heading", _text.say(heading_key, _language))
-		_size(heading, _profile.heading_size_zh, _profile.heading_size, _brush())
-		column.add_child(heading)
 	var row := HBoxContainer.new()
 	row.name = node_name
 	row.add_theme_constant_override(&"separation", _profile.button_gap_px)
-	column.add_child(row)
+	_option_line(column, node_name, label_key).add_child(row)
 	for index: int in choices.size():
 		var choice: Array = choices[index]
 		# The current one is the marker: lit and not a choice, so there is
 		# nothing to press that changes nothing.
-		_mark_current(_button(row, choice[0], choice[1], choice[2]), index == current)
+		_mark_current(_choice(row, choice[0], choice[1], choice[2]), index == current)
+
+
+## An option's line under `column`, named `node_name` + "Line", with `label_key`'s
+## name in the label column, or none for "". Returned for what goes beside it.
+func _option_line(column: VBoxContainer, node_name: String, label_key: String) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.name = node_name + "Line"
+	line.add_theme_constant_override(&"separation", _profile.button_gap_px)
+	column.add_child(line)
+	if not label_key.is_empty():
+		# The label under the choices it names (`Q282`): the interface face, small
+		# and muted, so the eye goes to the page's name and then the choices.
+		var label: Label = _line("Label", _text.say(label_key, _language))
+		_size(label, _profile.option_label_size_zh, _profile.option_label_size)
+		label.add_theme_color_override(&"font_color", _style.chip_muted)
+		_label_column(label)
+		line.add_child(label)
+	return line
+
+
+## `label` in an option's label column: that wide, wrapping, and centred on
+## the line's height.
+func _label_column(label: Label) -> void:
+	label.custom_minimum_size.x = _profile.option_label_px
+	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+## A choice of an option's: `_button`'s, as wide as its words with the stroke's
+## margin on both sides, and never narrower than `choice_px`.
+func _choice(row: HBoxContainer, node_name: String, key: String, pressed: Callable) -> Button:
+	var button: Button = _button(row, node_name, key, pressed)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Every state shares the one box `_button` made.
+	var box: StyleBox = button.get_theme_stylebox(&"normal")
+	box.content_margin_right = box.content_margin_left
+	var panel: Control = button.get_parent()
+	var fit: Callable = func() -> void:
+		panel.custom_minimum_size.x = maxf(_profile.choice_px, button.get_combined_minimum_size().x)
+	# The words' width is known once the button is in the tree, its font read.
+	button.minimum_size_changed.connect(fit)
+	fit.call()
+	return button
 
 
 ## The language: the two, the current one marked.
@@ -648,18 +677,13 @@ func _pick_analytics(on: bool) -> void:
 ## hour (`Q160`, the user's ask) — the day running to night, or the daylight
 ## or the night held; a shift always runs the day (`Q162`).
 func _display(column: VBoxContainer) -> void:
-	# Two rows under one heading, chased and fixed to the car: four choices do
-	# not fit one beside the column. The marker is in whichever row holds the pick.
-	var picked: String = ControlOptions.camera()
-	for row: Array in [
-		["ChaseCameras", "camera", ControlOptions.CHASE_CAMERAS],
-		["CarCameras", "", ControlOptions.CAR_CAMERAS],
-	]:
-		var codes: PackedStringArray = row[2]
-		var cameras: Array = []
-		for code: String in codes:
-			cameras.append([code.capitalize(), "camera_" + code, _pick_camera.bind(code)])
-		_choices(column, row[0], row[1], cameras, codes.find(picked))
+	# The four in one row, far to near, then fixed to the car.
+	var cameras: Array = []
+	for code: String in ControlOptions.CAMERAS:
+		cameras.append([code.capitalize(), "camera_" + code, _pick_camera.bind(code)])
+	_choices(
+		column, "Cameras", "camera", cameras, ControlOptions.CAMERAS.find(ControlOptions.camera())
+	)
 	if phone:
 		var offered: PackedInt32Array = ControlOptions.frame_caps()
 		var caps: Array = []
@@ -669,7 +693,7 @@ func _display(column: VBoxContainer) -> void:
 	if stacked:
 		# How large the wheel and the pedals are drawn and read (`Q276`), on any
 		# touch screen and its pause: the sticks draw at the router's sizes and need
-		# no new HUD. Here, not on CONTROLS, which fills the phone's height already.
+		# no new HUD. Here, not on CONTROLS, which holds the thumbs' own options.
 		var sizes: Array = []
 		for size: String in ControlOptions.SIZES:
 			sizes.append([size.capitalize(), "touch_size_" + size, _pick_touch_size.bind(size)])
@@ -681,8 +705,7 @@ func _display(column: VBoxContainer) -> void:
 			ControlOptions.SIZES.find(ControlOptions.touch_size())
 		)
 	if _pausing_free():
-		var current: int = _free_times().find(DayClock.free_time())
-		_choices(column, "Times", "time", _time_choices(_pick_time), current)
+		_time_option(column, "time")
 
 
 ## The thumbs (`Q223`): how sharply the steering one answers, whether their
@@ -691,6 +714,18 @@ func _display(column: VBoxContainer) -> void:
 ## a slid wheel's alone: a spun one has its own `spin_curve` under any pick
 ## (`Q251`), so it is not offered while SPIN is picked.
 func _controls(column: VBoxContainer) -> void:
+	# Spun or slid, whichever way the controls stand (`Q251`); the pause's too. First:
+	# the response under it is a slid wheel's alone.
+	_choices(
+		column,
+		"Wheels",
+		"wheel",
+		[
+			["Spin", "wheel_spin", _pick_wheel.bind(ControlOptions.SPIN)],
+			["Slide", "wheel_slide", _pick_wheel.bind(ControlOptions.SLIDE)],
+		],
+		ControlOptions.WHEELS.find(ControlOptions.wheel())
+	)
 	if ControlOptions.wheel() == ControlOptions.SLIDE:
 		var steerings: Array = []
 		for steering: String in ControlOptions.STEERINGS:
@@ -716,17 +751,6 @@ func _controls(column: VBoxContainer) -> void:
 		],
 		ControlOptions.ANCHORS.find(ControlOptions.anchor())
 	)
-	# Spun or slid, whichever way the controls stand (`Q251`); the pause's too.
-	_choices(
-		column,
-		"Wheels",
-		"wheel",
-		[
-			["Spin", "wheel_spin", _pick_wheel.bind(ControlOptions.SPIN)],
-			["Slide", "wheel_slide", _pick_wheel.bind(ControlOptions.SLIDE)],
-		],
-		ControlOptions.WHEELS.find(ControlOptions.wheel())
-	)
 	if not pausing:
 		_choices(
 			column,
@@ -746,7 +770,7 @@ func _sound(column: VBoxContainer) -> void:
 	_choices(
 		column,
 		"Sounds",
-		"",
+		"sound",
 		[
 			["On", "sound_on", _pick_switch.bind(true, Settings.sound_on, Settings.set_sound_on)],
 			[
@@ -848,7 +872,7 @@ func _pick_frame_cap(fps: int) -> void:
 
 
 ## Save free mode's hour, say so to the drive under the pause, and redraw the
-## page so the marker moves.
+## page so the marker moves. `DayClock` reads it when the car first drives off.
 func _pick_time(time: DayClock.FreeTime) -> void:
 	if time == DayClock.free_time():
 		return
@@ -857,8 +881,7 @@ func _pick_time(time: DayClock.FreeTime) -> void:
 	_relabel.call_deferred()
 
 
-## `time` saved as free mode's hour. `DayClock` reads it when the car first
-## drives off, and a `--day-cycle=` flag beats it this run.
+## `time` saved as free mode's hour; a `--day-cycle=` flag beats it this run.
 func _save_time(time: DayClock.FreeTime) -> void:
 	Settings.set_free_time(DayClock.free_time_code(time))
 	if not Cmdline.value(DayClock.CYCLE_ARG).is_empty():
@@ -881,7 +904,11 @@ func _pick_switch(on: bool, saved: Callable, save: Callable) -> void:
 ## the dial's amber like a current choice, and the lighter ink under the
 ## pointer or the focus, where left and right move it a notch.
 func _volume(column: VBoxContainer, node_name: String, at: float, save: Callable) -> void:
-	var level: Label = _note(column, node_name, _volume_text(at), _style.chip_muted)
+	# Its own line, the level in the label column and the slider beside it.
+	var line: HBoxContainer = _option_line(column, node_name, "")
+	var level: Label = _note(line, node_name, _volume_text(at), _style.chip_muted)
+	_size(level, _profile.option_label_size_zh, _profile.option_label_size)
+	_label_column(level)
 	var slider := HSlider.new()
 	slider.name = node_name + "Slider"
 	slider.min_value = 0.0
@@ -896,7 +923,8 @@ func _volume(column: VBoxContainer, node_name: String, at: float, save: Callable
 	# Hover IS focus, as on a choice.
 	slider.mouse_entered.connect(_hover.bind(slider))
 	slider.value_changed.connect(_on_volume.bind(save, level))
-	column.add_child(slider)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(slider)
 
 
 ## A length of the slider's track in `ink`.
@@ -1099,7 +1127,7 @@ func _report() -> Control:
 ## a free drive's END DRIVE leading to its REPORT.
 func _pause() -> Control:
 	var column: VBoxContainer = _column("Pause")
-	_heading(column, "Heading", _text.say("paused", _language))
+	_page_heading(column, _text.say("paused", _language))
 	_first[Page.PAUSE] = _button(column, "Resume", "resume", _on_resume)
 	_button(column, "Reset", "reset_car", _on_reset)
 	_button(column, "Guide", "guide", _show.bind(Page.GUIDE))
@@ -1107,8 +1135,26 @@ func _pause() -> Control:
 	if pause_tally != null:
 		_save_button(column, _beside(column, pause_tally))
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_button(column, "End", "end_shift" if pausing_shift else "end_drive", _on_end)
+	_button(column, "End", _end_key(), _show.bind(Page.END))
 	return column
+
+
+## The way out asked twice: every column grows from the one corner, so BACK on
+## a page under PAUSE stands where END stands on PAUSE, and BACK tapped down
+## from an OPTIONS page ended the run. Here BACK, focused, holds that spot.
+func _end() -> Control:
+	var column: VBoxContainer = _column("EndConfirm")
+	# The heading names what is asked, in the dial's amber over the choice: no
+	# question mark, which neither brush subset draws.
+	_page_heading(column, _text.say(_end_key(), _language))
+	_button(column, "End", _end_key(), _on_end)
+	column.add_child(_gap("Gap", _profile.button_gap_px))
+	_first[Page.END] = _button(column, "Back", "back", _show.bind(Page.PAUSE))
+	return column
+
+
+func _end_key() -> String:
+	return "end_shift" if pausing_shift else "end_drive"
 
 
 ## The lifetime record (`P3-76`, `Q169`), off HOME: the 成績表's form on every run
@@ -1172,7 +1218,7 @@ func _beside(page: Control, tally: SessionTally) -> VBoxContainer:
 		panel.offset_top = -_profile.ledger_px.y / 2.0
 		panel.offset_bottom = _profile.ledger_px.y / 2.0
 	_root.add_child(panel)
-	_backdrop(panel, 1.0).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_backdrop(panel).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var pad: MarginContainer = padded(_profile.credits_pad_px)
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(pad)
@@ -1363,7 +1409,8 @@ func _pick(code: String) -> void:
 # -------------------------------------------------------------- widgets ----
 
 
-## A column of controls off the safe area's bottom-left corner, growing up.
+## A column of controls off the safe area's bottom-left corner, growing up, on
+## its blurred card (`_fit_card`).
 func _column(node_name: String) -> VBoxContainer:
 	var column := VBoxContainer.new()
 	column.name = node_name
@@ -1374,17 +1421,25 @@ func _column(node_name: String) -> VBoxContainer:
 	column.offset_right = _profile.margin_px.x + _profile.button_px.x
 	column.offset_top = -_profile.margin_px.y
 	column.offset_bottom = -_profile.margin_px.y
-	# The side panel behind it, fading out toward the car: the root's child,
-	# before the column so it draws under it, shown and hidden with it — a
-	# child of the column would be laid out by it, and a top-level one drew
-	# over it.
-	var backdrop: ColorRect = _backdrop(_root, _profile.backdrop_fade_from)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	backdrop.offset_right = _profile.backdrop_width_px
-	HudLayout.bleed(backdrop, _root)
+	# The card behind it: the root's child, before the column so it draws
+	# under it, shown and hidden with it — a child of the column would be laid
+	# out by it, and a top-level one drew over it.
+	var backdrop: ColorRect = _backdrop(_root)
 	column.visibility_changed.connect(_follow.bind(backdrop, column))
+	column.item_rect_changed.connect(_fit_card.bind(backdrop, column))
 	_root.add_child(column)
 	return column
+
+
+## The blurred card around `column` (`Q282`): `card_pad_px` past its lines on
+## every side, fading in over `card_feather_px` from each edge, so the text
+## has a field and the city round it stays sharp.
+func _fit_card(backdrop: ColorRect, column: Control) -> void:
+	var card: Rect2 = column.get_rect().grow(_profile.card_pad_px)
+	backdrop.position = card.position
+	backdrop.size = card.size
+	var material: ShaderMaterial = backdrop.material
+	material.set_shader_parameter(&"feather", Vector2.ONE * _profile.card_feather_px / card.size)
 
 
 func _follow(backdrop: CanvasItem, page: CanvasItem) -> void:
@@ -1406,7 +1461,7 @@ func _sheet(node_name: String, size_px: Vector2, full_height_width_px: int = 0) 
 	var panel: ChamferPanel = _panel(node_name)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(panel)
-	var shade: ColorRect = _backdrop(panel, 1.0)
+	var shade: ColorRect = _backdrop(panel)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# To the glass, past the notch's line (`Q204`); the text stays inside it.
 	HudLayout.bleed(shade, _root)
@@ -1443,8 +1498,8 @@ static func padded(px: int) -> MarginContainer:
 
 
 ## The blurred, tinted screen behind `parent`'s text (`backdrop_blur.gdshader`),
-## fading out from `fade_from` across its width; add it before the text it is for.
-func _backdrop(parent: Control, fade_from: float) -> ColorRect:
+## edge to edge until `_fit_card` feathers it; add it before the text it is for.
+func _backdrop(parent: Control) -> ColorRect:
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1452,7 +1507,6 @@ func _backdrop(parent: Control, fade_from: float) -> ColorRect:
 	material.shader = BACKDROP
 	material.set_shader_parameter(&"blur_lod", _profile.backdrop_lod)
 	material.set_shader_parameter(&"tint", _style.scrim)
-	material.set_shader_parameter(&"fade_from", fade_from)
 	backdrop.material = material
 	parent.add_child(backdrop)
 	return backdrop
@@ -1550,6 +1604,14 @@ func _mark_current(button: Button, current: bool) -> void:
 	button.disabled = true
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_color_override(&"font_disabled_color", _style.dial_needle)
+
+
+## A column page's name over its choices (`Q282`): the heading in the page
+## size, the top of the page's three ranks — the name, the choices in the
+## brush at `button_size`, an option's label small in the interface face.
+func _page_heading(column: VBoxContainer, text: String) -> void:
+	var heading: Label = _heading(column, "Heading", text)
+	_size(heading, _profile.page_heading_size_zh, _profile.page_heading_size, _brush())
 
 
 ## A sheet's heading under `parent`: a line in the dial's amber at the heading

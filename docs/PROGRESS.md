@@ -272,6 +272,12 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q283` HOME's one shift number (the best off it) and CONTINUE a full-width choice over PLAY
+  (2026-12-09); free mode's hour back on its own page after a line on PLAY confused. Owed: the
+  user's hand on a handset.
+- `Q282` OPTIONS pages one line an option, the cameras one row, CONTROLS from the wheel down, and
+  PAUSE's END asking again so BACK tapped down from a group never ends the run (2026-12-09). Owed:
+  the user's hand on a handset.
 - `Q281` the menu's highlight is the finger's on a touch screen (2026-12-09). Owed: a tap test in
   `verify_menu.gd` and handset frames in both languages.
 - `Q280` headlamp beams on the lenses (2026-12-09): 9° half-angle cones 9.5° down, 4° out. Owed:

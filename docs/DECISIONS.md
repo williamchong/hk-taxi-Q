@@ -4163,3 +4163,44 @@ the highlight disagreed, on every page and the option pages most.
   no focus, so only the tapped choice lights. A key or a pad button wakes the focus on the page's
   first choice and is eaten (`ui_cancel` passes). A desk's mouse and keys are as before.
 - Owed: a tap test in `verify_menu.gd` (`Q241`), and handset frames in both languages.
+
+## `Q282` — An OPTIONS page is one line an option, and END on the pause asks again
+
+**Status.** Built 2026-12-09, the user's handset report: the option pages spread thin and ran off
+the glass, their order read as random, and BACK tapped down from an OPTIONS page ended the run.
+
+- Every column grows from the safe area's bottom-left corner, so a page's BACK stands where the page
+  under it has its last choice: SOUND → OPTIONS → PAUSE, whose last was END. END now opens
+  `Page.END` (the run's way out over BACK, BACK focused and in END's spot); only its END ends the
+  run. `verify_menu` `_check_back_taps` taps five times at one spot (mutation: END wired straight to
+  `_on_end` fails it).
+- A column's blur is a card round its lines (`_fit_card`: `card_pad_px` 64 past them, feathered
+  over `card_feather_px` 64 from all four edges), not the screen-high side panel (`Q163`'s 760 px
+  fading from 0.55): the option lines ran past that panel onto the bare street, and a panel widened
+  to them blurred half the screen — the user: the hierarchy reads poorly.
+- A column page has three ranks of type: its name (`page_heading_size*` 52 / 40, brush, amber), the
+  choices (`button_size*` 40 / 28, brush), an option's label (`option_label_size*` 32 / 24, the
+  黑體 or the theme's face, muted). They had been 34 / 40 / 34, all brush; 24 / 20 labels read too
+  small on a handset.
+- An option is one line, its name in an `option_label_px` column and its choices as wide as their
+  words (`choice_px` floor), not a heading over a row of `button_px` choices. The four cameras are
+  one row (`ControlOptions.CHASE_CAMERAS` / `CAR_CAMERAS` gone). CONTROLS reads WHEEL first, the
+  response it governs under it (`Q251`), then where the controls stand, then the side. The volume's
+  level stands beside its slider.
+- Owed: the user's hand on a handset, both languages.
+
+## `Q283` — HOME shows one shift number, and CONTINUE is a full choice
+
+**Status.** Built 2026-12-09, the user's calls on handset frames. Reverses `Q162`'s "the shift's best
+on HOME" and `Q253`'s CONTINUE and PLAY as two half-width choices. Free mode's hour as a line on
+PLAY was built and reverted the same day: `Q266`'s PLAY → FREE page stands.
+
+- HOME: the shift best beside a saved run's line was two shift numbers on one page; the best stays on
+  RECORD's top line and REPORT. CONTINUE stands over PLAY at full width with its line under it: at
+  half width 開始遊戲 ran past its half. The dropped line pays for the extra row.
+- Refused: free mode's hour as an option line under FREE on PLAY (a pick marked, FREE starting the
+  drive). The user, on its frame: more confusing — the line of hours beside THE SHIFT and FREE MODE
+  read as a third way to play. A mode's setting (a car to come) gets the mode's own page, as the hour
+  has.
+- Owed: the user's hand on a handset.
+

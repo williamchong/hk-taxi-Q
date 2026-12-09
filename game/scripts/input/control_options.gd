@@ -54,10 +54,6 @@ const CAMERA_NEAR: String = "near"
 const CAMERA_HOOD: String = "hood"
 const CAMERA_BUMPER: String = "bumper"
 const CAMERAS: PackedStringArray = [CAMERA_FAR, CAMERA_NEAR, CAMERA_HOOD, CAMERA_BUMPER]
-## The menu's two rows: chased, and fixed to the car. Four 420 px choices do
-## not fit one row beside the column.
-const CHASE_CAMERAS: PackedStringArray = [CAMERA_FAR, CAMERA_NEAR]
-const CAR_CAMERAS: PackedStringArray = [CAMERA_HOOD, CAMERA_BUMPER]
 ## The thumbs' controls' sizes (`Q276`).
 const SIZE_SMALL: String = "small"
 const SIZE_NORMAL: String = "normal"

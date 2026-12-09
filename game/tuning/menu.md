@@ -31,18 +31,26 @@ start line, which is under a podium; `resume` returns it.
 
 - `margin_px`: the column's inset from the safe area's bottom-left corner, clear of the car.
 - `button_px` 420 × 72: a thumb-sized target. `button_gap_px` 14 keeps the column one control.
+- `option_label_px` 240, `choice_px` 96 (`Q282`): an OPTIONS page is one line an option, its name
+  in a 240 px column — `STEERING THUMB` at `option_label_size` — and its choices beside it as wide
+  as their words, none under 96 so 左 and 右 stay a thumb's target. Four camera views then fit one
+  row; a heading over a row of 420 px choices ran a row of three off the old side panel and a
+  phone's DISPLAY off the top of the glass.
 - `volume_step` 0.05 (`Q221`): a notch of the volume slider on OPTIONS' SOUND page; twenty from
   full to nothing. The level heard is the travel squared (`Settings.level_db`).
-  `volume_track_px` 6 is the drawn line. OPTIONS is a list of groups, a page each (`Q223`); a
-  group that outgrows its page splits, never scrolls.
+  `volume_track_px` 6 is the drawn line; the slider stands on its line beside the level. OPTIONS is
+  a list of groups, a page each (`Q223`); a group that outgrows its page splits, never scrolls.
 - `credits_px`, `credits_pad_px`: the credits panel, centred, wide enough for the data credit's
   English at `body_size`.
 - `guide_px`, `guide_picture_px`: the guide sheet, five steps abreast. The pictures are drawn
   (`guide_card.gd`); the bundle ships no UI textures.
-- `backdrop_lod` 3.5, `backdrop_width_px` 760, `backdrop_fade_from` 0.55 (`Q163`): the blur behind
-  the text (`backdrop_blur.gdshader`), read from the screen's mips and pulled toward
-  `HudStyle.scrim`. A column takes a side panel fading out from 0.55 of its width; a sheet takes
-  the whole screen. A row of three choices runs past the panel.
+- `backdrop_lod` 3.5 (`Q163`): the blur behind the text (`backdrop_blur.gdshader`), read from the
+  screen's mips and pulled toward `HudStyle.scrim`. A sheet takes the whole screen.
+- `card_pad_px` 64, `card_feather_px` 64 (`Q282`): a column takes a card, its lines grown by 64 px
+  on every side and fading in over all 64 from each edge, so every line has the full blur and the
+  city round the menu stays sharp. The feather never exceeds the pad; 40 read as a hard box. It
+  replaced a side panel 760 px wide fading from 0.55: the option lines ran past it, and widened to
+  them it blurred half the screen, which the user found flattened the frame.
 
 ## Type
 
@@ -50,6 +58,11 @@ Pairs, the `_zh` size for Chinese. A Chinese face sets larger than the Latin at 
 brush is thin (`button_size_zh`, `heading_size_zh`), the 黑體 dense (`body_size_zh`,
 `subtitle_size_zh`). Which line takes which face is `street_plate.json`'s `_faces` (`Q218`).
 
+- `page_heading_size` 40, `page_heading_size_zh` 52; `option_label_size` 24, `option_label_size_zh`
+  32 (`Q282`): a column page's three ranks — its name in the brush over the choices at
+  `button_size`, an option's label in the interface face under them, muted: the face and the ink
+  rank it, so it can stand near the choices' size. The three had been 34 / 40 / 34 in the brush
+  and read as one rank; 24 / 20 read too small on a handset (the user).
 - `title_size`, `title_size_zh` 96 (`Q208`): the game's name on one line, which may run past the
   column but stays inside the backdrop and under the top bracket on a handset.
 

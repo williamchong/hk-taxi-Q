@@ -2,8 +2,8 @@
 // menu so that the texts are more readable"): the frame behind the rect, read
 // back blurred from the screen's mipmaps and tinted toward `tint`, so bare
 // lettering sits on a soft dark field rather than on the city's hard edges.
-// `fade_from` fades it out toward the rect's right edge — HOME's side panel —
-// and 1.0 leaves it whole, for a sheet over the full screen.
+// `feather` fades it in from all four edges — a column's card (`Q282`) — and
+// zero leaves it whole, for a sheet over the full screen.
 //
 // A mip read, not a kernel: one sample a pixel, which a phone can afford over
 // the whole screen. A renderer with no screen mips reads the sharp frame and
@@ -15,12 +15,18 @@ uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
 uniform float blur_lod = 3.5;
 // The colour the blurred frame is pulled toward, by its alpha.
 uniform vec4 tint : source_color = vec4(0.0, 0.0, 0.0, 0.6);
-// Where along `UV.x` the backdrop starts to fade out; 1.0 is no fade.
-uniform float fade_from = 1.0;
+// How far in from each edge it fades in, as a share of the rect's width and
+// height; zero is a hard edge.
+uniform vec2 feather = vec2(0.0);
+
+// 0 at an edge, rising to 1 at `f` in from it; 1 throughout for no feather.
+float edge(float t, float f) {
+	// Guarded: `smoothstep` with equal edges is undefined in GLSL.
+	return f > 0.0 ? smoothstep(0.0, f, min(t, 1.0 - t)) : 1.0;
+}
 
 void fragment() {
 	vec3 behind = textureLod(screen, SCREEN_UV, blur_lod).rgb;
-	// Guarded: `smoothstep` with equal edges is undefined in GLSL.
-	float shown = fade_from < 1.0 ? 1.0 - smoothstep(fade_from, 1.0, UV.x) : 1.0;
+	float shown = edge(UV.x, feather.x) * edge(UV.y, feather.y);
 	COLOR = vec4(mix(behind, tint.rgb, tint.a), shown);
 }

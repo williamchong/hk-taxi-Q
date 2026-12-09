@@ -191,6 +191,10 @@ const REQUIRED: Dictionary = {
 const POSITIVE: PackedStringArray = [
 	"shot_response",
 	"button_gap_px",
+	"option_label_px",
+	"choice_px",
+	"card_pad_px",
+	"card_feather_px",
 	"volume_step",
 	"volume_track_px",
 	"credits_pad_px",
@@ -218,6 +222,10 @@ const POSITIVE: PackedStringArray = [
 	"button_size_zh",
 	"heading_size",
 	"heading_size_zh",
+	"page_heading_size",
+	"page_heading_size_zh",
+	"option_label_size",
+	"option_label_size_zh",
 	"body_size",
 	"body_size_zh",
 	"autosave_s",
@@ -300,6 +308,7 @@ func _check_pause() -> void:
 	)
 	paused = false
 	await _check_pause_reset()
+	await _check_back_taps()
 	await _check_continue()
 	await _check_options()
 	await _check_sheet()
@@ -342,6 +351,82 @@ func _check_pause_reset() -> void:
 		await process_frame
 
 
+## BACK tapped over and over from a group under a shift's pause (the user's
+## report): every column grows from one corner, so each BACK lands where the
+## page under it has its last choice, which on PAUSE is END. The taps reach
+## PAUSE and stop there, the run going on; END asks again, its BACK in that
+## spot, and only the END beside it ends the run, once. Taps, not presses
+## (`Q241`).
+func _check_back_taps() -> void:
+	var menu: StartMenuScript = await _menu_for(false, false, true, true)
+	var ends: Array[int] = [0]
+	menu.ended.connect(func() -> void: ends[0] += 1)
+	var pages: Dictionary = StartMenuScript.Page
+	paused = true
+	await _tap(menu._pages[pages.PAUSE].get_node("Options/Button"))
+	await _tap(menu._pages[pages.OPTIONS].get_node("Sound/Button"))
+	var back: Button = menu._pages[pages.SOUND].get_node("Back/Button")
+	var spot: Vector2 = _centre(back)
+	var walked: Array[int] = []
+	for tap: int in 5:
+		await _tap_at(spot)
+		if not is_instance_valid(menu) or menu.is_queued_for_deletion():
+			break
+		walked.append(menu._page)
+	_expect(
+		(
+			ends[0] == 0
+			and walked.size() == 5
+			and walked.slice(0, 2) == [pages.OPTIONS, pages.PAUSE]
+			and pages.END in walked
+		),
+		"pause",
+		"BACK tapped five times from SOUND walks to PAUSE and never ends the run: %s" % [walked]
+	)
+	if not is_instance_valid(menu) or menu.is_queued_for_deletion():
+		paused = false
+		await process_frame
+		return
+	if menu._page != pages.END:
+		await _tap(menu._pages[pages.PAUSE].get_node("End/Button"))
+	await _tap(menu._pages[pages.END].get_node("End/Button"))
+	var gone: bool = not is_instance_valid(menu) or menu.is_queued_for_deletion()
+	_expect(
+		ends[0] == 1 and gone, "pause", "END asked again ends the run once, and the menu leaves"
+	)
+	if not gone:
+		menu.queue_free()
+	paused = false
+	await process_frame
+
+
+## `control`'s centre in the window's pixels, where a tap lands.
+func _centre(control: Control) -> Vector2:
+	return (
+		root.get_final_transform()
+		* (control.get_global_transform_with_canvas() * (control.size / 2.0))
+	)
+
+
+## A left click pressed and released on `control`'s centre.
+func _tap(control: Control) -> void:
+	await _tap_at(_centre(control))
+
+
+## A left click pressed and released at `at`, through the root's GUI as a
+## player's would come, a frame each.
+func _tap_at(at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		root.push_input(click)
+		await process_frame
+	await process_frame
+
+
 ## The sound on OPTIONS' SOUND page: the slider is heard and saved as it moves with its
 ## line renamed, the bottom of its travel is silence, and OFF mutes the bus
 ## whatever the slider says. On the check's own file, like `_check_settings`.
@@ -353,7 +438,7 @@ func _check_options() -> void:
 	root.add_child(menu)
 	await process_frame
 	var page: Control = menu._pages.get(StartMenuScript.Page.SOUND)
-	var slider: HSlider = page.get_node_or_null("VolumeSlider") if page != null else null
+	var slider: HSlider = page.get_node_or_null("VolumeLine/VolumeSlider") if page != null else null
 	_expect(slider != null, "options", "SOUND carries the volume slider")
 	if slider != null:
 		_expect(
@@ -374,7 +459,7 @@ func _check_options() -> void:
 			"the slider at half is saved and heard: %.1f dB" % AudioServer.get_bus_volume_db(master)
 		)
 		_expect(
-			"50" in (page.get_node("Volume") as Label).text,
+			"50" in (page.get_node("VolumeLine/Volume") as Label).text,
 			"options",
 			"the line over the slider reads 50%"
 		)
@@ -386,7 +471,7 @@ func _check_options() -> void:
 			"options",
 			"raised from nothing, the bus sounds again"
 		)
-		(page.get_node("Sounds/Off/Button") as Button).pressed.emit()
+		(page.get_node("SoundsLine/Sounds/Off/Button") as Button).pressed.emit()
 		_expect(
 			not SettingsScript.sound_on() and AudioServer.is_bus_mute(master),
 			"options",
@@ -397,13 +482,13 @@ func _check_options() -> void:
 		page = menu._pages.get(StartMenuScript.Page.SOUND)
 		_expect(
 			(
-				(page.get_node("Sounds/Off/Button") as Button).disabled
-				and (page.get_node("VolumeSlider") as HSlider).value == 0.5
+				(page.get_node("SoundsLine/Sounds/Off/Button") as Button).disabled
+				and (page.get_node("VolumeLine/VolumeSlider") as HSlider).value == 0.5
 			),
 			"options",
 			"the rebuilt page marks OFF and keeps the slider's level"
 		)
-		(page.get_node("Sounds/On/Button") as Button).pressed.emit()
+		(page.get_node("SoundsLine/Sounds/On/Button") as Button).pressed.emit()
 		_expect(
 			SettingsScript.sound_on() and not AudioServer.is_bus_mute(master),
 			"options",
@@ -426,9 +511,13 @@ func _check_options() -> void:
 func _check_music(menu: Node, master: int) -> void:
 	var music: int = AudioServer.get_bus_index(SettingsScript.MUSIC_BUS)
 	var page: Control = menu._pages.get(StartMenuScript.Page.SOUND)
-	var slider: HSlider = page.get_node_or_null("MusicVolumeSlider")
+	var slider: HSlider = page.get_node_or_null("MusicVolumeLine/MusicVolumeSlider")
 	_expect(
-		music >= 0 and slider != null and page.get_node_or_null("Music/Off/Button") != null,
+		(
+			music >= 0
+			and slider != null
+			and page.get_node_or_null("MusicLine/Music/Off/Button") != null
+		),
 		"options",
 		"SOUND carries the music's switch and slider, and the layout its bus"
 	)
@@ -441,7 +530,7 @@ func _check_music(menu: Node, master: int) -> void:
 			SettingsScript.music_volume() == 0.5
 			and is_equal_approx(AudioServer.get_bus_volume_db(music), SettingsScript.level_db(0.5))
 			and AudioServer.get_bus_volume_db(master) == master_db
-			and "50" in (page.get_node("MusicVolume") as Label).text
+			and "50" in (page.get_node("MusicVolumeLine/MusicVolume") as Label).text
 		),
 		"options",
 		"the music's slider at half is saved, named and heard on its bus alone"
@@ -453,7 +542,7 @@ func _check_music(menu: Node, master: int) -> void:
 		"the music's slider at nothing silences the music and nothing else"
 	)
 	slider.value = 0.5
-	(page.get_node("Music/Off/Button") as Button).pressed.emit()
+	(page.get_node("MusicLine/Music/Off/Button") as Button).pressed.emit()
 	_expect(
 		(
 			not SettingsScript.music_on()
@@ -468,14 +557,14 @@ func _check_music(menu: Node, master: int) -> void:
 	page = menu._pages.get(StartMenuScript.Page.SOUND)
 	_expect(
 		(
-			(page.get_node("Music/Off/Button") as Button).disabled
-			and not (page.get_node("Sounds/Off/Button") as Button).disabled
-			and (page.get_node("MusicVolumeSlider") as HSlider).value == 0.5
+			(page.get_node("MusicLine/Music/Off/Button") as Button).disabled
+			and not (page.get_node("SoundsLine/Sounds/Off/Button") as Button).disabled
+			and (page.get_node("MusicVolumeLine/MusicVolumeSlider") as HSlider).value == 0.5
 		),
 		"options",
 		"the rebuilt page marks the music's OFF, not the sound's, and keeps its level"
 	)
-	(page.get_node("Music/On/Button") as Button).pressed.emit()
+	(page.get_node("MusicLine/Music/On/Button") as Button).pressed.emit()
 	_expect(
 		SettingsScript.music_on() and not AudioServer.is_bus_mute(music),
 		"options",
@@ -511,10 +600,9 @@ func _check_groups() -> void:
 	var display: Control = desk._pages[pages.DISPLAY]
 	_expect(
 		(
-			display.get_node_or_null("ChaseCameras") != null
-			and display.get_node_or_null("CarCameras") != null
-			and display.get_node_or_null("FrameCaps") == null
-			and display.get_node_or_null("Times") == null
+			display.get_node_or_null("CamerasLine/Cameras") != null
+			and display.get_node_or_null("FrameCapsLine/FrameCaps") == null
+			and display.get_node_or_null("TimesLine/Times") == null
 		),
 		"groups",
 		"a desk's boot DISPLAY is the camera alone: no frame cap, no hour"
@@ -535,10 +623,18 @@ func _check_groups() -> void:
 	# PRIVACY's switch saves the usage events' consent (`Q256`); a verify run is
 	# an editor build, so `Analytics` saves it and starts nothing.
 	var was_on: bool = SettingsScript.analytics_on()
-	(desk._pages[pages.PRIVACY].get_node("Analytics/Off/Button") as Button).pressed.emit()
+	(
+		(desk._pages[pages.PRIVACY].get_node("AnalyticsLine/Analytics/Off/Button") as Button)
+		. pressed
+		. emit()
+	)
 	await process_frame
 	var off_saved: bool = not SettingsScript.analytics_on()
-	(desk._pages[pages.PRIVACY].get_node("Analytics/On/Button") as Button).pressed.emit()
+	(
+		(desk._pages[pages.PRIVACY].get_node("AnalyticsLine/Analytics/On/Button") as Button)
+		. pressed
+		. emit()
+	)
 	await process_frame
 	_expect(
 		was_on and off_saved and SettingsScript.analytics_on(),
@@ -559,7 +655,7 @@ func _check_groups() -> void:
 		"a phone lists all five"
 	)
 	_expect(
-		phone._pages[pages.DISPLAY].get_node_or_null("Times") == null,
+		phone._pages[pages.DISPLAY].get_node_or_null("TimesLine/Times") == null,
 		"groups",
 		"a phone's boot DISPLAY is the frame cap alone, never the hour"
 	)
@@ -571,17 +667,17 @@ func _check_groups() -> void:
 	_expect(
 		(
 			(
-				controls.get_node("Steerings").get_child_count()
+				controls.get_node("SteeringsLine/Steerings").get_child_count()
 				== ControlOptionsScript.STEERINGS.size()
 			)
-			and (controls.get_node("Steerings/Normal/Button") as Button).disabled
-			and (controls.get_node("Sides/Left/Button") as Button).disabled
+			and (controls.get_node("SteeringsLine/Steerings/Normal/Button") as Button).disabled
+			and (controls.get_node("SidesLine/Sides/Left/Button") as Button).disabled
 		),
 		"groups",
 		"CONTROLS offers the three responses and the two sides, the shipped ones marked"
 	)
-	(controls.get_node("Steerings/Sharp/Button") as Button).pressed.emit()
-	(controls.get_node("Sides/Right/Button") as Button).pressed.emit()
+	(controls.get_node("SteeringsLine/Steerings/Sharp/Button") as Button).pressed.emit()
+	(controls.get_node("SidesLine/Sides/Right/Button") as Button).pressed.emit()
 	_expect(
 		(
 			SettingsScript.steering() == "sharp"
@@ -592,16 +688,24 @@ func _check_groups() -> void:
 		"groups",
 		"a pick of each is saved and said once"
 	)
-	(phone._pages[pages.DISPLAY].get_node("FrameCaps/Fps30/Button") as Button).pressed.emit()
+	(
+		(phone._pages[pages.DISPLAY].get_node("FrameCapsLine/FrameCaps/Fps30/Button") as Button)
+		. pressed
+		. emit()
+	)
 	_expect(SettingsScript.frame_cap() == 30, "groups", "a phone's DISPLAY saves the 30 fps cap")
 	await process_frame
 	controls = phone._pages[pages.CONTROLS]
 	_expect(
 		(
-			(controls.get_node("Steerings/Sharp/Button") as Button).disabled
-			and (controls.get_node("Sides/Right/Button") as Button).disabled
+			(controls.get_node("SteeringsLine/Steerings/Sharp/Button") as Button).disabled
+			and (controls.get_node("SidesLine/Sides/Right/Button") as Button).disabled
 			and (
-				(phone._pages[pages.DISPLAY].get_node("FrameCaps/Fps30/Button") as Button).disabled
+				(
+					phone._pages[pages.DISPLAY].get_node("FrameCapsLine/FrameCaps/Fps30/Button")
+					as Button
+				)
+				. disabled
 			)
 		),
 		"groups",
@@ -611,11 +715,13 @@ func _check_groups() -> void:
 	# and said.
 	var phone_display: Node = phone._pages[pages.DISPLAY]
 	var sized_normal: bool = (
-		controls.get_node_or_null("TouchSizes") == null
-		and (phone_display.get_node("TouchSizes/Normal/Button") as Button).disabled
-		and not (phone_display.get_node("TouchSizes/Large/Button") as Button).disabled
+		controls.get_node_or_null("TouchSizesLine/TouchSizes") == null
+		and (phone_display.get_node("TouchSizesLine/TouchSizes/Normal/Button") as Button).disabled
+		and not (
+			(phone_display.get_node("TouchSizesLine/TouchSizes/Large/Button") as Button).disabled
+		)
 	)
-	(phone_display.get_node("TouchSizes/Large/Button") as Button).pressed.emit()
+	(phone_display.get_node("TouchSizesLine/TouchSizes/Large/Button") as Button).pressed.emit()
 	_expect(
 		sized_normal and SettingsScript.touch_size() == "large" and steerings[0] == 2,
 		"groups",
@@ -625,13 +731,22 @@ func _check_groups() -> void:
 	controls = phone._pages[pages.CONTROLS]
 	SettingsScript.set_touch_size("")
 	# Tapping SPIN takes the response away, and SLIDE brings it back.
-	(controls.get_node("Wheels/Spin/Button") as Button).pressed.emit()
+	(controls.get_node("WheelsLine/Wheels/Spin/Button") as Button).pressed.emit()
 	await process_frame
-	var spun_hides: bool = phone._pages[pages.CONTROLS].get_node_or_null("Steerings") == null
-	(phone._pages[pages.CONTROLS].get_node("Wheels/Slide/Button") as Button).pressed.emit()
+	var spun_hides: bool = (
+		phone._pages[pages.CONTROLS].get_node_or_null("SteeringsLine/Steerings") == null
+	)
+	(
+		(phone._pages[pages.CONTROLS].get_node("WheelsLine/Wheels/Slide/Button") as Button)
+		. pressed
+		. emit()
+	)
 	await process_frame
 	_expect(
-		spun_hides and phone._pages[pages.CONTROLS].get_node_or_null("Steerings") != null,
+		(
+			spun_hides
+			and phone._pages[pages.CONTROLS].get_node_or_null("SteeringsLine/Steerings") != null
+		),
 		"groups",
 		"SPIN hides STEERING RESPONSE, and SLIDE shows it again"
 	)
@@ -645,11 +760,11 @@ func _check_groups() -> void:
 	)
 	_expect(
 		(
-			held._pages[pages.CONTROLS].get_node_or_null("Steerings") != null
-			and held._pages[pages.DISPLAY].get_node_or_null("TouchSizes") != null
-			and held._pages[pages.CONTROLS].get_node_or_null("Sides") == null
-			and held._pages[pages.DISPLAY].get_node_or_null("FrameCaps") != null
-			and held._pages[pages.DISPLAY].get_node_or_null("Times") != null
+			held._pages[pages.CONTROLS].get_node_or_null("SteeringsLine/Steerings") != null
+			and held._pages[pages.DISPLAY].get_node_or_null("TouchSizesLine/TouchSizes") != null
+			and held._pages[pages.CONTROLS].get_node_or_null("SidesLine/Sides") == null
+			and held._pages[pages.DISPLAY].get_node_or_null("FrameCapsLine/FrameCaps") != null
+			and held._pages[pages.DISPLAY].get_node_or_null("TimesLine/Times") != null
 			and not held._pages.has(pages.LANGUAGE)
 		),
 		"groups",
@@ -672,7 +787,7 @@ func _check_groups() -> void:
 			held_desk._shown_groups == [pages.SOUND, pages.DISPLAY]
 			and held_on_list
 			and held_desk._page == pages.PAUSE
-			and held_desk._pages[pages.DISPLAY].get_node_or_null("Times") == null
+			and held_desk._pages[pages.DISPLAY].get_node_or_null("TimesLine/Times") == null
 		),
 		"groups",
 		"a desk's shift pause has the sound and the camera, never the hour; back is the pause"
@@ -687,8 +802,8 @@ func _check_groups() -> void:
 		(
 			touch_shift._shown_groups == [pages.SOUND, pages.CONTROLS, pages.DISPLAY]
 			and display_page != null
-			and display_page.get_node_or_null("TouchSizes") != null
-			and display_page.get_node_or_null("FrameCaps") == null
+			and display_page.get_node_or_null("TouchSizesLine/TouchSizes") != null
+			and display_page.get_node_or_null("FrameCapsLine/FrameCaps") == null
 		),
 		"groups",
 		"a touch screen's shift pause has DISPLAY for the controls' size, without a frame cap"
@@ -711,13 +826,13 @@ func _check_pause_hour() -> void:
 		"hour",
 		"a desk's free pause lists SOUND and DISPLAY"
 	)
-	var times: Node = held._pages[pages.DISPLAY].get_node_or_null("Times")
+	var times: Node = held._pages[pages.DISPLAY].get_node_or_null("TimesLine/Times")
 	_expect(
 		(
 			times != null
 			and times.get_child_count() == 3
 			and (times.get_node("Day/Button") as Button).disabled
-			and held._pages[pages.DISPLAY].get_node_or_null("FrameCaps") == null
+			and held._pages[pages.DISPLAY].get_node_or_null("FrameCapsLine/FrameCaps") == null
 		),
 		"hour",
 		"its DISPLAY offers the three hours with ALWAYS DAY marked, and no frame cap"
@@ -726,7 +841,7 @@ func _check_pause_hour() -> void:
 		(times.get_node("Night/Button") as Button).pressed.emit()
 		(times.get_node("Day/Button") as Button).pressed.emit()
 		await process_frame
-		times = held._pages[pages.DISPLAY].get_node("Times")
+		times = held._pages[pages.DISPLAY].get_node("TimesLine/Times")
 		_expect(
 			(
 				SettingsScript.free_time() == "day"
@@ -1848,9 +1963,7 @@ func _check_continue() -> void:
 	root.add_child(menu)
 	await process_frame
 	home = menu._pages.get(StartMenuScript.Page.HOME)
-	var button: Button = (
-		home.get_node_or_null("Saved/Choices/Continue/Button") if home != null else null
-	)
+	var button: Button = home.get_node_or_null("Saved/Continue/Button") if home != null else null
 	_expect(
 		button != null and menu._first.get(StartMenuScript.Page.HOME) == button,
 		"continue",
@@ -1931,22 +2044,21 @@ func _forget_settings_file() -> void:
 ## a press saves the pick and says so, and the flag beats the save.
 func _check_camera(menu: StartMenuScript) -> void:
 	var page: Node = menu._pages[StartMenuScript.Page.DISPLAY]
-	var chase: Node = page.get_node("ChaseCameras")
-	var car: Node = page.get_node("CarCameras")
+	var row: Node = page.get_node("CamerasLine/Cameras")
 	_expect(
 		(
-			chase.get_child_count() + car.get_child_count() == ControlOptionsScript.CAMERAS.size()
-			and (chase.get_node("Near/Button") as Button).disabled
-			and not (chase.get_node("Far/Button") as Button).disabled
-			and not (car.get_node("Bumper/Button") as Button).disabled
+			row.get_child_count() == ControlOptionsScript.CAMERAS.size()
+			and (row.get_node("Near/Button") as Button).disabled
+			and not (row.get_node("Far/Button") as Button).disabled
+			and not (row.get_node("Bumper/Button") as Button).disabled
 		),
 		"camera",
-		"DISPLAY offers the four views in two rows with NEAR marked"
+		"DISPLAY offers the four views in one row with NEAR marked"
 	)
 	var heard: Array[bool] = [false]
 	var hear: Callable = func() -> void: heard[0] = true
 	menu.camera_changed.connect(hear)
-	(car.get_node("Hood/Button") as Button).pressed.emit()
+	(row.get_node("Hood/Button") as Button).pressed.emit()
 	menu.camera_changed.disconnect(hear)
 	_expect(
 		SettingsScript.camera() == "hood" and ControlOptionsScript.camera() == "hood" and heard[0],

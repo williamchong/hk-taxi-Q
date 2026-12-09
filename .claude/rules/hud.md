@@ -120,8 +120,8 @@ stalls. A run naming either flag saves no record.
   under it lands on release. The boot menu is not held: its cover counts frames.
 - A language change is a new HUD, not a relabel. `--lang=` beats the saved option and the OS's.
 - Two modes behind PLAY (`Q162`); a shift's end opens a fresh menu on REPORT; the shift's clock is
-  the hour, never a countdown; TIME OF DAY is free mode's alone, picked on PLAY → FREE and on a free
-  drive's pause DISPLAY, never in HOME's OPTIONS (`Q266`).
+  the hour, never a countdown; TIME OF DAY is free mode's alone, picked on PLAY → FREE's own page
+  (`Q283` tried a line on PLAY and reverted it) and on a free drive's pause DISPLAY, never in HOME's OPTIONS (`Q266`).
 - OPTIONS is a list of groups, a page each, never a scroll (`Q223`). A pick that changes a drive
   (`ControlOptions`) takes a `drive.sh` flag that beats it. Sound is the Master bus (`Q221`); MUSIC's
   switch and slider on the same page are the `Music` bus alone (`Q246`).

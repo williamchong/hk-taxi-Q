@@ -34,6 +34,10 @@ const PATH: String = "res://tuning/menu.tres"
 @export var margin_px: Vector2
 @export var button_px: Vector2
 @export var button_gap_px: int
+## An option's line on an OPTIONS page: its name in a column this wide, and
+## each choice beside it as wide as its words, never narrower than this.
+@export var option_label_px: int
+@export var choice_px: int
 ## The volume slider on OPTIONS: a notch of its travel, 0 to 1, and its
 ## track's thickness. It is a choice's size, `button_px`.
 @export var volume_step: float
@@ -81,16 +85,22 @@ const PATH: String = "res://tuning/menu.tres"
 @export var button_size_zh: int
 @export var heading_size: int
 @export var heading_size_zh: int
+## A column page's name (`Q282`): over the choices at `button_size`, as an
+## option's label sits under them.
+@export var page_heading_size: int
+@export var page_heading_size_zh: int
+@export var option_label_size: int
+@export var option_label_size_zh: int
 @export var body_size: int
 @export var body_size_zh: int
 
 @export_group("Backdrop")
 ## The blur behind the menu's text (`Q163`, the user's ask): the screen's mip
-## level it reads, how wide HOME's side panel is from the screen's left edge,
-## and where across that width it starts to fade out.
+## level it reads, and a column's card (`Q282`): how far past its lines it
+## runs, and how far in from each edge it fades in.
 @export var backdrop_lod: float
-@export var backdrop_width_px: float
-@export var backdrop_fade_from: float
+@export var card_pad_px: int
+@export var card_feather_px: int
 
 @export_group("Pause")
 ## The most frames a second the pause draws (`Q165`,
