@@ -4149,3 +4149,17 @@ pick over physics-driven traffic. Owed: the user's look at a street, by day and 
 - Refused: the 13° cone at the lens's height (its pools land under the bonnet in HOOD view); a 28°
   wide cone (one merged pool, which the sidecar's twin-root rule refuses, and it lit upward). A
   long flat low beam needs a cutoff projector texture, not a wider cone. Draw calls unchanged.
+
+## `Q281` — On a touch screen the menu's highlight is the finger's
+
+**Status.** Built 2026-12-09, the user's report: on a touch screen the touch, the current option and
+the highlight disagreed, on every page and the option pages most.
+
+- A page opening, and an option pick (it rebuilds the page), focused the page's first choice; the
+  emulated mouse a touch leaves behind grabbed the focus on whatever choice appeared under it; and
+  the hover's red ink was not the focus's, so text lit with no stroke.
+- Now `StartMenu._touching` holds the last press's kind: a screen touch, or a mouse event whose
+  device is `DEVICE_ID_EMULATION`. While it holds, no page focuses its first choice and hover takes
+  no focus, so only the tapped choice lights. A key or a pad button wakes the focus on the page's
+  first choice and is eaten (`ui_cancel` passes). A desk's mouse and keys are as before.
+- Owed: a tap test in `verify_menu.gd` (`Q241`), and handset frames in both languages.

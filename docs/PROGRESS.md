@@ -272,6 +272,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q281` the menu's highlight is the finger's on a touch screen (2026-12-09). Owed: a tap test in
+  `verify_menu.gd` and handset frames in both languages.
 - `Q280` headlamp beams on the lenses (2026-12-09): 9° half-angle cones 9.5° down, 4° out. Owed:
   a night drive in each view, and a handset frame.
 - `Q274` camera views: FAR, NEAR, HOOD and BUMPER on OPTIONS → DISPLAY (2026-12-09, after GT7 and

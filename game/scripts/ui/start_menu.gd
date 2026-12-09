@@ -184,6 +184,11 @@ var _saved: RunSave = null
 ## costs a build, so neither boot nor a language change pays for a page the
 ## player may never open.
 var _notices_label: RichTextLabel = null
+## Whether the last press was a finger (`Q281`): then nothing takes the focus but the
+## choice it taps, so the lit choice is the one touched, never a page's first
+## or one a finger last left the pointer over. A key or a pad's button wakes
+## the focus on the page's first choice; a mouse's own hover lights as ever.
+var _touching: bool = false
 
 
 ## `--menu=off` turns it off; anything else, including nothing, leaves it on.
@@ -200,6 +205,7 @@ func _ready() -> void:
 		queue_free()
 		return
 	_language = Locale.language()
+	_touching = HudLayout.is_touch()
 	var wanted_page: String = Cmdline.value(PAGE_ARG).to_upper()
 	if Page.has(wanted_page):
 		_page = Page[wanted_page] as Page
@@ -308,7 +314,7 @@ func _show(page: Page) -> void:
 		page_shown.emit(shot())
 	if page == Page.NOTICES and _notices_label.text.is_empty():
 		_notices_label.text = EngineNotices.compose()
-	if _first.has(page):
+	if _first.has(page) and not _touching:
 		# Deferred: the page has just been shown and focus needs a laid-out
 		# control.
 		_first[page].grab_focus.call_deferred()
@@ -326,6 +332,34 @@ func shot() -> MenuShot:
 		Page.REPORT:
 			return _profile.shot_report
 	return _profile.shot_home
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_touching = true
+	elif event is InputEventMouse:
+		# A touch reaches the buttons as an emulated mouse too.
+		_touching = event.device == InputEvent.DEVICE_ID_EMULATION
+	elif (
+		_touching
+		and (event is InputEventKey or event is InputEventJoypadButton)
+		and event.is_pressed()
+		and not event.is_echo()
+	):
+		_touching = false
+		if not _first.has(_page) or get_viewport().gui_get_focus_owner() != null:
+			return
+		_first[_page].grab_focus()
+		# The press that wakes the focus shows where it is and does no more;
+		# `ui_cancel` passes, for `_unhandled_input`'s way back.
+		if _first[_page].has_focus() and not event.is_action_pressed(&"ui_cancel"):
+			get_viewport().set_input_as_handled()
+
+
+## The pointer over `control` lights it, unless it is a finger's.
+func _hover(control: Control) -> void:
+	if not _touching:
+		control.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -860,7 +894,7 @@ func _volume(column: VBoxContainer, node_name: String, at: float, save: Callable
 	slider.add_theme_stylebox_override(&"grabber_area", _track(_style.dial_needle))
 	slider.add_theme_stylebox_override(&"grabber_area_highlight", _track(_style.chip_ink))
 	# Hover IS focus, as on a choice.
-	slider.mouse_entered.connect(slider.grab_focus)
+	slider.mouse_entered.connect(_hover.bind(slider))
 	slider.value_changed.connect(_on_volume.bind(save, level))
 	column.add_child(slider)
 
@@ -1302,6 +1336,7 @@ func _leave() -> void:
 	# Released first: a `ui_accept` still held would land on whatever took the
 	# focus next, and Space is also the handbrake.
 	get_viewport().gui_release_focus()
+	set_process_input(false)
 	set_process_unhandled_input(false)
 	visible = false
 	queue_free()
@@ -1481,23 +1516,29 @@ func _button(
 	button.add_theme_color_override(&"font_outline_color", _style.float_shadow)
 	button.add_theme_constant_override(&"outline_size", _style.float_shadow_px)
 	for state: StringName in [
-		&"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"
+		&"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"
 	]:
 		button.add_theme_color_override(state, _style.chip_ink)
 	_size(button, _profile.button_size_zh, _profile.button_size, _brush())
 	if pressed.is_valid():
 		button.pressed.connect(pressed)
 	# Hover IS focus, so the stroke follows the pointer and the pad alike
-	# and there is one highlighted choice at a time.
-	button.mouse_entered.connect(button.grab_focus)
-	button.focus_entered.connect(_light.bind(stroke, true))
-	button.focus_exited.connect(_light.bind(stroke, false))
+	# and there is one highlighted choice at a time. The hover's ink follows
+	# the focus, not the pointer: a finger leaves the pointer over the last
+	# choice it tapped.
+	button.mouse_entered.connect(_hover.bind(button))
+	button.focus_entered.connect(_light.bind(button, stroke, true))
+	button.focus_exited.connect(_light.bind(button, stroke, false))
+	_light(button, stroke, false)
 	panel.add_child(button)
 	return button
 
 
-func _light(stroke: InkStroke, lit: bool) -> void:
+func _light(button: Button, stroke: InkStroke, lit: bool) -> void:
 	stroke.ink = _style.brush_stroke if lit else Color.TRANSPARENT
+	button.add_theme_color_override(
+		&"font_hover_color", _style.chip_ink if lit else _style.plate_ink
+	)
 
 
 ## The current option: lit in the dial's amber — not the accent, which is the
