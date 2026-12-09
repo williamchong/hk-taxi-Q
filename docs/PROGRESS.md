@@ -72,7 +72,11 @@ Phase 0–2
 - `P2-6` 🟡 Performance pass — `--perf-log=<s>` built; the phone's app at 0.75 scale and MSAA 2x
   (`Q236`); the tramway in plan cells (`Q284`); the paint's shared-material cells merged at load
   (`Q285`); owed: the A13 floor, Android, the railings in
-  motion, traffic batches drawn whole behind the camera (unmeasured).
+  motion, traffic batches drawn whole behind the camera: a kind's batch draws every live car in
+  each pass; at `f_045` 3–7 of 33–34 are in view and the rest cost −97k to −115k primitives and
+  0 to −4 draws a frame, on the start line none of 13–29 for −11k to −104k (a probe drawing only
+  the in-view cars, 2026-12-09, frames unchanged). Not built: a cull must keep a car whose shadow
+  reaches the view.
 
 Phase 3 — `B2` and the road
 
