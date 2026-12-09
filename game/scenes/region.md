@@ -26,6 +26,9 @@ below.
 - `Crossings` (`P3-35g2`): pedestrian-crossing stripes, one mesh per paint (signal yellow, zebra
   white).
 - `RoadMarks` (`P3-23`): the published line marks. Lifted 16 mm, a millimetre over the arrows.
+- `PaintMerge` (`Q285`): joins the paint layers above whose cell meshes share a material and a
+  cell, one draw where there were up to three (`GeneratedLayer.merges`). After the paint nodes on
+  purpose: it reads them once they are built, so it must be ready after them.
 - `Railings` (`P3-19`): one panel per class tiled by `railings_placements.json` (`P5-5`), standing
   on the kerb the ribbon drew. `collides = true` (`Q159`, the user's call): a box body per panel,
   the panel's own extent, so a bumper stops flat. `false` is the off switch.

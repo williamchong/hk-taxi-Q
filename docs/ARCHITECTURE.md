@@ -579,6 +579,9 @@ node in `region.tscn`: railings a box per placement (`collides`, `Q159`), lamp a
 | `water.glb` | `sea_water` → `water.tres`; the land on `harbour_land` → `harbour_land.tres` | `COLOR_0` | Mesh `water`: `basemap.json`'s `water` as one flat mesh at `water_level_m`, facing +Y. Mesh `harbour_land` (`Q250`), where the frame holds any: the land beside the sea that no region's tiles draw, flat at `land_level_m` with a face to `seabed_m` under its sea edge |
 | `backdrop.glb` | `backdrop` → `backdrop.tres`; the far sea on `sea_water` → `water.tres` | `COLOR_0`; alpha 0 marks the far sea | The region's far version (`Q249`): mesh `backdrop` is its skyline on its ground, `backdrop_sea` the water round it (absent where there is none). Both stand past the camera's far plane and are drawn by `far_shore.gdshaderinc`'s depth squeeze, the skyline skipped nearer than the plane; no collider, no shadow. Every region ships one; a far-only region ships it with `backdrop.json` alone |
 
+- `PaintMerge` joins the cell meshes of the layers `GeneratedLayer.merges` names that share a
+  material and a cell into one mesh at load (`Q285`): `roadmarks.tres` and `boxjunctions.tres`
+  each draw once a cell. Each `.glb` ships as above.
 - Winding decides visibility under `cull_back`. Godot winds front faces clockwise and glTF
   counter-clockwise, so the engine-side and ETL-side tests have opposite signs, each pinned by a
   known triangle: `verify_mesh_contract.gd`'s `_check_winding` and `test_lamps.py`.

@@ -137,7 +137,9 @@ const BACKDROP: String = "backdrop"
 ## casts and its plates and lettering do not (`P3-66`) — each library mesh is a
 ## draw call a shadow pass, and 22 plates cost 12-20 of the frame's 150 for a
 ## shadow 288 px of one audit frame could show. `beyond_far` is whether the
-## layer is drawn past the camera's far plane (`Q249`).
+## layer is drawn past the camera's far plane (`Q249`). `merges` is whether
+## `PaintMerge` joins the layer's cell meshes with another layer's that share
+## their material and cell, one draw where there were several (`Q285`).
 ## Every row carries every key, and the accessors index rather than
 ## `get`, so a row missing one fails loudly instead of defaulting.
 const LAYERS: Dictionary[String, Dictionary] = {
@@ -151,6 +153,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	ARROWS:
 	{
@@ -163,6 +166,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	BOXJUNCTIONS:
 	{
@@ -175,6 +179,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": true,
 	},
 	CROSSINGS:
 	{
@@ -187,6 +192,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": true,
 	},
 	STOPMARKS:
 	{
@@ -199,6 +205,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": true,
 	},
 	ROADTEXT:
 	{
@@ -211,6 +218,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": true,
 	},
 	ROADMARKS:
 	{
@@ -223,6 +231,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": true,
 	},
 	# No shadow (`P2-6`): a 1.1 m fence of bars throws a strip the shadow map
 	# blurs to nothing — a sunlit frame of the harbour railings could not tell
@@ -238,6 +247,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	LAMPS:
 	{
@@ -250,6 +260,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": true,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	SIGNS:
 	{
@@ -262,6 +273,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": true,
 		"shadow_meshes": ["pole"],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# Authored flags and shelters at published stops (`P3-94`, `Q242`), a
 	# library on the signs' terms. Only the shelter casts: its roof is shade, and a
@@ -276,6 +288,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": true,
 		"shadow_meshes": ["tram_shelter"],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# The harbour (2026-09-25, the user's call): the basemap's sea, flat at sea
 	# level. `casts_shadow` false for the paint's reason — a plane at the bottom
@@ -290,6 +303,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# The published trees (`P3-77`, `Q171`): a library of kinds, a crown and a
 	# trunk each. They cast: a canopy's shadow is most of what reads as shade
@@ -304,6 +318,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": true,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# HyD's roadside planters (`P3-98`, `Q247`): a mesh a plan cell and the one
 	# `-colonly` body a row of this table carries — the walls, so a car hits a
@@ -318,6 +333,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": true,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# The pedestrian lines (`P3-101`, `Q250`): the topographic map's pavement
 	# margins and footpaths, a ribbon on the ground a plan cell. No body, and no
@@ -332,6 +348,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# The signboards (`P3-103`, `Q260`): the Buildings Department's boards on
 	# the walls, a mesh a plan cell. No body: a blade overhangs the pavement over
@@ -347,6 +364,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": true,
 		"shadow_meshes": [],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# TD's gantry boards over the road (`P3-105`, `Q265`): one mesh of steel and
 	# board backs, one of faces on the atlas, and the legs' `-colonly` body, so a
@@ -364,6 +382,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": true,
 		"shadow_meshes": ["direction_signs"],
 		"beyond_far": false,
+		"merges": false,
 	},
 	# The region's far version (`P3-100`, `Q249`): its skyline and the water
 	# round it, past the camera's far plane. `beyond_far`, so the engine does
@@ -380,6 +399,7 @@ const LAYERS: Dictionary[String, Dictionary] = {
 		"casts_shadow": false,
 		"shadow_meshes": [],
 		"beyond_far": true,
+		"merges": false,
 	},
 }
 
@@ -496,6 +516,13 @@ const FAR_VISUAL_LAYER: int = 1 << 1
 static func beyond_far(layer: String) -> bool:
 	var row: Dictionary = _row(layer)
 	return false if row.is_empty() else bool(row["beyond_far"])
+
+
+## Whether `PaintMerge` joins the layer's cell meshes with others of their
+## material and cell (`Q285`).
+static func merges(layer: String) -> bool:
+	var row: Dictionary = _row(layer)
+	return false if row.is_empty() else bool(row["merges"])
 
 
 ## The library meshes a casting layer's shadow is narrowed to; empty when every

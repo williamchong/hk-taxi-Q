@@ -35,6 +35,8 @@ and `paint_clearance.py --layer roadmarks`; run it for every bullet below, both 
   `cell_triangles_max`, `bytes`, and the drive's `prims` / `draws` with and without
   `--hide-layers=roadmarks`, from the start line and `--spawn-fare=wan_chai/f_045`. Inertness: the
   cells' triangles equal the uncut mesh's as a multiset. `slivers_dropped` is summed over cells.
+  `PaintMerge` joins cells of one material across the paint layers at load (`Q285`):
+  `verify_paint_merge.gd` holds the join, and a renamed cell or a new material leaves it unjoined.
 - **Decks** (`deck_codes`, `draw_decks`, `_place_on_deck`, `arrows.stand_on_decks`, `Q134`): a deck
   marking is hosted among off-grade edges only and stood on `DrawnSurface.of(level=)`; no deck
   knob. The void rule is inverted on purpose: past a rim is air, so an uncovered piece is refused

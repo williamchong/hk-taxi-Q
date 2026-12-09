@@ -4219,3 +4219,21 @@ PLAY was built and reverted the same day: `Q266`'s PLAY → FREE page stands.
 - Unchanged: every `tramway.json` counter the rule reads, `paint_clearance.py --layer tramway`
   byte for byte; `vertices` +94 / +26, the vertices two cells share. `verify_tramway.gd` grades
   each cell and asks for rail and bed across the cells, not in each.
+
+## `Q285` — The paint's cells that share a material and a cell draw as one mesh
+
+**Status.** Built 2026-12-09 (`P2-6`), from the user's audit; smaller than estimated (10–20 draws).
+
+- `PaintMerge` (`region.tscn`, after the paint nodes) joins the cell meshes of the layers
+  `GeneratedLayer.merges` names — road marks, stop marks, lettering, crossings, boxes — that share a
+  surface material and a cell, with `SurfaceTool.append_from`: no vertex moves. Wan Chai 75 meshes
+  into 29 (46 fewer), Causeway Bay 28 into 12. A node hidden by `--hide-layers` stays out.
+- At load, not in the ETL: each stage keeps its `.glb`, verify tool and graders; `city.json` and
+  the schema do not move. `verify_paint_merge.gd` holds each merged mesh to its sources' triangles,
+  box and material (mutation: one source dropped a group, 45 failures).
+- Measured, desktop: draws −3 / 0 at 3 / 6 s on the throttle route (traffic off), −5 / −3 / 0 at
+  2 / 4 / 6 s with traffic, −3 on Hennessy Road, −4 on the tram track, −2 at `f_045`. Primitives
+  +1.9k to +6.6k: a merged box draws whole where one source was in view. Load +58 ms on an M4 Pro;
+  video memory unchanged (289.6 against 289.8 MB). Frames pixel-identical.
+- Refused: merging across materials (paths and planters share a shader, not a shadow), and props
+  (a `MultiMesh` repeats one mesh). The off switch is the node.
