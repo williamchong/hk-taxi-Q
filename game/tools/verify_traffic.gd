@@ -1616,13 +1616,17 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 						)
 					)
 			# Still winking the finished turn's side as it joins, unless the next
-			# turn's approach already took the indicator over.
+			# turn's approach, or a stop straight round the corner, already took
+			# the indicator over (`_winking`'s order; seed 23's routed drive on
+			# the two regions joined pulls in 5 m past a right turn).
 			if (
 				before.live
 				and before.turning
 				and not car.turning
 				and before.turn_side != 0
 				and not system.approaching_turn(car)
+				and not system.standing(car)
+				and not system.pulling_in(car)
 			):
 				if _winks_side(before.turn_side, car.written):
 					held_wink += 1
@@ -1841,9 +1845,7 @@ func _check_horn_patterns() -> void:
 ## them. `car` stands with `taxi` 6 m ahead of it.
 func _check_reactions(system: TrafficSystem, car: TrafficSystem.Car, taxi: Node3D) -> void:
 	# The steps before spawned new cars round the taxi, and each would answer too.
-	for other: TrafficSystem.Car in system.cars:
-		if other != car:
-			other.live = false
+	_isolate(system, car)
 	var cases: Array[Array] = [
 		[Fare.Skill.CLOSE_CALL, car.obstacle, 1, "the car close-called sounds its horn"],
 		[Fare.Skill.CLOSE_CALL, {}, 0, "a close call on something else does not"],
@@ -1901,6 +1903,24 @@ func _step_for(system: TrafficSystem, seconds: float) -> void:
 		system.step(TICK_S)
 
 
+## Leave `car` the system's one live car: a car not live gives up its place.
+static func _isolate(system: TrafficSystem, car: TrafficSystem.Car) -> void:
+	for other: TrafficSystem.Car in system.cars:
+		if other != car:
+			other.live = false
+
+
+## `_step_for` with `car` the one live car: `horn.horns` counts the fleet, and
+## a car spawned behind the stood one sounds its own wait into it (seed 23 on
+## the two regions joined). One spawned on a tick is cleared on the next, long
+## before its own `horn_after_s`; one spawned on the last is cleared by the
+## next caller's `_isolate`.
+func _step_alone(system: TrafficSystem, car: TrafficSystem.Car, seconds: float) -> void:
+	for _tick: int in int(seconds / TICK_S):
+		_isolate(system, car)
+		system.step(TICK_S)
+
+
 ## The horn (`Q178`): a car on no signal's approach, the taxi stood in front of it.
 ## The drive is run on until one is under way and held by nothing: at its last
 ## tick every such car may be slowing for a give-way.
@@ -1924,9 +1944,7 @@ func _check_horn(system: TrafficSystem) -> void:
 	if car == null:
 		_expect(false, "horn", "no car under way off a signal's approach to stage the horn on")
 		return
-	for other: TrafficSystem.Car in system.cars:
-		if other != car:
-			other.live = false
+	_isolate(system, car)
 	var table: TrafficProfile = system.profile
 	var taxi := Node3D.new()
 	root.add_child(taxi)
@@ -1949,13 +1967,13 @@ func _check_horn(system: TrafficSystem) -> void:
 	car.horn_wait = 0.0
 	car.taxi_stood_s = 0.0
 	horns = system.horn.horns
-	_step_for(system, table.horn_after_s - 0.1)
+	_step_alone(system, car, table.horn_after_s - 0.1)
 	_expect(system.horn.horns == horns, "horn", "not before horn_after_s")
-	_step_for(system, 0.2)
+	_step_alone(system, car, 0.2)
 	_expect(system.horn.horns == horns + 1, "horn", "stood horn_after_s, it sounds")
-	_step_for(system, table.horn_repeat_s - 0.1)
+	_step_alone(system, car, table.horn_repeat_s - 0.1)
 	_expect(system.horn.horns == horns + 1, "horn", "not again before horn_repeat_s")
-	_step_for(system, 0.2)
+	_step_alone(system, car, 0.2)
 	_expect(system.horn.horns == horns + 2, "horn", "and again after it")
 	# Creeping up behind the taxi is not standing behind it.
 	car.horn_wait = 0.0
