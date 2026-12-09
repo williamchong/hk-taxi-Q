@@ -38,8 +38,8 @@ Paste the stage's `signals:` line for both regions, before and after (`P3-3a`, `
 - **A head is a second witness, not a second rule** (`Q173`): it signals a junction by the bar's own
   host rule. No posts floor or radius to clean up lone-head junctions.
 - **A stop is held clear of another stage's straight-on flow** (`hold_clear`, `Q287`): the band
-  between the rail-end curves of each straight move (`turn_control` mirrors
-  `TrafficTurns.turn_control`: change both together). A turn and the approach's own stage are not
+  between the rail-end curves of each straight move (`turn_curve` mirrors
+  `TrafficTurns.turn_curve`: change both together). A turn and the approach's own stage are not
   swept; a flow past the edge's middle is `unclearable`, kept. Paste the `held clear` clause.
 - **The stop moves BACK only** (`own_stop`): to the approach's own square bar, else a crossing's
   near edge.
@@ -74,7 +74,7 @@ Paste the stage's `bound` clause for both regions and `verify_signals`' `heads:`
 
 ## The traffic
 
-`tools/check.sh`; paste the `verify_traffic` lines named below for both regions, and a
+`tools/check.sh`; paste the `verify_traffic` lines named below for both regions and joined, and a
 throttle-route `draws` / `phys` with and without `--traffic=off`. A fleet-size or thinning change
 also owes `game/tools/bench_traffic.gd --cars=40,60,80` with and without `--view=on` (a
 measurement, not a gate).
@@ -110,6 +110,9 @@ By `verify_traffic` line:
   witness (`_witness_move`, `Q267`) reads the graph, never the router: a check that asks
   `system.router` passes whatever the router dropped. `levels:` and `arcs:` say how much was off
   grade; the signal drives must take a ramp.
+- **A turn is `TrafficTurns.turn_curve`, a cubic leaving along its road and arriving along the
+  next** (`Q289`): never the chord, whose heading snapped at the mouth and swung a tail into the
+  lane beside.
 - `queue:` — the lane is the turn's (left nearside, right offside); a lane change needs room to
   stop from the closing speed (`_lane_blocked`, `_moving_onto`); a car ahead on its own edge is as
   far as the road says (`_leads_on_edge`).

@@ -488,30 +488,46 @@ def mouth_of(
     return Mouth(two, one, travel)
 
 
-def turn_control(p0: np.ndarray, into: np.ndarray, p2: np.ndarray, out: np.ndarray) -> np.ndarray:
-    """`TrafficTurns.turn_control` in plan: the curve's middle control point.
+def turn_meet(
+    p0: np.ndarray, into: np.ndarray, p2: np.ndarray, out: np.ndarray
+) -> np.ndarray | None:
+    """`TrafficTurns.turn_meet` in plan: where the line in meets the line out.
 
-    Where the line in along `into` meets the line out along `out`, or the
-    chord's middle where they do not meet ahead of both. A mirror of the
-    engine's rule, so the flow swept here is the one the cars drive.
+    Where the line in along `into` meets the line out along `out`, or None
+    where they do not meet ahead of both (straight on, or a kink the wrong way).
     """
     chord = p2 - p0
-    middle = (p0 + p2) / 2.0
     denom = into[0] * out[1] - into[1] * out[0]
     if abs(denom) < 0.05:
-        return middle
+        return None
     a = (chord[0] * out[1] - chord[1] * out[0]) / denom
     b = (into[0] * chord[1] - chord[0] * into[1]) / denom
     reach = float(np.hypot(*chord))
     if a <= 0.0 or b <= 0.0 or a > reach * 2.0 or b > reach * 2.0:
-        return middle
+        return None
     return p0 + into * a
 
 
+def turn_curve(p0: np.ndarray, into: np.ndarray, p2: np.ndarray, out: np.ndarray) -> np.ndarray:
+    """`TrafficTurns.turn_curve` in plan: the turn's cubic, four points (`Q289`).
+
+    Where the lines meet ahead of both, the quadratic bent at their corner
+    raised to a cubic; where they do not, each end leaves along its own road a
+    third of the chord, so no heading snaps at a mouth. A mirror of the
+    engine's rule, so the flow swept here is the one the cars drive.
+    """
+    meet = turn_meet(p0, into, p2, out)
+    if meet is not None:
+        return np.array([p0, p0 + (meet - p0) * (2.0 / 3.0), p2 + (meet - p2) * (2.0 / 3.0), p2])
+    handle = float(np.hypot(*(p2 - p0))) / 3.0
+    return np.array([p0, p0 + into * handle, p2 - out * handle, p2])
+
+
 def _curve(p0: np.ndarray, into: np.ndarray, p2: np.ndarray, out: np.ndarray) -> np.ndarray:
-    p1 = turn_control(p0, into, p2, out)
+    c0, c1, c2, c3 = turn_curve(p0, into, p2, out)
     u = np.linspace(0.0, 1.0, CURVE_SAMPLES + 1)[:, None]
-    return (1.0 - u) ** 2 * p0 + 2.0 * (1.0 - u) * u * p1 + u**2 * p2
+    v = 1.0 - u
+    return v**3 * c0 + 3.0 * v**2 * u * c1 + 3.0 * v * u**2 * c2 + u**3 * c3
 
 
 def straight_flow(entry: Mouth, exit_: Mouth, tolerance_deg: float) -> Polygon | None:

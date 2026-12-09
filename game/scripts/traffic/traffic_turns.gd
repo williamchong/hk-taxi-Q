@@ -121,37 +121,63 @@ static func segment_gap(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> f
 	)
 
 
-## The curve's middle control point: where the line in along `into` meets the
-## line out along `out`, in plan, or the chord's middle where they do not meet
-## ahead of both (straight on, or a kink the wrong way). Mirrored by
-## `etl/pipeline/signals.py`'s `turn_control`, which holds a stop clear of the
-## curves this draws (`Q287`): change both together.
-static func turn_control(p0: Vector3, into: Vector3, p2: Vector3, out: Vector3) -> Vector3:
+## Where the line in along `into` meets the line out along `out`, in plan, at the
+## chord's middle height; or `Vector3.INF` where they do not meet ahead of both
+## (straight on, or a kink the wrong way).
+static func turn_meet(p0: Vector3, into: Vector3, p2: Vector3, out: Vector3) -> Vector3:
 	var chord: Vector3 = p2 - p0
-	var middle: Vector3 = p0.lerp(p2, 0.5)
 	var denom: float = into.x * out.z - into.z * out.x
 	if absf(denom) < 0.05:
-		return middle
+		return Vector3.INF
 	var a: float = (chord.x * out.z - chord.z * out.x) / denom
 	var b: float = (into.x * chord.z - chord.x * into.z) / denom
 	var reach: float = Vector2(chord.x, chord.z).length()
 	if a <= 0.0 or b <= 0.0 or a > reach * 2.0 or b > reach * 2.0:
-		return middle
+		return Vector3.INF
 	var meet: Vector3 = p0 + into * a
-	meet.y = middle.y
+	meet.y = (p0.y + p2.y) * 0.5
 	return meet
 
 
-static func curve_point(p0: Vector3, p1: Vector3, p2: Vector3, u: float) -> Vector3:
+## The four points of the cubic a turn drives from `p0`, leaving along `into`, to
+## `p2`, arriving along `out` (`Q289`). Where the two lines meet ahead of both it
+## is the quadratic bent at their corner, raised to a cubic; where they do not,
+## each end leaves along its own road a third of the chord. That fallback was the
+## chord's middle, a straight line whose heading snapped at the mouth: 758 of
+## 1,659 lane-moves on the two regions joined, 125 by 15° or more, and on Hysan
+## Avenue a straight-on car's tail swung into the right turner beside it.
+## Mirrored by `etl/pipeline/signals.py`'s `turn_curve`, which holds a stop
+## clear of the curves this draws (`Q287`): change both together.
+static func turn_curve(p0: Vector3, into: Vector3, p2: Vector3, out: Vector3) -> PackedVector3Array:
+	var meet: Vector3 = turn_meet(p0, into, p2, out)
+	if meet.is_finite():
+		return [p0, p0.lerp(meet, 2.0 / 3.0), p2.lerp(meet, 2.0 / 3.0), p2]
+	var chord: Vector3 = p2 - p0
+	var handle: float = Vector2(chord.x, chord.z).length() / 3.0
+	var middle_y: float = (p0.y + p2.y) * 0.5
+	var leave: Vector3 = p0 + Vector3(into.x, 0.0, into.z) * handle
+	leave.y = lerpf(p0.y, middle_y, 2.0 / 3.0)
+	var arrive: Vector3 = p2 - Vector3(out.x, 0.0, out.z) * handle
+	arrive.y = lerpf(p2.y, middle_y, 2.0 / 3.0)
+	return [p0, leave, arrive, p2]
+
+
+## The point `u` of the way along a `turn_curve`.
+static func curve_point(curve: PackedVector3Array, u: float) -> Vector3:
 	var v: float = 1.0 - u
-	return p0 * (v * v) + p1 * (2.0 * v * u) + p2 * (u * u)
+	return (
+		curve[0] * (v * v * v)
+		+ curve[1] * (3.0 * v * v * u)
+		+ curve[2] * (3.0 * v * u * u)
+		+ curve[3] * (u * u * u)
+	)
 
 
-static func curve_length(p0: Vector3, p1: Vector3, p2: Vector3) -> float:
+static func curve_length(curve: PackedVector3Array) -> float:
 	var total: float = 0.0
-	var last: Vector3 = p0
+	var last: Vector3 = curve[0]
 	for index: int in range(1, CURVE_SAMPLES + 1):
-		var point: Vector3 = curve_point(p0, p1, p2, float(index) / CURVE_SAMPLES)
+		var point: Vector3 = curve_point(curve, float(index) / CURVE_SAMPLES)
 		total += last.distance_to(point)
 		last = point
 	return total

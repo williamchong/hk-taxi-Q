@@ -31,7 +31,8 @@ from pipeline.signals import (
     own_stop,
     stages_of,
     straight_flow,
-    turn_control,
+    turn_curve,
+    turn_meet,
 )
 
 # `hong_kong.yaml`'s `signals.heads.drawing:`, the values `P3-17` drew.
@@ -396,38 +397,65 @@ class TestStopped:
         assert report.stops_by_source == {"no_width": 1}
 
 
-class TestTurnControl:
-    """`turn_control`: the engine's `TrafficTurns.turn_control`, in plan."""
+class TestTurnCurve:
+    """`turn_meet` and `turn_curve`: the engine's `TrafficTurns`, in plan."""
 
     def test_lines_meeting_ahead_of_both_meet_at_the_corner(self) -> None:
-        corner = turn_control(
+        corner = turn_meet(
             np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([10.0, 10.0]), np.array([0.0, 1.0])
         )
         assert corner == pytest.approx([10.0, 0.0])
 
-    def test_parallel_lines_take_the_chords_middle(self) -> None:
-        middle = turn_control(
-            np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([20.0, 2.0]), np.array([1.0, 0.0])
+    def test_a_corner_is_the_quadratic_raised_to_a_cubic(self) -> None:
+        curve = turn_curve(
+            np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([10.0, 10.0]), np.array([0.0, 1.0])
         )
-        assert middle == pytest.approx([10.0, 1.0])
+        assert curve[1] == pytest.approx([20.0 / 3.0, 0.0])
+        assert curve[2] == pytest.approx([10.0, 10.0 / 3.0])
 
-    def test_nearly_parallel_lines_take_the_chords_middle(self) -> None:
+    def test_parallel_lines_do_not_meet(self) -> None:
+        assert (
+            turn_meet(
+                np.array([0.0, 0.0]),
+                np.array([1.0, 0.0]),
+                np.array([20.0, 2.0]),
+                np.array([1.0, 0.0]),
+            )
+            is None
+        )
+
+    def test_nearly_parallel_lines_do_not_meet(self) -> None:
         # 2 degrees apart and meeting ahead of both, but under the engine's 0.05.
         out = np.array([math.cos(math.radians(2.0)), math.sin(math.radians(2.0))])
-        middle = turn_control(
-            np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([20.0, 0.3]), out
+        assert (
+            turn_meet(np.array([0.0, 0.0]), np.array([1.0, 0.0]), np.array([20.0, 0.3]), out)
+            is None
         )
-        assert middle == pytest.approx([10.0, 0.15])
 
-    def test_lines_meeting_behind_take_the_chords_middle(self) -> None:
+    def test_lines_meeting_behind_do_not_meet(self) -> None:
         # A kink the wrong way: the lines meet behind the way in.
-        middle = turn_control(
-            np.array([0.0, 0.0]),
-            np.array([1.0, 0.0]),
-            np.array([-10.0, 10.0]),
-            np.array([0.0, 1.0]),
+        assert (
+            turn_meet(
+                np.array([0.0, 0.0]),
+                np.array([1.0, 0.0]),
+                np.array([-10.0, 10.0]),
+                np.array([0.0, 1.0]),
+            )
+            is None
         )
-        assert middle == pytest.approx([-5.0, 5.0])
+
+    def test_unmet_lines_leave_and_arrive_along_their_roads(self) -> None:
+        # Hysan Avenue's (`Q289`): the road out runs on at 30° from a point 2 m
+        # behind the mouth, so the lines meet behind the way in. The chord's middle
+        # snapped the heading there; each handle runs a third of the chord along
+        # its own road.
+        out = np.array([math.cos(math.radians(30.0)), math.sin(math.radians(30.0))])
+        p2 = np.array([-2.0, 0.0]) + out * 18.0
+        assert turn_meet(np.array([0.0, 0.0]), np.array([1.0, 0.0]), p2, out) is None
+        curve = turn_curve(np.array([0.0, 0.0]), np.array([1.0, 0.0]), p2, out)
+        third = float(np.hypot(*p2)) / 3.0
+        assert curve[1] == pytest.approx([third, 0.0])
+        assert curve[2] == pytest.approx(p2 - out * third)
 
 
 def _mouth(
@@ -527,8 +555,9 @@ class TestHeldClear:
     def test_a_two_way_arm_holds_its_nearside_lane_whichever_rail_comes_first(self) -> None:
         # The north arm two-way, its rails listed right then left of travel, and
         # the west arm's ribbon 5 m south of the east one's: the cross flow's
-        # north rail runs from (-6, 0) to (6, -5), meeting the nearside lane
-        # (x +2) at z -10/3 and the offside (x -2) past the mouth.
+        # north rail runs from (-6, 0) to (6, -5), an S leaving and arriving
+        # east (`Q289`), meeting the nearside lane (x +2) at z -3.746 (-3.744 on
+        # its 24 samples) and the offside (x -2) at z -1.25, past the mouth.
         edges = copy.deepcopy(self.EDGES)
         edges[0]["direction"] = "both"
         rails = dict(self.RAILS)
@@ -538,7 +567,7 @@ class TestHeldClear:
         held = _held_clear(
             approaches, [1, 0], {1}, edges, by_id, rails, self.TRIMS, 30.0, SignalReport()
         )
-        assert held[0].stop_m == pytest.approx(60.0 - 10.0 / 3.0)
+        assert held[0].stop_m == pytest.approx(60.0 - 3.744, abs=1e-3)
 
     def test_a_flow_on_the_same_stage_holds_nothing(self) -> None:
         held, report = self._held([0, 0])

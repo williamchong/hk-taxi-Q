@@ -193,7 +193,7 @@ run_godot() {
 # shellcheck disable=SC2016
 VERIFY_JOB='
 	user_args=()
-	if [[ "$5" != "-" ]]; then
+	if [[ "$5" != "-" && "$5" != "+" ]]; then
 		user_args+=("--region=$5")
 	fi
 	if [[ "$6" != "-" ]]; then
@@ -601,6 +601,12 @@ fi
 # is ~60 s. The parts are read out of the tool's own `PARTS`, so a part added
 # there is run here, and a list that reads empty is a FAIL rather than a tool
 # silently not run.
+#
+# ⚠️ With two regions listed, verify_traffic's parts run once more on them
+# JOINED, region `+`, which hands no --region so every listed region is
+# resident — the map the game drives (`Q289`). Each region alone missed what
+# joining them makes: a held stop in Hennessy Road's flow (`Q287`) and two
+# turns meeting on Hysan Avenue (`Q289`) failed only joined.
 CLOCKED_TOOLS=(verify_road_graph)
 SHARDED_TOOL=verify_traffic
 shard_parts="$(awk '/^const PARTS/{on=1} on{print} on&&/\]$/{exit}' "$ROOT/game/tools/$SHARDED_TOOL.gd" |
@@ -611,10 +617,10 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 	if [[ -z "$regions" ]]; then
 		regions="-"
 	fi
-	# The work list, in print order: `<tool> <region>` a line, `-` for no region.
-	# Once, not per region, and last: verify_join, the runtime merge of the first
-	# two listed regions against pipeline/join.py's (P5-9d). It passes with SKIP
-	# on one region.
+	# The work list, in print order: `<tool> <region> <part>` a line, `-` for no
+	# region, `+` for every listed region joined. Once, not per region, and last:
+	# verify_join, the runtime merge of the first two listed regions against
+	# pipeline/join.py's (P5-9d). It passes with SKIP on one region.
 	if [[ -z "$shard_parts" ]]; then
 		echo "  FAIL  $SHARDED_TOOL — read no PARTS out of game/tools/$SHARDED_TOOL.gd," >&2
 		echo "        so its parts would not run. Restore the list or check.sh's reader." >&2
@@ -634,6 +640,13 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 				fi
 			done
 		done <<<"$regions"
+		if (($(grep -c . <<<"$regions") > 1)); then
+			while IFS= read -r part; do
+				if [[ -n "$part" ]]; then
+					echo "$SHARDED_TOOL + $part"
+				fi
+			done <<<"$shard_parts"
+		fi
 		echo "verify_join - -"
 	)"
 	mkdir "$POOL/verify"
@@ -659,7 +672,9 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 		xargs -0 -n 4 -P "$CHECK_JOBS" bash -c "$VERIFY_JOB" "$GODOT" "$ROOT/game" "$POOL/verify"
 	while read -r n tool region part; do
 		label="$tool"
-		if [[ "$region" != "-" ]]; then
+		if [[ "$region" == "+" ]]; then
+			label="$tool [joined]"
+		elif [[ "$region" != "-" ]]; then
 			label="$tool [$region]"
 		fi
 		if [[ "$part" != "-" ]]; then

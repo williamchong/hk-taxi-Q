@@ -39,7 +39,8 @@ extends Node3D
 ## **A turn is a curve, not a jump, mouth to mouth.** A car leaves its edge where
 ## the drawn ribbon meets the junction (`trim_m`, the stop line's own point;
 ## `turn_span_m` where a bundle publishes none) and joins the road it leaves by at
-## that road's mouth, along a quadratic curve through where the two lanes cross.
+## that road's mouth, along `TrafficTurns.turn_curve`: a cubic leaving along one
+## road and arriving along the next (`Q289`).
 ## A road INSIDE the junction (`RoadGraph.is_stub`) is crossed in the same curve
 ## and never driven along — the user watched cars run into a crossroad's middle
 ## on the stub before turning (2026-10-29) — and is the car's `via`.
@@ -273,9 +274,8 @@ class Car:
 	var turning: bool = false
 	var turn_u: float = 0.0
 	var turn_len: float = 0.0
-	var p0: Vector3
-	var p1: Vector3
-	var p2: Vector3
+	## The turn's `TrafficTurns.turn_curve`.
+	var curve: PackedVector3Array
 	var pose: Transform3D
 	## How far the car is drawn turned off its road's heading while it moves
 	## across the lanes, in radians about up (`Q244`). Drawn only: `pose` keeps
@@ -2281,8 +2281,8 @@ func _try_recover(car: Car) -> bool:
 	var p0: Vector3 = car.pose.origin
 	var p2: Vector3 = graph.lane_at(edge, _edge_m(join, length_m, along), along, 0.0)
 	var out: Vector3 = _travel_dir(edge, join, length_m, along)
-	var p1: Vector3 = TrafficTurns.turn_control(p0, forward, p2, out)
-	var middle: Vector3 = TrafficTurns.curve_point(p0, p1, p2, 0.5)
+	var curve: PackedVector3Array = TrafficTurns.turn_curve(p0, forward, p2, out)
+	var middle: Vector3 = TrafficTurns.curve_point(curve, 0.5)
 	var recover_sq: float = profile.recover_clear_m * profile.recover_clear_m
 	for other: Car in cars:
 		# A car under way is looked for; one standing — queued behind the wreck for
@@ -2298,8 +2298,8 @@ func _try_recover(car: Car) -> bool:
 	var from: Transform3D = car.pose
 	from.origin.y += SWEEP_LIFT_M
 	for piece: int in RECOVER_SAMPLES:
-		var a: Vector3 = TrafficTurns.curve_point(p0, p1, p2, float(piece) / RECOVER_SAMPLES)
-		var b: Vector3 = TrafficTurns.curve_point(p0, p1, p2, float(piece + 1) / RECOVER_SAMPLES)
+		var a: Vector3 = TrafficTurns.curve_point(curve, float(piece) / RECOVER_SAMPLES)
+		var b: Vector3 = TrafficTurns.curve_point(curve, float(piece + 1) / RECOVER_SAMPLES)
 		from.origin = Vector3(a.x, car.pose.origin.y + SWEEP_LIFT_M, a.z)
 		if car.body.test_move(from, Vector3(b.x - a.x, 0.0, b.z - a.z)):
 			return false
@@ -2323,10 +2323,8 @@ func _try_recover(car: Car) -> bool:
 	car.joined_until_m = 0.0
 	var aside: float = (p2 - p0).dot(RoadGraph.left_of(forward))
 	car.turn_side = 0 if absf(aside) < RECOVER_STRAIGHT_M else (1 if aside > 0.0 else -1)
-	car.p0 = p0
-	car.p1 = p1
-	car.p2 = p2
-	car.turn_len = TrafficTurns.curve_length(p0, p1, p2)
+	car.curve = curve
+	car.turn_len = TrafficTurns.curve_length(curve)
 	car.turn_u = 0.0
 	car.turning = true
 	car.speed = 0.0
@@ -2777,31 +2775,28 @@ func _turn_path(car: Car) -> PackedVector3Array:
 	car.path.resize((TrafficTurns.CURVE_SAMPLES + 2) * (int(behind_it) + int(ahead)))
 	var at: int = 0
 	if behind_it:
-		at = _write_curve(car.path, at, [car.p0, car.p1, car.p2], from_u, car.half_length)
+		at = _write_curve(car.path, at, car.curve, from_u, car.half_length)
 	if ahead:
-		_write_curve(car.path, at, _turn_points(car, car.lane_out), 0.0, car.half_length)
+		_write_curve(car.path, at, _turn_curve(car, car.lane_out), 0.0, car.half_length)
 	car.plan_bounds = TrafficTurns.write_plan(car.path, car.plan, car.plan_dirs)
 	return car.path
 
 
-## The curve through `points` from `from_u` into `path` from `at`, and a point a
-## car's length past its end along the way out; where the next curve starts.
+## The `TrafficTurns.turn_curve` `curve` from `from_u` into `path` from `at`, and
+## a point a car's length past its end along the way out; where the next curve
+## starts.
 static func _write_curve(
-	path: PackedVector3Array, at: int, points: PackedVector3Array, from_u: float, half_length: float
+	path: PackedVector3Array, at: int, curve: PackedVector3Array, from_u: float, half_length: float
 ) -> int:
 	for index: int in TrafficTurns.CURVE_SAMPLES + 1:
 		path[at + index] = TrafficTurns.curve_point(
-			points[0],
-			points[1],
-			points[2],
-			lerpf(from_u, 1.0, float(index) / TrafficTurns.CURVE_SAMPLES)
+			curve, lerpf(from_u, 1.0, float(index) / TrafficTurns.CURVE_SAMPLES)
 		)
+	var end: Vector3 = curve[3]
 	var last: Vector3 = path[at + TrafficTurns.CURVE_SAMPLES - 1]
-	var out := Vector3(points[2].x - last.x, 0.0, points[2].z - last.z)
+	var out := Vector3(end.x - last.x, 0.0, end.z - last.z)
 	path[at + TrafficTurns.CURVE_SAMPLES + 1] = (
-		points[2] + out.normalized() * half_length * 2.0
-		if out.length_squared() > 0.0
-		else points[2]
+		end + out.normalized() * half_length * 2.0 if out.length_squared() > 0.0 else end
 	)
 	return at + TrafficTurns.CURVE_SAMPLES + 2
 
@@ -2923,19 +2918,16 @@ static func drawn_pose(car: Car) -> Transform3D:
 
 
 func _start_turn(car: Car) -> void:
-	var points: PackedVector3Array = _turn_points(car, car.lane)
-	car.p0 = points[0]
-	car.p1 = points[1]
-	car.p2 = points[2]
-	car.turn_len = TrafficTurns.curve_length(car.p0, car.p1, car.p2)
+	car.curve = _turn_curve(car, car.lane)
+	car.turn_len = TrafficTurns.curve_length(car.curve)
 	car.turn_u = 0.0
 	car.turning = true
 
 
-## The three points of the curve `car`'s next move drives, leaving its road at
+## The `TrafficTurns.turn_curve` `car`'s next move drives, leaving its road at
 ## lane position `lane` — where it is as the turn starts, or the turn's lane
 ## when read ahead of it — and joining the next in its join lane.
-func _turn_points(car: Car, lane: float) -> PackedVector3Array:
+func _turn_curve(car: Car, lane: float) -> PackedVector3Array:
 	var next_length: float = graph.plan_length_of(car.next_edge)
 	var p0: Vector3 = graph.lane_at(
 		car.edge, _edge_m(car.leave_m, car.length_m, car.along), car.along, lane
@@ -2948,7 +2940,7 @@ func _turn_points(car: Car, lane: float) -> PackedVector3Array:
 	)
 	var into: Vector3 = _travel_dir(car.edge, car.leave_m, car.length_m, car.along)
 	var out: Vector3 = _travel_dir(car.next_edge, car.join_m, next_length, car.next_along)
-	return [p0, TrafficTurns.turn_control(p0, into, p2, out), p2]
+	return TrafficTurns.turn_curve(p0, into, p2, out)
 
 
 static func _edge_m(travel_m: float, length_m: float, along: bool) -> float:
@@ -2990,8 +2982,8 @@ func _pitch_on_edge(car: Car) -> float:
 ## The grade under `car` on its turn's curve, nose-up positive.
 func _pitch_on_turn(car: Car) -> float:
 	var u: float = clampf(car.turn_u / car.turn_len, 0.0, 1.0) if car.turn_len > 0.0 else 1.0
-	var ahead: Vector3 = TrafficTurns.curve_point(car.p0, car.p1, car.p2, minf(u + 0.05, 1.0))
-	var behind: Vector3 = TrafficTurns.curve_point(car.p0, car.p1, car.p2, maxf(u - 0.05, 0.0))
+	var ahead: Vector3 = TrafficTurns.curve_point(car.curve, minf(u + 0.05, 1.0))
+	var behind: Vector3 = TrafficTurns.curve_point(car.curve, maxf(u - 0.05, 0.0))
 	return _grade(ahead - behind)
 
 
@@ -3002,9 +2994,9 @@ static func _grade(rise: Vector3) -> float:
 
 func _pose_on_turn(car: Car) -> Transform3D:
 	var u: float = clampf(car.turn_u / car.turn_len, 0.0, 1.0) if car.turn_len > 0.0 else 1.0
-	var at: Vector3 = TrafficTurns.curve_point(car.p0, car.p1, car.p2, u)
-	var ahead: Vector3 = TrafficTurns.curve_point(car.p0, car.p1, car.p2, minf(u + 0.05, 1.0))
-	var behind: Vector3 = TrafficTurns.curve_point(car.p0, car.p1, car.p2, maxf(u - 0.05, 0.0))
+	var at: Vector3 = TrafficTurns.curve_point(car.curve, u)
+	var ahead: Vector3 = TrafficTurns.curve_point(car.curve, minf(u + 0.05, 1.0))
+	var behind: Vector3 = TrafficTurns.curve_point(car.curve, maxf(u - 0.05, 0.0))
 	var dir := Vector3(ahead.x - behind.x, 0.0, ahead.z - behind.z)
 	return Transform3D(
 		_facing(dir.normalized() if dir.length_squared() > 0.0 else -car.pose.basis.z), at

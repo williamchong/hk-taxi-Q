@@ -4311,3 +4311,30 @@ Owed: the user's drive into each, by day and at night.
   rest of the skidpad is byte-identical but for its clock column. `--breakaway=off` restores walls.
 - Refused for now: rigid-body debris (bodies, solver cost, taxi-against-debris tuning), and a body
   per post (`Q191`'s cap).
+
+## `Q289` — A turn is a cubic that leaves along its road and arrives along the next
+
+**Status.** Built 2026-12-10, on the user's pick after seed 4's meeting on the two regions joined
+(`Q287`'s open item).
+
+- The cause was not lane choice or the give-way: the straight-on car from e618's nearside lane
+  to e341 on Hysan Avenue snapped its heading 24° at the mouth, and its tail swung into the right
+  turner pulling away beside it (3 car-ticks, 1 meeting, signalled).
+- `TrafficTurns.turn_control` fell back to the chord's middle wherever the line in and the line
+  out did not meet ahead of both, which made the turn a straight chord: 758 of 1,659 lane-moves
+  on the two regions joined, 125 snapping 15° or more, 23 over 45°, up to 133°.
+- `TrafficTurns.turn_curve` is a cubic. Where the lines meet ahead it is the old quadratic,
+  raised to a cubic; where they do not, each end's handle runs a third of the chord along its own
+  road. `signals.py`'s `turn_curve` mirrors it, so `hold_clear` sweeps the same flow.
+- Measured: joined seed 4, 3 → 0 signalled car-ticks, and every part green joined. Wan Chai's
+  signals: the same 6 stops held, 4 of them moved 0.1–1.7 m (max 13.7 → 15.4 m), Percival 5.08 m
+  unchanged. Causeway Bay's signal output is byte-identical. Every seeded drive moves; metres
+  driven and give-way waits move both ways, with no trend.
+- Causeway Bay's routed drive alone prints its stops served instead of gating them
+  (`ROUTED_SERVED_PRINTED`). Its back streets jam behind parked rows at 08:00: a car stands
+  behind one for 84–88 s of every 90 s drive, before this change and after. Its one served stop
+  came 5 s before the end, and the curve moved that 57 s past the end. Wan Chai (7 served) and
+  joined (10) stay gated.
+- `check.sh` runs `verify_traffic`'s parts on the two regions joined too (region `+`): 118 →
+  153 s. With the fallback mutated back to the chord, `[joined] drive1` and every `checks` part
+  fail.

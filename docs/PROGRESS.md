@@ -276,10 +276,12 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q289` the turn is a cubic that leaves along its road and arrives along the next (2026-12-10):
+  758 of 1,659 lane-moves had snapped their heading at the mouth, by up to 133°; seed 4 joined
+  goes 3 → 0 signalled car-ticks. `check.sh` drives traffic on the two regions joined, 118 →
+  153 s.
 - `Q287` signal stops held clear of other stages' straight-on flows (2026-12-10): Wan Chai 6 and
   Causeway Bay 1 moved back, Percival Street 5.1 m; joined, 117 / 132 signalled car-ticks to 0.
-  Open: Hysan Avenue's adjacent-lane turns (seed 4 joined, 3 car-ticks), and `check.sh` drives no
-  traffic on the two regions joined.
 - `Q286` the traffic batches culled to the camera and the sun's shadows (2026-12-09): −97k to
   −118k primitives a frame at `f_045`, −11k to −104k on the start line, 45–59 µs a frame. Owed: the
   gain on a handset, whose shorter shadow reach leaves more cars out.

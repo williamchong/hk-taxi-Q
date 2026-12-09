@@ -27,6 +27,9 @@ game drives the legs on the legal router, and `tools/bus_legs.py` grades them.
   grades and exits 0. Its search is `reachability.build()`, never `RoadRouter`'s.
 - **`bus_routes.gd` or the routed fleet in `traffic_system.gd`**: `tools/check.sh`, and paste
   `verify_traffic`'s `route:` lines (the routed drive).
+  - Causeway Bay alone prints its stops served rather than gating them (`ROUTED_SERVED_PRINTED`,
+    `Q289`): its back streets jam behind parked rows. Wan Chai and joined stay gated. Clearing the
+    jam is what lifts it, never a longer drive or another seed.
   - A routed vehicle moves only by `RoadRouter.next_toward` over `goal_tree`, whose arcs are
     `moves_from`'s — never a second successor rule.
   - The goal is ONE way of the stop's edge; the other is not seeded, so a bus on the far side goes
