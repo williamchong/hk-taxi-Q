@@ -85,6 +85,7 @@ const ParkedRoster = preload("res://scripts/city/parked_roster.gd")
 const PropBatch = preload("res://scripts/city/prop_batch.gd")
 const PlanScript = preload("res://scripts/traffic/signal_plan.gd")
 const ParkedLayer = preload("res://scripts/city/parked_layer.gd")
+const FarCull = preload("res://scripts/city/far_cull.gd")
 
 const ARG: String = "--traffic="
 ## The authored vehicle library the parked layer draws from too.
@@ -493,6 +494,17 @@ var _routed_kinds: Dictionary[String, int] = {}
 var _parked_profile: ParkedProfile = null
 ## The lighting rig the hour is read off, found once it is in the tree.
 var _rig: LightingRig = null
+## What `cull_to` reads once a frame and every car is held to: the camera's
+## planes and eye — the frame's camera, not `_read_view`'s tick's, which
+## `look_back` turns between two ticks — where a roof's shadow falls per metre
+## of height (zero with none), the longest it is followed, how far from the eye
+## one is drawn, and the system's own placing.
+var _cull_planes: Array[Plane] = []
+var _cull_eye := Vector3.ZERO
+var _cull_shadow := Vector3.ZERO
+var _cull_reach_m: float = 0.0
+var _cull_shadow_m: float = 0.0
+var _cull_frame := Transform3D.IDENTITY
 ## What the camera sees this tick (`Q214`): its frustum, eye and `far`. With no
 ## camera — a verify tool's run — nothing is in view, so a car is placed and
 ## retired by the ring alone, as the seeded drives were measured.
@@ -530,6 +542,15 @@ func _ready() -> void:
 	var began: int = PerfClock.begin()
 	_boot()
 	PerfClock.boot("traffic", began)
+
+
+func _enter_tree() -> void:
+	RenderingServer.frame_pre_draw.connect(_cull_for_frame)
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_cull_for_frame):
+		RenderingServer.frame_pre_draw.disconnect(_cull_for_frame)
 
 
 func _boot() -> void:
@@ -723,6 +744,7 @@ static func usable(table: TrafficProfile) -> bool:
 		"spawn_main_weight": table.spawn_main_weight,
 		"thin_every": float(table.thin_every),
 		"thin_beyond_m": table.thin_beyond_m,
+		"cull_margin_m": table.cull_margin_m,
 	}
 	var hourly: Array[PackedFloat32Array] = [table.fleet_by_hour]
 	hourly.append_array(table.kinds.values())
@@ -1050,16 +1072,22 @@ func _hour_now() -> int:
 	if not is_nan(hour_override):
 		return posmod(int(hour_override), BusRoutes.HOURS)
 	var time_of_day: float = 0.0
-	if not is_instance_valid(_rig) and is_inside_tree():
-		_rig = get_tree().get_first_node_in_group(LightingRig.GROUP) as LightingRig
-	if is_instance_valid(_rig):
-		time_of_day = _rig.time_of_day
+	var rig: LightingRig = _lighting_rig()
+	if is_instance_valid(rig):
+		time_of_day = rig.time_of_day
 	if _parked_profile == null:
 		return 0
 	var hour: float = ParkedRoster.hour_of(
 		time_of_day, _parked_profile.clock_start_h, _parked_profile.clock_end_h
 	)
 	return posmod(int(hour), BusRoutes.HOURS)
+
+
+## The scene's lighting rig, found once, or null outside one.
+func _lighting_rig() -> LightingRig:
+	if not is_instance_valid(_rig) and is_inside_tree():
+		_rig = get_tree().get_first_node_in_group(LightingRig.GROUP) as LightingRig
+	return _rig
 
 
 ## Standing at a stop or the kerb for a passenger: brake lamps and the left indicator.
@@ -3133,20 +3161,118 @@ static func _wheel_colour(car: Car) -> Color:
 	return Color(1.0, 1.0, 1.0, car.wheel_turn)
 
 
-## Whether `car` is drawn, by the system's own record, from the batch of the
-## kind it wears and from no other: headless, the dummy renderer keeps no
-## buffer to read back.
+## Whether `car` holds an instance, by the system's own record, in the batch of
+## the kind it wears and in no other: headless, the dummy renderer keeps no
+## buffer to read back. Whether this frame draws it is `drawn_now`'s.
 func draws(car: Car) -> bool:
 	for kind: int in _shown.size():
 		if kind != car.kind and _shown[kind].has(car):
 			return false
 	var shown: Array = _shown[car.kind]
+	return car.slot >= 0 and car.slot < shown.size() and shown[car.slot] == car
+
+
+## Whether the frame draws `car`: it holds an instance among the batch's first
+## `visible_instance_count`, the cars `cull_to` found in view.
+func drawn_now(car: Car) -> bool:
+	return draws(car) and car.slot < _batches[car.kind].visible_instance_count
+
+
+func _cull_for_frame() -> void:
+	if profile == null or not is_inside_tree():
+		return
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		for kind: int in _shown.size():
+			_batches[kind].visible_instance_count = _shown[kind].size()
+		return
+	var began: int = PerfClock.begin()
+	cull_to(camera)
+	PerfClock.part("traffic cull", began)
+
+
+## Draw only the cars `camera` can see, or whose shadow it can (`Q286`): each
+## kind's batch draws every instance up to `visible_instance_count` in the main
+## pass and every shadow cascade, so it drew every car where a few were in view.
+## Run just before a frame is drawn, against the camera as drawn: the batch is
+## written on the physics tick, and `look_back` turns the camera round between two.
+##
+## The cars in view are moved to the front of their batch, swapping only those
+## whose answer changed, and the count is cut to them. `_take_slot` and
+## `_drop_slot` set it back to every car, so a frame drawn before the next cull
+## draws too much, never too little.
+func cull_to(camera: Camera3D) -> void:
+	_cull_planes = camera.get_frustum()
+	_cull_eye = camera.global_position
+	_cull_reach_m = camera.far
+	_cull_frame = global_transform
+	_read_sun()
+	for kind: int in _shown.size():
+		var shown: Array = _shown[kind]
+		var front: int = 0
+		var back: int = shown.size() - 1
+		while front <= back:
+			if _cull_keeps(shown[front]):
+				front += 1
+				continue
+			while back > front and not _cull_keeps(shown[back]):
+				back -= 1
+			if back == front:
+				break
+			var out: Car = shown[front]
+			_put(shown[back], front)
+			_put(out, back)
+			front += 1
+			back -= 1
+		if _batches[kind].visible_instance_count != front:
+			_batches[kind].visible_instance_count = front
+
+
+## Whether `car` is drawn: its box within `cull_margin_m` of the frustum, or its
+## shadow — the box swept along the sun to where its roof's shadow lands — both
+## in the frustum and within the sun's shadow distance of the eye.
+func _cull_keeps(car: Car) -> bool:
+	var box: AABB = _cull_frame * (car.posed_at * _extents[car.kind])
+	if _meets_view(box):
+		return true
+	if _cull_shadow == Vector3.ZERO:
+		return false
+	var reach: Vector3 = (_cull_shadow * box.size.y).limit_length(_cull_reach_m)
+	var swept: AABB = box.merge(AABB(box.position + reach, box.size))
 	return (
-		car.slot >= 0
-		and car.slot < shown.size()
-		and shown[car.slot] == car
-		and _batches[car.kind].visible_instance_count == shown.size()
+		not FarCull.beyond(_cull_eye, swept, _cull_shadow_m + profile.cull_margin_m)
+		and _meets_view(swept)
 	)
+
+
+## Whether `box`, grown by `cull_margin_m`, reaches inside every frustum plane
+## but the far one: a car past the far plane is retired before it is far enough
+## out to matter (`retire_far_margin_m`).
+func _meets_view(box: AABB) -> bool:
+	return not FarCull.outside(_cull_planes, box, profile.cull_margin_m)
+
+
+## The sun's shadow for this frame's cull: none with no sun throwing one, or
+## one at or under the horizon.
+func _read_sun() -> void:
+	_cull_shadow = Vector3.ZERO
+	_cull_shadow_m = 0.0
+	var rig: LightingRig = _lighting_rig()
+	var sun: DirectionalLight3D = rig.sun_light() if is_instance_valid(rig) else null
+	if sun == null or not sun.shadow_enabled or not sun.is_visible_in_tree():
+		return
+	var toward: Vector3 = -sun.global_transform.basis.z
+	if toward.y >= 0.0:
+		return
+	_cull_shadow = toward / -toward.y
+	_cull_shadow_m = sun.directional_shadow_max_distance
+
+
+## Stand `car` in instance `slot`, its pose and datum with it.
+func _put(car: Car, slot: int) -> void:
+	_shown[car.kind][slot] = car
+	car.slot = slot
+	_write_instance(car)
 
 
 ## Wear another kind: out of the batch it is drawn from and, if it was drawn,

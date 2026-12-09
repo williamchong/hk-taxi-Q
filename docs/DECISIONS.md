@@ -4220,6 +4220,32 @@ PLAY was built and reverted the same day: `Q266`'s PLAY → FREE page stands.
   byte for byte; `vertices` +94 / +26, the vertices two cells share. `verify_tramway.gd` grades
   each cell and asks for rail and bed across the cells, not in each.
 
+## `Q286` — A traffic batch draws only the cars the camera, or their shadows, can see
+
+**Status.** Built 2026-12-09 (`P2-6`), from the user's audit and a probe of the same day.
+
+- A kind's `MultiMesh` draws every instance up to `visible_instance_count` in the main pass and
+  each shadow cascade. `TrafficSystem.cull_to`, on `RenderingServer.frame_pre_draw` against the
+  camera as drawn (`look_back` turns it between two physics ticks), moves the cars in view to the
+  front of their batch, swapping only those whose answer changed, and cuts the count to them.
+  `_take_slot` / `_drop_slot` set it back to every car, so a frame drawn before the next cull draws
+  too much, never too little.
+- In view: the car's box grown by `cull_margin_m` (2 m, `traffic.tres`) inside the frustum but its
+  far plane (`FarCull.outside`, the far layers' test), or that box swept along the rig's sun to
+  where the roof's shadow lands, in the frustum and within the sun's
+  `directional_shadow_max_distance` of the eye (`FarCull.beyond`). No sun, its shadow off, or at
+  the horizon: no sweep.
+- Measured, desktop, `f_045` at noon: −97k to −118k primitives and 0 to −4 draws a frame against
+  every car drawn; the start line −11k to −104k. The shadow sweep keeps 0–1 car more than the
+  frustum alone at noon and dusk. The cull costs 45–59 µs a frame against the write pass's 118–147 µs.
+  Frames at noon, dusk, night, dawn and a `look_back` press: unchanged but for the sea and the
+  guide, cull off against on below two cull-off runs (0.6 against 3.1 px, fare seeded).
+- `verify_traffic` `cull` stands cars in and out of a camera, behind it under a low sun, past the
+  sun's reach and under the horizon; four mutations (no sweep, no margin, no reach, count not
+  cut) each fail it. Headless keeps no batch buffer, so a swap's rewrite is proved in frames.
+- Trams not culled: all 16 cost +24k to +31k primitives and 3–5 draws a frame with the ones in
+  view, one batch drawn whenever one tram is, and a fixed slot per tram. Under 3 % of the frame.
+
 ## `Q285` — The paint's cells that share a material and a cell draw as one mesh
 
 **Status.** Built 2026-12-09 (`P2-6`), from the user's audit; smaller than estimated (10–20 draws).

@@ -71,12 +71,8 @@ Phase 0–2
   a desk pick; needs `P0-3b`.
 - `P2-6` 🟡 Performance pass — `--perf-log=<s>` built; the phone's app at 0.75 scale and MSAA 2x
   (`Q236`); the tramway in plan cells (`Q284`); the paint's shared-material cells merged at load
-  (`Q285`); owed: the A13 floor, Android, the railings in
-  motion, traffic batches drawn whole behind the camera: a kind's batch draws every live car in
-  each pass; at `f_045` 3–7 of 33–34 are in view and the rest cost −97k to −115k primitives and
-  0 to −4 draws a frame, on the start line none of 13–29 for −11k to −104k (a probe drawing only
-  the in-view cars, 2026-12-09, frames unchanged). Not built: a cull must keep a car whose shadow
-  reaches the view.
+  (`Q285`); the traffic batches drawn only where the camera sees a car or its shadow (`Q286`);
+  owed: the A13 floor, Android, the railings in motion.
 
 Phase 3 — `B2` and the road
 
@@ -278,6 +274,9 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q286` the traffic batches culled to the camera and the sun's shadows (2026-12-09): −97k to
+  −118k primitives a frame at `f_045`, −11k to −104k on the start line, 45–59 µs a frame. Owed: the
+  gain on a handset, whose shorter shadow reach leaves more cars out.
 - `Q285` the paint's cells sharing a material and a cell drawn as one mesh (2026-12-09): 46 + 16
   meshes fewer, 0 to −5 draws a frame for +2k to +7k primitives and 58 ms of load. Owed: the
   load on a handset.

@@ -17,6 +17,7 @@ fade_in_s = 0.8
 fade_out_s = 0.8
 thin_every = 4
 thin_beyond_m = 60.0
+cull_margin_m = 2.0
 cruise_of_limit = 0.8
 turn_mps = 7.0
 accel_mps2 = 2.0

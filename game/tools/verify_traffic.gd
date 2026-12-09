@@ -206,6 +206,7 @@ func _run() -> void:
 	if checks:
 		_check_spawn_pick(graph, table)
 		_check_view(graph, table)
+		_check_cull(graph, table)
 	# The three fleets round the signals, then the first again on the back
 	# streets, where a car can only pass a parked one over the centre line.
 	# Last, the first fleet again under a camera (`Q219`): the cars far from it
@@ -2603,6 +2604,107 @@ func _check_view(graph: RoadGraph, table: TrafficProfile) -> void:
 			% [placed, placed_in_view, seen_min]
 		)
 	)
+	root.remove_child(camera)
+	camera.free()
+	_drop(system)
+
+
+## The batches draw only what the camera can see, or a car's shadow can (`Q286`):
+## cars stood by hand in and out of a camera's view, swapped in their batch with
+## their livery and pose, and a car behind the camera kept for its shadow only
+## while a low sun throws it into view and within the sun's reach.
+func _check_cull(graph: RoadGraph, table: TrafficProfile) -> void:
+	var system: TrafficSystem = TrafficScript.new()
+	system.hour_override = PEAK_HOUR
+	system.bus_routes = BusRoutes.new()
+	if not system.setup(graph, table, SEEDS[0]):
+		_fail("cull", "the shipped table and city carry no traffic")
+		system.free()
+		return
+	root.add_child(system)
+	var foot: Vector3 = _signal_centre(system.signals.plan)
+	var eye: Vector3 = foot + Vector3.UP * VIEW_EYE_M
+	var ahead := Vector3(1.0, 0.0, 0.0)
+	var camera := Camera3D.new()
+	camera.far = 400.0
+	root.add_child(camera)
+	camera.look_at_from_position(eye, eye + ahead * 10.0 - Vector3.UP * 1.5)
+	camera.make_current()
+	# Alternately ahead and behind, so the cull has cars to swap past each other.
+	var kind: int = system.cars[0].kind
+	var stood: Array[TrafficSystem.Car] = []
+	for index: int in 6:
+		var car: TrafficSystem.Car = system.cars[index]
+		var along: float = (30.0 + 10.0 * index) * (1.0 if index % 2 == 0 else -1.0)
+		car.kind = kind
+		car.live = true
+		car.pose = Transform3D(Basis(), foot + ahead * along)
+		car.posed_at = car.pose
+		car.livery = Color(0.1 * index, 0.5, 0.25, 0.0)
+		system._take_slot(car)
+		stood.append(car)
+	var batch: MultiMesh = system._batches[kind]
+	system.cull_to(camera)
+	# Headless, the batch keeps no buffer to read back: what a swap writes is
+	# proved in frames (`Q286`), and here the record each write follows.
+	var misdrawn: int = 0
+	for index: int in stood.size():
+		var car: TrafficSystem.Car = stood[index]
+		if system.drawn_now(car) != (index % 2 == 0) or not system.draws(car):
+			misdrawn += 1
+	_expect(misdrawn == 0, "cull", "the cars ahead are drawn, those behind hold a slot undrawn")
+	# The margin: a point just outside a side of the view is drawn, one well out not.
+	var side: Plane = camera.get_frustum()[4]
+	var edge: Vector3 = side.project(foot + ahead * 50.0 + Vector3.UP * VIEW_EYE_M)
+	var near_box := AABB(edge + side.normal * (table.cull_margin_m * 0.5), Vector3.ONE * 0.01)
+	var far_box := AABB(edge + side.normal * (table.cull_margin_m * 2.0), Vector3.ONE * 0.01)
+	_expect(system._meets_view(near_box), "cull", "a box within cull_margin_m of the view is drawn")
+	_expect(not system._meets_view(far_box), "cull", "one further out is not")
+	# A car just behind the camera, and a sun low behind it.
+	var behind: TrafficSystem.Car = stood[1]
+	behind.pose = Transform3D(Basis(), foot - ahead * 6.0)
+	behind.posed_at = behind.pose
+	system._write_instance(behind)
+	system.cull_to(camera)
+	_expect(
+		not system.drawn_now(behind), "cull", "a car behind the camera with no sun is not drawn"
+	)
+	var rig := LightingRig.new()
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 100.0
+	sun.basis = Basis.looking_at(Vector3(1.0, -0.1, 0.0).normalized())
+	rig.add_child(sun)
+	root.add_child(rig)
+	system.cull_to(camera)
+	_expect(
+		system.drawn_now(behind), "cull", "but is under a low sun throwing its shadow into view"
+	)
+	system._cull_eye = eye + Vector3.UP * 200.0
+	_expect(
+		not system._cull_keeps(behind), "cull", "and not where the shadow is past the sun's reach"
+	)
+	sun.basis = Basis.looking_at(Vector3(1.0, 0.1, 0.0).normalized())
+	system.cull_to(camera)
+	_expect(not system.drawn_now(behind), "cull", "nor with the sun under the horizon")
+	# A car placed between two culls draws the whole batch until the next.
+	var late: TrafficSystem.Car = system.cars[6]
+	late.kind = kind
+	late.live = true
+	late.pose = Transform3D(Basis(), foot - ahead * 90.0)
+	late.posed_at = late.pose
+	system._take_slot(late)
+	_expect(
+		batch.visible_instance_count == system._shown[kind].size(),
+		"cull",
+		"a car placed after a cull is drawn until the next one"
+	)
+	stood.append(late)
+	for car: TrafficSystem.Car in stood:
+		system._drop_slot(car)
+		car.live = false
+	root.remove_child(rig)
+	rig.free()
 	root.remove_child(camera)
 	camera.free()
 	_drop(system)

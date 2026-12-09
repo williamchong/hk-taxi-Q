@@ -36,6 +36,9 @@ resident.
   `brake_max_mps2`. 1 is the off switch. Bench: `tools/bench_traffic.gd --view=on`
   (1.67 ms a tick at 60 against 3.58 unthinned).
 - `thin_beyond_m = 60.0`: thinned only past this from the camera and out of its frustum.
+- `cull_margin_m = 2.0` (`Q286`): a car, or its shadow, this far outside the frustum is still
+  drawn; the slack between the frame the cull read and the one drawn. Huge draws every car, the
+  way to shoot a before frame.
   `spawn_min_m`'s value and under `horn_range_m`.
 
 ## Driving

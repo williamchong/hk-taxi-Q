@@ -16,10 +16,10 @@ const FAR_PLANE: int = 1
 const GROW_M: float = 200.0
 
 
-## True where `box`, grown by `GROW_M`, is wholly beyond one of `planes` other
+## True where `box`, grown by `grow_m`, is wholly beyond one of `planes` other
 ## than the far one. `planes` face outward, as the engine hands them over.
-static func outside(planes: Array[Plane], box: AABB) -> bool:
-	var grown: AABB = box.grow(GROW_M)
+static func outside(planes: Array[Plane], box: AABB, grow_m: float = GROW_M) -> bool:
+	var grown: AABB = box.grow(grow_m)
 	for index: int in planes.size():
 		if index == FAR_PLANE:
 			continue

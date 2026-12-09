@@ -699,7 +699,7 @@ declared `bounds`.
 | `VehicleController`, `TyreVehicleController` | `VehicleBody3D` with arcade overrides and the per-wheel tyre model (`tyre.tres`, `tuning/cars/`, `tuning/systems/`). `Pushable` bodies exchange momentum (`Q180`). `.claude/rules/handling.md` |
 | `LightingRig`, `DayClock` | Environment, sun, exposure and the `cycle` it blends through (`day_to_night.tres`, `Q160`) |
 | `SignalController`, `SignalHeads` | Each junction's stages on the physics clock (`signal_plan.tres`); `state_of(edge, along)` is the one read; counts the player's reds, never docks |
-| `TrafficSystem`, `TramSystem` | Kinematic traffic on the router's legal arcs, fleet by the game hour (`traffic.tres`, `Q186`), buses on `BusRoutes`; trams on `tram_lines.json` (`trams.tres`). `.claude/rules/signals.md`, `busroutes.md`, `trams.md` |
+| `TrafficSystem`, `TramSystem` | Kinematic traffic on the router's legal arcs, fleet by the game hour (`traffic.tres`, `Q186`), buses on `BusRoutes`; trams on `tram_lines.json` (`trams.tres`). A kind's batch draws only the cars the camera or their shadows can see (`Q286`). `.claude/rules/signals.md`, `busroutes.md`, `trams.md` |
 | `ParkedLayer` | The parked roster by the hour, re-stood only out of view (`Q161`) |
 | `FareSystem` | The fare loop (`fares.tres`); `FareMeter` charges TD's tariff (`tariff.tres`); `SkillTracker`, `NearMiss`, `StyleCombo` (`skills.tres`); `SessionTally`. `.claude/rules/fares.md` |
 | `Hud`, `StartMenu` | Speed, street plate, wrong-way sign, minimap, meter, tip clock, callout, `TouchSticks`, `PauseButton`; menu pages from `menu.tres` and `menu_text.json`, `LoadingCover`, `ShaderWarmup`, `LedgerCard`. `.claude/rules/hud.md` |

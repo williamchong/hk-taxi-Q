@@ -201,6 +201,16 @@ func _ready() -> void:
 		time_of_day = pin.to_float()
 
 
+## The rig's sun, moving or not, or null: what a shadow's reader asks of its
+## direction and reach (`TrafficSystem`'s cull, `Q286`).
+func sun_light() -> DirectionalLight3D:
+	if _sun == null:
+		for child: Node in get_children():
+			if child is DirectionalLight3D:
+				_sun = child
+	return _sun
+
+
 ## Whether this rig has a day to run through: a usable cycle, and the sun and
 ## the environment to move.
 func moves() -> bool:

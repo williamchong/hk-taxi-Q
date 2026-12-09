@@ -45,6 +45,9 @@ const HOURS: int = 24
 ## they gave it between (`Q219`); 1 reads every car's every tick.
 @export var thin_every: int
 @export var thin_beyond_m: float
+## How far outside the camera's frustum a car, or its shadow, may stand and
+## still be drawn, in metres (`Q286`); past the camera's `far`, every car is.
+@export var cull_margin_m: float
 ## A car cruises at this fraction of its edge's speed limit.
 @export var cruise_of_limit: float
 ## Speed through a junction's turn curve, at most, in m/s.
