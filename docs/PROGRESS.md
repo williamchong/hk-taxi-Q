@@ -276,6 +276,9 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q290` a straight-on join takes the half-lane between two when no whole lane is clear
+  (2026-12-10): Causeway Bay's e30 pinch is open, Wan Chai and joined byte-identical. Open:
+  Causeway Bay's other back-street pinches, so its routed drive serves 0 stops (printed, `Q289`).
 - `Q289` the turn is a cubic that leaves along its road and arrives along the next (2026-12-10):
   758 of 1,659 lane-moves had snapped their heading at the mouth, by up to 133°; seed 4 joined
   goes 3 → 0 signalled car-ticks. `check.sh` drives traffic on the two regions joined, 118 →

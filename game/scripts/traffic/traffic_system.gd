@@ -1669,11 +1669,17 @@ func _pick_lanes(car: Car) -> void:
 	var join: float = _join_lane(car, there)
 	if join < 0.0 and side == 0:
 		# Straight on into a mouth blocked in this lane: across to one that is
-		# clear before the junction.
-		for lane: int in mini(here, there):
-			if not _join_blocked(car, float(lane), float(lane)):
-				car.lane_out = float(lane)
-				join = float(lane)
+		# clear before the junction. No whole lane clear, the half-lane between
+		# two (`Q290`): a wide road with a row on each kerb leaves its middle
+		# clear and no lane centre — Causeway Bay's e30, 9.9 m in two lanes with
+		# bays on both kerbs, held every car on e31 for the whole drive.
+		var lanes: int = mini(here, there)
+		for at: int in lanes * 2 - 1:
+			# The whole lanes first, then the halves between them.
+			var lane: float = float(at) if at < lanes else float(at - lanes) + 0.5
+			if not _join_blocked(car, lane, lane):
+				car.lane_out = lane
+				join = lane
 				break
 	car.join_clear = join >= 0.0
 	car.next_lane = join if car.join_clear else car.next_lane

@@ -4338,3 +4338,21 @@ Owed: the user's drive into each, by day and at night.
 - `check.sh` runs `verify_traffic`'s parts on the two regions joined too (region `+`): 118 →
   153 s. With the fallback mutated back to the chord, `[joined] drive1` and every `checks` part
   fail.
+
+## `Q290` — A straight-on join may take the half-lane between two when no whole lane is clear
+
+**Status.** Built 2026-12-10, on the user's pick to clear Causeway Bay's e30 pinch (`Q289`).
+
+- e30 is one way, 9.9 m in two 4.9 m lanes, with bays on both kerbs from 8 m past its mouth.
+  Each row reaches into a lane's centre, so no whole lane is clear and every car on e31 waited
+  for the whole drive. A car straddling the two lanes clears both rows.
+- `_pick_lanes`' straight-on fallback tries the whole lanes first, then the half-lanes between
+  them, for the lane out and the join alike (`_join_blocked` already steps by half a lane).
+- Measured: Wan Chai and joined byte-identical. Causeway Bay drives further in 4 of 6 drives
+  (routed 26,684 → 30,551 m). Its routed drive still serves 0 stops, because the jam moves on.
+- Built, measured and withdrawn: a turn whose forced lane past the mouth is blocked landing in
+  the nearest clear lane. Distance driven moved both ways (Wan Chai routed +22 %, joined routed
+  −12 %), every drive moved, and Causeway Bay still served 0.
+- Open: the rest of Causeway Bay's pinches. At the end of the routed drive, 2 straight-on and
+  2 right-turn joins have no clear lane even at half-lanes, and 2 cars stand behind parking on
+  their own road with no room to pass. No gate covers this rule.

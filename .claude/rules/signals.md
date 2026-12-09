@@ -112,7 +112,8 @@ By `verify_traffic` line:
   grade; the signal drives must take a ramp.
 - **A turn is `TrafficTurns.turn_curve`, a cubic leaving along its road and arriving along the
   next** (`Q289`): never the chord, whose heading snapped at the mouth and swung a tail into the
-  lane beside.
+  lane beside. A straight-on join with no whole lane clear takes the half-lane between two
+  (`Q290`). A turn landing in another lane than its own was built and withdrawn (no gain).
 - `queue:` — the lane is the turn's (left nearside, right offside); a lane change needs room to
   stop from the closing speed (`_lane_blocked`, `_moving_onto`); a car ahead on its own edge is as
   far as the road says (`_leads_on_edge`).
