@@ -22,12 +22,9 @@ extends Resource
 ## reasoned about as physical millimetres on a particular panel is wrong on
 ## every other panel.
 ##
-## ⬜ **The handbrake threshold and its hysteresis belong here and are not
-## declared.** `Q83` settles that the handbrake is a held offset on thumb 2 with a
-## larger distance to enter than to leave, and `Q97` defers building it. The
-## file is the place they land; leaving them undeclared rather than guessed
-## keeps `Q83`'s "no desk can pick them" honest, and an unread export would read
-## as a scheme that exists.
+## The handbrake pad's numbers (`Q291`) are desk picks like the rest, left for
+## the handset to re-seed (`P0-3b`): `Q83`'s "no desk can pick them" still
+## holds of the values, no longer of the scheme.
 
 ## Sideways travel from the touch origin that means full lock, in design units.
 ##
@@ -155,6 +152,24 @@ extends Resource
 ## it the wheel and the pedals run off the foot of the screen.
 @export_range(1.0, 3.0, 0.05) var size_max: float
 
+## The handbrake pad beside the pedals (`Q291`): the driving thumb slid this
+## far sideways of where it landed, towards `handbrake_side`, pulls the
+## handbrake, and it holds until the thumb comes back under
+## `handbrake_leave_px`. Up and down still drive the pedals there, so the
+## throttle holds a drift the handbrake started. The pad's near edge, and clear
+## of the brake pedal and its slide arrows' heads, which reach 77 units out.
+@export_range(10.0, 600.0, 1.0) var handbrake_enter_px: float
+## Smaller than `handbrake_enter_px`: the thumb sitting on the pad's edge would
+## otherwise flicker the handbrake on and off with its tremor.
+@export_range(0.0, 600.0, 1.0) var handbrake_leave_px: float
+## How wide the pad is drawn, out from its near edge; a second finger landing
+## in it holds the handbrake too. The slide reads no far edge.
+@export_range(10.0, 600.0, 1.0) var handbrake_width_px: float
+## Which side of the pedals the pad stands: towards the steering thumb
+## (`inward`, where the thumb's own arc drifts as it pushes up — hence the
+## enter distance), or towards the screen's edge (`outward`).
+@export_enum("inward", "outward") var handbrake_side: String
+
 ## Path to the shipped table. Named here so `input_router.gd` and
 ## `verify_input.gd` cannot end up loading two different files — a check that
 ## names its own path can go green while the game reads something else.
@@ -257,9 +272,9 @@ func size_for(size: String, height_in: float) -> float:
 
 
 ## A copy with every distance multiplied by `factor` (`size_for`): the travels,
-## the wheel and its hub, the push and its floor, and the tremor's dead band,
-## which is a share of the same thumb. Curves, times and the lock's angle are
-## not distances and are kept.
+## the wheel and its hub, the push and its floor, the handbrake pad, and the
+## tremor's dead band, which is a share of the same thumb. Curves, times and
+## the lock's angle are not distances and are kept.
 func scaled(factor: float) -> TouchProfile:
 	var copy: TouchProfile = duplicate() as TouchProfile
 	copy.steer_travel_px = steer_travel_px * factor
@@ -269,4 +284,7 @@ func scaled(factor: float) -> TouchProfile:
 	copy.wheel_hub_px = wheel_hub_px * factor
 	copy.push_travel_px = push_travel_px * factor
 	copy.round_floor_px = round_floor_px * factor
+	copy.handbrake_enter_px = handbrake_enter_px * factor
+	copy.handbrake_leave_px = handbrake_leave_px * factor
+	copy.handbrake_width_px = handbrake_width_px * factor
 	return copy

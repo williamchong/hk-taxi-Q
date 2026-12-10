@@ -88,7 +88,8 @@ passed; point 3 is `P2-6`.
 
 ### `P2-4` `InputRouter` 🟡
 
-- **Built:** touch, gamepad and keyboard → one action set (`Q83`, `Q97`, `Q204`, `Q238`, `Q239`).
+- **Built:** touch, gamepad and keyboard → one action set (`Q83`, `Q97`, `Q204`, `Q238`, `Q239`,
+  `Q291`).
 - **Accept:** all three input paths drive the car; no gameplay script reads raw input.
 - **Review:** all three paths | on-device build | the user says whether touch steering is usable.
 - **Remains:** the review on the floor handsets (`P0-3b`).

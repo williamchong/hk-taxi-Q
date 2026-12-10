@@ -22,3 +22,7 @@ size_small = 0.8
 size_large = 1.3
 size_reference_height_in = 2.74
 size_max = 1.6
+handbrake_enter_px = 80.0
+handbrake_leave_px = 60.0
+handbrake_width_px = 90.0
+handbrake_side = "inward"

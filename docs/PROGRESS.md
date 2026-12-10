@@ -67,8 +67,8 @@ Phase 0–2
   `P1-2t` superseded by `P3-10`.
 - `P0-3b` 🟡 Mobile device build — owed: FPS on an A13, Android. The iOS simulator cannot run it
   (the 4.7.2 template's simulator slice is x86_64 only).
-- `P2-4` 🟡 `InputRouter` — touch drives three of five actions (`Q97`); every `touch.tres` value is
-  a desk pick; needs `P0-3b`.
+- `P2-4` 🟡 `InputRouter` — touch drives four of six actions (`Q97`), the handbrake a pad beside the
+  pedals (`Q291`); every `touch.tres` value is a desk pick; needs `P0-3b`.
 - `P2-6` 🟡 Performance pass — `--perf-log=<s>` built; the phone's app at 0.75 scale and MSAA 2x
   (`Q236`); the tramway in plan cells (`Q284`); the paint's shared-material cells merged at load
   (`Q285`); the traffic batches drawn only where the camera sees a car or its shadow (`Q286`);
@@ -276,6 +276,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q291` the touch handbrake is a pad beside the pedals, slid onto by the driving thumb or held by
+  a second finger (2026-12-10). Open: its enter distance and side on the handset (`P0-3b`).
 - `Q290` a straight-on join takes the half-lane between two when no whole lane is clear
   (2026-12-10): Causeway Bay's e30 pinch is open, Wan Chai and joined byte-identical. Open:
   Causeway Bay's other back-street pinches, so its routed drive serves 0 stops (printed, `Q289`).

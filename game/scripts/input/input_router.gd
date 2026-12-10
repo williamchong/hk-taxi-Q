@@ -14,11 +14,11 @@ extends Node
 ## tick. Autoloads are the first children of root, so this runs before any
 ## gameplay node in the same tick.
 ##
-## **Touch is two relative thumbs, and three of five actions** (`Q83`, `Q97`).
+## **Touch is two relative thumbs, and four of six actions** (`Q83`, `Q97`).
 ## The left zone steers; the right zone is one bipolar longitudinal axis,
-## `accelerate` above the touch origin and `brake_reverse` below. `handbrake` and
-## `look_back` have no touch home yet, and the note above `TOUCH_ARG` says why;
-## nor has `horn` (`Q178`), for the same reason: the handset prices the gesture.
+## `accelerate` above the touch origin and `brake_reverse` below, and a pad
+## beside it is the `handbrake` (`Q291`). `look_back` has no touch home yet;
+## nor has `horn` (`Q178`): the handset prices the gesture.
 
 ## Steering, -1.0 (full left) to 1.0 (full right), as the device reads it: a key
 ## is 0 or 1 here. The car asks `steer_for()`, which shapes a key into a linear
@@ -55,19 +55,12 @@ var horn: bool = false
 ## `false` below is shipped behaviour on every scheme rather than a placeholder.
 var auto_accelerate: bool = false
 
-# ⬜ **What touch still does not carry, and why it is a comment rather than a
-# broken control.** `handbrake` is settled as a held vertical offset on thumb 2
-# past a threshold with hysteresis (`Q83`), and the threshold and hysteresis
-# are numbers `Q83` says no desk can pick — `P2-4`'s review is blocked on
-# `P0-3b` for the handset. `look_back` has never been placed at all; thumb 1's
-# horizontal axis is the standing candidate.
-#
-# 🔴 **Thumb 2's vertical axis is therefore READ AND DISCARDED, deliberately.**
-# The handbrake lives there and nothing else may be put on it — a second control
-# borrowing the axis now is a control that has to be taken away again, in the
-# one part of the scheme a player learns by muscle memory.
-# (A comment and not a constant: nothing would read it, and an unread array
-# naming two unbuilt controls is a scheme that only looks like it exists.)
+# 🔴 **The driving thumb's sideways axis is the handbrake's** (`Q291`): slid
+# onto the pad beside the pedals it pulls it, with a larger distance to enter
+# than to leave (`TouchProfile.handbrake_*`), and nothing else may be put on
+# that axis — the one part of the scheme a player learns by muscle memory.
+# `look_back` has never been placed; the steering thumb's vertical axis is
+# READ AND DISCARDED until it is.
 
 ## Turns the mouse into a single synthetic finger. `--touch=mouse`; anything
 ## else, including nothing, leaves it off.
@@ -214,6 +207,13 @@ var _keys: KeyboardSteerProfile = null
 var _key_steer: float = 0.0
 var _steer_thumb: Thumb = Thumb.new()
 var _drive_thumb: Thumb = Thumb.new()
+## The handbrake pad (`Q291`): which way it stands from the driving thumb, -1
+## left or 1 right, set as the zones are built so it follows a swap (`Q223`);
+## whether the driving thumb is slid onto it; and the second finger holding it,
+## or -1. Both let go with the driving thumb: the pad stands only under it.
+var _pad_side: float = 0.0
+var _pad_by_thumb: bool = false
+var _pad_finger: int = -1
 var _mouse_is_down: bool = false
 ## Whether `--touch=mouse` was passed. Resolved once: a command line does not
 ## change while the game runs.
@@ -238,6 +238,7 @@ func _notification(what: int) -> void:
 		return
 	_steer_thumb.release(_steer_thumb.index)
 	_drive_thumb.release(_drive_thumb.index)
+	_release_pad()
 	_mouse_is_down = false
 	# And a held key ramps afresh after it, never from where the pause found it.
 	_key_steer = 0.0
@@ -298,6 +299,11 @@ func _build_zones() -> void:
 	_drive_thumb.zone = _zone(layout, root, "DriveZone", layout.drive_zone())
 	_steer_thumb.home = _rest(layout, root, "SteerRest", layout.steer_rest())
 	_drive_thumb.home = _rest(layout, root, "DriveRest", layout.drive_rest())
+	# In design space, which a swap mirrors and the screen does not reorder.
+	var inward: float = signf(
+		layout.steer_zone().get_center().x - layout.drive_zone().get_center().x
+	)
+	_pad_side = inward if _touch_table.handbrake_side == "inward" else -inward
 
 
 ## Read the player's steering pick again (`ControlOptions`): the options menu
@@ -324,6 +330,7 @@ func refresh_options() -> void:
 func rebuild_zones() -> void:
 	_steer_thumb.release(_steer_thumb.index)
 	_drive_thumb.release(_drive_thumb.index)
+	_release_pad()
 	_mouse_is_down = false
 	if is_instance_valid(_zones):
 		_zones.free()
@@ -371,6 +378,32 @@ static func _thumb_points(thumb: Thumb) -> PackedVector2Array:
 	if not thumb.is_down():
 		return PackedVector2Array()
 	return PackedVector2Array([thumb.origin, thumb.current])
+
+
+## The handbrake pad beside the pedals (`Q291`), in canvas units, for the
+## sticks to draw and a second finger to land in: from `handbrake_enter_px`
+## out to its width on `_pad_side`, as tall as the pedals' travel both ways.
+## An empty rect while the driving thumb is up, when there is no pad.
+func handbrake_pad() -> Rect2:
+	if _touch == null or not _drive_thumb.is_down():
+		return Rect2()
+	var near: float = _drive_thumb.origin.x + _pad_side * _touch.handbrake_enter_px
+	var far: float = near + _pad_side * _touch.handbrake_width_px
+	var travel: float = _touch.drive_travel_px
+	return Rect2(
+		Vector2(minf(near, far), _drive_thumb.origin.y - travel),
+		Vector2(_touch.handbrake_width_px, travel * 2.0)
+	)
+
+
+## Which way the pad stands from the driving thumb: -1 left, 1 right.
+func handbrake_side() -> float:
+	return _pad_side
+
+
+func _release_pad() -> void:
+	_pad_by_thumb = false
+	_pad_finger = -1
 
 
 ## The steering the touch wheel gives, -1.0 to 1.0, under a thumb or left by
@@ -642,7 +675,10 @@ func _finger(index: int, at: Vector2, pressed: bool) -> void:
 		# Both are asked: a finger holds at most one, and which one is not worth
 		# tracking separately when the answer is a comparison.
 		_steer_thumb.release(index)
-		_drive_thumb.release(index)
+		if _drive_thumb.release(index):
+			_release_pad()
+		elif index == _pad_finger:
+			_pad_finger = -1
 		return
 	if _steer_thumb.claim(index, at):
 		# A slid fixed wheel is where the thumb is on it, whatever it was left
@@ -657,7 +693,12 @@ func _finger(index: int, at: Vector2, pressed: bool) -> void:
 		)
 		_round_px = 0.0
 		return
-	_drive_thumb.claim(index, at)
+	if _drive_thumb.claim(index, at):
+		return
+	# Only once the driving thumb holds: a pad finger with no pedals under the
+	# other thumb is a pedal thumb landing, which the zone has just refused.
+	if _pad_finger == -1 and handbrake_pad().has_point(at):
+		_pad_finger = index
 
 
 func _drag(index: int, at: Vector2) -> void:
@@ -708,12 +749,16 @@ func _physics_process(_delta: float) -> void:
 		var longitudinal: float = _touch.drive_from(_drive_thumb.offset().y)
 		accelerate = maxf(longitudinal, 0.0)
 		brake_reverse = maxf(-longitudinal, 0.0)
+		# Sideways onto the pad, whatever its height: the pedals keep reading.
+		var onto_pad: float = _drive_thumb.offset().x * _pad_side
+		var bar: float = _touch.handbrake_leave_px if _pad_by_thumb else _touch.handbrake_enter_px
+		_pad_by_thumb = onto_pad >= bar
 
 	if auto_accelerate and is_zero_approx(brake_reverse):
 		accelerate = 1.0
 
 	# Held state, not `is_action_just_pressed`, which the engine documents as
 	# unreliable in `_physics_process`; the controller ramps from the bool (Q83).
-	handbrake = Input.is_action_pressed(&"handbrake")
+	handbrake = Input.is_action_pressed(&"handbrake") or _pad_by_thumb or _pad_finger != -1
 	look_back = Input.is_action_pressed(&"look_back")
 	horn = Input.is_action_pressed(&"horn")

@@ -123,10 +123,10 @@ isotropic and cannot break lateral grip while keeping traction.
 | Braking | Strong, a road tyre's limit with ABS; must out-pull the ramps. The car stops faster than it accelerates |
 | Coasting | Comes to a stop: one pedal serves brake and reverse, so only coasting parks the car |
 
-- **Touch carries steer, accelerate and brake/reverse** (`Q97`), drawn as the taxi's wheel and
-  pedals (`Q204`, `touch.tres`). The handbrake, `look_back` and the horn are keyboard/gamepad only
-  until a handset prices the gesture (`P0-3b`); thumb 2's vertical axis is reserved for the
-  handbrake.
+- **Touch carries steer, accelerate, brake/reverse and the handbrake** (`Q97`, `Q291`), drawn as
+  the taxi's wheel and pedals (`Q204`, `touch.tres`); the driving thumb slid sideways onto a pad
+  beside the pedals pulls the handbrake while the throttle keeps reading. `look_back` and the horn
+  are keyboard/gamepad only until a handset prices the gesture (`P0-3b`).
 - `auto_accelerate` (one-handed play) is designed, not built.
 - Driving against a one-way raises a blinking NO ENTRY disc (`Q81`, `wrong_way.tres`). It informs;
   it does not penalise.

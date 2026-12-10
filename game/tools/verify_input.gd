@@ -27,8 +27,8 @@ extends "res://tools/verify_tool.gd"
 ## counter reading 0 because 0 is unreachable certifies whichever state the code
 ## produces — so the override is tested from **both** sides (the keyboard drives
 ## when no finger is down, and loses when one is), a finger outside every zone is
-## asserted to move nothing, and the deferred `handbrake` is asserted *absent* while
-## the axis it will one day live on is being driven.
+## asserted to move nothing, and the handbrake pad (`Q291`) is driven from the
+## side it should not pull from as well as the side it should.
 ##
 ## 🔴 **This tool CAN print `verify_input: ok` having checked nothing**, exactly
 ## as `verify_hud.gd` can and for the same reason: a `preload`ed script that
@@ -126,6 +126,7 @@ func _run() -> void:
 	_check_override()
 	_check_keyboard_steer()
 	_check_deferred()
+	_check_handbrake()
 	_check_mouse()
 	_check_horn()
 	await _check_pause()
@@ -386,14 +387,19 @@ func _check_drive() -> void:
 		"returning to the origin coasts again"
 	)
 
-	# Sideways on the driving thumb does nothing today. `Q83` leaves that axis as
-	# the standing candidate for `look_back`, so this is the assertion that has
-	# to change when it is placed, rather than a silent second meaning.
-	_move(FINGER_A, home + Vector2(travel * 2.0, 0.0))
+	# Sideways AWAY from the handbrake pad does nothing: that half of the axis
+	# is no control's (`Q291`), and the pedals and the steering stay where they
+	# were.
+	_move(FINGER_A, home + Vector2(-_router.handbrake_side() * travel * 2.0, 0.0))
 	_expect(
-		is_zero_approx(_accelerate()) and is_zero_approx(_brake()) and is_zero_approx(_steer()),
+		(
+			is_zero_approx(_accelerate())
+			and is_zero_approx(_brake())
+			and is_zero_approx(_steer())
+			and not bool(_router.handbrake)
+		),
 		"drive",
-		"the driving thumb's horizontal axis is unassigned and moves nothing"
+		"the driving thumb slid away from the pad moves nothing"
 	)
 
 	_lift(FINGER_A, home)
@@ -817,10 +823,130 @@ func _check_deferred() -> void:
 	_expect(
 		not bool(_router.handbrake),
 		"deferred",
-		"a vertical offset on the steering thumb does not pull the handbrake yet"
+		"a vertical offset on the steering thumb does not pull the handbrake"
 	)
 	_expect(not bool(_router.look_back), "deferred", "no touch gesture looks back yet")
 	_expect(not bool(_router.horn), "deferred", "no touch gesture sounds the horn yet")
+	_lift(FINGER_A, home)
+
+
+## The handbrake pad beside the pedals (`Q291`): the driving thumb slid onto
+## it pulls the handbrake past `handbrake_enter_px` and lets go under
+## `handbrake_leave_px`, with the pedals still read; a second finger on the pad
+## holds it; and the pad goes with the driving thumb.
+func _check_handbrake() -> void:
+	var home: Vector2 = _zone("DriveZone").get_center()
+	var side: float = _router.handbrake_side()
+	var enter: float = _touch.handbrake_enter_px
+	var leave: float = _touch.handbrake_leave_px
+	var up := Vector2(0.0, -_touch.drive_travel_px)
+	_expect(
+		(
+			enter > leave
+			and leave > _touch.jitter_deadzone_px
+			and _touch.handbrake_width_px > 0.0
+			and _touch.handbrake_side in ["inward", "outward"]
+		),
+		"handbrake",
+		(
+			"the pad enters at %.0f, leaves at %.0f over a %.1f dead band, is %.0f wide, %s"
+			% [
+				enter,
+				leave,
+				_touch.jitter_deadzone_px,
+				_touch.handbrake_width_px,
+				_touch.handbrake_side
+			]
+		)
+	)
+	# Inward is towards the steering thumb, read off the zones as they stand.
+	var inward: float = signf(_zone("SteerZone").get_center().x - home.x)
+	_expect(
+		side == (inward if _touch.handbrake_side == "inward" else -inward),
+		"handbrake",
+		"the pad stands %s, at %.0f" % [_touch.handbrake_side, side]
+	)
+	_expect(
+		not _router.handbrake_pad().has_area(), "handbrake", "with no pedals held there is no pad"
+	)
+
+	_press(FINGER_A, home)
+	var pad: Rect2 = _router.handbrake_pad()
+	_expect(
+		(
+			pad.has_area()
+			and is_equal_approx(
+				absf(pad.get_center().x - home.x), enter + _touch.handbrake_width_px * 0.5
+			)
+			and is_equal_approx(signf(pad.get_center().x - home.x), side)
+			and pad.has_point(home + Vector2(side * (enter + 1.0), 0.0))
+		),
+		"handbrake",
+		"under the driving thumb the pad stands %.0f out on its side: %s" % [enter, pad]
+	)
+	_move(FINGER_A, home + up + Vector2(side * (enter - 1.0), 0.0))
+	_expect(
+		not bool(_router.handbrake) and is_equal_approx(_accelerate(), 1.0),
+		"handbrake",
+		"full throttle a unit short of the pad pulls nothing"
+	)
+	_move(FINGER_A, home + up + Vector2(side * enter, 0.0))
+	_expect(
+		bool(_router.handbrake) and is_equal_approx(_accelerate(), 1.0),
+		"handbrake",
+		"slid onto the pad at full throttle, the handbrake and the throttle are both held"
+	)
+	_move(FINGER_A, home + Vector2(side * (leave + 1.0), _touch.drive_travel_px))
+	_expect(
+		bool(_router.handbrake) and is_equal_approx(_brake(), 1.0),
+		"handbrake",
+		"back inside the pad's edge but not under its leave, it holds, and the brake reads"
+	)
+	_move(FINGER_A, home + Vector2(side * (leave - 1.0), 0.0))
+	_expect(not bool(_router.handbrake), "handbrake", "under the leave distance it lets go")
+
+	# A second finger on the pad, the driving thumb still on its pedals.
+	var on_pad: Vector2 = _router.handbrake_pad().get_center()
+	_press(FINGER_B, on_pad + Vector2(0.0, 40.0))
+	_move(FINGER_A, home + up)
+	_expect(
+		bool(_router.handbrake) and is_equal_approx(_accelerate(), 1.0),
+		"handbrake",
+		"a second finger on the pad holds the handbrake beside full throttle"
+	)
+	# Held until it lifts, wherever it slides: a finger on a button.
+	_move(FINGER_B, NOWHERE)
+	_expect(bool(_router.handbrake), "handbrake", "the pad's finger holds it slid off the pad")
+	_lift(FINGER_B, NOWHERE)
+	_expect(not bool(_router.handbrake), "handbrake", "and lets go as it lifts")
+	_press(FINGER_B, home + Vector2(-side * (enter + 1.0), 0.0))
+	_expect(
+		not bool(_router.handbrake),
+		"handbrake",
+		"a second finger on the pad's far side pulls nothing"
+	)
+	_lift(FINGER_B, home)
+
+	# The pad goes with the driving thumb, a finger on it included.
+	_press(FINGER_B, on_pad)
+	_lift(FINGER_A, home)
+	_expect(
+		not bool(_router.handbrake) and not _router.handbrake_pad().has_area(),
+		"handbrake",
+		"lifting the driving thumb takes the pad and its finger with it"
+	)
+	_lift(FINGER_B, on_pad)
+	_press(FINGER_A, home)
+	_move(FINGER_A, home + Vector2(side * enter, 0.0))
+	_lift(FINGER_A, home)
+	_expect(not bool(_router.handbrake), "handbrake", "and the slid thumb's lift lets go")
+
+	# Space still pulls it under a thumb: touch adds, it never replaces.
+	_press(FINGER_A, home)
+	Input.action_press(&"handbrake")
+	_tick()
+	_expect(bool(_router.handbrake), "handbrake", "the key pulls it with the driving thumb down")
+	Input.action_release(&"handbrake")
 	_lift(FINGER_A, home)
 
 
@@ -917,16 +1043,26 @@ func _check_pause() -> void:
 	_press(FINGER_A, steer_home)
 	_press(FINGER_B, drive_home)
 	_move(FINGER_A, steer_home + Vector2(_touch.steer_travel_px, 0.0))
-	_move(FINGER_B, drive_home + Vector2(0.0, -_touch.drive_travel_px))
-	var held: bool = is_equal_approx(_steer(), 1.0) and is_equal_approx(_accelerate(), 1.0)
+	var onto_pad := Vector2(_router.handbrake_side() * _touch.handbrake_enter_px, 0.0)
+	_move(FINGER_B, drive_home + Vector2(0.0, -_touch.drive_travel_px) + onto_pad)
+	var held: bool = (
+		is_equal_approx(_steer(), 1.0)
+		and is_equal_approx(_accelerate(), 1.0)
+		and bool(_router.handbrake)
+	)
 	paused = true
 	await process_frame
 	paused = false
 	_tick()
 	_expect(
-		held and is_zero_approx(_steer()) and is_zero_approx(_accelerate()),
+		(
+			held
+			and is_zero_approx(_steer())
+			and is_zero_approx(_accelerate())
+			and not bool(_router.handbrake)
+		),
 		"pause",
-		"two thumbs held into a pause are let go by the time it resumes"
+		"two thumbs held into a pause, one on the handbrake, are let go by the time it resumes"
 	)
 	# The lifts the paused tree never delivered, arriving late, release nothing.
 	_lift(FINGER_A, steer_home)
@@ -1090,6 +1226,21 @@ func _check_size() -> void:
 		short < 0.9 and is_equal_approx(_accelerate(), 1.0),
 		"size",
 		"the shipped travel is %.2f of the throttle at LARGE, and its own travel is full" % short
+	)
+	var enter: float = _touch.handbrake_enter_px
+	_expect(
+		is_equal_approx(_router.handbrake_pad().size.x, _touch.handbrake_width_px * large),
+		"size",
+		"LARGE draws the handbrake pad %.2fx as wide" % large
+	)
+	var side: float = _router.handbrake_side()
+	_move(FINGER_B, at + Vector2(side * enter, 0.0))
+	var pulled_short: bool = bool(_router.handbrake)
+	_move(FINGER_B, at + Vector2(side * enter * large, 0.0))
+	_expect(
+		not pulled_short and bool(_router.handbrake),
+		"size",
+		"and the slide onto it is %.2fx as long" % large
 	)
 	_lift(FINGER_B, at)
 	SettingsScript.set_touch_size("normal")
@@ -1305,6 +1456,16 @@ func _check_options() -> void:
 		"a thumb on the right steers, and drives nothing"
 	)
 	_lift(FINGER_A, home)
+	var swapped: float = _router.handbrake_side()
+	var drive_at: Vector2 = _zone("DriveZone").get_center()
+	_press(FINGER_B, drive_at)
+	_move(FINGER_B, drive_at + Vector2(swapped * _touch.handbrake_enter_px, 0.0))
+	_expect(
+		swapped == (1.0 if _touch.handbrake_side == "inward" else -1.0) and bool(_router.handbrake),
+		"options",
+		"swapped, the handbrake pad stands on the pedals' other side and pulls there"
+	)
+	_lift(FINGER_B, drive_at)
 	SettingsScript.set_steer_on_right(false)
 	_router.rebuild_zones()
 	await process_frame

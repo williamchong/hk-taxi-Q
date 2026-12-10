@@ -72,4 +72,14 @@ travel is full lock the instant a thumb lands. `verify_input.gd` refuses one.
 - `size_max = 1.6` (`Q276`): the most the pick and a short screen give together; past it the
   wheel runs off the foot of the screen.
 
-The handbrake threshold and its hysteresis are not declared (`Q83`, deferred by `Q97`).
+- `handbrake_enter_px = 80.0`, `handbrake_leave_px = 60.0`, `handbrake_width_px = 90.0`,
+  `handbrake_side = "inward"` (`Q291`, the user's ask): while the driving thumb is down a pad
+  stands beside the pedals, its near edge 80 units towards the steering thumb. The thumb slid that
+  far sideways pulls the handbrake and holds it until it is back under 60; up and down still drive
+  the pedals, so the throttle holds the drift. A second finger landing on the pad holds it too,
+  until it lifts or the driving thumb does. 80 clears the brake pedal (40) and its slide arrows'
+  heads (77 at `touch_px` 8; at 70 they overlapped the pad's edge on the handset frame); the
+  20-unit gap is the thumb's tremor on the edge, three times the dead band. Inward because the
+  thumb reaches it without leaving the grip, at the cost that a right thumb pushing up arcs that
+  way: if full throttle pulls the handbrake on the handset, raise `handbrake_enter_px` before
+  turning the side `outward`. All four are desk picks (`P0-3b`).

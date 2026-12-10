@@ -1194,7 +1194,7 @@ A verify tool grades the asset, never "is it on screen". The scene node is part 
 
 ## `Q83` — Touch scheme: two thumbs, both axes each
 
-**Status.** Decided 2026-08-27 on the user's instruction; relative thumbs confirmed by `Q204`. Values are `touch.tres`'s.
+**Status.** Decided 2026-08-27 on the user's instruction; relative thumbs confirmed by `Q204`; the handbrake placed by `Q291` (the driving thumb's sideways axis, not a vertical one). Values are `touch.tres`'s.
 
 - One thumb is a bipolar vertical axis (`accelerate` above the origin, `brake_reverse` below); the
   other steers. Both are relative: the landing point is the origin.
@@ -1349,7 +1349,7 @@ became a 165° spin).
 
 ## `Q97` — Touch drives on three of five actions
 
-**Status.** Closed on the user's instruction (no touch drift yet); "no visible touch chrome" reversed by `Q204`. `P2-4`'s review waits on `P0-3b`.
+**Status.** Closed on the user's instruction (no touch drift yet); "no visible touch chrome" reversed by `Q204`; the touch handbrake built by `Q291`. `P2-4`'s review waits on `P0-3b`.
 
 - `InputRouter`: left zone steers, right zone is one bipolar axis (`accelerate` above the touch origin, `brake_reverse` below), both thumbs relative (`Q83`). `drift` and `look_back` have no touch home.
 - Touch overrides the action map per axis only while that axis's finger is down: `driver.gd --hold=` drives through `Input.action_press`, and an unconditional touch read would zero every scripted drive. `verify_input.gd` asserts both sides.
@@ -2855,7 +2855,7 @@ Several standing decisions:
 - Shading and touch zones run to the glass (`HudLayout.bleed`, `place_to_glass`); text and buttons stay inside the safe area. Insetting the zones left a dead strip under the thumb.
 - A touch screen reads `hud_layout_touch.tres` (`HudLayout.for_device()`; `--touch=mouse|on|off`). Its `design_size` is the scale, `1080 / design_size.y` = 1.25, applied once as the root's `content_scale_factor` by `InputRouter`.
 - The thumbs rest on the lower corners, so the map sits left under the clock and the speed right under the meter, on one line.
-- `TouchSticks` draws `hud_style.touch_look` `wheel_pedals`. Steering draws sideways travel only and the pedals upright travel only: the driving thumb's sideways axis is the handbrake's (`Q83`). The wheel is `CarSpec.steering_wheel`, from memory of the cab.
+- `TouchSticks` draws `hud_style.touch_look` `wheel_pedals`. Steering draws sideways travel only and the pedals upright travel only: the driving thumb's sideways axis is the handbrake's (`Q291`). The wheel is `CarSpec.steering_wheel`, from memory of the cab.
 - `drive.sh` emulates a handset: `--window=WxH --safe-area=l,t,r,b --touch=on`, and `--finger=fx,fy>gx,gy@t+d`.
 - Open: menu buttons are ~35 pt at 1.25, under 44; whether the idle hint fades.
 
@@ -4356,3 +4356,25 @@ Owed: the user's drive into each, by day and at night.
 - Open: the rest of Causeway Bay's pinches. At the end of the routed drive, 2 straight-on and
   2 right-turn joins have no clear lane even at half-lanes, and 2 cars stand behind parking on
   their own road with no room to pass. No gate covers this rule.
+
+## `Q291` — The touch handbrake is a pad beside the pedals, slid onto by the driving thumb
+
+**Status.** Built 2026-12-10 on the user's ask ("a handbrake trigger zone near side of throttle when
+throttle is being pressed"). Every number is a desk pick; the handset grades them (`P0-3b`).
+
+- While the driving thumb is down a pad stands beside the pedals, towards the steering thumb
+  (`touch.handbrake_side` `inward`, read off the zones so a swap follows, `Q223`). Slid
+  `handbrake_enter_px` 80 sideways the thumb pulls the handbrake, and holds it until back under
+  `handbrake_leave_px` 60. Up and down still drive the pedals, so the throttle holds the drift.
+- A second finger landing on the pad holds it too, until it lifts. The pad and both holds go with
+  the driving thumb, and on the pause. Touch adds to the action map, never replaces it.
+- Drawn in every look: a faint pad with the brake symbol and an arrow to it, filled in
+  `touch_stop` red while the handbrake is pulled by any input. One pull, one red: the brakes'.
+- 80, not 70: at 70 the brake's slide arrowheads (77) overlapped the pad on the handset frame.
+- Draws: 166 with no thumb and 166 with the pad pulled at one camera (+81 prims, the pad and the
+  live pedals); 148 at `--hud=off`. The pad joins the sticks' one mesh and adds no draw call.
+- Not `Q83`'s refused gestures: no tap, not the steering zone's end, not armed by where the thumb
+  landed. The risk is a right thumb arcing inward as it pushes up; raise the enter distance on the
+  handset before turning the side `outward`.
+- Mutation-checked in `verify_input`: the hysteresis, the pad finger's claim and lift, the release
+  with the driving thumb and the pause, the size scaling, the side, the merge.

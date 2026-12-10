@@ -19,9 +19,11 @@ extends Control
 ## their thumb landed.
 ##
 ## 🔴 **Steering draws its sideways travel only and the pedals their upright
-## travel only.** The other axis of each thumb drives nothing, and the driving
-## thumb's sideways one is kept for the handbrake (`input_router.gd`): a stick
-## that drew it would teach a gesture that is not there.
+## travel only.** The steering thumb's other axis drives nothing, and a stick
+## that drew it would teach a gesture that is not there. The driving thumb's
+## sideways one is the handbrake's (`Q291`): under that thumb, in every look, a
+## pad stands beside the pedals with an arrow to it and the brake symbol on it,
+## filled in the brake's red while the handbrake is pulled, by any input.
 ##
 ## One node and ONE draw, a vertex-coloured mesh as `HeadUpFrame` is; rebuilt
 ## only on a frame where a thumb moved.
@@ -46,6 +48,10 @@ const SPIN_ARROW_STEPS: int = 4
 const SLIDE_ARROW_SIDES: Array[float] = [-1.0, 1.0]
 ## The least turn of the wheel worth a redraw, as a share of its lock.
 const WHEEL_TURN_STEP: float = 1.0 / 256.0
+## The brake symbol on the handbrake pad: its ring's radius as a share of the
+## pad's width, and how far round each bracket either side of it runs.
+const PAD_RING_SHARE: float = 0.2
+const PAD_BRACKET_DEG: float = 50.0
 ## The least change of the pedals' push worth a redraw: a pixel of the
 ## accelerator's level at most, and a pad's half-held trigger drifts by less.
 const PUSH_STEP: float = 1.0 / 128.0
@@ -72,6 +78,9 @@ var _spins_drawn: bool = true
 ## The travels and the wheel's radius drawn last: a CONTROL SIZE picked on the
 ## pause (`Q276`) changes them with no thumb down, and the sticks must follow.
 var _size_drawn: Vector3 = Vector3.ZERO
+## The handbrake pad drawn last, and whether it was drawn pulled.
+var _pad_drawn := Rect2()
+var _handbrake_drawn: bool = false
 var _mesh: ArrayMesh = null
 
 
@@ -120,6 +129,9 @@ func _process(_delta: float) -> void:
 	var spins: bool = _router.wheel_spins()
 	var travel: Vector2 = _router.travel_px()
 	var sized := Vector3(travel.x, travel.y, _router.wheel_radius_px())
+	var pad: Rect2 = _router.handbrake_pad()
+	# Only where it is drawn: a key's press with no pad would rebuild the same mesh.
+	var pulled: bool = _router.handbrake and pad.has_area()
 	if (
 		steer != _steer_drawn
 		or drive != _drive_drawn
@@ -127,6 +139,8 @@ func _process(_delta: float) -> void:
 		or steer_side != _turn_drawn
 		or spins != _spins_drawn
 		or sized != _size_drawn
+		or pad != _pad_drawn
+		or pulled != _handbrake_drawn
 	):
 		_steer_drawn = steer
 		_drive_drawn = drive
@@ -134,6 +148,8 @@ func _process(_delta: float) -> void:
 		_turn_drawn = steer_side
 		_spins_drawn = spins
 		_size_drawn = sized
+		_pad_drawn = pad
+		_handbrake_drawn = pulled
 		queue_redraw()
 
 
@@ -161,6 +177,9 @@ func _draw() -> void:
 		_:
 			_stick(points, colours, Vector2.RIGHT, travel.x, steer, steer_at, to_local)
 			_stick(points, colours, Vector2.UP, travel.y, drive, drive_at, to_local)
+	if _pad_drawn.has_area():
+		var pad: Rect2 = to_local * _pad_drawn
+		_handbrake_pad(points, colours, pad, drive_at, _router.handbrake_side())
 	if points.is_empty():
 		return
 	_mesh = CanvasMesh.of(points, colours)
@@ -254,13 +273,10 @@ static func _curved_arrow(
 ) -> void:
 	var from: float = deg_to_rad(SPIN_ARROW_FROM_DEG)
 	var to: float = deg_to_rad(SPIN_ARROW_TO_DEG)
-	var last := Vector2.ZERO
-	for i: int in SPIN_ARROW_STEPS + 1:
-		var bearing: float = side * lerpf(from, to, float(i) / SPIN_ARROW_STEPS)
-		var on: Vector2 = at + Vector2.UP.rotated(bearing) * radius
-		if i > 0:
-			_bar(points, colours, last, on, width, ink)
-		last = on
+	# Bearings off twelve o'clock, which is a quarter turn back from `from_angle`'s 0.
+	var last: Vector2 = _arc(
+		points, colours, at, radius, side * from - PI * 0.5, side * to - PI * 0.5, width, ink
+	)
 	var tangent: Vector2 = Vector2.RIGHT.rotated(side * to) * side
 	# A bar's width on, so the head sits clear of the arc's square end.
 	_chevron(points, colours, last + tangent * width, tangent, width * 2.0, ink)
@@ -300,6 +316,58 @@ func _pedals(
 		var x: float = at.x + side * (brake.size.x * 0.5 + width * 3.0)
 		_slide_arrow(points, colours, Vector2(x, at.y - gap), gas.position.y, head, go)
 		_slide_arrow(points, colours, Vector2(x, at.y + gap), brake.end.y, head, stop)
+
+
+## The handbrake pad (`Q291`): a faint face, filled in the brake's red while
+## the handbrake is pulled, outlined, with the brake symbol — a ring in two
+## brackets — on it, and an arrow out from the pedals' thumb to its near edge.
+func _handbrake_pad(
+	points: PackedVector2Array, colours: PackedColorArray, pad: Rect2, at: Vector2, side: float
+) -> void:
+	var ink: Color = style.touch_live
+	var width: float = style.touch_px
+	# A pedal's face, with no ridges, filled whole while pulled.
+	var amount: float = 1.0 if _handbrake_drawn else 0.0
+	_pedal(points, colours, pad, amount, true, 0, ink, style.touch_stop)
+	var middle: Vector2 = pad.get_center()
+	var ring: float = pad.size.x * PAD_RING_SHARE
+	_ring(points, colours, middle, ring, width * 0.5, ink)
+	var reach: float = deg_to_rad(PAD_BRACKET_DEG)
+	for bracket: float in [0.0, PI]:
+		_arc(
+			points, colours, middle, ring * 1.6, bracket - reach, bracket + reach, width * 0.5, ink
+		)
+	var near: float = pad.position.x if side > 0.0 else pad.end.x
+	var head: float = width * 1.6
+	var tip := Vector2(near - side * width, at.y)
+	var from: Vector2 = at + Vector2(side * width * 3.0, 0.0)
+	var towards := Vector2(side, 0.0)
+	_bar(points, colours, from, tip - towards * head, head * 0.4, ink)
+	_chevron(points, colours, tip - towards * head * 0.6, towards, head, ink)
+
+
+## An arc of `radius` round `at` from the angle `from` to `to` (radians, 0 at
+## three o'clock, clockwise on screen), in `SPIN_ARROW_STEPS` straight bars.
+## Returns where it ends.
+static func _arc(
+	points: PackedVector2Array,
+	colours: PackedColorArray,
+	at: Vector2,
+	radius: float,
+	from: float,
+	to: float,
+	width: float,
+	ink: Color
+) -> Vector2:
+	var last := Vector2.ZERO
+	for i: int in SPIN_ARROW_STEPS + 1:
+		var on: Vector2 = (
+			at + Vector2.from_angle(lerpf(from, to, float(i) / SPIN_ARROW_STEPS)) * radius
+		)
+		if i > 0:
+			_bar(points, colours, last, on, width, ink)
+		last = on
+	return last
 
 
 ## A straight arrow from `from` up or down to the height `to_y`, its head's
