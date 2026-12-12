@@ -22,8 +22,10 @@ extends Control
 ## travel only.** The steering thumb's other axis drives nothing, and a stick
 ## that drew it would teach a gesture that is not there. The driving thumb's
 ## sideways one is the handbrake's (`Q291`): under that thumb, in every look, a
-## pad stands beside the pedals with an arrow to it and the brake symbol on it,
-## filled in the brake's red while the handbrake is pulled, by any input.
+## pad stands beside the pedals with an arrow to it, filled in the brake's red
+## while the handbrake is pulled, by any input. In the pedals' look it is a
+## thin bar as tall as the pedals, and their slide arrows stand only on the
+## other side (`Q292`, the user's design: one control, not a row of boxes).
 ##
 ## One node and ONE draw, a vertex-coloured mesh as `HeadUpFrame` is; rebuilt
 ## only on a frame where a thumb moved.
@@ -44,14 +46,14 @@ const SPIN_ARROW_FROM_DEG: float = 12.0
 const SPIN_ARROW_TO_DEG: float = 48.0
 ## The straight bars each arc is drawn in.
 const SPIN_ARROW_STEPS: int = 4
-## Which side of the pedals their slide arrows stand: -1 the left, 1 the right.
-const SLIDE_ARROW_SIDES: Array[float] = [-1.0, 1.0]
 ## The least turn of the wheel worth a redraw, as a share of its lock.
 const WHEEL_TURN_STEP: float = 1.0 / 256.0
-## The brake symbol on the handbrake pad: its ring's radius as a share of the
-## pad's width, and how far round each bracket either side of it runs.
-const PAD_RING_SHARE: float = 0.2
-const PAD_BRACKET_DEG: float = 50.0
+## The handbrake bar's width in the pedals' look (`Q292`), in `touch_px`, its
+## outer corners rounded at that width — a grip's back, not a box. The pad a
+## second finger lands in stays `handbrake_width_px` wide.
+const PAD_BAR_PX: float = 5.0
+## The points each rounded corner is drawn in.
+const CORNER_STEPS: int = 6
 ## The least change of the pedals' push worth a redraw: a pixel of the
 ## accelerator's level at most, and a pad's half-held trigger drifts by less.
 const PUSH_STEP: float = 1.0 / 128.0
@@ -287,7 +289,8 @@ static func _curved_arrow(
 ## other. The pressed one fills as far as it is pushed, as a level growing
 ## away from the thumb: green up the accelerator, red down the brake (`Q228`).
 ## A long arrow beside each pedal, from the thumb's ring, says which way to
-## slide, and takes its pedal's colour while the thumb is that way.
+## slide, and takes its pedal's colour while the thumb is that way — on the
+## side away from the handbrake's bar only (`Q292`).
 func _pedals(
 	points: PackedVector2Array,
 	colours: PackedColorArray,
@@ -299,10 +302,9 @@ func _pedals(
 	var ink: Color = style.touch_live if held else style.touch_hint
 	var width: float = style.touch_px
 	var gap: float = width * 2.0
-	var gas := Rect2(
-		at + Vector2(-travel * 0.22, -gap - travel * 0.85), Vector2(travel * 0.44, travel * 0.85)
-	)
-	var brake := Rect2(at + Vector2(-travel * 0.36, gap), Vector2(travel * 0.72, travel * 0.5))
+	var boxes: Array[Rect2] = _pedal_boxes(at, travel, gap)
+	var gas: Rect2 = boxes[0]
+	var brake: Rect2 = boxes[1]
 	_pedal(points, colours, gas, push, true, 4, ink, style.touch_go)
 	_pedal(points, colours, brake, -push, false, 3, ink, style.touch_stop)
 	_ring(points, colours, at, width * 1.6, width * 0.5, ink)
@@ -312,38 +314,84 @@ func _pedals(
 	var head: float = width * 2.0
 	var go: Color = style.touch_go if push > 0.0 else ink
 	var stop: Color = style.touch_stop if push < 0.0 else ink
-	for side: float in SLIDE_ARROW_SIDES:
-		var x: float = at.x + side * (brake.size.x * 0.5 + width * 3.0)
-		_slide_arrow(points, colours, Vector2(x, at.y - gap), gas.position.y, head, go)
-		_slide_arrow(points, colours, Vector2(x, at.y + gap), brake.end.y, head, stop)
+	var arrow_side: float = -_router.handbrake_side()
+	var x: float = at.x + arrow_side * (brake.size.x * 0.5 + width * 3.0)
+	_slide_arrow(points, colours, Vector2(x, at.y - gap), gas.position.y, head, go)
+	_slide_arrow(points, colours, Vector2(x, at.y + gap), brake.end.y, head, stop)
+
+
+## The accelerator and the brake about the thumb at `at`, `gap` from it: the
+## one layout the pedals and the handbrake bar beside them both read.
+static func _pedal_boxes(at: Vector2, travel: float, gap: float) -> Array[Rect2]:
+	return [
+		Rect2(
+			at + Vector2(-travel * 0.22, -gap - travel * 0.85),
+			Vector2(travel * 0.44, travel * 0.85)
+		),
+		Rect2(at + Vector2(-travel * 0.36, gap), Vector2(travel * 0.72, travel * 0.5)),
+	]
 
 
 ## The handbrake pad (`Q291`): a faint face, filled in the brake's red while
-## the handbrake is pulled, outlined, with the brake symbol — a ring in two
-## brackets — on it, and an arrow out from the pedals' thumb to its near edge.
+## the handbrake is pulled, outlined, and an arrow out from the pedals' thumb
+## to its near edge. In the pedals' look a bar from the accelerator's top to
+## the brake's foot at the pad's near edge, its outer corners round (`Q292`).
 func _handbrake_pad(
 	points: PackedVector2Array, colours: PackedColorArray, pad: Rect2, at: Vector2, side: float
 ) -> void:
 	var ink: Color = style.touch_live
 	var width: float = style.touch_px
-	# A pedal's face, with no ridges, filled whole while pulled.
-	var amount: float = 1.0 if _handbrake_drawn else 0.0
-	_pedal(points, colours, pad, amount, true, 0, ink, style.touch_stop)
-	var middle: Vector2 = pad.get_center()
-	var ring: float = pad.size.x * PAD_RING_SHARE
-	_ring(points, colours, middle, ring, width * 0.5, ink)
-	var reach: float = deg_to_rad(PAD_BRACKET_DEG)
-	for bracket: float in [0.0, PI]:
-		_arc(
-			points, colours, middle, ring * 1.6, bracket - reach, bracket + reach, width * 0.5, ink
-		)
 	var near: float = pad.position.x if side > 0.0 else pad.end.x
+	if style.touch_look == LOOK_WHEEL_PEDALS:
+		var boxes: Array[Rect2] = _pedal_boxes(at, _router.travel_px().y, width * 2.0)
+		var top: float = boxes[0].position.y
+		var thick: float = width * PAD_BAR_PX
+		var bar := Rect2(
+			Vector2(near if side > 0.0 else near - thick, top), Vector2(thick, boxes[1].end.y - top)
+		)
+		var outline: PackedVector2Array = _rounded_outside(bar, side, thick)
+		var face: Color = (
+			style.touch_stop if _handbrake_drawn else Color(ink, ink.a * TRACK_SHARE * 0.5)
+		)
+		_fan(points, colours, bar.get_center(), outline, face)
+		_closed_outline(points, colours, outline, width * 0.6, ink)
+	else:
+		# A pedal's face, with no ridges, filled whole while pulled.
+		var amount: float = 1.0 if _handbrake_drawn else 0.0
+		_pedal(points, colours, pad, amount, true, 0, ink, style.touch_stop)
 	var head: float = width * 1.6
 	var tip := Vector2(near - side * width, at.y)
 	var from: Vector2 = at + Vector2(side * width * 3.0, 0.0)
 	var towards := Vector2(side, 0.0)
 	_bar(points, colours, from, tip - towards * head, head * 0.4, ink)
 	_chevron(points, colours, tip - towards * head * 0.6, towards, head, ink)
+
+
+## `box`'s outline, clockwise, with the two corners on `side` (away from the
+## pedals) rounded at `radius` and the two towards them square. Convex, so a
+## fan from its middle fills it.
+static func _rounded_outside(box: Rect2, side: float, radius: float) -> PackedVector2Array:
+	var round_r: float = minf(radius, minf(box.size.x, box.size.y * 0.5))
+	var path := PackedVector2Array()
+	# The corner arithmetic is written once, for a bar right of the pedals.
+	path.append(box.position)
+	for i: int in CORNER_STEPS + 1:
+		var a: float = -PI * 0.5 + PI * 0.5 * i / CORNER_STEPS
+		path.append(
+			Vector2(box.end.x - round_r, box.position.y + round_r) + Vector2.from_angle(a) * round_r
+		)
+	for i: int in CORNER_STEPS + 1:
+		var a: float = PI * 0.5 * i / CORNER_STEPS
+		path.append(
+			Vector2(box.end.x - round_r, box.end.y - round_r) + Vector2.from_angle(a) * round_r
+		)
+	path.append(Vector2(box.position.x, box.end.y))
+	if side < 0.0:
+		var mid: float = box.get_center().x
+		for i: int in path.size():
+			path[i].x = mid * 2.0 - path[i].x
+		path.reverse()
+	return path
 
 
 ## An arc of `radius` round `at` from the angle `from` to `to` (radians, 0 at
@@ -464,17 +512,44 @@ static func _fill(
 static func _outline(
 	points: PackedVector2Array, colours: PackedColorArray, box: Rect2, width: float, ink: Color
 ) -> void:
-	var corners: Array[Vector2] = [
-		box.position,
-		Vector2(box.end.x, box.position.y),
-		box.end,
-		Vector2(box.position.x, box.end.y)
-	]
-	for i: int in 4:
+	var corners := PackedVector2Array(
+		[
+			box.position,
+			Vector2(box.end.x, box.position.y),
+			box.end,
+			Vector2(box.position.x, box.end.y)
+		]
+	)
+	_closed_outline(points, colours, corners, width, ink)
+
+
+## A closed outline through `corners`, each side run half a width past its
+## ends so the corners close.
+static func _closed_outline(
+	points: PackedVector2Array,
+	colours: PackedColorArray,
+	corners: PackedVector2Array,
+	width: float,
+	ink: Color
+) -> void:
+	for i: int in corners.size():
 		var from: Vector2 = corners[i]
-		var to: Vector2 = corners[(i + 1) % 4]
+		var to: Vector2 = corners[(i + 1) % corners.size()]
 		var along: Vector2 = (to - from).normalized() * width * 0.5
 		_bar(points, colours, from - along, to + along, width, ink)
+
+
+## A convex `outline` filled as a fan from `middle`.
+static func _fan(
+	points: PackedVector2Array,
+	colours: PackedColorArray,
+	middle: Vector2,
+	outline: PackedVector2Array,
+	ink: Color
+) -> void:
+	for i: int in outline.size():
+		points.append_array([middle, outline[i], outline[(i + 1) % outline.size()]])
+		colours.append_array([ink, ink, ink])
 
 
 static func _bar(

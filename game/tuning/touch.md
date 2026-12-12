@@ -78,7 +78,8 @@ travel is full lock the instant a thumb lands. `verify_input.gd` refuses one.
   far sideways pulls the handbrake and holds it until it is back under 60; up and down still drive
   the pedals, so the throttle holds the drift. A second finger landing on the pad holds it too,
   until it lifts or the driving thumb does. 80 clears the brake pedal (40) and its slide arrows'
-  heads (77 at `touch_px` 8; at 70 they overlapped the pad's edge on the handset frame); the
+  heads (77 at `touch_px` 8; at 70 they overlapped the pad's edge on the handset frame — since
+  `Q292` those arrows stand on the other side, so 80 could come in); the
   20-unit gap is the thumb's tremor on the edge, three times the dead band. Inward because the
   thumb reaches it without leaving the grip, at the cost that a right thumb pushing up arcs that
   way: if full throttle pulls the handbrake on the handset, raise `handbrake_enter_px` before

@@ -3118,9 +3118,9 @@ turn resizes nothing, so a re-read would need a poll.
 - A level, not a fade (`TouchSticks.level_box`): the accelerator fills upward, the brake downward,
   by the share of `drive_travel_px`. `hud_style.tres` `touch_go` / `touch_stop` are the only red
   or green on the sticks.
-- The slide arrows stand beside the pedals, both sides, from the thumb's ring past each pedal's
-  far end (`TouchSticks.SLIDE_ARROW_SIDES`): a new player read the stack with a chevron on each
-  end as two buttons and tapped it.
+- The slide arrows stand beside the pedals, from the thumb's ring past each pedal's far end: a
+  new player read the stack with a chevron on each end as two buttons and tapped it. Since `Q292`
+  on the side away from the handbrake's bar only.
 - Open: fading the hint after a first drive (`Q204`); a line of words on the guide page.
 
 ## `Q229` — The pause has RESET CAR: back onto the nearest road, the run going on
@@ -4368,8 +4368,8 @@ throttle is being pressed"). Every number is a desk pick; the handset grades the
   `handbrake_leave_px` 60. Up and down still drive the pedals, so the throttle holds the drift.
 - A second finger landing on the pad holds it too, until it lifts. The pad and both holds go with
   the driving thumb, and on the pause. Touch adds to the action map, never replaces it.
-- Drawn in every look: a faint pad with the brake symbol and an arrow to it, filled in
-  `touch_stop` red while the handbrake is pulled by any input. One pull, one red: the brakes'.
+- Drawn in every look: a faint pad with an arrow to it, filled in `touch_stop` red while the
+  handbrake is pulled by any input. One pull, one red: the brakes'. Its look is `Q292`'s.
 - 80, not 70: at 70 the brake's slide arrowheads (77) overlapped the pad on the handset frame.
 - Draws: 166 with no thumb and 166 with the pad pulled at one camera (+81 prims, the pad and the
   live pedals); 148 at `--hud=off`. The pad joins the sticks' one mesh and adds no draw call.
@@ -4378,3 +4378,20 @@ throttle is being pressed"). Every number is a desk pick; the handset grades the
   handset before turning the side `outward`.
 - Mutation-checked in `verify_input`: the hysteresis, the pad finger's claim and lift, the release
   with the driving thumb and the pause, the size scaling, the side, the merge.
+
+## `Q292` — The touch handbrake is drawn as a bar the pedals' height, their arrows on the other side
+
+**Status.** Decided 2026-12-12 on the user's design, after a handset frame read as "lots of blocks"
+and a new player did not see what the pad was for. Owed: a handset and a new player's hands (`P0-3b`).
+
+- In the pedals' look the pad is a bar `TouchSticks.PAD_BAR_PX` 5 `touch_px` wide at the pad's
+  near edge, from the accelerator's top to the brake's foot, its two outer corners rounded at
+  that width (a grip's back; 3 wide and square read as a box); red while pulled. The pedals' slide
+  arrows stand only on the side away from it. The pad a second finger lands in is unchanged
+  (`handbrake_width_px` 90, the pedals' travel both ways); so are 80 / 60 and the side, `inward`.
+- The brake light's `(( ))` symbol is gone: it is a dashboard warning, not a control.
+- Built and refused the same day, each from handset frames: a pad each side (`handbrake_side`
+  `both`) — keep one; the pedals and pads as one cross — "very ugly"; 手掣 / DRIFT on the pad —
+  no words on a control, hard to read; a lever drawn on the pad — the pad too big.
+- Open: with no arrowheads on the bar's side, the 77-unit clearance behind `handbrake_enter_px` 80
+  is gone; the brake pedal's edge is at 40, so the enter distance could come in on the handset.
