@@ -25,6 +25,11 @@ const WHEEL_ARG: String = "--touch-wheel="
 const CAMERA_ARG: String = "--camera-view="
 ## `--touch-size=small|normal|large`: the thumbs' controls' size (`Q276`).
 const SIZE_ARG: String = "--touch-size="
+## `--touch-handbrake=left|right|auto`: the side of the pedals the touch
+## handbrake stands (`Q293`). `auto` is the default whatever was saved, so a
+## scripted run reads the same on every machine.
+const HANDBRAKE_ARG: String = "--touch-handbrake="
+const HANDBRAKE_AUTO: String = "auto"
 
 const GENTLE: String = "gentle"
 const NORMAL: String = "normal"
@@ -133,6 +138,31 @@ static func resolve_steering(flag: String, saved: String) -> String:
 		if asked in STEERINGS:
 			return asked
 	return NORMAL
+
+
+## Whether the touch handbrake stands right of the pedals this run (`Q293`).
+static func handbrake_on_right() -> bool:
+	var table: TouchProfile = load(TouchProfile.PATH) as TouchProfile
+	var inward: bool = table == null or table.handbrake_side == "inward"
+	return resolve_handbrake_on_right(
+		Cmdline.value(HANDBRAKE_ARG), Settings.handbrake_side(), steer_on_right(), inward
+	)
+
+
+## `flag`, else `saved`, where either names a side — `auto` stops at the
+## default — else `touch.tres`' side: towards the steering thumb (`inward`),
+## or away from it.
+static func resolve_handbrake_on_right(
+	flag: String, saved: String, steer_right: bool, inward: bool
+) -> bool:
+	for asked: String in [flag.to_lower(), saved]:
+		if asked == HANDBRAKE_AUTO:
+			break
+		if asked == SIDE_RIGHT:
+			return true
+		if asked == SIDE_LEFT:
+			return false
+	return steer_right == inward
 
 
 ## `flag` where it names a side, else `saved`.

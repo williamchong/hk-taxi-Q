@@ -182,6 +182,18 @@
       "en": "LARGE",
       "zh": "大"
     },
+    "handbrake": {
+      "en": "HANDBRAKE",
+      "zh": "手掣位置"
+    },
+    "handbrake_left": {
+      "en": "LEFT",
+      "zh": "左"
+    },
+    "handbrake_right": {
+      "en": "RIGHT",
+      "zh": "右"
+    },
     "side": {
       "en": "STEERING THUMB",
       "zh": "軚盤位置"
@@ -441,8 +453,8 @@
         "zh": "駕駛"
       },
       "body": {
-        "en": "Left thumb steers; right thumb up to go, down to brake or reverse, inward onto the pad for the handbrake. Keys: A D and W S, Space for the handbrake.",
-        "zh": "左手拇指轉向；右手拇指向上前進，向下煞車或倒車，向內滑到手掣位拉手掣。鍵盤：A D 及 W S，空白鍵拉手掣。"
+        "en": "Left thumb steers; right thumb up to go, down to brake or reverse, sideways onto the bar for the handbrake. Keys: A D and W S, Space for the handbrake.",
+        "zh": "左手拇指轉向；右手拇指向上前進，向下煞車或倒車，滑向手掣位拉手掣。鍵盤：A D 及 W S，空白鍵拉手掣。"
       }
     },
     {

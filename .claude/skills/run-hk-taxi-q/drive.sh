@@ -107,6 +107,10 @@ case " $* " in
 *" --touch-size="*) ;;
 *) set -- "$@" --touch-size=normal ;;
 esac
+case " $* " in
+*" --touch-handbrake="*) ;;
+*) set -- "$@" --touch-handbrake=auto ;;
+esac
 
 # Godot reports a failure with any of these and still exits 0.
 case " $* " in

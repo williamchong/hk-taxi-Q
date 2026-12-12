@@ -4395,3 +4395,18 @@ and a new player did not see what the pad was for. Owed: a handset and a new pla
   no words on a control, hard to read; a lever drawn on the pad — the pad too big.
 - Open: with no arrowheads on the bar's side, the 77-unit clearance behind `handbrake_enter_px` 80
   is gone; the brake pedal's edge is at 40, so the enter distance could come in on the handset.
+
+## `Q293` — The touch handbrake's side is the player's pick
+
+**Status.** Built 2026-12-12 on the user's ask. Owed: a handset (`P0-3b`).
+
+- CONTROLS → HANDBRAKE (手掣位置) LEFT / RIGHT, saved (`Settings.handbrake_side`), on the boot
+  menu and the pause: the sticks draw the pad where the router says, so it needs no new HUD.
+- An absolute screen side, not inward/outward: a steering-side swap leaves it where it was picked.
+  With none picked it is `touch.tres`' `inward`, towards the steering thumb, as before
+  (`ControlOptions.handbrake_on_right`). A pad held on the old side lets go at the change.
+- `--touch-handbrake=left|right|auto` beats the pick; `drive.sh` passes `auto`, the default
+  whatever this machine saved. `verify_input` holds the order and both picks.
+- The guide's line says "sideways onto the bar" / 「滑向手掣位」, no longer "inward"; 打橫 is
+  not in the 黑體 subset.
+

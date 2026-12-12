@@ -299,11 +299,7 @@ func _build_zones() -> void:
 	_drive_thumb.zone = _zone(layout, root, "DriveZone", layout.drive_zone())
 	_steer_thumb.home = _rest(layout, root, "SteerRest", layout.steer_rest())
 	_drive_thumb.home = _rest(layout, root, "DriveRest", layout.drive_rest())
-	# In design space, which a swap mirrors and the screen does not reorder.
-	var inward: float = signf(
-		layout.steer_zone().get_center().x - layout.drive_zone().get_center().x
-	)
-	_pad_side = inward if _touch_table.handbrake_side == "inward" else -inward
+	_place_pad()
 
 
 ## Read the player's steering pick again (`ControlOptions`): the options menu
@@ -322,6 +318,16 @@ func refresh_options() -> void:
 		)
 		_touch = _touch_table if is_equal_approx(size, 1.0) else _touch_table.scaled(size)
 		_steer_curve = _touch.curve_for(ControlOptions.steering(), _spin)
+	_place_pad()
+
+
+## The handbrake pad's side, the player's pick or `touch.tres`' (`Q293`). A
+## pad held on the old side lets go: it is no longer under the finger.
+func _place_pad() -> void:
+	var side: float = 1.0 if ControlOptions.handbrake_on_right() else -1.0
+	if side != _pad_side:
+		_release_pad()
+	_pad_side = side
 
 
 ## Build the zones afresh: the thumbs swapped sides (`Q223`). Both thumbs are

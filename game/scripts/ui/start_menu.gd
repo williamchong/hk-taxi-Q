@@ -751,6 +751,18 @@ func _controls(column: VBoxContainer) -> void:
 		],
 		ControlOptions.ANCHORS.find(ControlOptions.anchor())
 	)
+	# Which side of the pedals the handbrake stands (`Q293`, the user's ask).
+	# The pause offers it too: the sticks draw it where the router says.
+	_choices(
+		column,
+		"Handbrakes",
+		"handbrake",
+		[
+			["Left", "handbrake_left", _pick_handbrake.bind(ControlOptions.SIDE_LEFT)],
+			["Right", "handbrake_right", _pick_handbrake.bind(ControlOptions.SIDE_RIGHT)],
+		],
+		1 if ControlOptions.handbrake_on_right() else 0
+	)
 	if not pausing:
 		_choices(
 			column,
@@ -836,6 +848,16 @@ func _pick_touch_size(choice: String) -> void:
 	Settings.set_touch_size(choice)
 	if ControlOptions.touch_size() != choice:
 		push_warning("menu: --touch-size= pins the controls' size this run; the choice is saved")
+		return
+	steering_changed.emit()
+	_relabel.call_deferred()
+
+
+## Save the handbrake's side and say so, as the anchor is said.
+func _pick_handbrake(choice: String) -> void:
+	Settings.set_handbrake_side(choice)
+	if ControlOptions.handbrake_on_right() != (choice == ControlOptions.SIDE_RIGHT):
+		push_warning("menu: --touch-handbrake= pins the handbrake this run; the choice is saved")
 		return
 	steering_changed.emit()
 	_relabel.call_deferred()

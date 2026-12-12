@@ -949,6 +949,49 @@ func _check_handbrake() -> void:
 	Input.action_release(&"handbrake")
 	_lift(FINGER_A, home)
 
+	# The player's pick (`Q293`): either side of the pedals, from the next
+	# refresh, a pad held on the old side let go; none picked is the table's.
+	_expect(
+		(
+			ControlOptionsScript.resolve_handbrake_on_right("", "", false, true) == false
+			and ControlOptionsScript.resolve_handbrake_on_right("", "", true, true) == true
+			and ControlOptionsScript.resolve_handbrake_on_right("", "", false, false) == true
+			and ControlOptionsScript.resolve_handbrake_on_right("", "right", false, true) == true
+			and (
+				ControlOptionsScript.resolve_handbrake_on_right("left", "right", false, true)
+				== false
+			)
+			and (
+				ControlOptionsScript.resolve_handbrake_on_right("auto", "right", false, true)
+				== false
+			)
+		),
+		"handbrake",
+		"the side is the flag, else the pick, else touch.tres' towards the steering thumb; auto skips the pick"
+	)
+	for pick: String in [ControlOptionsScript.SIDE_LEFT, ControlOptionsScript.SIDE_RIGHT]:
+		var wanted: float = 1.0 if pick == ControlOptionsScript.SIDE_RIGHT else -1.0
+		_press(FINGER_A, home)
+		_move(FINGER_A, home + Vector2(_router.handbrake_side() * enter, 0.0))
+		var was_held: bool = bool(_router.handbrake)
+		SettingsScript.set_handbrake_side(pick)
+		_router.refresh_options()
+		_tick()
+		var moved: bool = _router.handbrake_side() == wanted
+		var let_go: bool = wanted == side or not bool(_router.handbrake)
+		_move(FINGER_A, home + Vector2(wanted * enter, 0.0))
+		_expect(
+			was_held and moved and let_go and bool(_router.handbrake),
+			"handbrake",
+			"picked %s, the pad stands there and pulls there, a pull on the old side let go" % pick
+		)
+		_lift(FINGER_A, home)
+	SettingsScript.set_handbrake_side("")
+	_router.refresh_options()
+	_expect(
+		_router.handbrake_side() == side, "handbrake", "with no pick it is back on the table's side"
+	)
+
 
 ## The taxi's horn (`Q178`): the action reaches the router, and `TaxiHorn` sounds
 ## once per press, however long it is held.

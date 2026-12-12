@@ -125,7 +125,8 @@ isotropic and cannot break lateral grip while keeping traction.
 
 - **Touch carries steer, accelerate, brake/reverse and the handbrake** (`Q97`, `Q291`), drawn as
   the taxi's wheel and pedals (`Q204`, `touch.tres`); the driving thumb slid sideways onto a pad
-  beside the pedals pulls the handbrake while the throttle keeps reading. `look_back` and the horn
+  beside the pedals pulls the handbrake while the throttle keeps reading. CONTROLS → HANDBRAKE
+  puts the pad left or right of the pedals (`Q293`). `look_back` and the horn
   are keyboard/gamepad only until a handset prices the gesture (`P0-3b`).
 - `auto_accelerate` (one-handed play) is designed, not built.
 - Driving against a one-way raises a blinking NO ENTRY disc (`Q81`, `wrong_way.tres`). It informs;

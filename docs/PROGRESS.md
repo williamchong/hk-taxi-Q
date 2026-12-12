@@ -276,6 +276,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q293` the touch handbrake's side is a CONTROLS pick, LEFT or RIGHT, default the steering
+  thumb's side (2026-12-12). Open: the handset.
 - `Q292` the touch handbrake is drawn as a bar the pedals' height, their slide arrows on the
   other side only (2026-12-12). Open: a new player's read, and the enter distance now the arrows
   are gone from that side (`P0-3b`).

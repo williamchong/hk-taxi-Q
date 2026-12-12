@@ -80,8 +80,9 @@ var _spins_drawn: bool = true
 ## The travels and the wheel's radius drawn last: a CONTROL SIZE picked on the
 ## pause (`Q276`) changes them with no thumb down, and the sticks must follow.
 var _size_drawn: Vector3 = Vector3.ZERO
-## The handbrake pad drawn last, and whether it was drawn pulled.
+## The handbrake pad drawn last, its side, and whether it was drawn pulled.
 var _pad_drawn := Rect2()
+var _pad_side_drawn: float = 0.0
 var _handbrake_drawn: bool = false
 var _mesh: ArrayMesh = null
 
@@ -132,6 +133,8 @@ func _process(_delta: float) -> void:
 	var travel: Vector2 = _router.travel_px()
 	var sized := Vector3(travel.x, travel.y, _router.wheel_radius_px())
 	var pad: Rect2 = _router.handbrake_pad()
+	# A pick over the pause moves the pedals' slide arrows with no thumb down.
+	var pad_side: float = _router.handbrake_side()
 	# Only where it is drawn: a key's press with no pad would rebuild the same mesh.
 	var pulled: bool = _router.handbrake and pad.has_area()
 	if (
@@ -142,6 +145,7 @@ func _process(_delta: float) -> void:
 		or spins != _spins_drawn
 		or sized != _size_drawn
 		or pad != _pad_drawn
+		or pad_side != _pad_side_drawn
 		or pulled != _handbrake_drawn
 	):
 		_steer_drawn = steer
@@ -151,6 +155,7 @@ func _process(_delta: float) -> void:
 		_spins_drawn = spins
 		_size_drawn = sized
 		_pad_drawn = pad
+		_pad_side_drawn = pad_side
 		_handbrake_drawn = pulled
 		queue_redraw()
 

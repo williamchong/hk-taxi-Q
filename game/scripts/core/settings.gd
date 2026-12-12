@@ -22,6 +22,7 @@ const KEY_MUSIC: String = "music"
 const KEY_MUSIC_VOLUME: String = "music_volume"
 const KEY_STEERING: String = "steering"
 const KEY_STEER_ON_RIGHT: String = "steer_on_right"
+const KEY_HANDBRAKE_SIDE: String = "handbrake_side"
 const KEY_ANCHOR: String = "anchor"
 const KEY_WHEEL: String = "wheel"
 const KEY_TOUCH_SIZE: String = "touch_size"
@@ -198,6 +199,17 @@ static func steer_on_right() -> bool:
 
 static func set_steer_on_right(on: bool) -> void:
 	_write(KEY_STEER_ON_RIGHT, on)
+
+
+## The side of the pedals the touch handbrake stands as saved (`Q293`), left
+## or right, or "" where none was: `ControlOptions.handbrake_on_right` reads
+## this after its flag and names the default.
+static func handbrake_side() -> String:
+	return str(_read().get_value(SECTION, KEY_HANDBRAKE_SIDE, ""))
+
+
+static func set_handbrake_side(choice: String) -> void:
+	_write(KEY_HANDBRAKE_SIDE, choice)
 
 
 ## The drive's camera as saved, or "" where none was: `ControlOptions.camera`
