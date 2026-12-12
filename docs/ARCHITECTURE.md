@@ -243,7 +243,7 @@ game/tuning/                .tres + sidecar .md; cars/, systems/
 game/tools/                 import script, verify tools, mesh_contract.gd
 tools/                      check.sh, battery.py, sync_generated.sh, export.sh, ios.sh, skidpad.sh,
                             graders, make_* asset scripts; _lib/ is what graders share
-fastlane/                   the App Store listing
+fastlane/                   the App Store and Google Play listings
 ```
 
 Stage order (30): `fetch`, `podiums`, `basemap`, `buildings`, `landmarks`, `roads`, `carve`,
@@ -828,6 +828,11 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
   screenshots `tools/store_screenshots.sh` takes; `fastlane submit` sends the version to review.
   Both want an App Store Connect API key in the environment (the `Fastfile`'s header). The
   description carries the data credit verbatim (hard rule 6).
+- The Play listing is the same text: `fastlane android metadata` takes the name and description
+  from `fastlane/metadata/`, the short description from `fastlane/play/`, the 16:9 phone
+  screenshots and the feature graphic (`tools/feature_graphic.py`, the title over a HUD-less
+  frame) from `fastlane/screenshots_play/`, and the game's icon at 512 px. It wants a service
+  account's key in `SUPPLY_JSON_KEY`.
 
 ### Looking at it
 

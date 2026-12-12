@@ -126,7 +126,7 @@ def _face(face: str, px: float, weight: int | None) -> ImageFont.FreeTypeFont:
     return font
 
 
-def _fitted(
+def fitted(
     face: str, text: str, px: float, room: float, weight: int | None = None
 ) -> ImageFont.FreeTypeFont:
     """`face` at `px`, or smaller if `text` would not fit `room`."""
@@ -135,6 +135,31 @@ def _fitted(
     if width > room:
         font = _face(face, px * room / width, weight)
     return font
+
+
+def draw_head(
+    draw: ImageDraw.ImageDraw,
+    centre_x: float,
+    head_y: float,
+    head: str,
+    font: ImageFont.FreeTypeFont,
+    size: float,
+) -> None:
+    """`head` centred on (`centre_x`, `head_y`) over a stroke of the brush in the taxi's red,
+    the stroke scaled to `size`."""
+    head_width = font.getlength(head)
+    # The stroke runs past the words at both ends, the tail the longer.
+    draw_stroke(
+        draw,
+        (
+            centre_x - head_width / 2 - size * 0.45,
+            head_y - size * 0.60,
+            head_width + size * 1.5,
+            size * 1.2,
+        ),
+        hud_colour("brush_stroke"),
+    )
+    draw.text((centre_x, head_y), head, font=font, fill=hud_colour("chip_ink"), anchor="mm")
 
 
 def compose(
@@ -162,23 +187,10 @@ def compose(
 
     draw = ImageDraw.Draw(canvas)
     room = width - 4 * margin
-    head_font = _fitted(HEAD_FACE[lang], head, height * HEAD, room)
-    sub_font = _fitted(SUB_FACE, sub, height * SUB, room, SUB_WEIGHT)
+    head_font = fitted(HEAD_FACE[lang], head, height * HEAD, room)
+    sub_font = fitted(SUB_FACE, sub, height * SUB, room, SUB_WEIGHT)
 
-    head_y = band * 0.40
-    head_width = head_font.getlength(head)
-    # The stroke runs past the words at both ends, the tail the longer.
-    draw_stroke(
-        draw,
-        (
-            (width - head_width) / 2 - height * HEAD * 0.45,
-            head_y - height * HEAD * 0.60,
-            head_width + height * HEAD * 1.5,
-            height * HEAD * 1.2,
-        ),
-        hud_colour("brush_stroke"),
-    )
-    draw.text((width / 2, head_y), head, font=head_font, fill=hud_colour("chip_ink"), anchor="mm")
+    draw_head(draw, width / 2, band * 0.40, head, head_font, height * HEAD)
     draw.text(
         (width / 2, band * 0.82), sub, font=sub_font, fill=hud_colour("chip_muted"), anchor="mm"
     )

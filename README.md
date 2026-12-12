@@ -43,7 +43,7 @@ hk-taxi-Q/
 ├── etl/           # Python: HK open geodata → game assets (build time)
 ├── game/          # Godot project
 ├── tools/         # check, export, sync and grading scripts
-└── fastlane/      # App Store listing text
+└── fastlane/      # App Store and Google Play listing text
 ```
 
 The ETL runs **at build time only**. The game ships static assets and makes no network calls.
@@ -113,7 +113,8 @@ IOS_TEAM_ID=<team> tools/ios.sh testflight   # archive and upload to TestFlight
 
 The App Store listing is text in `fastlane/metadata/`. `tools/store_screenshots.sh` takes its
 screenshots and `fastlane metadata` sends both, with an App Store Connect API key in the
-environment (see `fastlane/Fastfile`).
+environment (see `fastlane/Fastfile`). `fastlane android metadata` sends the same text, with Play's
+own screenshots and feature graphic, to Google Play.
 
 ## Documentation
 
