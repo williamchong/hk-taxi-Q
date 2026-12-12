@@ -143,7 +143,7 @@ static func resolve_steering(flag: String, saved: String) -> String:
 ## Whether the touch handbrake stands right of the pedals this run (`Q293`).
 static func handbrake_on_right() -> bool:
 	var table: TouchProfile = load(TouchProfile.PATH) as TouchProfile
-	var inward: bool = table == null or table.handbrake_side == "inward"
+	var inward: bool = table == null or table.handbrake_side == TouchProfile.INWARD
 	return resolve_handbrake_on_right(
 		Cmdline.value(HANDBRAKE_ARG), Settings.handbrake_side(), steer_on_right(), inward
 	)

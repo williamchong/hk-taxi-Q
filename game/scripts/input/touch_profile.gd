@@ -170,6 +170,9 @@ extends Resource
 ## enter distance), or towards the screen's edge (`outward`).
 @export_enum("inward", "outward") var handbrake_side: String
 
+## `handbrake_side`'s default, towards the steering thumb.
+const INWARD: String = "inward"
+
 ## Path to the shipped table. Named here so `input_router.gd` and
 ## `verify_input.gd` cannot end up loading two different files — a check that
 ## names its own path can go green while the game reads something else.

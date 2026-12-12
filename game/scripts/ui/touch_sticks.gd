@@ -133,7 +133,8 @@ func _process(_delta: float) -> void:
 	var travel: Vector2 = _router.travel_px()
 	var sized := Vector3(travel.x, travel.y, _router.wheel_radius_px())
 	var pad: Rect2 = _router.handbrake_pad()
-	# A pick over the pause moves the pedals' slide arrows with no thumb down.
+	# With no thumb down the pad's rect is empty, so a pick over the pause
+	# moves the pedals' slide arrows unseen by it.
 	var pad_side: float = _router.handbrake_side()
 	# Only where it is drawn: a key's press with no pad would rebuild the same mesh.
 	var pulled: bool = _router.handbrake and pad.has_area()

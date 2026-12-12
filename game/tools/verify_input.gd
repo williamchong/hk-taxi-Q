@@ -951,24 +951,24 @@ func _check_handbrake() -> void:
 
 	# The player's pick (`Q293`): either side of the pedals, from the next
 	# refresh, a pad held on the old side let go; none picked is the table's.
-	_expect(
-		(
-			ControlOptionsScript.resolve_handbrake_on_right("", "", false, true) == false
-			and ControlOptionsScript.resolve_handbrake_on_right("", "", true, true) == true
-			and ControlOptionsScript.resolve_handbrake_on_right("", "", false, false) == true
-			and ControlOptionsScript.resolve_handbrake_on_right("", "right", false, true) == true
-			and (
-				ControlOptionsScript.resolve_handbrake_on_right("left", "right", false, true)
-				== false
-			)
-			and (
-				ControlOptionsScript.resolve_handbrake_on_right("auto", "right", false, true)
-				== false
-			)
-		),
-		"handbrake",
-		"the side is the flag, else the pick, else touch.tres' towards the steering thumb; auto skips the pick"
-	)
+	# [flag, saved, steering on the right, table inward, on the right]
+	var cases: Array[Array] = [
+		["", "", false, true, false],
+		["", "", true, true, true],
+		["", "", false, false, true],
+		["", "right", false, true, true],
+		["left", "right", false, true, false],
+		["auto", "right", false, true, false],
+	]
+	for case: Array in cases:
+		var got: bool = ControlOptionsScript.resolve_handbrake_on_right(
+			str(case[0]), str(case[1]), bool(case[2]), bool(case[3])
+		)
+		_expect(
+			got == bool(case[4]),
+			"handbrake",
+			"flag %s, saved %s, steering right %s, inward %s: the pad on the right is %s" % case
+		)
 	for pick: String in [ControlOptionsScript.SIDE_LEFT, ControlOptionsScript.SIDE_RIGHT]:
 		var wanted: float = 1.0 if pick == ControlOptionsScript.SIDE_RIGHT else -1.0
 		_press(FINGER_A, home)
