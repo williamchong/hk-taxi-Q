@@ -14,7 +14,7 @@ turn them off.
 - **Where it goes.** To [PostHog](https://posthog.com), an analytics service, in the United
   States. It is used only to see how the game is played so that it can be made better. It is not
   sold, shared with advertisers or used for tracking across apps.
-- **Turning it off.** On the menu, PRIVACY → SEND ANONYMOUS USAGE STATS. Off stops sending at once
+- **Turning it off.** On the menu, PRIVACY → ANONYMOUS STATS. Off stops sending at once
   and deletes any events not yet sent.
 - The game needs no connection to play. The city is built into the app, and there is no account
   and no advertising.
@@ -34,7 +34,7 @@ Questions: open an issue at <https://github.com/williamchong/hk-taxi-Q/issues>.
 - **傳送甚麼。** 遊玩時，遊戲會傳送少量匿名事件：開始或結束一更或自由駕駛、送達或失去一程客，以及遊戲安裝、開啟或轉到背景。事件只包含數字和設定，例如你的收入、送達的程數或所選的模式，從不包括你駕駛到哪裏。同時附上裝置的作業系統、型號、語言和螢幕尺寸，以及安裝時產生的隨機編號，這個編號與你或任何其他應用程式都沒有關連。
 - **不傳送甚麼。** 不傳送姓名、帳戶、電郵、位置、通訊錄、相片或廣告識別碼。事件從不與任何人連結，你的 IP 位址在事件送達時即被捨棄。
 - **傳送到哪裏。** 傳送到位於美國的分析服務 [PostHog](https://posthog.com)，只用來了解遊戲怎樣被玩，以便改進。資料不會出售，不會與廣告商分享，也不會用於跨應用程式追蹤。
-- **關掉統計。** 在選單打開「私隱」→「傳送匿名使用統計」。關掉後即時停止傳送，並刪除尚未傳送的事件。
+- **關掉統計。** 在選單打開「私隱」→「傳送匿名統計」。關掉後即時停止傳送，並刪除尚未傳送的事件。
 - 遊戲無需網絡連線即可遊玩。城市已內置於遊戲，無需帳戶，沒有廣告。
 - 你的設定、最佳成績和進行中的遊戲儲存在你的裝置上，刪除遊戲時一併移除。
 
