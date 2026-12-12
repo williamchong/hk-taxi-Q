@@ -503,6 +503,7 @@ func _check_options() -> void:
 	menu.queue_free()
 	await _check_groups()
 	await _check_free_page()
+	await _check_go_back()
 	_forget_settings_file()
 	SettingsScript.use_file(SettingsScript.PATH)
 	for bus: int in [master, AudioServer.get_bus_index(SettingsScript.MUSIC_BUS)]:
@@ -945,6 +946,37 @@ func _check_free_page() -> void:
 	)
 	again.queue_free()
 	SettingsScript.set_free_time("day")
+	await process_frame
+
+
+## Android's back (`Q294`) through `go_back`, the cancel key's own step: one
+## page back at a time to HOME, and false there and on a REPORT, the pages
+## `Main` leaves the app from.
+func _check_go_back() -> void:
+	var pages: Dictionary = StartMenuScript.Page
+	var menu: StartMenuScript = await _menu_for(false, false, false)
+	menu._show(pages.NOTICES)
+	var steps: Array[int] = []
+	var moved: Array[bool] = []
+	for i: int in 3:
+		moved.append(menu.go_back())
+		steps.append(menu._page)
+	_expect(
+		moved == [true, true, false] and steps == [pages.CREDITS, pages.HOME, pages.HOME],
+		"back",
+		"back steps NOTICES → CREDITS → HOME, then has nowhere to go (read %s %s)" % [moved, steps]
+	)
+	menu.queue_free()
+	var report := StartMenuScript.new()
+	report.report = StartMenuScript.Report.new()
+	root.add_child(report)
+	await process_frame
+	_expect(
+		report._page == pages.REPORT and not report.go_back() and report._page == pages.REPORT,
+		"back",
+		"a REPORT has nothing behind it"
+	)
+	report.queue_free()
 	await process_frame
 
 

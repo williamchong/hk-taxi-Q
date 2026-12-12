@@ -370,15 +370,22 @@ func _hover(control: Control) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"ui_cancel"):
-		return
+	if event.is_action_pressed(&"ui_cancel") and go_back():
+		get_viewport().set_input_as_handled()
+
+
+## One step back, as the cancel key and Android's back take it: false on a
+## page with none behind it, HOME or a REPORT, where Android's back leaves the
+## app (`Main`).
+func go_back() -> bool:
 	if _page == Page.PAUSE:
 		# The key that paused the drive resumes it.
-		get_viewport().set_input_as_handled()
 		_on_resume()
-	elif _page not in [Page.HOME, Page.REPORT]:
-		_show(_back_of(_page))
-		get_viewport().set_input_as_handled()
+		return true
+	if _page in [Page.HOME, Page.REPORT]:
+		return false
+	_show(_back_of(_page))
+	return true
 
 
 ## Where a way back lands: HOME, or PAUSE over a paused drive.

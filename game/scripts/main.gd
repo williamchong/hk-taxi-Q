@@ -32,6 +32,11 @@ extends Node
 ## through it — as the window closes, at every fare's start and end, and every
 ## `MenuProfile.autosave_s` of game time for a kill with no notice. HOME offers
 ## CONTINUE while one is saved; PLAY replaces it and 交更 removes it.
+##
+## And Android's back (`P6-1`, `Q294`): Godot quits on it by default, mid-fare
+## included. With a menu, it does what the cancel key does instead — a drive
+## pauses, a page steps back, the pause resumes — and leaves the app only from
+## HOME or a REPORT, the pages with nothing behind them.
 
 ## How long `--menu-page=pause` drives before it pauses: the chase rig is
 ## snapped onto the car at start and needs a moment to frame it.
@@ -84,6 +89,7 @@ func _ready() -> void:
 	var menu_up: bool = menu != null and not menu.is_queued_for_deletion()
 	if menu_up:
 		_gui = menu.get_parent()
+		get_tree().quit_on_go_back = false
 	_hand_over()
 	level.shift_over.connect(_on_shift_over)
 	if not menu_up:
@@ -123,6 +129,38 @@ func _notification(what: int) -> void:
 			pause(false)
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			_save_run()
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			# Deferred: the notification is still walking the tree, and a pause
+			# opened inside the walk would hand its new menu the same back.
+			_go_back.call_deferred()
+
+
+## Android's back: a drive in play pauses, a menu takes one step back, and a
+## menu with none behind it leaves the app, as Godot's own default would.
+func _go_back() -> void:
+	if _can_pause():
+		pause()
+		return
+	var shown: StartMenu = _menu_up()
+	# None: a frame between two menus, or `--menu=off`, where Godot's own quit
+	# was left on.
+	if shown == null:
+		return
+	# HOME and a REPORT stand over a parked car: no run in play to save.
+	if not shown.go_back():
+		get_tree().quit()
+
+
+## The menu on screen, if any: the pause over a drive, or the one under `GUI`.
+func _menu_up() -> StartMenu:
+	if _pause_menu != null:
+		return _pause_menu
+	if _gui == null:
+		return null
+	for child: Node in _gui.get_children():
+		if child is StartMenu and not child.is_queued_for_deletion():
+			return child
+	return null
 
 
 ## Only a drive in play pauses: never under `--menu=off` (every scripted run),
