@@ -1427,8 +1427,30 @@ func _column(node_name: String) -> VBoxContainer:
 	var backdrop: ColorRect = _backdrop(_root)
 	column.visibility_changed.connect(_follow.bind(backdrop, column))
 	column.item_rect_changed.connect(_fit_card.bind(backdrop, column))
+	column.minimum_size_changed.connect(_fit_height.bind(column))
+	# A lambda: every column's `_fit_height.bind` on the root's `resized` would be one connection.
+	_root.resized.connect(func() -> void: _fit_height(column))
 	_root.add_child(column)
 	return column
+
+
+## Keep a column's top `margin_px.y / 2` under the safe area's top edge, the
+## 成績表's inset: where it would grow past that (HOME with CONTINUE on a
+## phone), its gaps close up to fit, never under 0. The corner stays put, so
+## each BACK lands where the last one did.
+func _fit_height(column: VBoxContainer) -> void:
+	var gaps: int = -1
+	for child: Node in column.get_children():
+		if child is Control and (child as Control).visible:
+			gaps += 1
+	if gaps < 1:
+		return
+	var separation: int = column.get_theme_constant(&"separation")
+	var content: float = column.get_combined_minimum_size().y - separation * gaps
+	var room: float = _root.size.y - _profile.margin_px.y * 1.5
+	var fit: int = clampi(floori((room - content) / gaps), 0, _profile.button_gap_px)
+	if fit != separation:
+		column.add_theme_constant_override(&"separation", fit)
 
 
 ## The blurred card around `column` (`Q282`): `card_pad_px` past its lines on

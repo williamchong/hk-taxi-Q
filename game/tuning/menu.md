@@ -31,6 +31,9 @@ start line, which is under a podium; `resume` returns it.
 
 - `margin_px`: the column's inset from the safe area's bottom-left corner, clear of the car.
 - `button_px` 420 × 72: a thumb-sized target. `button_gap_px` 14 keeps the column one control.
+  It is a ceiling: a column that would rise within `margin_px.y / 2` of the safe area's top
+  closes its gaps to fit (`_fit_height`) — HOME with CONTINUE on an iPhone Air ran its title off
+  the glass.
 - `option_label_px` 240, `choice_px` 96 (`Q282`): an OPTIONS page is one line an option, its name
   in a 240 px column — `STEERING THUMB` at `option_label_size` — and its choices beside it as wide
   as their words, none under 96 so 左 and 右 stay a thumb's target. Four camera views then fit one
