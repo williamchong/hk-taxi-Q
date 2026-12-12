@@ -181,6 +181,9 @@ var _pages: Dictionary[int, Control] = {}
 var _first: Dictionary[int, Button] = {}
 ## OPTIONS' groups on this device, in this menu (`_groups`), read at build.
 var _shown_groups: Array[Page] = []
+## Opens a web address in the system's browser; `verify_menu` swaps it to see
+## what a tap opens without a browser.
+var _open_url: Callable = OS.shell_open
 ## The run HOME offers to CONTINUE, read as HOME was built; null for none.
 var _saved: RunSave = null
 ## The notices' label, filled on the first visit: the text is the engine's and
@@ -651,7 +654,9 @@ func _languages(column: VBoxContainer) -> void:
 
 
 ## Whether anonymous usage events are sent (`Q256`): on or off, through
-## `Analytics`, which saves the pick and tells the client.
+## `Analytics`, which saves the pick and tells the client. Under it the privacy
+## policy, which Google Play requires the app itself to link to, the stores'
+## own address (`fastlane/metadata/*/privacy_url.txt`, held by `verify_menu`).
 func _privacy(column: VBoxContainer) -> void:
 	_choices(
 		column,
@@ -663,6 +668,13 @@ func _privacy(column: VBoxContainer) -> void:
 		],
 		0 if Settings.analytics_on() else 1
 	)
+	var url: String = str(_text.links.get("privacy_policy", ""))
+	if not url.is_empty():
+		_button(column, "Policy", "privacy_policy", _open_link.bind(url))
+
+
+func _open_link(url: String) -> void:
+	_open_url.call(url)
 
 
 func _pick_analytics(on: bool) -> void:

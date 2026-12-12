@@ -119,6 +119,7 @@ const KEYS: PackedStringArray = [
 	"display",
 	"privacy",
 	"analytics",
+	"privacy_policy",
 	"steering",
 	"steering_gentle",
 	"steering_normal",
@@ -643,6 +644,32 @@ func _check_groups() -> void:
 		was_on and off_saved and SettingsScript.analytics_on(),
 		"groups",
 		"PRIVACY is on by default, and its OFF and ON are saved"
+	)
+	# Google Play wants the policy linked inside the app: PRIVACY POLICY opens
+	# the address both stores' listings give, tapped as a player would.
+	var opened: PackedStringArray = []
+	desk._open_url = func(url: String) -> Error:
+		opened.append(url)
+		return OK
+	desk._show(pages.PRIVACY)
+	await process_frame
+	await _tap(desk._pages[pages.PRIVACY].get_node("Policy/Button"))
+	var metadata: String = (
+		ProjectSettings.globalize_path("res://../fastlane/metadata").simplify_path()
+	)
+	var listed: PackedStringArray = []
+	for locale: String in DirAccess.get_directories_at(metadata):
+		var path: String = metadata.path_join(locale).path_join("privacy_url.txt")
+		listed.append(FileAccess.get_file_as_string(path).strip_edges())
+	_expect(
+		(
+			opened.size() == 1
+			and not opened[0].is_empty()
+			and listed.size() >= 2
+			and Array(listed).all(func(url: String) -> bool: return url == opened[0])
+		),
+		"groups",
+		"PRIVACY POLICY opens the stores' privacy address: %s, listed %s" % [opened, listed]
 	)
 	desk.queue_free()
 

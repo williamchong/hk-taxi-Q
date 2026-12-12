@@ -126,6 +126,10 @@
       "en": "SEND ANONYMOUS USAGE STATS",
       "zh": "傳送匿名使用統計"
     },
+    "privacy_policy": {
+      "en": "PRIVACY POLICY",
+      "zh": "私隱政策"
+    },
     "steering": {
       "en": "STEERING RESPONSE",
       "zh": "軚盤反應"
@@ -402,6 +406,9 @@
       "en": "NOT SAVED",
       "zh": "儲存失敗"
     }
+  },
+  "links": {
+    "privacy_policy": "https://github.com/williamchong/hk-taxi-Q/blob/main/PRIVACY.md"
   },
   "credits": [
     {

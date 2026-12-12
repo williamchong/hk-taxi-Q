@@ -18,6 +18,8 @@ var strings: Dictionary = {}
 var credits: Array = []
 ## Each `{ "picture": <GuideCard kind>, "heading": { en, zh }, "body": { en, zh } }`.
 var guide: Array = []
+## `key` → a web address the menu opens, the same in either language.
+var links: Dictionary = {}
 var loaded: bool = false
 
 
@@ -38,6 +40,8 @@ static func load_text() -> MenuText:
 		text.credits = table["credits"]
 	if table.get("guide") is Array:
 		text.guide = table["guide"]
+	if table.get("links") is Dictionary:
+		text.links = table["links"]
 	text.loaded = true
 	return text
 
