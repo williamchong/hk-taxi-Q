@@ -228,8 +228,11 @@ fi
 # would be left unchanged" and exits 0, so the step passed having formatted
 # nothing. Same shape as the warnings sweep below, and the only step that
 # reported no `ok` line at all to say what it had covered.
+# game/android/ is Godot's Gradle template, installed by tools/android.sh and
+# ignored: its own test scripts are untyped and not ours to format.
 echo "==> gdformat"
-fmt_out="$("$GDFORMAT" --check "$ROOT/game" 2>&1)"
+fmt_out="$(find "$ROOT/game" -path "$ROOT/game/android" -prune -o -name '*.gd' -print0 |
+	xargs -0 "$GDFORMAT" --check 2>&1)"
 fmt_status=$?
 echo "$fmt_out"
 fmt_files="$(sed -n 's/^\([0-9][0-9]*\) file.*/\1/p' <<<"$fmt_out" | head -1)"
@@ -523,7 +526,7 @@ check_sidecars texture 3 "$(find "$ROOT/game/assets/generated" -type f -name '*.
 # and it bought nothing `--path` does not, which is what every other Godot call
 # in this file already passes.
 echo "==> warnings"
-scripts="$(cd "$ROOT/game" && find . -name '*.gd' | sed 's|^\./|res://|')"
+scripts="$(cd "$ROOT/game" && find . -path ./android -prune -o -name '*.gd' -print | sed 's|^\./|res://|')"
 if [[ -z "$scripts" ]]; then
 	echo "  FAIL  warnings — swept 0 scripts under $ROOT/game, so nothing was" >&2
 	echo "        checked. That is not the same as nothing being wrong." >&2

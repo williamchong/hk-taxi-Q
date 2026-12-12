@@ -50,7 +50,7 @@ Every reviewable unit from Phase 2 onward (a task in Phase 2, a build in Phase 3
 ### `P0-3b` Mobile device build verification 🟡
 
 - **Built:** the real bundle identifier in `export_presets.cfg`; a signed build on the user's
-  iPhone Air through `tools/ios.sh`, also on TestFlight.
+  iPhone Air through `tools/ios.sh`, also on TestFlight; a signed Play AAB through `tools/android.sh`.
 - **Remains:** a build on both floor handsets (`Q4`: A13 / Adreno 618) — FPS on an A13, and Android.
 - **Accept:** the current scene runs on-device with the FPS counter visible; measured FPS recorded.
 - Blocks `P2-4`'s and `P2-6`'s reviews.

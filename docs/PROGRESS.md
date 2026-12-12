@@ -15,7 +15,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
 - **Phases 0–1:** complete.
 - **Phase 2:** the gate waits on hardware, not software. `P2-4` (touch) and `P2-6` (perf) need
   `P0-3b`'s floor handsets (A13, Adreno 618). A signed build runs on an iPhone Air and 1.0.0 (1) is
-  on TestFlight (`tools/ios.sh`; store listing in `fastlane/`). Android is unbuilt.
+  on TestFlight (`tools/ios.sh`; store listing in `fastlane/`). Android builds a signed AAB
+  (`tools/android.sh`, 116 MB, target SDK 36), not yet run on a handset or uploaded to Play.
 - **Phase 3:** all four builds are built ahead of their reviews.
   - `B2` (reads as Hong Kong) shipped; `P3-9a` recognised Wan Chai from geometry alone.
   - `B1` (one fare): router, TD's tariff, fare HUD, street hails, minimap with route line.

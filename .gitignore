@@ -14,7 +14,7 @@ game/assets/generated/*
 game/.godot/
 # The build's id, written by tools/ios.sh and tools/export.sh for an export (Q278).
 game/build_stamp.json
-game/android/build/
+game/android/
 *.translation
 
 # NOTE: export_presets.cfg IS committed (it's a P0-3 deliverable).

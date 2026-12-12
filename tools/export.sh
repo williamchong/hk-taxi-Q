@@ -54,7 +54,7 @@ mkdir -p "$ROOT"/build/{macos,web,android,ios}
 case "${1:-default}" in
 	macos)   export_preset "macOS" ;;
 	web)     export_preset "Web Demo" ;;
-	android) export_preset "Android" ;;
+	android) exec "$ROOT/tools/android.sh" ;; # signed AAB: keystore and Gradle template
 	ios)     export_preset "iOS" ;;
 	default)
 		export_preset "macOS"

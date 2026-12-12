@@ -103,6 +103,8 @@ passwords, provisioning profiles, signing identities or the App Store Team ID in
 | `shader_baker/enabled` (iOS) | `true` | First frame in ~12 s on an iPhone Air instead of none in 260 s (`Q207`). Others `false` until a handset measures them |
 | `storyboard/image_scale_mode` (iOS) | `2` (Scale to Fit) | Matches the boot splash's fit, so the taxi does not shrink at the hand-over (`Q209`) |
 | `application/export_project_only`, `app_store_team_id` (iOS) | `false`, empty | `tools/ios.sh` sets both for the length of an export and restores the file |
+| `gradle_build/use_gradle_build`, `export_format` (Android) | `true`, `1` (AAB) | Play takes only an App Bundle, and only the Gradle build writes one. `tools/android.sh` installs the template into `game/android/` (ignored) when missing or from another Godot version; it targets SDK 36, min 24 |
+| `version/code` (Android) | `1` | `tools/android.sh` sets the upload's code (minutes since the epoch by default) for the length of an export and restores the file. `version/name` stays empty: the exporter takes `config/version` |
 | `variant/thread_support` (web) | `true` | The host must serve cross-origin isolation headers |
 | `include_filter` (all four) | `addons/posthog/LICENSE` | A file with no resource type; `EngineNotices` reads it into ENGINE NOTICES (`Q256`) |
 | `permissions/internet` (Android) | `true` | `Analytics` (`Q256`). An install-time permission: no dialog |
@@ -799,6 +801,7 @@ python -m pipeline.export --region wan_chai --check # the cross-document checks 
 tools/sync_generated.sh wan_chai causeway_bay       # → game/assets/generated/ + regions.json
 godot --headless --path game --import && tools/check.sh
 tools/export.sh [macos|web|android|ios]             # default: macos + web
+tools/android.sh [<version code>]                   # signed AAB for Play; keystore from GODOT_ANDROID_KEYSTORE_RELEASE_*
 ```
 
 - The chain calls each stage's own `main`, so full and partial builds cannot drift. `fetch` is the
