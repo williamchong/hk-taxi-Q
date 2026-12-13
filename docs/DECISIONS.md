@@ -4581,9 +4581,10 @@ the user's standing goal; it restates the traffic's own `bend` in the stage and 
     it is a ring, traced on seed 23: the bus must cross the centre line; the lane coming is a
     standing queue for the junction behind it (e7 → e94, e200), held at the give-way line by the
     cars turning in from e30, which stand behind the bus. No rule lets any of the three go.
-    What would: the bus's swing measured on the road's own curve instead of
-    `half_length x bend` (exact at a kink, about twice an arc's), in the traffic and in
-    `_Room.bend` together. Not built: it retunes every pass in the game.
+    A truer swing would not free it: `half_length x bend` is about twice an arc's, but the half
+    has 0.01 m to spare, so any swing sends the bus over the line. The ring breaks only at the
+    give-way line, where the queue coming waits on cars that cannot move: `_give_way_gap`'s,
+    not traced, and `signals.md` bars retuning it to clear a stand.
     Wan Chai e158, 2: a published bay alone, 1.37 m.
   - A wandering 12 m bus turning out of a back street swings its tail over the last bay before
     the mouth (Causeway Bay e179, e140; up to 1.43 m, under a second): 1 of 54 runs as shipped,
