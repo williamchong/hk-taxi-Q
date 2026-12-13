@@ -100,7 +100,9 @@ By `verify_traffic` line:
   car is only on one held by nothing: keep both (the deadlock argument). Signalled is gated at 0,
   unsignalled printed. A car clearing the last junction is not excused its next line
   (`_past_stopping`) and carries BOTH turns in `_turn_path`. Over the centre line only on a
-  give-way, which the line stages (`_oncoming_clear`, `_coming_over`).
+  give-way, which the line stages (`_oncoming_clear`, `_coming_over`): past a car coming
+  where it keeps its own lane and leaves both half widths and `side_clear_m` (`Q301`). Asking
+  for an empty lane stood a bus all drive on Causeway Bay's e7, 10 m wide.
 - `lane:` — `lane_at` and `Hit.lane_centre` share `RoadGraph._lane_centre` (`_bent_dir` rounds an
   interior vertex). A lane change is DRAWN turned (`Q244`, `Car.steer`, `drawn_pose`): the body,
   the instance and the beam take it, `car.pose` and every rule keep the road's heading, so the
@@ -128,6 +130,7 @@ By `verify_traffic` line:
   Two lanes of one road bound for one lane of the next file up (`_bound_for_one_lane`), and
   `_merging` waits for a car off another lane of its own road (`Q300`). Filing up only near the
   mouth was built and withdrawn.
+  A car turning into the mover's own lane is behind it, not beside it (`_lane_blocked`, `Q301`).
 - `parked:` — a parked vehicle is a car ahead that never moves, read off `ParkedLayer.is_standing`.
 - `near:` — `near_cars` is what the near miss reads (`Q175`). `FareSystem` finds the system by
   `GROUP`, so `--traffic=off` leaves none.

@@ -1900,8 +1900,8 @@ func _lane_goal(car: Car) -> float:
 ## `side_clear_m` from every parked vehicle in the way and the flank inside the
 ## kerbs — between two rows, against the near kerb, or across the centre line
 ## on a two-way road, which a car starts only while nothing comes the other way
-## (`parked.py`'s back street, "parked on one side and passed in the lane
-## left"). -1 where there is none.
+## that it has no room to pass (`parked.py`'s back street, "parked on one side
+## and passed in the lane left"). -1 where there is none.
 func _edge_out(car: Car) -> float:
 	var blocks: Array[Vector2] = []
 	var lane_m: float = 0.0
@@ -1932,26 +1932,42 @@ func _edge_out(car: Car) -> float:
 		return -1.0
 	var lanes: int = graph.lanes_each_way(car.edge)
 	var crosses: bool = not graph.is_one_way(car.edge) and out > float(lanes - 1)
-	if crosses and not car.over_centre and not _oncoming_clear(car, until_m):
+	if crosses and not car.over_centre and not _oncoming_clear(car, until_m, out, lane_m):
 		return -1.0
 	return out
 
 
 ## Whether no car coming the other way on `car`'s road, or turning into it that
-## way, is between `car` and `pass_look_m` past `until_m`. Two cars each
-## waiting at a parked vehicle for the other: the earlier in the fleet goes.
-func _oncoming_clear(car: Car, until_m: float) -> bool:
+## way, is between `car` and `pass_look_m` past `until_m` and in its way at
+## lane position `out`. One keeping its own lane `side_clear_m` clear of that
+## is passed abreast (`Q301`: a bus stood a whole drive beside a bay on
+## Causeway Bay's e7, 10 m wide, for a queue it cleared by 0.43 m). Two cars
+## each waiting at a parked vehicle for the other: the earlier in the fleet
+## goes.
+func _oncoming_clear(car: Car, until_m: float, out: float, lane_m: float) -> bool:
+	var far: float = float(graph.lane_positions(car.edge) - 1)
 	for other: Car in _cars_on(car.edge):
 		if other == car or not other.live or other.knocked:
 			continue
 		var at: float
+		var theirs: float
 		if not other.turning and other.edge == car.edge and other.along != car.along:
 			at = car.length_m - other.s
+			theirs = maxf(other.lane, other.lane_out)
 		elif other.turning and other.next_edge == car.edge and other.next_along != car.along:
 			at = car.length_m - other.join_m
+			theirs = other.next_lane
 		else:
 			continue
 		if at < car.s - car.half_length - other.half_length or at > until_m + profile.pass_look_m:
+			continue
+		# Its lane or the one it makes for, whichever is nearer the centre line;
+		# one passing a parked vehicle itself has no lane to be read by.
+		var abreast_m: float = (far - theirs - out) * lane_m
+		if (
+			not other.passing
+			and abreast_m >= car.half_width + other.half_width + profile.side_clear_m
+		):
 			continue
 		if (
 			car.held == Held.PARKED
@@ -2002,7 +2018,8 @@ func _lane_blocked(car: Car, toward: float) -> bool:
 		if other == car or not other.live or other.knocked:
 			continue
 		# Coming out of its turn beside this one: it stands at its join in the lane it
-		# joins, and a change across it ended up inside it (seed 4).
+		# joins, and a change across it ended up inside it (seed 4). One joining
+		# this car's own lane is behind it, never beside (`Q301`).
 		if other.turning:
 			if (
 				other.next_edge == car.edge
@@ -2011,6 +2028,7 @@ func _lane_blocked(car: Car, toward: float) -> bool:
 					absf(other.join_m - car.s) < car.half_length + other.half_length + profile.gap_m
 				)
 				and absf(other.next_lane - toward) < 1.0
+				and not same_lane(other.next_lane, car.lane)
 			):
 				return true
 			continue

@@ -277,6 +277,13 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q301` a car passes a parked vehicle abreast of one coming that leaves it room, and a car
+  turning in behind it is not beside it (2026-12-14, the user's call): the bus on Causeway
+  Bay's e7 had 0.43 m to spare past the queue coming and stood all drive. Over 18 routed seeds
+  Causeway Bay's cars stood 30 s fall 13 → 0, held behind parking 175,094 → 22,034 car-ticks,
+  metres 459,302 → 514,238, stops served 27 → 32. Open: a car still enters a junction it cannot
+  clear behind one under way; the wandering bus's tail, 2 of 54 runs; Causeway Bay drives 20 %
+  under `Q296`'s before.
 - `Q300` two lanes bound for one lane file up, and a merge is waited for off a car's own road
   too (2026-12-13): two cars abreast on Wan Chai's e618 met in e341's signalled junction on the
   joined drive's seed 4 once `Q299` moved the traffic. Open: `Q182`'s other merges; Causeway Bay

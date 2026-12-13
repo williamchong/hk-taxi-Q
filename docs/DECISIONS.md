@@ -4575,7 +4575,7 @@ the user's standing goal; it restates the traffic's own `bend` in the stage and 
   the walled streets kept out of circulation queue at its junctions; `cars` is the dial
   (`signals.md`), not moved.
 - Left, each on a mechanism this change does not touch:
-  - Causeway Bay e7, every car still stood 30 s there (13): a bus on a two-way bend beside a
+  - Causeway Bay e7 (closed by `Q301`), every car still stood 30 s there (13): a bus on a two-way bend beside a
     published bay, 3.11 m of 3.10 on its half before the bend's swing (`bend` 0.198, 1.19 m
     more for a 12 m bus). Published, so the stage leaves it. It stands on 13 of the 18 seeds and
     it is a ring, traced on seed 23: the bus must cross the centre line; the lane coming is a
@@ -4619,3 +4619,37 @@ goal. Answers one of `Q182`'s open merges by its mechanism, not by a seed or `IN
 - Cost, in `Q299`'s table: Causeway Bay drives 12 % less than without it. Over the 18 routed
   seeds the cars met head on in 1 run before and 0 after; the routed drive's signalled meetings
   (printed, not gated) read 3 → 5 joined and 0 → 3 Wan Chai, so `Q182`'s merges stay open.
+
+## `Q301` — A car passes a parked vehicle abreast of one coming that leaves it room, and a car turning in behind it is not beside it
+
+**Status.** Built 2026-12-14 for `P3-78`, on the user's call ("shouldn't the road allow 2 bus
+pass side by side", "B and Q should pass each other no problem"). Closes `Q299`'s e7.
+
+- Causeway Bay's e7 (Tung Lo Wan Road) is 10.26 m, two-way. Beside its bay a 12 m bus stands
+  0.427 of a lane out, 2.88 m from a car in the lane coming against 2.45 m for the two half
+  widths and `side_clear_m`: 0.43 m to spare. `_oncoming_clear` asked for the lane coming to be
+  empty, whatever the width.
+- `_oncoming_clear` passes a car coming that keeps its own lane, is not itself passing, and
+  leaves the two half widths and `side_clear_m` at the passer's position. The car's lane is the
+  nearer the centre line of where it is and where it makes for.
+- That alone moved nothing (seed 23: 20,641 m both ways). `_lane_blocked` held the bus's move
+  across for the car stopped in its turn behind it, joining the bus's own lane 2.7 m behind its
+  middle: read as beside it. A car turning into the mover's own lane is behind it, never
+  beside (`same_lane`). That alone: 22,609 m, the bus still stood. Both: 31,654 m, 0 stood.
+- 18 routed seeds, `Q300` as shipped → now:
+
+  | | held behind parking, car-ticks | cars stood 30 s | metres driven | stops served |
+  |---|---|---|---|---|
+  | Causeway Bay | 175,094 → 22,034 | 13 → 0 | 459,302 → 514,238 | 27 → 32 |
+  | Wan Chai | 17,639 → 17,316 | 2 → 1 | 1,258,279 → 1,216,571 | 109 → 108 |
+  | joined | 11,927 → 11,492 | 0 → 0 | 930,665 → 937,619 | 161 → 168 |
+
+  No two cars met head on in any of the 54 runs. Causeway Bay held by the car ahead 6.44 M →
+  6.26 M car-ticks, at a give-way line 3.84 M → 3.81 M: it drives 20 % under `Q296`'s before,
+  from 28 %. Signalled meetings on the routed drives (printed, not gated): Wan Chai 3 → 4,
+  joined 5 → 4.
+- Left: a wandering bus's tail over a bay as it turns out of a back street, 2 of 54 runs from 1
+  (Causeway Bay e179, e140 and now e147, the last not traced). Wan Chai's 3 % fewer metres, not
+  traced. A car still enters a junction behind one under way and stands in it when that one
+  stops (`_queued_past_join` counts only a held car): the user's second call, "C should not
+  turn in unless it can cleanly go", not built here.

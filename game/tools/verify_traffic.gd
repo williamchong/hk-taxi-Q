@@ -29,7 +29,8 @@
 ##   Some car must have moved out to pass one.
 ##   The `parked:` table is what the roster puts in the lanes, by source.
 ## - **No two cars meet head on**: a car edging out over the centre line round a
-##   parked vehicle waits for the way to clear, and one coming stops for it, so
+##   parked vehicle waits for the way to clear or for room to pass abreast
+##   (`Q301`), and one coming stops for it, so
 ##   two cars on one road, opposite ways, off the turn, never overlap in plan.
 ##   The free drive need not meet that case (Wan Chai's alone never does), so
 ##   `give way:` stages it: two cars on a back street, the rule held each way.
@@ -1174,8 +1175,10 @@ func _back_street_centre(system: TrafficSystem) -> Vector3:
 
 ## Two cars staged on a back street before the drive: one behind a parked
 ## vehicle in its only lane, one coming the other way. While the second is in
-## reach the first keeps its lane; gone, it makes for the centre line; and once
-## the first is out over it, the second stops for it.
+## reach and out where the first would pass, the first keeps its lane; with the
+## second in its own lane and room between them it passes abreast (`Q301`);
+## gone, it makes for the centre line; and once the first is out over it, the
+## second stops for it.
 func _check_give_way(system: TrafficSystem) -> void:
 	var passer: TrafficSystem.Car = system.cars[0]
 	var coming: TrafficSystem.Car = system.cars[1]
@@ -1190,14 +1193,28 @@ func _check_give_way(system: TrafficSystem) -> void:
 				continue
 			_stage(system, passer, edge, true, span.x - passer.half_length - 3.0)
 			coming.live = false
-			if system._lane_goal(passer) <= 0.0:
+			var out: float = system._lane_goal(passer)
+			if out <= 0.0:
 				continue
 			_stage(system, coming, edge, false, length_m - span.y - 10.0)
+			if system._lane_goal(passer) <= 0.0:
+				continue
 			staged = true
+			# Out where the passer would be, counted from the coming car's own kerb.
+			var met: float = float(system.graph.lane_positions(edge) - 1) - out
+			coming.lane = met
+			coming.lane_out = met
 			_expect(
 				system._lane_goal(passer) == 0.0,
 				"give way",
 				"a car behind a parked vehicle on edge %d keeps its lane while one comes" % edge
+			)
+			coming.lane = 0.0
+			coming.lane_out = 0.0
+			_expect(
+				system._lane_goal(passer) > 0.0,
+				"give way",
+				"and passes abreast of one that keeps its own lane and leaves it room"
 			)
 			passer.lane = system._lane_goal(passer)
 			passer.over_centre = true
@@ -1251,6 +1268,30 @@ func _check_lane_looks(
 	)
 	behind.speed = 0.5
 	_expect(not system._lane_blocked(behind, toward), "queue", "and does at a crawl")
+	# A car stopped part way through its turn onto the road (`Q301`): into the
+	# lane beside, it is across the move; into this car's own lane, behind it.
+	var kept_edge: int = ahead.next_edge
+	var kept_along: bool = ahead.next_along
+	var kept_join: float = ahead.join_m
+	var kept_lane: float = ahead.next_lane
+	ahead.turning = true
+	ahead.next_edge = behind.edge
+	ahead.next_along = behind.along
+	ahead.join_m = behind.s
+	ahead.next_lane = 0.0
+	var beside: bool = system._lane_blocked(behind, toward)
+	ahead.next_lane = behind.lane
+	var following: bool = system._lane_blocked(behind, toward)
+	ahead.turning = false
+	ahead.next_edge = kept_edge
+	ahead.next_along = kept_along
+	ahead.join_m = kept_join
+	ahead.next_lane = kept_lane
+	_expect(
+		beside and not following,
+		"queue",
+		"a car turning into the lane beside blocks a move across it, one into its own lane does not"
+	)
 	# A step across, it follows the car in the lane it is moving onto. Its own
 	# lane runs on into the next road: bound for the lane `ahead` is, it would
 	# follow it whatever lane it kept (`Q300`).
