@@ -4070,6 +4070,12 @@ hit). Owed: the handset drive, and the user's pick of `size_large` and `size_max
 - Not built: a dead band round a fixed pedal's middle (changes the pedals' feel; not asked for),
   and scaling the menu (its pages fill a phone's height; would need two columns or `Q223`'s
   scroll).
+- The overflow above is gone since `Q282`'s one line an option (2026-12-13, measured): on the
+  iPhone Air's 864-unit touch canvas less its home bar, the tallest option page, boot CONTROLS on
+  SLIDE with HANDBRAKE (`Q293`), tops out at 131 (zh) / 144 (en) against `margin_px.y / 2` 36;
+  only HOME with CONTINUE needs `_fit_height`, at 43 / 41. `verify_menu` `_check_fits_glass`
+  holds every column page of the boot menu and both pauses in both languages; with the squeeze
+  off, HOME fails at −29 / 9.
 ## `Q277` — The app icon is the taxi's tail mid-drift, layered on night asphalt
 
 **Status.** Built 2026-12-08 on the user's ask ("the back of a drifting taxi in chase cam") and

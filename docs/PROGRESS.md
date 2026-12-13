@@ -43,7 +43,7 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   `cars`.
 - `P3-9` (authenticity round 1, the Phase 3 gate): different drivers from `P3-9a`, on a handset.
 - Not started: `P3-1b`, the one-handed layout (`P3-5b`), `P4-5`, `P5-8`, `P5-14`.
-- Known gaps: four choice rows overflow a phone's top — CONTROLS on SLIDE, and a phone's free-drive pause DISPLAY (camera, frame rate, control size, hour; unshot) (`Q276`); signal heads at 16 of Wan Chai's 72 staged junctions and 7 of Causeway Bay's 21 do
+- Known gaps: signal heads at 16 of Wan Chai's 72 staged junctions and 7 of Causeway Bay's 21 do
   not show every stage (`P3-3e`); a new driver cut (below).
 
 **Driver artefact.** Host: <https://williamchong.itch.io/hong-kong-taxi-q>. The last named cut is

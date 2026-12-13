@@ -43,6 +43,7 @@ const LoadingCoverScript = preload("res://scripts/ui/loading_cover.gd")
 const ShaderWarmupScript = preload("res://scripts/ui/shader_warmup.gd")
 const FareTariffScript = preload("res://scripts/fares/fare_tariff.gd")
 const HudStyleScript = preload("res://scripts/ui/hud_style.gd")
+const HudLayoutScript = preload("res://scripts/ui/hud_layout.gd")
 const RunSaveScript = preload("res://scripts/core/run_save.gd")
 const GeneratedRegionsScript = preload("res://scripts/city/generated_regions.gd")
 
@@ -51,6 +52,11 @@ const SETTINGS_PATH: String = "user://verify_menu_settings.cfg"
 ## The file the saved-run round trip writes, never the player's run: every
 ## HOME this tool builds reads it, so none shows a run this machine drove.
 const RUN_PATH: String = "user://verify_menu_run.cfg"
+## The iPhone Air's home bar: `--safe-area`'s 30 of a 1368 x 630 window's
+## height, as a share of the canvas.
+const AIR_HOME_BAR_SHARE: float = 30.0 / 630.0
+## The menus `_check_fits_glass` holds to a phone's glass.
+const GLASS_MENUS: PackedStringArray = ["boot", "shift pause", "free pause"]
 
 ## Every string the menu asks for, so a row missing from the table is a
 ## failure here and not a bracketed key on screen.
@@ -314,6 +320,7 @@ func _check_pause() -> void:
 	await _check_pause_reset()
 	await _check_back_taps()
 	await _check_continue()
+	await _check_fits_glass()
 	await _check_options()
 	await _check_sheet()
 	await _check_stacked()
@@ -2048,6 +2055,76 @@ func _check_continue() -> void:
 		menu.queue_free()
 	RunSaveScript.clear()
 	await process_frame
+
+
+## Every column page stands on a phone's glass (`Q276`, `Q282`): wider than
+## 16:9, `expand` stretch keeps the canvas the touch table's `design_size`
+## tall (`HudLayout.apply_scale`), and the iPhone Air's home bar,
+## `--safe-area`'s 30 of 630 window pixels, takes its share off the bottom. On
+## the boot menu and both pauses, in either language, with CONTINUE on HOME and
+## SLIDE's response on CONTROLS — the tallest each page gets — each column's
+## top keeps `margin_px.y / 2` under the safe area's top.
+func _check_fits_glass() -> void:
+	var handset := load(HudLayoutScript.TOUCH_PATH) as HudLayoutScript
+	var canvas_height: float = handset.design_size.y
+	var home_bar: float = canvas_height * AIR_HOME_BAR_SHARE
+	# A headless run's canvas is the project window's, not the phone's, so the
+	# safe root is cut to the phone's own over the canvas's foot.
+	var viewport_height: float = root.get_visible_rect().size.y
+	var pages: Dictionary = StartMenuScript.Page
+	var run: RunSaveScript = RunSaveScript.new()
+	run.regions = GeneratedRegionsScript.resident()
+	run.books = {"earned_hkd": 12.0}
+	run.write()
+	SettingsScript.set_wheel(ControlOptionsScript.SLIDE)
+	for language: String in LANGUAGES:
+		SettingsScript.set_language(language)
+		for kind: String in GLASS_MENUS:
+			var pausing: bool = kind != "boot"
+			var menu: StartMenuScript = await _menu_for(true, true, pausing, kind == "shift pause")
+			menu._root.offset_top = viewport_height - canvas_height
+			menu._root.offset_bottom = -home_bar
+			await process_frame
+			_expect(
+				is_equal_approx(menu._root.size.y, canvas_height - home_bar),
+				"glass",
+				"the safe root is the phone's, less its home bar (read %.0f)" % menu._root.size.y
+			)
+			var floor_px: float = menu._profile.margin_px.y / 2.0
+			var checked: Array[int] = []
+			for page: int in menu._pages:
+				var column := menu._pages[page] as VBoxContainer
+				if column == null or column.get_parent() != menu._root:
+					continue
+				checked.append(page)
+				menu._show(page as StartMenuScript.Page)
+				# The second: `_fit_height`'s new separation re-sorts deferred.
+				await process_frame
+				await process_frame
+				var top: float = (
+					column.get_global_rect().position.y - menu._root.get_global_rect().position.y
+				)
+				_expect(
+					top >= floor_px - 1.0,
+					"glass",
+					(
+						"%s %s %s stands on a phone's glass (top %.0f, floor %.0f)"
+						% [language, kind, pages.keys()[page], top, floor_px]
+					)
+				)
+			var tallest: Array[int] = [
+				pages.PAUSE if pausing else pages.HOME, pages.CONTROLS, pages.DISPLAY
+			]
+			_expect(
+				tallest.all(func(page: int) -> bool: return page in checked),
+				"glass",
+				"%s %s's checked pages hold its root, CONTROLS and DISPLAY" % [language, kind]
+			)
+			menu.queue_free()
+			await process_frame
+	SettingsScript.set_language("")
+	SettingsScript.set_wheel("")
+	RunSaveScript.clear()
 
 
 ## The 成績表 as a picture (`P3-80`, `Q188`): offered beside the sheet but never
