@@ -998,6 +998,36 @@ func _check_rules() -> void:
 		"rules",
 		"with nothing parked, the kerb-side bound, nearest of the two"
 	)
+	# `Q300`: two lanes of one road into one lane of the next. The car behind
+	# follows the one ahead in the other lane, and waits at the mouth for it
+	# once it turns; in lanes that stay two, it does neither.
+	var behind := TrafficSystem.Car.new()
+	var ahead := TrafficSystem.Car.new()
+	for merger: TrafficSystem.Car in [behind, ahead]:
+		merger.edge = 3
+		merger.next_edge = 4
+	ahead.s = 10.0
+	ahead.lane = 1.0
+	ahead.lane_out = 1.0
+	_expect(
+		TrafficScript._on_path(behind, ahead) and not TrafficScript._on_path(ahead, behind),
+		"rules",
+		"two lanes bound for one file up, the car behind following"
+	)
+	ahead.turning = true
+	_expect(
+		TrafficScript._merging(behind, ahead) and not TrafficScript._on_path(behind, ahead),
+		"rules",
+		"and the one behind waits at the mouth once the other turns"
+	)
+	ahead.next_lane = 1.0
+	var kept_apart: bool = not TrafficScript._merging(behind, ahead)
+	ahead.turning = false
+	_expect(
+		kept_apart and not TrafficScript._on_path(behind, ahead),
+		"rules",
+		"bound for two lanes they pass abreast"
+	)
 	# A left turn: in heading north (-z) at the origin, out heading west (-x)
 	# from (-6, 0, -6); the lines meet at (0, 0, -6), and the cubic is the
 	# quadratic bent there.
@@ -1221,8 +1251,11 @@ func _check_lane_looks(
 	)
 	behind.speed = 0.5
 	_expect(not system._lane_blocked(behind, toward), "queue", "and does at a crawl")
-	# A step across, it follows the car in the lane it is moving onto.
+	# A step across, it follows the car in the lane it is moving onto. Its own
+	# lane runs on into the next road: bound for the lane `ahead` is, it would
+	# follow it whatever lane it kept (`Q300`).
 	behind.lane = toward
+	behind.next_lane = ahead.next_lane + 1.0
 	behind.shift = 1
 	var onto: bool = TrafficSystem._on_path(behind, ahead)
 	behind.shift = 0

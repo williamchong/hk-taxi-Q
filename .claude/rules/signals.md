@@ -120,11 +120,14 @@ By `verify_traffic` line:
   once. A join with no lane centre clear lands beside the parked row (`_join_out`, `Q298`): in
   its own way's lanes, never over the centre line, and only after the whole lanes and `Q290`'s
   halves. Paste the routed drive's `pinch:` lines for both regions and joined, and for a join or
-  parking change the six-seed table (`--routed-seed=` 1, 2, 4, 7, 8, 23).
+  parking change the 18-seed table (`parked.md`, `Q299`).
 - `queue:` — the lane is the turn's (left nearside, right offside); a lane change needs room to
   stop from the closing speed (`_lane_blocked`, `_moving_onto`); a car ahead on its own edge is as
   far as the road says (`_leads_on_edge`).
   A replan keeps a move only from exactly its lane (`Q270`): never `same_lane` there.
+  Two lanes of one road bound for one lane of the next file up (`_bound_for_one_lane`), and
+  `_merging` waits for a car off another lane of its own road (`Q300`). Filing up only near the
+  mouth was built and withdrawn.
 - `parked:` — a parked vehicle is a car ahead that never moves, read off `ParkedLayer.is_standing`.
 - `near:` — `near_cars` is what the near miss reads (`Q175`). `FareSystem` finds the system by
   `GROUP`, so `--traffic=off` leaves none.

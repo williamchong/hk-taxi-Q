@@ -2579,7 +2579,14 @@ static func _on_path(car: Car, other: Car) -> bool:
 	if not car.turning and other.edge == car.edge and other.along == car.along:
 		if other.turning:
 			return same_lane(car.lane, other.lane_out)
-		return other.s > car.s and (same_lane(car.lane, other.lane) or _moving_onto(car, other))
+		return (
+			other.s > car.s
+			and (
+				same_lane(car.lane, other.lane)
+				or _moving_onto(car, other)
+				or _bound_for_one_lane(car, other)
+			)
+		)
 	if car.next_edge < 0:
 		return false
 	if other.edge == car.next_edge and other.along == car.next_along and not other.turning:
@@ -2593,6 +2600,19 @@ static func _on_path(car: Car, other: Car) -> bool:
 		and other.next_along == car.next_along
 		and same_lane(car.next_lane, other.next_lane)
 		and other.turn_len - other.turn_u < car.turn_len - car.turn_u
+	)
+
+
+## Whether `car` and `other`, on one road in two lanes, leave it for one lane of
+## the same road: the one behind follows the one ahead from here, and they
+## reach the mouth in file. Abreast, the first to turn swept the other's nose
+## (Wan Chai's e618, two lanes one way, into e341's one; `Q300`).
+static func _bound_for_one_lane(car: Car, other: Car) -> bool:
+	return (
+		car.next_edge >= 0
+		and other.next_edge == car.next_edge
+		and other.next_along == car.next_along
+		and same_lane(car.next_lane, other.next_lane)
 	)
 
 
@@ -2631,8 +2651,10 @@ static func _coming_over(car: Car, other: Car) -> bool:
 	)
 
 
-## Whether `other`, off another edge, is turning into the lane `car` is about
-## to join — a merge `car` waits at the mouth for.
+## Whether `other`, off another edge or another lane of `car`'s own, is turning
+## into the lane `car` is about to join — a merge `car` waits at the mouth for.
+## A car ahead in `car`'s own lane is followed, not waited for; two lanes of one
+## road into a road with one are a merge like any other (`Q300`).
 static func _merging(car: Car, other: Car) -> bool:
 	return (
 		not car.turning
@@ -2641,7 +2663,9 @@ static func _merging(car: Car, other: Car) -> bool:
 		and other.next_edge == car.next_edge
 		and other.next_along == car.next_along
 		and same_lane(car.next_lane, other.next_lane)
-		and not (other.edge == car.edge and other.along == car.along)
+		and not (
+			other.edge == car.edge and other.along == car.along and same_lane(car.lane, other.lane)
+		)
 	)
 
 
