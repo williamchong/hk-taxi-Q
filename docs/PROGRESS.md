@@ -282,7 +282,9 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   (2026-12-13): held behind parking in Causeway Bay's routed drive 103,918 → 61,515 car-ticks,
   stops served 0 → 2 (seeds 1 and 4 still 0, so still printed). Open: rows on opposite kerbs a few
   metres apart read as one wall, e158's edge-out held by a car turning in behind, and the nearside
-  landing for a blocked right turn.
+  landing for a blocked right turn. A join over the centre line was built and withdrawn (no gain,
+  or three gates failed). Owed by the user: whether a fill car may leave a bus route less than a
+  bus's room (`parked`).
 - `Q294` Android's back does what the cancel key does and quits only from HOME or a REPORT
   (2026-12-13); Godot's own quit is off while a menu is up. Open: the handset.
 - `Q293` the touch handbrake's side is a CONTROLS pick, LEFT or RIGHT, default the steering

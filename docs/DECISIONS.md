@@ -4461,6 +4461,16 @@ and a new player did not see what the pad was for. Owed: a handset and a new pla
   wall, and a fill car whose own `bend` is 1.0. Sampling `bend` only between the mouths moved
   nothing in Causeway Bay's six seeded routed drives (joined seed 7 by 16 car-ticks) and was
   withdrawn.
+- Built, measured and withdrawn: a join onto a two-way road with none of its own lanes clear
+  stepping over the centre line, half a lane at a time, held at the mouth until nothing comes
+  (the bus on e158, one lane each way, standing at the mouth on seeds 1, 4 and 23). Tested from
+  the turn's lane across, it passed every gate, but Causeway Bay served 7 stops over the six
+  seeds against 7 without it, with seeds 1 and 4 still at 0. Tested at the landing alone, it
+  failed three gates (a car inside a parked vehicle on Causeway Bay seed 1, a head-on joined
+  seed 8, a signalled meeting) and served 0 on seed 23. Each moved the jam rather than clearing
+  it: Causeway Bay's 0-stop seeds are the whole back-street network's jam, not one join rule.
+  Whether a bus route takes an invented fill car that leaves less than a bus's room is a
+  `parked` stage question (only the tram's path refuses one, `Q176`), and is the user's call.
 - Open: those two road stands (`_edge_out` merges rows staggered along the road); Causeway Bay's
   e158, where a car edging out at lane 0.05 is held by a car turning in behind it, which
   `_lane_blocked` counts as beside it; and the nearside landing for that right turn.
