@@ -832,7 +832,10 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
   from `fastlane/metadata/`, the short description from `fastlane/play/`, the 16:9 phone
   screenshots and the feature graphic (`tools/feature_graphic.py`, the title over a HUD-less
   frame) from `fastlane/screenshots_play/`, and the game's icon at 512 px. It wants a service
-  account's key in `SUPPLY_JSON_KEY`.
+  account's key in `SUPPLY_JSON_KEY`. `fastlane android internal` sends `tools/android.sh`'s bundle
+  to the internal track with the same key, each locale's `release_notes.txt` as its notes when it
+  fits Play's 500 characters (one that does not goes up with none); `status:draft` while Play
+  still holds the app as a draft, which refuses a completed release.
 
 ### Looking at it
 

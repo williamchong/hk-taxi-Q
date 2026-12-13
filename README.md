@@ -114,7 +114,8 @@ IOS_TEAM_ID=<team> tools/ios.sh testflight   # archive and upload to TestFlight
 The App Store listing is text in `fastlane/metadata/`. `tools/store_screenshots.sh` takes its
 screenshots and `fastlane metadata` sends both, with an App Store Connect API key in the
 environment (see `fastlane/Fastfile`). `fastlane android metadata` sends the same text, with Play's
-own screenshots and feature graphic, to Google Play.
+own screenshots and feature graphic, to Google Play, and `fastlane android internal` uploads
+`tools/android.sh`'s bundle to Play's internal track.
 
 ## Documentation
 

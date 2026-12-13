@@ -12,7 +12,8 @@
 # again). Its text is the App Store's, so it is written once: the name and
 # description from fastlane/metadata/, with only Play's short description of
 # its own in fastlane/play/. The images are tools/store_screenshots.sh's, in
-# fastlane/screenshots_play/, and the icon is the game's own.
+# fastlane/screenshots_play/, and the icon is the game's own. The same key
+# sends tools/android.sh's bundle to the internal track.
 #
 # App Store Connect takes the review notes only with a contact beside them,
 # and a name and a phone number do not belong in a public repository: the
@@ -30,6 +31,8 @@ APP_VERSION = "1.0.2"
 RELEASED_STATES = %w[READY_FOR_SALE REPLACED_WITH_NEW_VERSION DEVELOPER_REMOVED_FROM_SALE REMOVED_FROM_SALE].freeze
 # Play locale => App Store locale, whose name and description it takes.
 PLAY_LOCALES = { "en-US" => "en-US", "zh-HK" => "zh-Hant" }.freeze
+# The most characters Play takes in a release's notes for one language.
+PLAY_NOTES_MAX = 500
 
 def review_information
   contact = %w[FIRST_NAME LAST_NAME PHONE EMAIL].map { |k| ENV["APP_REVIEW_#{k}"] }
@@ -158,6 +161,42 @@ platform :android do
       skip_upload_changelogs: true,
       # An image Play already holds is not sent again.
       sync_image_upload: true
+    )
+  end
+
+  desc "Upload tools/android.sh's signed bundle to Play's internal track (aab:<path>, status:draft while Play still calls the app a draft), with each locale's App Store release notes that fit Play's 500 characters"
+  lane :internal do |options|
+    root = File.expand_path("..", __dir__)
+    aab = File.expand_path(options[:aab] || "build/android/hk-taxi-Q.aab", root)
+    status = options[:status] || "completed"
+    UI.user_error!("status must be completed or draft: #{status}") unless %w[completed draft].include?(status)
+    UI.user_error!("no bundle at #{aab}: run tools/android.sh") unless File.file?(aab)
+
+    # supply reads a release's notes from <locale>/changelogs/default.txt when
+    # no file is named for the bundle's version code.
+    out = File.join(root, "build", "play", "release")
+    FileUtils.rm_rf(out)
+    PLAY_LOCALES.each do |play, store|
+      notes = File.read(File.join(root, "fastlane", "metadata", store, "release_notes.txt")).strip
+      if notes.length > PLAY_NOTES_MAX
+        UI.important("#{store}/release_notes.txt is #{notes.length} characters, over Play's #{PLAY_NOTES_MAX}: #{play} goes up with no notes")
+        next
+      end
+      dir = File.join(out, play, "changelogs")
+      FileUtils.mkdir_p(dir)
+      File.write(File.join(dir, "default.txt"), notes)
+    end
+    upload_to_play_store(
+      package_name: APP_IDENTIFIER,
+      aab: aab,
+      track: "internal",
+      # Play refuses a completed release on an app it has never published.
+      release_status: status,
+      metadata_path: out,
+      # The listing is the metadata lane's.
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
     )
   end
 end
