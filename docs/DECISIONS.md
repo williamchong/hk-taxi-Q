@@ -4479,7 +4479,8 @@ and a new player did not see what the pad was for. Owed: a handset and a new pla
   (711 → 699 placed, none standing at the drives' hours), Causeway Bay 24 and 2 (340 → 317).
   Causeway Bay's routed drive serves 2, 2, 3, 3, 3 and 1 stops on seeds 1, 2, 23, 4, 7 and 8
   (7 → 14 in all, none at 0), so its stops served are gated like Wan Chai's and joined's, and
-  `ROUTED_SERVED_PRINTED` is gone. Owed: the drive by day and night the parked rule asks.
+  `ROUTED_SERVED_PRINTED` is gone. Driven on Tung Lo Wan Road (e158) at `--time-of-day` 0.174
+  and 0.9: its bus stop's kerb stands clear, no console error.
 - Open: those two road stands (`_edge_out` merges rows staggered along the road); Causeway Bay's
   e158, where a car edging out at lane 0.05 is held by a car turning in behind it, which
   `_lane_blocked` counts as beside it; and the nearside landing for that right turn.

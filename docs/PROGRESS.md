@@ -285,7 +285,7 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   landing for a blocked right turn. A join over the centre line was built and withdrawn (no gain,
   or three gates failed). On the user's call `parked` refuses fill or a frontage leaving a route's
   stop road less than its bus's room (`narrow_for_route`): Causeway Bay serves stops on all six
-  seeds (7 → 14) and is gated. Owed: a drive by day and night.
+  seeds (7 → 14) and is gated; driven by day and night on Tung Lo Wan Road.
 - `Q294` Android's back does what the cancel key does and quits only from HOME or a REPORT
   (2026-12-13); Godot's own quit is off while a menu is up. Open: the handset.
 - `Q293` the touch handbrake's side is a CONTROLS pick, LEFT or RIGHT, default the steering
