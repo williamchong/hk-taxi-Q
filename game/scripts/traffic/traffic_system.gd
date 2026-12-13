@@ -1507,7 +1507,8 @@ func _try_spawn(car: Car, here: Vector3) -> void:
 	if length_m < profile.spawn_clear_m:
 		return
 	var s: float = _rng.randf_range(0.2, 0.6) * length_m
-	var at: Vector3 = graph.lane_at(edge, s if along else length_m - s, along)
+	var edge_m: float = s if along else length_m - s
+	var at: Vector3 = graph.lane_at(edge, edge_m, along)
 	if not _in_ring_and_clear(at, here):
 		return
 	# Never where a red ahead could not be stopped for from the spawn speed.
@@ -1535,8 +1536,11 @@ func _try_spawn(car: Car, here: Vector3) -> void:
 		< INF
 	):
 		return
-	# Last, after every cheap refusal: it may cast a ray.
-	var fade: float = placed_fade(at)
+	# Last, after every cheap refusal: it may cast a ray. At the lane the car
+	# takes, not the nearside one `at` is in: a car rolled into the offside lane
+	# stood clear of the corner that hid `at` (Wan Chai's e307, 71 m from the
+	# camera, `Q298`).
+	var fade: float = placed_fade(graph.lane_at(edge, edge_m, along, lane))
 	if fade < 0.0:
 		return
 	_place(car, edge, along, s, lane, 0.5)
@@ -1694,6 +1698,12 @@ func _pick_lanes(car: Car) -> void:
 				car.lane_out = lane
 				join = lane
 				break
+	if join < 0.0:
+		# No lane's centre clear, and room beside one (`Q298`): a wide lane
+		# with a bay down its kerb is driven beside the bay, not down its middle.
+		join = _join_out(car)
+		if join >= 0.0 and side == 0:
+			car.lane_out = join
 	car.join_clear = join >= 0.0
 	car.next_lane = join if car.join_clear else car.next_lane
 
@@ -1722,6 +1732,66 @@ func _join_blocked(car: Car, from: float, to: float) -> bool:
 		if _nearest_past_join(car, lane, car.join_m + profile.lane_change_m) < INF:
 			return true
 	return false
+
+
+## The lane position nearest the turn's own on the road it joins that keeps
+## `side_clear_m` from every parked vehicle within `lane_change_m` past the
+## join, the flank inside the kerb and the car on its own way's lanes, never
+## over a two-way road's centre line; -1 where there is none. A position
+## kerbward of the nearside lane's centre reads as none, as `_lane_goal` reads
+## `_edge_out`'s. `_edge_out`'s
+## answer for the road ahead, asked of the road the turn lands on (`Q298`):
+## Causeway Bay's e128 is one lane 5.8 m wide with bays down one kerb, 3.86 m
+## clear beside them and its lane's centre 0.15 of a lane inside their reach.
+func _join_out(car: Car) -> float:
+	var next_length: float = graph.plan_length_of(car.next_edge)
+	var blocks: Array[Vector2] = []
+	var lane_m: float = 0.0
+	for parked: Parked in parked_on(car.next_edge):
+		var span: Vector2 = parked.span(car.next_along, next_length)
+		if (
+			not parked.standing()
+			or span.y <= car.join_m
+			or span.x >= car.join_m + profile.lane_change_m
+		):
+			continue
+		var across: Vector2 = parked.across_along if car.next_along else parked.across_against
+		var room: float = (
+			(car.half_width + car.half_length * parked.bend + profile.side_clear_m) / parked.lane_m
+		)
+		blocks.append(Vector2(across.x - room, across.y + room))
+		lane_m = parked.lane_m
+	if lane_m <= 0.0:
+		return -1.0
+	var low: float = -0.5 + car.half_width / lane_m
+	var high: float = float(graph.lanes_each_way(car.next_edge)) - 0.5 - car.half_width / lane_m
+	return _clear_position(blocks, lane_m, low, high, car.next_lane)
+
+
+## The position in `low`..`high` nearest `wanted` outside every one of
+## `blocks`, lane positions each; -1 where there is none.
+static func _clear_position(
+	blocks: Array[Vector2], lane_m: float, low: float, high: float, wanted: float
+) -> float:
+	var candidates: Array[float] = [low, high]
+	for block: Vector2 in blocks:
+		# A centimetre past each: exactly on a block's edge reads as inside it.
+		candidates.append(block.x - 0.01 / lane_m)
+		candidates.append(block.y + 0.01 / lane_m)
+	var out: float = -1.0
+	var nearest: float = INF
+	for at: float in candidates:
+		if at < low or at > high or absf(at - wanted) >= nearest:
+			continue
+		var clear: bool = true
+		for block: Vector2 in blocks:
+			if block.x < at and at < block.y:
+				clear = false
+				break
+		if clear:
+			nearest = absf(at - wanted)
+			out = at
+	return out
 
 
 ## Up to `REPLAN_TRIES` other moves, the first whose lane the car is already in
@@ -1857,25 +1927,8 @@ func _edge_out(car: Car) -> float:
 	# and the room is kept from the parked vehicles, not from a kerb face.
 	var low: float = -0.5 + car.half_width / lane_m
 	var high: float = float(graph.lane_positions(car.edge)) - 0.5 - car.half_width / lane_m
-	var candidates: Array[float] = [low, high]
-	for block: Vector2 in blocks:
-		# A centimetre past each: exactly on a block's edge reads as inside it.
-		candidates.append(block.x - 0.01 / lane_m)
-		candidates.append(block.y + 0.01 / lane_m)
-	var out: float = -1.0
-	var nearest: float = INF
-	for at: float in candidates:
-		if at < low or at > high or absf(at - car.lane_out) >= nearest:
-			continue
-		var clear: bool = true
-		for block: Vector2 in blocks:
-			if block.x < at and at < block.y:
-				clear = false
-				break
-		if clear:
-			nearest = absf(at - car.lane_out)
-			out = at
-	if nearest == INF:
+	var out: float = _clear_position(blocks, lane_m, low, high, car.lane_out)
+	if out < 0.0:
 		return -1.0
 	var lanes: int = graph.lanes_each_way(car.edge)
 	var crosses: bool = not graph.is_one_way(car.edge) and out > float(lanes - 1)

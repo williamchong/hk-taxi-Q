@@ -165,6 +165,9 @@ const PARTS: Array[String] = [
 	"drive4", "hours", "drive3", "drive2", "drive0", "drive1", "drive5", "checks"
 ]
 const PART_ARG: String = "--part="
+## `-- --routed-seed=<n>` drives the routed fleet on another seed than the
+## third: a measurement over seeds (`Q295`, `Q296`), never `check.sh`'s run.
+const ROUTED_SEED_ARG: String = "--routed-seed="
 
 ## The camera the last drive runs under (`Q219`), or null.
 var _camera: Camera3D = null
@@ -228,6 +231,9 @@ func _run() -> void:
 			# The third: a kerbside stop is a rare thing, and the second fleet
 			# pulled up at none in Wan Chai once the spawn was weighted (`Q219`).
 			seed = SEEDS[2]
+			var asked: String = CommandLine.value(ROUTED_SEED_ARG)
+			if asked.is_valid_int():
+				seed = int(asked)
 		var system: TrafficSystem = TrafficScript.new()
 		if routed:
 			system.hour_override = ROUTED_HOUR
@@ -964,6 +970,33 @@ func _check_rules() -> void:
 		is_equal_approx(TrafficScript.stopping_speed(16.0 + 2.0 / 3.0, 3.0), 10.0),
 		"rules",
 		"the stopping speed inverts the stopping distance"
+	)
+	# `Q298`: a 5.8 m lane with a bay's reach over its centre, to 0.1 of a
+	# lane past it; the kerb is at -0.5 and the car is 0.15 of a lane half wide.
+	var bay: Array[Vector2] = [Vector2(-0.6, 0.1)]
+	var beside: float = TrafficScript._clear_position(bay, 5.8, -0.35, 0.35, 0.0)
+	_expect(
+		beside > 0.1 and beside < 0.11,
+		"rules",
+		"a join lands beside the row, a centimetre past its reach (%.3f)" % beside
+	)
+	_expect(
+		TrafficScript._clear_position(bay, 5.8, -0.35, 0.05, 0.0) < 0.0,
+		"rules",
+		"and nowhere when the room is past its own way"
+	)
+	var rows: Array[Vector2] = [Vector2(-0.6, 0.1), Vector2(0.9, 1.6)]
+	_expect(
+		is_equal_approx(
+			TrafficScript._clear_position(rows, 5.8, -0.35, 1.35, 1.0), 0.9 - 0.01 / 5.8
+		),
+		"rules",
+		"between two rows, the side nearer the lane wanted"
+	)
+	_expect(
+		is_equal_approx(TrafficScript._clear_position([], 5.8, -0.35, 0.35, 0.0), -0.35),
+		"rules",
+		"with nothing parked, the kerb-side bound, nearest of the two"
 	)
 	# A left turn: in heading north (-z) at the origin, out heading west (-x)
 	# from (-6, 0, -6); the lines meet at (0, 0, -6), and the cubic is the

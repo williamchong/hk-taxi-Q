@@ -117,7 +117,10 @@ By `verify_traffic` line:
   Past the join the car lies along its lane, so a parked vehicle there is reached by the road's
   `bend` alone, never a swing for the turn (`Q295`). Within `straight_deg` of turning back, the
   side is where the road out lies, never the angle's sign; a junction walk takes each stub move
-  once. Paste the routed drive's `pinch:` lines for both regions and joined.
+  once. A join with no lane centre clear lands beside the parked row (`_join_out`, `Q298`): in
+  its own way's lanes, never over the centre line, and only after the whole lanes and `Q290`'s
+  halves. Paste the routed drive's `pinch:` lines for both regions and joined, and for a join or
+  parking change the six-seed table (`--routed-seed=` 1, 2, 4, 7, 8, 23).
 - `queue:` — the lane is the turn's (left nearside, right offside); a lane change needs room to
   stop from the closing speed (`_lane_blocked`, `_moving_onto`); a car ahead on its own edge is as
   far as the road says (`_leads_on_edge`).
