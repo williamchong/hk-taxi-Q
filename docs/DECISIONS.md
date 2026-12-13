@@ -4582,9 +4582,11 @@ the user's standing goal; it restates the traffic's own `bend` in the stage and 
     standing queue for the junction behind it (e7 → e94, e200), held at the give-way line by the
     cars turning in from e30, which stand behind the bus. No rule lets any of the three go.
     A truer swing would not free it: `half_length x bend` is about twice an arc's, but the half
-    has 0.01 m to spare, so any swing sends the bus over the line. The ring breaks only at the
-    give-way line, where the queue coming waits on cars that cannot move: `_give_way_gap`'s,
-    not traced, and `signals.md` bars retuning it to clear a stand.
+    has 0.01 m to spare, so any swing sends the bus over the line. The car the queue waits on
+    followed the bus through the junction while it still rolled and stood in its turn when the
+    bus stopped: `_queued_past_join` counts only a held car. Built and withdrawn: counting a
+    car under way on the road too. The bus stood as before (seed 23: 20,641 → 20,854 m, 2 stops
+    both ways) and Wan Chai's gated seed 4 met in a signalled junction, 20 car-ticks.
     Wan Chai e158, 2: a published bay alone, 1.37 m.
   - A wandering 12 m bus turning out of a back street swings its tail over the last bay before
     the mouth (Causeway Bay e179, e140; up to 1.43 m, under a second): 1 of 54 runs as shipped,
