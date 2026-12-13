@@ -1033,6 +1033,33 @@ func _check_rules() -> void:
 		"rules",
 		"bound for two lanes they pass abreast"
 	)
+	# `Q303`: a car in its turn onto another's road behind it follows it, and is
+	# never given way to; one joining ahead of it, or the other way, still is.
+	var led := TrafficSystem.Car.new()
+	var joiner := TrafficSystem.Car.new()
+	led.edge = 5
+	led.s = 20.0
+	joiner.turning = true
+	joiner.next_edge = 5
+	joiner.join_m = 10.0
+	var follows: bool = TrafficScript._joins_behind(led, joiner)
+	joiner.join_m = 30.0
+	var joins_ahead: bool = TrafficScript._joins_behind(led, joiner)
+	joiner.join_m = 10.0
+	joiner.next_lane = 1.0
+	var beside_it: bool = TrafficScript._joins_behind(led, joiner)
+	joiner.next_lane = 0.0
+	joiner.next_along = not led.along
+	_expect(
+		(
+			follows
+			and not joins_ahead
+			and not beside_it
+			and not TrafficScript._joins_behind(led, joiner)
+		),
+		"rules",
+		"a car turning in behind another in its lane, its way, is not given way to"
+	)
 	# A left turn: in heading north (-z) at the origin, out heading west (-x)
 	# from (-6, 0, -6); the lines meet at (0, 0, -6), and the cubic is the
 	# quadratic bent there.
@@ -1272,8 +1299,9 @@ func _check_lane_looks(
 	)
 	behind.speed = 0.5
 	_expect(not system._lane_blocked(behind, toward), "queue", "and does at a crawl")
-	# A car stopped part way through its turn onto the road (`Q301`): into the
-	# lane beside, it is across the move; into this car's own lane, behind it.
+	# A car part way through its turn onto the road (`Q301`): into the lane
+	# beside, it is across the move; stood in its turn into this car's own
+	# lane, behind it; still under way into that lane, where the move ends.
 	var kept_edge: int = ahead.next_edge
 	var kept_along: bool = ahead.next_along
 	var kept_join: float = ahead.join_m
@@ -1286,15 +1314,18 @@ func _check_lane_looks(
 	var beside: bool = system._lane_blocked(behind, toward)
 	ahead.next_lane = behind.lane
 	var following: bool = system._lane_blocked(behind, toward)
+	ahead.speed = system.profile.turn_mps
+	var arriving: bool = system._lane_blocked(behind, toward)
+	ahead.speed = 0.0
 	ahead.turning = false
 	ahead.next_edge = kept_edge
 	ahead.next_along = kept_along
 	ahead.join_m = kept_join
 	ahead.next_lane = kept_lane
 	_expect(
-		beside and not following,
+		beside and not following and arriving,
 		"queue",
-		"a car turning into the lane beside blocks a move across it, one into its own lane does not"
+		"a car turning into the lane beside blocks a move across, one stood in its turn behind does not, one arriving does"
 	)
 	# A step across, it follows the car in the lane it is moving onto. Its own
 	# lane runs on into the next road: bound for the lane `ahead` is, it would

@@ -277,6 +277,12 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q303` a car never gives way to one turning into its own lane behind it (2026-12-14): a bus
+  on Causeway Bay's e155 gave way for four minutes to the car stood in the junction behind
+  its tail. Over 18 routed seeds Causeway Bay drives 514,238 → 536,611 m, Wan Chai 1,216,571 →
+  1,345,088, joined 937,619 → 959,783; Causeway Bay's waiting behind a car stood in the box
+  falls 2.11 M → 0.41 M car-ticks. The box rule over a car under way was built twice and
+  withdrawn (3–11 % of the distance, a third of Causeway Bay's stops served).
 - `Q302` where Causeway Bay's junction waiting ends (2026-12-14, measured, nothing built): over
   18 routed seeds 37 % at a red, 27 % at moving traffic with priority, 19 % at a car stood in
   the box of a junction with no signal, 11 % untraced, no rings. `verify_traffic`'s routed
@@ -370,53 +376,40 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
 - Speed-limit signs (73) on hold (`Q65`); deviation boards ship on an ungraded assumption (`Q66`);
   the sign survey's plate box and `_plate_box` disagree on 10 of 21 faces (`Q68`).
 
-### Traffic beside parking and at junctions: residue and the plan (`Q296`–`Q302`)
+### Traffic beside parking and at junctions: residue and the plan (`Q296`–`Q303`)
 
-As of 2026-12-14, on 18 routed seeds (`parked.md`). Committed through `Q302`.
+As of 2026-12-14, on 18 routed seeds (`parked.md`). Committed through `Q303`.
 
 Residue:
 
-- **Causeway Bay drives 20 % under `Q296`'s before** (641,221 → 514,238 m). Its waiting ends at
-  a red 37 %, at moving traffic with priority 27 %, at a car stood in the box 19 %, untraced
-  11 % (`Q302`). `cars = 60` is the user's (`Q219`).
+- **Causeway Bay drives 16 % under `Q296`'s before** (641,221 → 536,611 m). Its waiting ends at
+  a red 45 %, at moving traffic with priority 33 %, untraced 11 % (`Q303`). `cars = 60` is the
+  user's (`Q219`).
 - **A car turns in behind one still under way and stands in the box when that one stops**:
-  138,186 car-ticks, every one at a junction with no signal, on two 32 m exits (e156 → e155,
-  e7 → e48). The user's call: "C should not turn in unless it can cleanly go".
-- **A bus gives way to the car stood in the junction behind its own tail** (e155, four minutes
-  on seed 1): a ring of two that `Q302`'s tally read as "a car stood in the box".
+  30,785 car-ticks in Causeway Bay, from 138,186. The user's call, "C should not turn in
+  unless it can cleanly go", was built twice as a box rule and withdrawn on its cost (`Q303`).
 - **A 12 m bus enters a short link only when no car waits on it**: the 32–42 m links from e7 to
   e160 leave 14–19 m between the mouth and the next line.
-- **A wandering bus's tail over a bay as it turns out of a back street**, 2 of 54 runs
-  (Causeway Bay e179, e140, e147). Needs a long vehicle's turn; `Q181` settled no bus profile.
+- **A wandering bus's tail over a bay as it turns out of a back street**, 1 of 54 runs
+  (Causeway Bay e179; e140 and e147 before). Needs a long vehicle's turn; `Q181` settled no
+  bus profile.
 - **`Q182`'s signalled merges**: routed drives meet in a signalled junction 4 times in Wan Chai
-  and 4 joined (printed, not gated).
+  and 7 joined (printed, not gated).
 - **Published bays alone under 2.4 m**: Causeway Bay e11, e10; Wan Chai e115, e44, e158. Left
   by `parked.md`'s rule.
-- **Wan Chai e158** (Canal Road West): a car stands 30 s with 3.48 m of room against 2.40. Not
-  traced.
-- **The kerbside-stop gate** fails on 8 of 54 runs, each one that picked few kerbside stops.
+- **Wan Chai e158** (Canal Road West): a car stands 30 s with 3.48 m of room against 2.40, 2 in
+  18 seeds. Not traced.
+- **The kerbside-stop gate** fails on 9 of 54 runs, each one that picked few kerbside stops.
 
 Plan, in order, each graded on the 18-seed table and `junction:` before and after:
 
-1. Built and not committed, no record yet: a car never gives way to one turning onto its own road
-   behind it (`_joins_behind`). Causeway Bay 514,238 → 536,147 m, Wan Chai 1,216,571 →
-   1,307,871, joined 937,619 → 963,886; waiting on a car stood in the box 2.11 M → 0.29 M
-   car-ticks. It moved two buses onto Causeway Bay's e158 where one turned in behind the other
-   still rolling to its stop and ended 0.2 m inside it (seed 2, 387 car-ticks), and Wan Chai's
-   stands at e158 rose 1 → 6.
-2. On trial, no record yet: the box rule counts a car under way on the exit lane, not only a held
-   one (`_queued_past_join`). On five drives the overlap is gone, both gated wandering drives
-   pass (an earlier build of this failed Wan Chai's seed 4 before `Q301`), Wan Chai seed 1
-   drives 12 % further with no stand, and Causeway Bay's two seeds drive 13 % and 5 % less. If
-   the table costs Causeway Bay, narrow it to a vehicle that would not fit behind the one ahead
-   stopped where it is.
-3. Trace Wan Chai e158 if it still stands after 1 and 2.
-4. Greens by an approach's lanes, still a pure function of the clock: every stage has 15 s
-   whatever its lanes, and reds are the largest share.
-5. Read the 27 % at moving traffic before touching it: whether the paths waited on cross.
-6. `Q182`'s merges into one lane at a signal.
-
-Owed with 1 and 2: staged checks, mutation-checked; `check.sh`; the records.
+1. Trace Wan Chai e158.
+2. Greens by an approach's lanes, still a pure function of the clock: every stage has 15 s
+   whatever its lanes, and reds are the largest share in every region.
+3. Read the 33 % at moving traffic in Causeway Bay before touching it: whether the paths
+   waited on cross.
+4. `Q182`'s merges into one lane at a signal.
+5. Trace the 11 % `junction:` cannot follow.
 
 ---
 

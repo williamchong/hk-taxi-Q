@@ -4653,6 +4653,7 @@ pass side by side", "B and Q should pass each other no problem"). Closes `Q299`'
   traced. A car still enters a junction behind one under way and stands in it when that one
   stops (`_queued_past_join` counts only a held car): the user's second call, "C should not
   turn in unless it can cleanly go", not built here.
+- Amended by `Q303`: only a car STOOD in its turn into the mover's lane is behind it.
 
 ## `Q302` — Where Causeway Bay's junction waiting ends: a third at a red, a quarter at moving traffic, a fifth at a car stood in the box
 
@@ -4683,3 +4684,44 @@ gated on nothing. Nothing built on it yet.
 - Not measured: Wan Chai and joined; what the reds' share is of a cycle that gives every stage
   15 s whatever its lanes.
 
+## `Q303` — A car never gives way to one turning into its own lane behind it; the box rule over a car under way was built twice and withdrawn
+
+**Status.** Built 2026-12-14 for `P3-78`, decided by the assistant on `Q302`'s table and the
+user's call ("C should not turn in unless it can cleanly go into Q/B"). The stricter box rule
+that call asks for is withdrawn on its cost; what stood most cars in the box was a ring.
+
+- `Q302`'s cars stood in the box were on two exits, e156 → e155 and e7 → e48, each behind a
+  12 m bus stood on a 32 m link. On e155 the bus gave way, for 14,440 car-ticks on seed 1, to
+  the car turning in behind its own tail: `committed`, so first, and held by the bus. A ring
+  of two the rule's own argument ("a car in the junction never gives way, so a wait on one
+  ends when it is through") does not cover: that car is through only when the bus moves.
+- `_give_way_gap` skips a car in its turn onto the car's own road, way and lane, joining
+  behind its middle (`_joins_behind`): it follows, and `_gap_ahead` holds it. One joining the
+  lane beside may cross the car's turn and is still given way to.
+- `Q301`'s exemption in `_lane_blocked` let a bus move across to the kerb lane for its stop
+  into where another, turning in at 7 m/s, was about to land (Causeway Bay e158, seed 2: 0.2 m
+  inside for 387 car-ticks). Only a turning car that is stopped is behind the mover; one under
+  way still blocks the move.
+- 18 routed seeds, `Q301` → now:
+
+  | | held behind parking, car-ticks | cars stood 30 s | metres driven | stops served |
+  |---|---|---|---|---|
+  | Causeway Bay | 22,034 → 26,967 | 0 → 0 | 514,238 → 536,611 | 32 → 33 |
+  | Wan Chai | 17,316 → 18,494 | 1 → 2 | 1,216,571 → 1,345,088 | 108 → 109 |
+  | joined | 11,492 → 12,182 | 0 → 0 | 937,619 → 959,783 | 168 → 171 |
+
+  Causeway Bay's cars stood in the box 138,186 → 30,785 car-ticks and the waiting behind them
+  2,112,667 → 405,248. A car in a parked vehicle in 1 of the 54 runs from 2 (the wandering
+  bus's tail, e179); in the car ahead for 1 tick in 1 run, as before (Wan Chai seed 7).
+  Signalled meetings on the routed drives (printed): Wan Chai 4 → 4, joined 4 → 7.
+- Causeway Bay's waiting now ends at a red 45 %, at moving traffic with priority 33 %,
+  untraced 11 %; Wan Chai's at a red 75 %; joined 71 %.
+- Built and withdrawn, each on the give-way change alone:
+  - the box rule counting any car under way within the car's length of the join
+    (`_queued_past_join`). No car stood in a box; Causeway Bay 536,147 → 503,508 m and stops
+    served 32 → 22, Wan Chai 1,307,871 → 1,263,527 and 108 → 98, joined 963,886 → 858,134 and
+    173 → 150. Every car waited for the one ahead to clear the junction.
+  - the same, only where the turn's end is occupied now. Distance held (532,515; 1,296,407;
+    951,916), the overlap on e158 stayed (373 car-ticks) and Causeway Bay's box read 121,643
+    car-ticks: the overlap was a move across, not an entry.
+- Not staged: that `_give_way_gap` calls `_joins_behind`. The predicate is, and the drives are.

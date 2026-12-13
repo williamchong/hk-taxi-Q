@@ -2018,8 +2018,10 @@ func _lane_blocked(car: Car, toward: float) -> bool:
 		if other == car or not other.live or other.knocked:
 			continue
 		# Coming out of its turn beside this one: it stands at its join in the lane it
-		# joins, and a change across it ended up inside it (seed 4). One joining
-		# this car's own lane is behind it, never beside (`Q301`).
+		# joins, and a change across it ended up inside it (seed 4). One stood in
+		# its turn into this car's own lane is behind it, never beside (`Q301`);
+		# one still under way lands where this car would be (two buses on
+		# Causeway Bay's e158, seed 2).
 		if other.turning:
 			if (
 				other.next_edge == car.edge
@@ -2028,7 +2030,7 @@ func _lane_blocked(car: Car, toward: float) -> bool:
 					absf(other.join_m - car.s) < car.half_length + other.half_length + profile.gap_m
 				)
 				and absf(other.next_lane - toward) < 1.0
-				and not same_lane(other.next_lane, car.lane)
+				and not (same_lane(other.next_lane, car.lane) and other.speed < STOPPED_MPS)
 			):
 				return true
 			continue
@@ -2791,7 +2793,7 @@ func _give_way_gap(car: Car) -> float:
 			continue
 		if RoadGraph.plan_distance_sq(here, there) > near_sq:
 			continue
-		if _queues_with(car, other):
+		if _queues_with(car, other) or _joins_behind(car, other):
 			continue
 		if not committed(other) and not _coming_first(car, other):
 			continue
@@ -2828,6 +2830,21 @@ func _queues_with(car: Car, other: Car) -> bool:
 	if not committed(other):
 		return true
 	return other.next_edge == car.next_edge and other.next_along == car.next_along
+
+
+## Whether `other` is in its turn onto `car`'s own road, its way and its lane,
+## joining behind it: it follows `car` and waits on it, so `car` never waits on
+## it (`Q303`,
+## Causeway Bay's e155: a bus on a 32 m link gave way for four minutes to the
+## car stood in the junction behind its tail, which stood for the bus).
+static func _joins_behind(car: Car, other: Car) -> bool:
+	return (
+		other.turning
+		and other.next_edge == car.edge
+		and other.next_along == car.along
+		and same_lane(other.next_lane, car.lane)
+		and other.join_m < car.s
+	)
 
 
 ## Whether `other`, not yet in the junction, is coming and goes first: running
