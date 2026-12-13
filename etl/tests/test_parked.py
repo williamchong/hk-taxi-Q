@@ -541,7 +541,7 @@ class TestTheRoomLeft:
             {"kind": "taxi", "stops": [{"edge": 7}, {"edge": 9}]},
             {"kind": "bus", "stops": [{"edge": 7}, {"edge": -1}]},
         ]
-        passing = _route_passing(spec, routes)
+        passing = _route_passing(spec, routes, _route_room(spec, routes))
         assert passing[7] == Passing(2.5 + 0.6, 12.0)
         assert passing[9] == Passing(1.7 + 0.6, 4.7)
         assert -1 not in passing

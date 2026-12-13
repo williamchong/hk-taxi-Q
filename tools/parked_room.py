@@ -28,7 +28,7 @@ doing. A stop's own vehicle is as found (`Q297`, built and withdrawn).
 the lanes turn under it, so each parked vehicle is passed half the passing
 vehicle's length times the sine of the road's turn about it wider, as
 `TrafficSystem._measure_parked` reads `bend`. So the room is a vehicle's own:
-the summary measures it for the `KINDS` in turn, and the table is the
+the summary measures it for the traffic's kind and `ROUTED_KINDS` in turn, and the table is the
 traffic's own kind's.
 
 Hours are read: two vehicles that never stand in the same hour pinch nothing
@@ -385,10 +385,15 @@ def main(argv: list[str] | None = None) -> int:
             log.info("  merge %4.1f m: %s", swept, _under(pinches, bar_m))
         return 0
     merge_m = clear.room_merge_m if args.merge_m is None else args.merge_m
-    cells = []
-    for kind, (kind_bar_m, kind_m) in kinds.items():
-        pinches, parked_edges = measure(city, args.region, args.out_root, merge_m, kind_m)
-        cells.append(f"{kind} <{kind_bar_m:g} m: {_under(pinches, kind_bar_m)}")
+    measured = {
+        kind: measure(city, args.region, args.out_root, merge_m, kind_m)
+        for kind, (_, kind_m) in kinds.items()
+    }
+    cells = [
+        f"{kind} <{kinds[kind][0]:g} m: {_under(found, kinds[kind][0])}"
+        for kind, (found, _) in measured.items()
+    ]
+    pinches, parked_edges = measured[clear.traffic_kind]
     log.info(
         "parked_room %s: %d edges carry parking, merge %.1f m; %s",
         args.region,
@@ -396,7 +401,6 @@ def main(argv: list[str] | None = None) -> int:
         merge_m,
         ", ".join(cells),
     )
-    pinches, _ = measure(city, args.region, args.out_root, merge_m, passing_m)
     under = sorted((p for p in pinches if p.room_m < bar_m), key=lambda p: (p.room_m, p.edge))
     for pinch in under[:NAMED_LIMIT]:
         log.info(

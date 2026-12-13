@@ -507,10 +507,9 @@ def _route_room(spec: Parked, routes: list[dict]) -> dict[int, float]:
     return room
 
 
-def _route_passing(spec: Parked, routes: list[dict]) -> dict[int, Passing]:
-    """`_route_room` with the longest routed vehicle stopping on each road: what
-    a bend swings wide of the parked there (`Q299`)."""
-    room = _route_room(spec, routes)
+def _route_passing(spec: Parked, routes: list[dict], room: dict[int, float]) -> dict[int, Passing]:
+    """`room`, `_route_room`'s, with the longest routed vehicle stopping on
+    each road: what a bend swings wide of the parked there (`Q299`)."""
     longest: dict[int, float] = {}
     for route in routes:
         length_m = spec.vehicle(route["kind"]).length_m
@@ -1284,7 +1283,7 @@ def build_region(
     )
     traffic_kind = spec.vehicle(clear.traffic_kind)
     traffic = Passing(traffic_kind.width_m + 2.0 * clear.route_side_m, traffic_kind.length_m)
-    route_passing = _route_passing(spec, routes)
+    route_passing = _route_passing(spec, routes, route_room)
 
     # ---- the shared refusals, in precedence ----
     candidates.sort(key=lambda c: (_PRIORITY[c.source], c.edge, c.t, c.side))
