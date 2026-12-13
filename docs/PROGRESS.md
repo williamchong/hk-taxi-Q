@@ -277,6 +277,10 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q302` where Causeway Bay's junction waiting ends (2026-12-14, measured, nothing built): over
+  18 routed seeds 37 % at a red, 27 % at moving traffic with priority, 19 % at a car stood in
+  the box of a junction with no signal, 11 % untraced, no rings. `verify_traffic`'s routed
+  drive prints it as `junction:` lines.
 - `Q301` a car passes a parked vehicle abreast of one coming that leaves it room, and a car
   turning in behind it is not beside it (2026-12-14, the user's call): the bus on Causeway
   Bay's e7 had 0.43 m to spare past the queue coming and stood all drive. Over 18 routed seeds

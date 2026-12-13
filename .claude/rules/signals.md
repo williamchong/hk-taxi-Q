@@ -131,6 +131,9 @@ By `verify_traffic` line:
   `_merging` waits for a car off another lane of its own road (`Q300`). Filing up only near the
   mouth was built and withdrawn.
   A car turning into the mover's own lane is behind it, not beside it (`_lane_blocked`, `Q301`).
+- `junction:` (`Q302`, the routed drive) — every wait followed to what it ends at
+  (`_wait_root`), printed and never gated. A junction change owes Causeway Bay's 18-seed table
+  before and after.
 - `parked:` — a parked vehicle is a car ahead that never moves, read off `ParkedLayer.is_standing`.
 - `near:` — `near_cars` is what the near miss reads (`Q175`). `FareSystem` finds the system by
   `GROUP`, so `--traffic=off` leaves none.

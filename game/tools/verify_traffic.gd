@@ -169,6 +169,10 @@ const PART_ARG: String = "--part="
 ## `-- --routed-seed=<n>` drives the routed fleet on another seed than the
 ## third: a measurement over seeds (`Q295`, `Q296`), never `check.sh`'s run.
 const ROUTED_SEED_ARG: String = "--routed-seed="
+## The holds a car waits its turn in, as `_tally_junctions` reads them.
+const WAITS: Array[TrafficSystem.Held] = [
+	TrafficSystem.Held.LIGHT, TrafficSystem.Held.CAR, TrafficSystem.Held.GIVE_WAY
+]
 
 ## The camera the last drive runs under (`Q219`), or null.
 var _camera: Camera3D = null
@@ -1533,6 +1537,7 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 	var crossed: int = 0
 	var driven_m: float = 0.0
 	# Two cars in one another at a junction, by where: car-ticks then meetings.
+	var junction_time: Dictionary[String, int] = {}
 	var crossings: Dictionary[String, Vector2i] = {
 		"signalled": Vector2i.ZERO, "unsignalled": Vector2i.ZERO
 	}
@@ -1792,6 +1797,8 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 		rear_end += _rear_ends(system)
 		head_on += _head_ons(system)
 		_count_crossings(system, crossings, overlapping)
+		if routed:
+			_tally_junctions(system, junction_time)
 	_expect(
 		system.spawned > 0,
 		"drive",
@@ -1879,6 +1886,10 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 	print("  parked:   the longest stand behind one %.1f s" % (longest_wait.max() * TICK_S))
 	if routed:
 		_print_pinches(system, waited)
+		var causes: Array[String] = junction_time.keys()
+		causes.sort()
+		for cause: String in causes:
+			print("  junction: %9d car-ticks %s" % [junction_time[cause], cause])
 	# Gated where the lights and the give-way both hold; without a light one pair
 	# in seed 4 meets where two roads cross with no junction between them.
 	if not routed:
@@ -2338,6 +2349,124 @@ static func _head_ons(system: TrafficSystem) -> int:
 			if _overlap(mine, theirs) > INSIDE_M:
 				found += 1
 	return found
+
+
+## Where the cars' waiting goes this tick, into `tally` in car-ticks: a
+## measurement, printed and never gated. Every car held by a light, the car
+## ahead or a give-way is counted under what its wait ends at (`_wait_root`),
+## and a car stood in its turn is in the box.
+static func _tally_junctions(system: TrafficSystem, tally: Dictionary[String, int]) -> void:
+	var stood: Array[TrafficSystem.Car] = []
+	for car: TrafficSystem.Car in system.cars:
+		if not car.live or car.knocked:
+			continue
+		if car.turning and car.speed < TrafficSystem.STOPPED_MPS:
+			stood.append(car)
+			var lit: bool = system.stop_travel_m(car) >= 0.0
+			_count(tally, "stood in the box %s" % ("at a signal" if lit else "with no signal"))
+	for car: TrafficSystem.Car in system.cars:
+		if not car.live or car.knocked:
+			continue
+		if car.held in WAITS:
+			_count(tally, "waiting on %s" % _wait_root(system, car, stood))
+
+
+static func _count(tally: Dictionary[String, int], cause: String) -> void:
+	tally[cause] = tally.get(cause, 0) + 1
+
+
+## What `car`'s wait ends at, followed car to car: from a car held by the one
+## ahead to that one, and from a car keeping a junction clear to the queued car
+## past it. A car ahead stood in its turn ends the chain: it is in the box. A
+## chain that comes back to a car already on it is a ring: no car on
+## it can move until another does.
+static func _wait_root(
+	system: TrafficSystem, car: TrafficSystem.Car, stood: Array[TrafficSystem.Car]
+) -> String:
+	var seen: Dictionary[int, bool] = {}
+	var at: TrafficSystem.Car = car
+	while true:
+		if seen.has(at.id):
+			return "a ring"
+		seen[at.id] = true
+		var next: TrafficSystem.Car = null
+		match at.held:
+			TrafficSystem.Held.LIGHT:
+				return "a red"
+			TrafficSystem.Held.PARKED:
+				return "parking"
+			TrafficSystem.Held.DWELL:
+				return "a stop"
+			TrafficSystem.Held.CAR:
+				next = _car_ahead(system, at)
+				if next == null:
+					return "a car it cannot be traced to"
+				if next.turning and stood.has(next):
+					return "a car stood in the box"
+			TrafficSystem.Held.GIVE_WAY:
+				if not at.turning and at.next_edge >= 0:
+					next = system._queued_past_join(at)
+				if next == null:
+					return _give_way_to(system, at, stood)
+			_:
+				return "a car under way"
+		at = next
+	return ""
+
+
+## The nearest car ahead of `car` on its road and in its lane; with none, the
+## car in the turn `car` takes next, or the last car on the road and lane that
+## turn joins; or null.
+static func _car_ahead(system: TrafficSystem, car: TrafficSystem.Car) -> TrafficSystem.Car:
+	var lead: TrafficSystem.Car = null
+	var road: int = car.next_edge if car.turning else car.edge
+	var along: bool = car.next_along if car.turning else car.along
+	var lane: float = car.next_lane if car.turning else car.lane
+	var from_m: float = car.join_m if car.turning else car.s
+	for hop: int in 2:
+		if road < 0:
+			break
+		for other: TrafficSystem.Car in system._cars_on(road):
+			if other == car or not other.live:
+				continue
+			# In its turn onto this road and lane, it stands at its join.
+			var onto: bool = other.turning and other.next_edge == road
+			var here: bool = not other.turning and other.edge == road
+			if not onto and not here:
+				continue
+			var its_along: bool = other.next_along if onto else other.along
+			var its_lane: float = other.next_lane if onto else other.lane
+			var its_m: float = other.join_m if onto else other.s
+			if its_along != along or not TrafficSystem.same_lane(its_lane, lane):
+				continue
+			if its_m > from_m and (lead == null or its_m < _ahead_m(lead, road)):
+				lead = other
+		if lead != null or car.turning:
+			break
+		road = car.next_edge
+		along = car.next_along
+		lane = car.next_lane
+		from_m = -INF
+	return lead
+
+
+## Where `other` is along `road`: at its join while it turns onto it.
+static func _ahead_m(other: TrafficSystem.Car, road: int) -> float:
+	return other.join_m if other.turning and other.next_edge == road else other.s
+
+
+static func _give_way_to(
+	system: TrafficSystem, car: TrafficSystem.Car, stood: Array[TrafficSystem.Car]
+) -> String:
+	var near_m: float = system.profile.give_way_look_m * 2.0 + system.profile.look_m
+	for other: TrafficSystem.Car in stood:
+		if (
+			other != car
+			and absf(other.pose.origin.y - car.pose.origin.y) <= TrafficSystem.LEVEL_APART_M
+			and RoadGraph.plan_distance(other.pose.origin, car.pose.origin) <= near_m
+		):
+			return "a car stood in the box"
+	return "traffic under way at a give-way"
 
 
 ## Pairs of live cars on one level, one at least in its turn, whose plan boxes
