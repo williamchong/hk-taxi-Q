@@ -14,6 +14,8 @@ is the check on the pair. This holds each grader to that by reading its source.
   `pipeline/carriageway.py` does, and `lanes_row_disagreement` /
   `lanes_split_disagreement` are their diff (`Q126`). The other direction is an
   import cycle already (carriageway ← roads ← arrows).
+- `tools/parked_room.py` measures the road each parked vehicle leaves to drive
+  past, which `pipeline/parked.py`'s `_Room` refuses on (`Q296`).
 - `tools/skidpad_ablation.gd` measures slip off the body's own velocity beside
   the game's `SlipAngle.deg_of`, the one `FareSystem` scores (`Q84`, `Q145`).
 """
@@ -34,6 +36,7 @@ PYTHON_BANS: dict[str, frozenset[str]] = {
         {"pipeline.region", "pipeline.carriageway", "pipeline.carriageway_area"}
     ),
     "etl/pipeline/arrows.py": frozenset({"pipeline.carriageway"}),
+    "tools/parked_room.py": frozenset({"pipeline.parked"}),
 }
 GDSCRIPT_BANS: dict[str, tuple[str, ...]] = {
     "tools/skidpad_ablation.gd": ("SlipAngle", "slip_deg_of"),

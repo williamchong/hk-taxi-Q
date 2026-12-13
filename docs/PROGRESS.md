@@ -277,6 +277,17 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q298` a join with no lane centre clear lands beside the parked row (2026-12-13): with `Q296`
+  and `Q297`, cars held behind parking over six routed seeds fall 393,633 → 98,119 car-ticks in
+  Causeway Bay and 174,302 → 4,993 in Wan Chai. Open: Causeway Bay's stops served fell 14 → 8
+  (seed 2 serves 0) as the freed cars queue at its junctions; e7's bus on a two-way bend and
+  e92's left turn stay pinched.
+- `Q297` a stop's own vehicle owes the traffic's room, its pole does not (2026-12-13, the
+  assistant's call under the user's goal): Wan Chai e349's minibus refused. Open: the user's yes.
+- `Q296` the room a parked vehicle leaves is measured against what stands (2026-12-13): a fill
+  car across from a bay walled four one-way streets to 1.8–2.0 m; `narrow_for_traffic` refuses 8
+  fill in Causeway Bay and 2 in Wan Chai, and `tools/parked_room.py` grades it. Open: published
+  bays alone pinch e11, e44 and e115.
 - `Q295` a turn's join reaches no further than the road's bend (the chord's swing dropped since
   `Q289`), a turn back is to the side its road lies, and a junction walk takes each stub move once
   (2026-12-13): held behind parking in Causeway Bay's routed drive 103,918 → 61,515 car-ticks,

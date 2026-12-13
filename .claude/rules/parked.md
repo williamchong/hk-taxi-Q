@@ -21,8 +21,8 @@ paths:
 
 `tools/battery.py parked --region <r> --before <checkout root>` (`parked.json`'s `by_kind`,
 `by_source`, `by_hours`, `refused`, `bays_on_restriction`, `published_in_lane`,
-`narrowest_lane_room_m`), and a drive by day and at `--time-of-day=0.9`. The frame time with the
-colliders resident is owed (`P4-5`).
+`narrowest_lane_room_m`, and `tools/parked_room.py`'s table), and a drive by day and at
+`--time-of-day=0.9`. The frame time with the colliders resident is owed (`P4-5`).
 
 - **The partition should close**: `candidates` = `placed` + every count under `refused`. It reads
   −99 (Wan Chai) and −16 (Causeway Bay) since before `Q187`: an open hole; do not widen it.
@@ -30,6 +30,17 @@ colliders resident is owed (`P4-5`).
   refuse the fill, a frontage and a taxi queue, never a published bay or bus stop. A bay inside
   the junction trim is refused (geometry); one in a restriction run is placed and counted. Do not
   fix `published_in_lane` by refusing bays.
+- **The room left is MEASURED, never taken from the rows a candidate planned** (`Q296`, `_Room`):
+  an invented vehicle is refused (`narrow_for_traffic`) where the asphalt across the road, outside
+  it and everything already standing within `room_merge_m` along the road in an hour they share,
+  keeps less than `traffic_kind` and `route_side_m` each side, or the route's widest vehicle on a
+  stop road. The asphalt is the region's, islands out, never `kerb_at` (a share, `Q57`).
+  `tools/parked_room.py` is the second implementation (`test_grader_copies.py`): change both, and
+  paste its line for both regions; `invented` under 2.4 m reads 0. `room_merge_m` is swept
+  (`--sweep`), not raised to clear a street.
+- **A stop's own vehicle owes the traffic's room; its pole does not** (`Q297`): the stop is
+  published, the vehicle standing at it all day is the stage's. A bay, a lay-by and a terminus
+  rank owe none (`_room_needed`). Do not extend it to bays.
 - **The side convention renders plausibly when wrong**: `_flow_heading` reads `Snap.offset_m`'s
   sign (`+` nearside) alone (`test_parked.py`). A motorcycle stands nose to the kerb (`across`).
 - **An invented kerb is a slow street's** (`parked.slow_streets`, the user's call): no fill and no
@@ -102,8 +113,8 @@ a forced reimport first) and the throttle route's `prims`.
   naming no mesh fails. Do not swap in `GeneratedPlacements.check_join`.
 - **The traffic reads this layer** (`edge_of`, `obstacle_of`, `source_of`, `is_standing`): a change
   to `edge`, the footprint or what stands owes `tools/check.sh` and `verify_traffic`'s `parked:`
-  table. The lane-room bar counts fill rows only, so a fill car across from a published bay can
-  pinch a back street.
+  table. The lane-room bar counts fill rows only; the pinch a fill car made across from a
+  published bay is `Q296`'s to refuse.
 - **`masses_kg`** (`Q180`): kerb weight per kind, cited in `parked.md`. A parked vehicle is NOT
   pushed (a scope cut); a kind that moves needs a mass (`verify_traffic`).
 

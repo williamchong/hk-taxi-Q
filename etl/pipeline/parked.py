@@ -90,7 +90,7 @@ from pipeline.config import (
 from pipeline.crossings import CrossingReport, read_crossings
 from pipeline.crs import GameTransform, transformer
 from pipeline.documents import read_document, read_published, write_document
-from pipeline.drawnroad import Ribbon, flows_along, kerbed_ribbons, nearside
+from pipeline.drawnroad import Ribbon, drawn_carriageway, flows_along, kerbed_ribbons, nearside
 from pipeline.fares import FARES_NAME, FARES_SCHEMA, read_places
 from pipeline.fence import FENCE_NAME, FENCE_SCHEMA
 from pipeline.fetch import cached_source, read_feature_collection
@@ -98,7 +98,16 @@ from pipeline.gdb import points as gdb_points
 from pipeline.gdb import read_layer, read_table
 from pipeline.kerbside import NEARSIDE, OFFSIDE
 from pipeline.placements import PLACEMENTS_SCHEMA, Placement, placement
-from pipeline.polyline import Segments, Snap, bearing_deg, frame, true_runs
+from pipeline.polyline import (
+    Segments,
+    Snap,
+    bearing_deg,
+    frame,
+    plan_lengths_2d,
+    plan_projections,
+    plan_steps_2d,
+    true_runs,
+)
 from pipeline.roads import ROADGRAPH_NAME, read_graph
 from pipeline.surface import SURFACE_MANIFEST_NAME, SURFACE_MANIFEST_SCHEMA
 from pipeline.tramlines import (
@@ -140,6 +149,12 @@ OVERLAPPING = "overlapping"
 FAST_STREET = "fast_street"
 ON_TRAM_LINE = "on_tram_line"
 NARROW_FOR_ROUTE = "narrow_for_route"
+NARROW_FOR_TRAFFIC = "narrow_for_traffic"
+
+
+# A stretch along or across a road, metres; a placement's hours, `None` all day.
+Span = tuple[float, float]
+Window = tuple[float, float] | None
 
 
 @dataclass
@@ -182,6 +197,8 @@ class ParkedReport:
     # road a route stops on, leaving its way less than the route's widest
     # vehicle passes in), `IN_KEEP_OUT` (a fare node or a crossing),
     # `ON_TRAM_LINE` for anything in a tram's path, `OVERLAPPING`,
+    # `NARROW_FOR_TRAFFIC` (an invented vehicle leaving the asphalt, past
+    # everything already standing by it, less than the traffic passes in),
     # and `FAST_STREET` for a frontage on a street the stage
     # may not invent a kerb on. ⚠️ The fill draws no slot on such a street
     # and so never counts one; the partition `candidates` = `placed` + every
@@ -748,6 +765,131 @@ def _stand(
     )
 
 
+def _share_an_hour(mine: tuple[Window, ...], theirs: tuple[Window, ...]) -> bool:
+    """Whether two vehicles ever stand at once: some window of one opens inside
+    a window of the other."""
+    for a in mine:
+        for b in theirs:
+            if a is None or b is None or in_window(a[0], b) or in_window(b[0], a):
+                return True
+    return False
+
+
+class _Room:
+    """The road each accepted vehicle leaves to drive past, measured (`Q296`).
+
+    A vehicle is held in its own edge's frame, metres along the centreline and
+    across it, so a bend carries the frame round. The room at a station is the
+    widest stretch of asphalt across the road there outside every vehicle
+    within `merge_m` of it along the road: two rows on opposite kerbs a few
+    metres apart are passed as one wall, and so is a vehicle just short of
+    where an island narrows the road. The asphalt is the region's, islands
+    out; an edge's own kerbs (`Ribbon.kerb_at`) answer only where no region is
+    built or the station lies off the asphalt, because past a hidden kerb they
+    read a seam with the road beside as a kerb (`Q57`).
+
+    ⚠️ `tools/parked_room.py` measures the same room a second time and imports
+    none of this (`test_grader_copies.py`): change the rule in both.
+    """
+
+    # Metres between the stations a vehicle's own length is read at.
+    STATION_M = 1.0
+    # How far each way across the road a station looks for asphalt.
+    REACH_M = 30.0
+    # A station this far off the asphalt reads the edge's own kerbs.
+    ON_ROAD_M = 0.5
+
+    def __init__(self, street: _Street, asphalt: Any, merge_m: float) -> None:
+        self.street = street
+        self.asphalt = asphalt
+        self.merge_m = merge_m
+        # By edge: `(along, across, windows)` of each accepted vehicle.
+        self.taken: dict[int, list[tuple[Span, Span, tuple[Window, ...]]]] = {}
+
+    def spans(self, edge: int, footprint: shapely.Polygon) -> tuple[Span, Span]:
+        """`footprint`'s extent along and across `edge`, nearside positive."""
+        plan = self.street.ribbons[edge].plan
+        start, delta = plan[:-1], np.diff(plan, axis=0)
+        lengths, before = plan_steps_2d(plan), plan_lengths_2d(plan)
+        along, across = [], []
+        for corner in np.asarray(footprint.exterior.coords)[:4]:
+            fraction, gap = plan_projections(corner, start, delta)
+            index = int(np.argmin(np.where(lengths > 0.0, gap, np.inf)))
+            along.append(before[index] + float(np.clip(fraction[index], 0.0, 1.0)) * lengths[index])
+            across.append(float((corner - start[index]) @ nearside(bearing_deg(delta[index]))))
+        return (min(along), max(along)), (min(across), max(across))
+
+    def _chord(self, edge: int, along_m: float) -> Span:
+        """The asphalt across `edge` at `along_m`, as offsets from its centreline."""
+        ribbon = self.street.ribbons[edge]
+        t = float(np.clip(along_m / ribbon.length_m, 0.0, 1.0))
+        if self.asphalt is not None:
+            point = ribbon.foot_at(t)
+            normal = nearside(self.street.heading_deg(edge, t))
+            line = shapely.LineString(
+                [point - self.REACH_M * normal, point + self.REACH_M * normal]
+            )
+            here = shapely.Point(point)
+            for part in shapely.get_parts(shapely.intersection(line, self.asphalt)):
+                if part.geom_type == "LineString" and part.distance(here) <= self.ON_ROAD_M:
+                    ends = (np.asarray(part.coords) - point) @ normal
+                    return float(ends.min()), float(ends.max())
+        middle_m, half_m = ribbon.kerb_at(t)
+        return middle_m - half_m, middle_m + half_m
+
+    def left_m(self, edge: int, footprint: shapely.Polygon, windows: tuple[Window, ...]) -> float:
+        """The least room the road keeps at any station within `merge_m` of
+        `footprint`, with it and everything already standing within `merge_m`
+        of that station in an hour the two share."""
+        along, across = self.spans(edge, footprint)
+        reach = self.merge_m
+        low = max(along[0] - reach, 0.0)
+        high = min(along[1] + reach, self.street.length_m(edge))
+        shared = [
+            (their_along, their_across)
+            for their_along, their_across, hours in self.taken.get(edge, ())
+            if their_along[0] - 2.0 * reach <= along[1]
+            and their_along[1] + 2.0 * reach >= along[0]
+            and _share_an_hour(windows, hours)
+        ]
+        least = math.inf
+        for station in np.linspace(low, high, max(2, math.ceil((high - low) / self.STATION_M) + 1)):
+            near = [
+                their_across
+                for their_along, their_across in shared
+                if their_along[0] - reach <= station <= their_along[1] + reach
+            ]
+            least = min(least, _widest(self._chord(edge, float(station)), [across, *near]))
+        return least
+
+    def take(self, edge: int, footprint: shapely.Polygon, windows: tuple[Window, ...]) -> None:
+        self.taken.setdefault(edge, []).append((*self.spans(edge, footprint), windows))
+
+
+def _room_needed(candidate: Candidate, traffic_m: float, route_room: dict[int, float]) -> float:
+    """The room `candidate` must leave the road, or 0 where it stands as found.
+
+    What the stage invents leaves the traffic its room, and a route its own on
+    its stops' roads (`Q296`). A stop is published and the vehicle standing at
+    it all day is not (`Q297`): it leaves the traffic's room, and its pole
+    stands whatever happens to it. A bay, a lay-by and a terminus rank are
+    where the publisher or the timetable put them."""
+    if candidate.source not in AS_FOUND:
+        return max(traffic_m, route_room.get(candidate.edge, 0.0))
+    if candidate.source == SOURCE_STOP:
+        return traffic_m
+    return 0.0
+
+
+def _widest(chord: Span, taken: list[Span]) -> float:
+    """The widest stretch of `chord` outside every span in `taken`."""
+    widest, at = 0.0, chord[0]
+    for low, high in sorted(taken):
+        widest = max(widest, min(low, chord[1]) - at)
+        at = max(at, high)
+    return max(widest, chord[1] - at, 0.0)
+
+
 def _fill_candidates(street: _Street, spec: Parked, report: ParkedReport) -> list[Candidate]:
     """Slots `pitch_m` apart down every free kerb, `share` of them kept — spread
     evenly along the kerb from a seeded phase, so a street is parked at a
@@ -1072,6 +1214,8 @@ def build_region(
 
     swept = None if city.tramway is None else _tram_path(out_dir, city.tramway.lines.tram_path_m)
     route_room = _route_room(spec, routes)
+    room = _Room(street, drawn_carriageway(city, out_dir, region_id), clear.room_merge_m)
+    traffic_m = spec.vehicle(clear.traffic_kind).width_m + 2.0 * clear.route_side_m
 
     # ---- the shared refusals, in precedence ----
     candidates.sort(key=lambda c: (_PRIORITY[c.source], c.edge, c.t, c.side))
@@ -1110,6 +1254,12 @@ def build_region(
         if any(spaced.intersects(other) for near in neighbours for other in near):
             report.refuse(candidate.source, OVERLAPPING)
             continue
+        windows = (candidate.hours, *candidate.more_hours)
+        need_m = _room_needed(candidate, traffic_m, route_room)
+        if need_m > 0.0 and room.left_m(candidate.edge, placed.footprint, windows) < need_m:
+            report.refuse(candidate.source, NARROW_FOR_TRAFFIC)
+            continue
+        room.take(candidate.edge, placed.footprint, windows)
         stood.append(placed)
         taken.setdefault(cell, []).append(spaced)
 

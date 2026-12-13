@@ -289,6 +289,14 @@ class Clearances:
     # a road a route stops on leaves its way the route's widest vehicle and
     # this each side, or is refused (`Q295`).
     route_side_m: float
+    # The wandering traffic's widest common vehicle: an invented vehicle leaves
+    # the road this and `route_side_m` each side past everything standing by
+    # it, or is refused (`Q296`).
+    traffic_kind: str
+    # Vehicles this near along the road are passed as one: nothing as long as
+    # a car slaloms between two rows on opposite kerbs a few metres apart
+    # (`Q296`, swept).
+    room_merge_m: float
 
     def lanes_kept(self, lanes: int, rows: int) -> int:
         return max(1, lanes - rows * self.row_lanes)
@@ -614,6 +622,7 @@ _CLEARANCES = (
     "gap_m",
     "lane_width_m",
     "route_side_m",
+    "room_merge_m",
 )
 
 
@@ -623,7 +632,11 @@ def _clearances(body: Any, where: str) -> Clearances:
     row_lanes = int(_require(body, "row_lanes", where))
     if row_lanes < 1:
         raise ValueError(f"{where}:row_lanes must be at least 1, got {row_lanes}")
-    return Clearances(**_measures(body, where, _CLEARANCES), row_lanes=row_lanes)
+    return Clearances(
+        **_measures(body, where, _CLEARANCES),
+        row_lanes=row_lanes,
+        traffic_kind=str(_require(body, "traffic_kind", where)),
+    )
 
 
 def _slow_streets(body: Any, where: str) -> SlowStreets:
@@ -681,6 +694,7 @@ def _parked(body: Any, where: str) -> Parked | None:
     if parked.frontage is not None:
         for klass in parked.frontage.classes:
             named.update(klass.kinds)
+    named.add(parked.clearances.traffic_kind)
     unsized = sorted(named - set(vehicles))
     if unsized:
         raise ValueError(f"{where} places {unsized}, which vehicles: does not size")

@@ -16,6 +16,8 @@ import copy
 import dataclasses
 import itertools
 import math
+import re
+from pathlib import Path
 from types import MappingProxyType
 from typing import Any, ClassVar
 
@@ -31,7 +33,18 @@ from pipeline.busroutes import (
     BUSROUTES_MANIFEST_NAME,
     BUSROUTES_MANIFEST_SCHEMA,
 )
-from pipeline.config import ALWAYS, SOURCE_BAY, SOURCE_FILL, Terminals, load_config
+from pipeline.config import (
+    ALWAYS,
+    SOURCE_BAY,
+    SOURCE_FILL,
+    SOURCE_FRONTAGE,
+    SOURCE_LAYBY,
+    SOURCE_STAND,
+    SOURCE_STOP,
+    SOURCE_TERMINAL,
+    Terminals,
+    load_config,
+)
 from pipeline.documents import write_document
 from pipeline.drawnroad import ribbons
 from pipeline.parked import (
@@ -44,10 +57,14 @@ from pipeline.parked import (
     _layby_candidates,
     _licence,
     _region_licences,
+    _Room,
+    _room_needed,
     _route_room,
+    _share_an_hour,
     _stand,
     _Street,
     _tram_path,
+    _widest,
     hour_windows,
     in_window,
 )
@@ -120,6 +137,8 @@ BLOCK: dict[str, Any] = {
         "lane_width_m": 3.0,
         "row_lanes": 1,
         "route_side_m": 0.3,
+        "traffic_kind": "car",
+        "room_merge_m": 6.0,
     },
 }
 
@@ -432,6 +451,96 @@ class TestTheRefusals:
         street = _street(_graph(), _surface(kerb_hidden_m={"near": [[90.0, 110.0]], "off": []}))
         assert _stand(street, spec, _candidate("car", 0.5, 1.0)) == "kerb_hidden"
         assert not isinstance(_stand(street, spec, _candidate("car", 0.5, -1.0)), str)
+
+
+class TestTheRoomLeft:
+    """`Q296`: the room an invented vehicle leaves is measured against what
+    already stands, never taken from the rows it planned for itself."""
+
+    # Causeway Bay's e197: one way, 6.1 m, a published bay on the offside.
+    def _street(self) -> _Street:
+        return _street(_graph(direction="forward", width_m=6.1), _surface(half_width_m=3.05))
+
+    def _stood(self, street, spec, candidate) -> shapely.Polygon:
+        placed = _stand(street, spec, candidate)
+        assert not isinstance(placed, str)
+        return placed.footprint
+
+    def test_a_fill_car_across_from_a_bay_leaves_no_car_its_way(self, spec) -> None:
+        street = self._street()
+        room = _Room(street, None, 6.0)
+        fill = self._stood(street, spec, _candidate("car", 0.5, 1.0, SOURCE_FILL))
+        # Alone it leaves 6.1 - 2.05: the arithmetic `_stand` does.
+        assert room.left_m(7, fill, (ALWAYS,)) == pytest.approx(6.1 - 2.05)
+        room.take(7, self._stood(street, spec, _candidate("car", 0.5, -1.0)), (ALWAYS,))
+        # With the bay opposite, 6.1 - 2 x 2.05 = 2.0 of the 2.4 a car needs.
+        assert room.left_m(7, fill, (ALWAYS,)) == pytest.approx(6.1 - 4.1)
+
+    def test_rows_a_few_metres_apart_are_one_wall_and_far_apart_are_not(self, spec) -> None:
+        street = self._street()
+        room = _Room(street, None, 6.0)
+        # The bay 10 m on: 5.5 m of road between its tail and the fill's nose,
+        # so a station within 6 m of both sees both.
+        room.take(7, self._stood(street, spec, _candidate("car", 0.55, -1.0)), (ALWAYS,))
+        fill = self._stood(street, spec, _candidate("car", 0.5, 1.0, SOURCE_FILL))
+        assert room.left_m(7, fill, (ALWAYS,)) == pytest.approx(6.1 - 4.1)
+        # 40 m on, no station is within 6 m of both.
+        far = _Room(street, None, 6.0)
+        far.take(7, self._stood(street, spec, _candidate("car", 0.7, -1.0)), (ALWAYS,))
+        assert far.left_m(7, fill, (ALWAYS,)) == pytest.approx(6.1 - 2.05)
+
+    def test_vehicles_that_never_stand_together_pinch_nothing(self, spec) -> None:
+        street = self._street()
+        room = _Room(street, None, 6.0)
+        bay = self._stood(street, spec, _candidate("car", 0.5, -1.0))
+        room.take(7, bay, ((8.0, 19.0),))
+        fill = self._stood(street, spec, _candidate("car", 0.5, 1.0, SOURCE_FILL))
+        assert room.left_m(7, fill, ((19.0, 7.0),)) == pytest.approx(6.1 - 2.05)
+        assert room.left_m(7, fill, ((18.0, 7.0),)) == pytest.approx(6.1 - 4.1)
+        # A second window of the same vehicle counts.
+        assert room.left_m(7, fill, ((19.0, 7.0), (9.0, 10.0))) == pytest.approx(6.1 - 4.1)
+
+    def test_the_asphalt_is_the_road_where_a_region_draws_it(self, spec) -> None:
+        """An edge's own kerbs are a share of the road (`Q57`): the asphalt
+        runs 2 m on past the offside one here, and the room with it."""
+        street = self._street()
+        # The edge runs north, so its offside is east, `+x`.
+        asphalt = shapely.box(-3.05, -200.0, 5.05, 0.0)
+        fill = self._stood(street, spec, _candidate("car", 0.5, 1.0, SOURCE_FILL))
+        assert _Room(street, asphalt, 6.0).left_m(7, fill, (ALWAYS,)) == pytest.approx(8.1 - 2.05)
+
+    def test_windows_share_an_hour_when_one_opens_inside_the_other(self) -> None:
+        assert _share_an_hour((ALWAYS,), ((8.0, 19.0),))
+        assert _share_an_hour(((8.0, 19.0),), ((18.0, 20.0),))
+        assert _share_an_hour(((22.0, 2.0),), ((1.0, 5.0),))
+        assert not _share_an_hour(((8.0, 19.0),), ((19.0, 7.0),))
+        assert not _share_an_hour(((8.0, 9.0), (12.0, 13.0)), ((9.0, 12.0),))
+
+    def test_the_widest_stretch_is_outside_every_span(self) -> None:
+        assert _widest((-3.0, 3.0), []) == pytest.approx(6.0)
+        assert _widest((-3.0, 3.0), [(1.0, 2.8), (-2.8, -1.0)]) == pytest.approx(2.0)
+        # Past the chord's end, and one inside another.
+        assert _widest((-3.0, 3.0), [(2.0, 9.0), (-9.0, -2.5), (2.5, 2.6)]) == pytest.approx(4.5)
+        assert _widest((-3.0, 3.0), [(-9.0, 9.0)]) == 0.0
+
+    def test_only_what_the_stage_invents_owes_the_room(self) -> None:
+        """`Q297`: a stop's own vehicle owes the traffic's room, never the
+        route's; a bay, a lay-by and a terminus rank owe none."""
+        routes = {7: 3.1}
+        assert _room_needed(_candidate("car", 0.5, 1.0, SOURCE_FILL), 2.4, routes) == 3.1
+        assert _room_needed(_candidate("car", 0.5, 1.0, SOURCE_FRONTAGE), 2.4, {}) == 2.4
+        assert _room_needed(_candidate("taxi", 0.5, 1.0, SOURCE_STAND), 2.4, {}) == 2.4
+        assert _room_needed(_candidate("bus", 0.5, 1.0, SOURCE_STOP), 2.4, routes) == 2.4
+        for found in (SOURCE_BAY, SOURCE_LAYBY, SOURCE_TERMINAL):
+            assert _room_needed(_candidate("car", 0.5, 1.0, found), 2.4, routes) == 0.0
+
+    def test_the_side_clearance_is_the_traffics_own(self) -> None:
+        """`route_side_m` is `traffic.tres`' `side_clear_m` written a second
+        time, for a stage that cannot read a resource."""
+        tres = (Path(__file__).resolve().parents[2] / "game/tuning/traffic.tres").read_text()
+        side = re.search(r"^side_clear_m = ([0-9.]+)$", tres, re.MULTILINE)
+        assert side is not None
+        assert load_config().parked.clearances.route_side_m == float(side.group(1))
 
 
 class TestTheFill:

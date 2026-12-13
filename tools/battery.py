@@ -245,6 +245,8 @@ TRIGGERS: dict[str, Trigger] = {
                     "by_licence",
                 ),
             ),
+            # The room the roster leaves, measured a second time (`Q296`).
+            Tool("parked_room.py", (*_REGION, *_OUT)),
         ),
     ),
     "arrows": Trigger(

@@ -5676,3 +5676,14 @@ parked:
     # this each side, or is refused (`Q295`: a bus on Causeway Bay's e158, its
     # own stops' road, stood the whole drive behind a fill car leaving 2.99 m).
     route_side_m: 0.3
+    # The room every road keeps (`Q296`): a vehicle the stage invents leaves
+    # the asphalt this kind and `route_side_m` each side, past everything
+    # already standing within `room_merge_m` along the road, or is refused. The
+    # car and van are 97 % of the wandering fleet (`traffic.tres` `kinds`). A
+    # fill car across from a published bay walled Causeway Bay's e130, e131 and
+    # e197 and Wan Chai's e707 to 1.8-2.0 m of a 6.1 m one-way street.
+    traffic_kind: car
+    # 6 m sits on the plateau of `tools/parked_room.py --sweep`: the edges
+    # under a car's 2.4 m read 6 from 4 to 8 m in Causeway Bay and 4 from 0 to
+    # 6 m in Wan Chai.
+    room_merge_m: 6.0
