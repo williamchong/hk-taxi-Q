@@ -4508,22 +4508,24 @@ data is not at fault": on four one-way streets it was.
 - `narrow_for_route` (`Q295`) stays as built. The tests are mutation-checked (7 of 7 caught).
 - Published alone and left: Causeway Bay e11 (a bay, 0.45 m), Wan Chai e44 and e115 (bays).
 
-## `Q297` — A stop's own vehicle owes the traffic's room; its pole does not
+## `Q297` — A stop's own vehicle owing the traffic's room: built and withdrawn
 
-**Status.** Decided and built 2026-12-13 by the assistant under the user's standing goal ("no
-human call"), reversing `parked.md`'s "never a published bay or bus stop" for stops. Owed: the
-user's yes, or `_room_needed`'s `SOURCE_STOP` branch out.
+**Status.** Built 2026-12-13 by the assistant, measured and withdrawn the same day. `parked.md`'s
+"never a published bay or bus stop" stands as the user wrote it.
 
-- The stop is published. The vehicle standing at it all day is the stage's. On Wan Chai's e349,
-  one way and 4.7 m kerb to kerb, a minibus at its stop left 2.26 m.
-- A `stop` vehicle is refused under `Q296`'s rule at the traffic's 2.4 m, never the route's room.
-  Wan Chai 697 → 696 (`stop` `narrow_for_traffic` 1), Causeway Bay unchanged. The pole is the
-  `stops` stage's and stands. A bay, a lay-by and a terminus rank owe nothing.
+- Built: a `stop` vehicle refused under `Q296`'s rule at the traffic's 2.4 m (Wan Chai's e349
+  minibus, 2.16 m left of a 4.7 m one-way street; with `Q299`'s bend, e247's too).
+- Measured over 18 routed seeds (1, 2, 4, 7, 8, 23, 3, 5, 6, 9–17), joined: stops served
+  168 → 136 with e349 opened and → 114 with e247 as well; 165 with both vehicles standing.
+  Routed minibuses stood at the give-way lines of e349 → e298 → e46 and the junction beside
+  (e277, e345): 0 routed vehicles held at a give-way line at a drive's end before, 11–13 after.
+- So the street a stop's vehicle closes is one whose junction does not carry the traffic. The
+  vehicle stands; `tools/parked_room.py` reads a stop as found.
 
 ## `Q298` — A join with no lane centre clear lands beside the parked row
 
-**Status.** Built 2026-12-13 for `P3-3a`, on `Q290`'s and `Q295`'s open landing. Owed: the
-user's read of Causeway Bay's stops served, below.
+**Status.** Built 2026-12-13 for `P3-3a`, on `Q290`'s and `Q295`'s open landing. Measured with
+`Q296` and `Q299` over 18 seeds, below.
 
 - With `Q296` in, every car stood 30 s behind parking had room: joins whose lane centre a bay
   reaches (Causeway Bay e30 5.15 m of 2.40, e128 3.86 m, e187, e170, e189). A turn could land
@@ -4533,21 +4535,73 @@ user's read of Causeway Bay's stops served, below.
   `lane_change_m` past the join, inside the kerb and its own way's lanes, never over the centre
   line. It is `_edge_out`'s search (`_clear_position`, shared) asked of the road joined.
   Not `Q290`'s withdrawn landing, which took another whole lane.
-- Routed drive, seeds 1, 2, 4, 7, 8 and 23 summed (`verify_traffic --routed-seed=`), as
-  before → `Q296` and `Q297` → with `Q298`:
+- Not built: the parked stage publishing the clear way for the traffic to steer by. After
+  `Q298` no join with room waits, so it has nothing left to fix.
+- A spawn's sight line is tested at the lane the car takes (`_try_spawn`): the changed traffic
+  placed a car in view 71 m from the camera on Wan Chai's e307.
+
+## `Q299` — A parked vehicle on a bend is passed half the passing vehicle's length wider
+
+**Status.** Built 2026-12-13 for `P3-78`, closing `Q298`'s e92. Decided by the assistant under
+the user's standing goal; it restates the traffic's own `bend` in the stage and reverses no rule.
+
+- Causeway Bay's e92 after `Q296`: a fill car 49–55 m along, at a right-angle bend (`bend`
+  0.98), 5.07 m of asphalt beside it and 12 cars stood 30 s behind it over 18 seeds. The traffic
+  passes a parked vehicle `half_length x bend` wider (`TrafficSystem._measure_parked`, the sine of
+  the most the road turns within the longest vehicle's half-length of it), and `Q296` measured
+  the room as if the road were straight.
+- `_Room.bend` reads the same three headings; `left_m` widens the candidate and every vehicle
+  already standing by `passing_m / 2 x bend`, per passing vehicle: the traffic's kind at its own
+  length, and on a stop road the route's widest at the longest routed vehicle stopping there
+  (`_route_passing`). Causeway Bay 309 → 305 placed, Wan Chai 697 → 685 (`narrow_for_traffic`
+  12 and 14).
+- `tools/parked_room.py` measures it a second time, a bar per kind. Edges an invented vehicle
+  takes under a car's 2.4 m, the bend counted, before `Q296` → now: Causeway Bay 7 → 0, Wan
+  Chai 7 → 0. `room_merge_m` 6 m still sits on the sweep's plateau (Wan Chai 0 invented to 6 m,
+  3 at 8 m).
+- Routed drive, 18 seeds summed (`verify_traffic --routed-seed=` 1, 2, 4, 7, 8, 23, 3, 5, 6,
+  9–17), before `Q296` → `Q296`, `Q298`, `Q299` → with `Q300`, as shipped:
 
   | | held behind parking, car-ticks | cars stood 30 s | metres driven | stops served |
   |---|---|---|---|---|
-  | Causeway Bay | 393,633 → 340,744 → 98,119 | 29 → 23 → 6 | 206,283 → 170,661 → 167,259 | 14 → 11 → 8 |
-  | Wan Chai | 174,302 → 145,931 → 4,993 | 16 → 11 → 0 | 363,477 → 371,566 → 426,160 | 39 → 37 → 38 |
-  | joined | 5,330 → 6,126 → 5,338 | 0 → 0 → 0 | 319,982 → 259,236 → 300,868 | 63 → 52 → 52 |
+  | Causeway Bay | 1,047,381 → 143,832 → 175,094 | 74 → 9 → 13 | 641,221 → 523,472 → 459,302 | 34 → 32 → 27 |
+  | Wan Chai | 544,610 → 8,413 → 17,639 | 49 → 0 → 2 | 1,076,538 → 1,227,531 → 1,258,279 | 115 → 107 → 109 |
+  | joined | 15,664 → 13,236 → 11,927 | 0 → 0 → 0 | 939,229 → 950,290 → 930,665 | 168 → 165 → 161 |
 
-- Parking is no longer what holds the fleet. Causeway Bay drives less and serves fewer stops:
-  held by the car ahead 1.86 M → 2.05 M car-ticks and at a give-way line 1.01 M → 1.23 M, so the
-  cars the pinches kept out of circulation now queue at its junctions. Seed 2 serves 0 stops
-  (seed 23, the gated one, 2). Counts of 0–3 a seed are noisy: 14 → 8 is about 1.6 σ.
-- Left: Causeway Bay e7, a bus on a two-way bend beside a published bay with 3.11 m of 3.10 on
-  its half, waiting to cross a centre line that never clears; and e92, a left turner whose lane
-  is parked up to the mouth.
-- Not built: the parked stage publishing the clear way for the traffic to steer by. After
-  `Q298` no join with room waits, so it has nothing left to fix.
+  The six-seed table `Q298` first carried (Causeway Bay's stops served 14 → 8) was noise: the
+  twelve further seeds read 20 → 23. Stops served of 0–5 a seed sum to about ±5 over 18.
+- Causeway Bay drives less for the parking it no longer waits behind: held by the car ahead
+  5.34 M → 5.97 M → 6.44 M car-ticks and at a give-way line 3.21 M → 3.88 M → 3.84 M. The cars
+  the walled streets kept out of circulation queue at its junctions; `cars` is the dial
+  (`signals.md`), not moved.
+- Left, each on a mechanism this change does not touch:
+  - Causeway Bay e7, every car still stood 30 s there (13): a bus on a two-way bend beside a
+    published bay, 3.11 m of 3.10 on its half before the bend's swing. Published, so the stage
+    leaves it. Wan Chai e158, 2: a published bay alone, 1.37 m.
+  - A wandering 12 m bus turning out of a back street swings its tail over the last bay before
+    the mouth (Causeway Bay e179, e140; up to 1.43 m, under a second): 1 of 54 runs as shipped,
+    0 of 54 before, when no bus reached those streets. The turn pivots a box about its middle; a
+    long vehicle's swing past the kerb it leaves is new machinery, deferred.
+  - Published bays alone under 2.4 m: Causeway Bay e11, e10; Wan Chai e115, e44, e158.
+- A look from above at Causeway Bay's e197 by day and at `--time-of-day=0.9`: the bay row
+  stands, the kerb across is clear, no console error.
+
+## `Q300` — Two lanes bound for one lane file up, and a merge is waited for off a car's own road too
+
+**Status.** Built 2026-12-13 for `P3-3a`, decided by the assistant under the user's standing
+goal. Answers one of `Q182`'s open merges by its mechanism, not by a seed or `INSIDE_M`.
+
+- `Q299`'s parked set moved the joined wandering drive, seed 4, onto Wan Chai's e618 (one way,
+  two lanes) into e341 (one lane each way): two cars abreast in lanes 0 and 0.84, both bound for
+  e341's one lane, and the first to turn swept the other's nose in the signalled junction, 6
+  car-ticks at 0.15–0.18 m. `check.sh` failed on it.
+- `_merging` waited only for a car off another road, and `_on_path` followed only a car in the
+  same lane: two lanes of one road into one were nobody's.
+- `_on_path` follows a car ahead on its road in any lane when both leave for one lane of the
+  same road (`_bound_for_one_lane`); `_merging` waits at the mouth for a turning car off another
+  lane of its own road. The meeting on e618 is gone and every gated drive passes.
+- Built and withdrawn: filing up only within `lane_change_m` of the mouth. The joined drive
+  passed and Causeway Bay's gated routed drive stood still at its end (20,299 m, 1 stop).
+- Cost, in `Q299`'s table: Causeway Bay drives 12 % less than without it. Over the 18 routed
+  seeds the cars met head on in 1 run before and 0 after; the routed drive's signalled meetings
+  (printed, not gated) read 3 → 5 joined and 0 → 3 Wan Chai, so `Q182`'s merges stay open.

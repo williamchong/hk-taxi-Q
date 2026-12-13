@@ -36,11 +36,20 @@ paths:
   keeps less than `traffic_kind` and `route_side_m` each side, or the route's widest vehicle on a
   stop road. The asphalt is the region's, islands out, never `kerb_at` (a share, `Q57`).
   `tools/parked_room.py` is the second implementation (`test_grader_copies.py`): change both, and
-  paste its line for both regions; `invented` under 2.4 m reads 0. `room_merge_m` is swept
+  paste its line for both regions; `invented` under the car's bar reads 0. `room_merge_m` is swept
   (`--sweep`), not raised to clear a street.
-- **A stop's own vehicle owes the traffic's room; its pole does not** (`Q297`): the stop is
-  published, the vehicle standing at it all day is the stage's. A bay, a lay-by and a terminus
-  rank owe none (`_room_needed`). Do not extend it to bays.
+- **A bend widens what is passed** (`Q299`, `_Room.bend`): each vehicle is passed half the
+  passing vehicle's length times the sine of the road's turn about it wider, the traffic's own
+  `bend` (`TrafficSystem._measure_parked`, the longest vehicle's half-length each way): change
+  the three together, grader included. The traffic's kind passes at its own length, a stop road's
+  route at its longest vehicle's.
+- **A stop's own vehicle stands as found** (`Q297`, built and withdrawn): refusing Wan Chai's
+  e349 and e247 opened streets whose junction jams, and the joined drive's stops served fell
+  168 → 114 over 18 seeds. A bay, a lay-by and a terminus rank owe no room either
+  (`_room_needed`).
+- **A parked change is graded on 18 routed seeds, never six** (`--routed-seed=` 1, 2, 4, 7, 8,
+  23, 3, 5, 6, 9–17, all three drives): Causeway Bay's stops served read 14 → 8 on six and
+  34 → 32 on eighteen (`Q299`). Run nothing else that edits `game/` while they drive.
 - **The side convention renders plausibly when wrong**: `_flow_heading` reads `Snap.offset_m`'s
   sign (`+` nearside) alone (`test_parked.py`). A motorcycle stands nose to the kerb (`across`).
 - **An invented kerb is a slow street's** (`parked.slow_streets`, the user's call): no fill and no

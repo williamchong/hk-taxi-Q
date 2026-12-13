@@ -50,6 +50,7 @@ from pipeline.drawnroad import ribbons
 from pipeline.parked import (
     Candidate,
     ParkedReport,
+    Passing,
     _complement,
     _fill_candidates,
     _flow_heading,
@@ -59,6 +60,7 @@ from pipeline.parked import (
     _region_licences,
     _Room,
     _room_needed,
+    _route_passing,
     _route_room,
     _share_an_hour,
     _stand,
@@ -524,15 +526,72 @@ class TestTheRoomLeft:
         assert _widest((-3.0, 3.0), [(-9.0, 9.0)]) == 0.0
 
     def test_only_what_the_stage_invents_owes_the_room(self) -> None:
-        """`Q297`: a stop's own vehicle owes the traffic's room, never the
-        route's; a bay, a lay-by and a terminus rank owe none."""
-        routes = {7: 3.1}
-        assert _room_needed(_candidate("car", 0.5, 1.0, SOURCE_FILL), 2.4, routes) == 3.1
-        assert _room_needed(_candidate("car", 0.5, 1.0, SOURCE_FRONTAGE), 2.4, {}) == 2.4
-        assert _room_needed(_candidate("taxi", 0.5, 1.0, SOURCE_STAND), 2.4, {}) == 2.4
-        assert _room_needed(_candidate("bus", 0.5, 1.0, SOURCE_STOP), 2.4, routes) == 2.4
-        for found in (SOURCE_BAY, SOURCE_LAYBY, SOURCE_TERMINAL):
-            assert _room_needed(_candidate("car", 0.5, 1.0, found), 2.4, routes) == 0.0
+        """A bay, a lay-by, a terminus rank and a stop's own vehicle owe none
+        (`Q297`, a stop's vehicle owing it: built and withdrawn)."""
+        car, bus = Passing(2.4, 4.5), Passing(3.1, 12.0)
+        routes = {7: bus}
+        assert _room_needed(_candidate("car", 0.5, 1.0, SOURCE_FILL), car, routes) == [car, bus]
+        assert _room_needed(_candidate("car", 0.5, 1.0, SOURCE_FRONTAGE), car, {}) == [car]
+        assert _room_needed(_candidate("taxi", 0.5, 1.0, SOURCE_STAND), car, {}) == [car]
+        for found in (SOURCE_BAY, SOURCE_LAYBY, SOURCE_TERMINAL, SOURCE_STOP):
+            assert _room_needed(_candidate("car", 0.5, 1.0, found), car, routes) == []
+
+    def test_a_route_passes_with_its_longest_vehicle(self, spec) -> None:
+        routes = [
+            {"kind": "taxi", "stops": [{"edge": 7}, {"edge": 9}]},
+            {"kind": "bus", "stops": [{"edge": 7}, {"edge": -1}]},
+        ]
+        passing = _route_passing(spec, routes)
+        assert passing[7] == Passing(2.5 + 0.6, 12.0)
+        assert passing[9] == Passing(1.7 + 0.6, 4.7)
+        assert -1 not in passing
+
+    def _bent(self) -> _Street:
+        """A 6.1 m one-way road north for 100 m, then east: a right angle."""
+        graph = {
+            "edges": [
+                _edge(
+                    7,
+                    0,
+                    1,
+                    [[0.0, 0.0, 0.0], [0.0, 0.0, -100.0], [100.0, 0.0, -100.0]],
+                    direction="forward",
+                    width_m=6.1,
+                    lanes=2,
+                    kerbside=[],
+                    street_class="minor",
+                    speed_limit_kph=50,
+                    bus_lane=False,
+                )
+            ]
+        }
+        surface = _surface(half_width_m=3.05)
+        surface["carriageway"][0] |= {"half_width_m": [3.05] * 3, "offset_m": [0.0] * 3}
+        return _street(graph, surface)
+
+    def test_a_bend_is_read_as_far_as_the_traffic_reads_it(self) -> None:
+        room = _Room(self._bent(), None, 6.0, 6.0)
+        # 5 m short of the corner the reach is round it; 20 m short it is not.
+        assert room.bend(7, (90.0, 94.5)) == pytest.approx(1.0)
+        assert room.bend(7, (75.0, 79.5)) == pytest.approx(0.0)
+        # With no reach the road is as straight as the vehicle's own length.
+        assert _Room(self._bent(), None, 6.0).bend(7, (90.0, 94.5)) == pytest.approx(0.0)
+
+    def test_a_vehicle_on_a_bend_is_passed_half_a_length_wider(self, spec) -> None:
+        """`Q299`: Causeway Bay's e92, a fill car at a right-angle bend a car's
+        box swings 2.25 m wide of."""
+        street = self._bent()
+        room = _Room(street, None, 6.0, 6.0)
+        at_bend = self._stood(street, spec, _candidate("car", 0.46, 1.0, SOURCE_FILL))
+        straight = self._stood(street, spec, _candidate("car", 0.2, 1.0, SOURCE_FILL))
+        assert room.left_m(7, straight, (ALWAYS,), 4.5) == pytest.approx(6.1 - 2.05)
+        assert room.left_m(7, at_bend, (ALWAYS,), 4.5) == pytest.approx(6.1 - 2.05 - 2.25)
+        # A bus swings its own half-length, 6 m, and nothing is left.
+        assert room.left_m(7, at_bend, (ALWAYS,), 12.0) == pytest.approx(0.0)
+        # One already standing there is passed as wide.
+        room.take(7, at_bend, (ALWAYS,))
+        across = self._stood(street, spec, _candidate("car", 0.46, -1.0))
+        assert room.left_m(7, across, (ALWAYS,), 4.5) == pytest.approx(0.0)
 
     def test_the_side_clearance_is_the_traffics_own(self) -> None:
         """`route_side_m` is `traffic.tres`' `side_clear_m` written a second

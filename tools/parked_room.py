@@ -20,9 +20,16 @@ kerbs a few metres apart read as one wall: nothing as long as a car slaloms
 between them.
 
 **Who stands at the pinch.** `invented` is a station whose room clears the bar
-with the fill, the frontages, the taxi queues and (since `Q297`) the stops' own
-vehicles taken away: the stage's own doing. `published` is one the bays alone pinch,
-which the stage does not refuse.
+with the fill, the frontages and the taxi queues taken away: the stage's own
+doing. A stop's own vehicle is as found (`Q297`, built and withdrawn).
+`published` is one the bays alone pinch, which the stage does not refuse.
+
+**A bend widens what is passed** (`Q299`): a car's box keeps its heading while
+the lanes turn under it, so each parked vehicle is passed half the passing
+vehicle's length times the sine of the road's turn about it wider, as
+`TrafficSystem._measure_parked` reads `bend`. So the room is a vehicle's own:
+the summary measures it for the `KINDS` in turn, and the table is the
+traffic's own kind's.
 
 Hours are read: two vehicles that never stand in the same hour pinch nothing
 together. A `chance` under 1 is read as standing.
@@ -54,7 +61,6 @@ from pipeline.config import (  # noqa: E402
     SOURCE_FILL,
     SOURCE_FRONTAGE,
     SOURCE_STAND,
-    SOURCE_STOP,
     Config,
     load_config,
 )
@@ -73,16 +79,16 @@ log = logging.getLogger(__name__)
 
 PLACEMENTS_NAME = "parked_placements.json"
 # The sources the stage invents a vehicle for and may refuse on this bar.
-INVENTED = frozenset({SOURCE_FILL, SOURCE_FRONTAGE, SOURCE_STAND, SOURCE_STOP})
+INVENTED = frozenset({SOURCE_FILL, SOURCE_FRONTAGE, SOURCE_STAND})
 # Metres between the stations a road is read at.
 STATION_M = 0.5
 # How far each way across the road a station looks for asphalt.
 REACH_M = 30.0
 # A station this far off the asphalt is not on the road.
 ON_ROAD_M = 0.5
-# The bars a pinch is counted under, each a vehicle's width and the traffic's
-# `side_clear_m` (0.3) each side: a car or van, a minibus, a bus.
-BARS_M = (2.4, 2.7, 3.1)
+# Whose room is measured: the wandering traffic's kind is `parked.clearances.
+# traffic_kind`, and these are the routed fleet's, the wider and longer two.
+ROUTED_KINDS = ("minibus", "bus")
 SWEEP_M = (0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0)
 NAMED_LIMIT = 25
 
@@ -96,6 +102,13 @@ class Vehicle:
     across: tuple[float, float]
     source: str
     hours: tuple[float, float] | None
+    # The sine of the most the road turns within `bend_reach_m` of it.
+    bend: float = 0.0
+
+    def passed(self, passing_m: float) -> tuple[float, float]:
+        """Its span across the road as a vehicle `passing_m` long passes it."""
+        swing = passing_m / 2.0 * self.bend
+        return self.across[0] - swing, self.across[1] + swing
 
 
 @dataclass(frozen=True)
@@ -146,6 +159,24 @@ class Centreline:
         along = self.steps[index] / self.lengths[index]
         point = self.plan[index] + along * (along_m - self.starts[index])
         return point, np.array([along[1], -along[0]])
+
+    def bend(self, along: tuple[float, float], reach_m: float) -> float:
+        """The sine of the most the line turns between `reach_m` short of
+        `along`, its middle and `reach_m` past it, never past a right angle."""
+        frames = [
+            self.at(float(np.clip(at, 0.0, self.length_m)))
+            for at in (along[0] - reach_m, (along[0] + along[1]) / 2.0, along[1] + reach_m)
+        ]
+        normals = [found[1] for found in frames if found is not None]
+        turned = max(
+            (
+                float(np.arccos(np.clip(a @ b, -1.0, 1.0)))
+                for index, a in enumerate(normals)
+                for b in normals[index + 1 :]
+            ),
+            default=0.0,
+        )
+        return float(np.sin(min(turned, np.pi / 2.0)))
 
     def locate(self, point: np.ndarray) -> tuple[float, float]:
         """`point` as metres along and across, by its nearest segment."""
@@ -210,6 +241,7 @@ def _tightest(
     vehicles: list[Vehicle],
     asphalt: shapely.Geometry,
     merge_m: float,
+    passing_m: float,
     one_way: bool,
     stop_road: bool,
 ) -> Pinch | None:
@@ -231,10 +263,12 @@ def _tightest(
             continue
         for hour in _hours_to_ask(near):
             stood = [vehicle for vehicle in near if _standing(vehicle, hour)]
-            room_m = _widest(*chord, [vehicle.across for vehicle in stood])
+            room_m = _widest(*chord, [vehicle.passed(passing_m) for vehicle in stood])
             if worst is not None and room_m >= worst.room_m:
                 continue
-            found = [vehicle.across for vehicle in stood if vehicle.source not in INVENTED]
+            found = [
+                vehicle.passed(passing_m) for vehicle in stood if vehicle.source not in INVENTED
+            ]
             worst = Pinch(
                 edge,
                 room_m,
@@ -249,9 +283,10 @@ def _tightest(
 
 
 def measure(
-    city: Config, region_id: str, out_root: Path | None, merge_m: float
+    city: Config, region_id: str, out_root: Path | None, merge_m: float, passing_m: float
 ) -> tuple[list[Pinch], int]:
-    """Each parked edge's tightest station, and how many edges carry parking."""
+    """Each parked edge's tightest station for a vehicle `passing_m` long, and
+    how many edges carry parking."""
     out_dir = city.out_dir(region_id, out_root)
     graph = read_graph(out_dir / ROADGRAPH_NAME, city.id, region_id)
     surface = read_document(
@@ -270,19 +305,25 @@ def measure(
         edge: Centreline(np.asarray(ribbon.plan, dtype=np.float64))
         for edge, ribbon in ribbons(graph, surface).items()
     }
+    spec = city.parked
+    assert spec is not None
+    # As far each way as the traffic reads a bend: its longest vehicle's half.
+    bend_reach_m = max(vehicle.length_m for vehicle in spec.vehicles.values()) / 2.0
     by_edge: dict[int, list[Vehicle]] = {}
     for entry in json.loads((out_dir / PLACEMENTS_NAME).read_text())["placements"]:
         line = lines.get(int(entry["edge"]))
         if line is None:
             continue
         located = np.array([line.locate(corner) for corner in _corners(entry, city)])
+        along = (float(located[:, 0].min()), float(located[:, 0].max()))
         hours = entry["hours"]
         by_edge.setdefault(int(entry["edge"]), []).append(
             Vehicle(
-                (float(located[:, 0].min()), float(located[:, 0].max())),
+                along,
                 (float(located[:, 1].min()), float(located[:, 1].max())),
                 str(entry["source"]),
                 None if hours is None else (float(hours[0]), float(hours[1])),
+                line.bend(along, bend_reach_m),
             )
         )
     edges = {int(edge["id"]): edge for edge in graph["edges"]}
@@ -294,6 +335,7 @@ def measure(
             vehicles,
             asphalt,
             merge_m,
+            passing_m,
             str(edges[edge_id]["direction"]) != "both",
             edge_id in stop_roads,
         )
@@ -302,13 +344,9 @@ def measure(
     return pinches, len(by_edge)
 
 
-def _summary(pinches: list[Pinch]) -> str:
-    cells = []
-    for bar in BARS_M:
-        under = [pinch for pinch in pinches if pinch.room_m < bar]
-        invented = sum(pinch.invented(bar) for pinch in under)
-        cells.append(f"<{bar:g} m: {len(under)} ({invented} invented)")
-    return ", ".join(cells)
+def _under(pinches: list[Pinch], bar_m: float) -> str:
+    under = [pinch for pinch in pinches if pinch.room_m < bar_m]
+    return f"{len(under)} ({sum(pinch.invented(bar_m) for pinch in under)} invented)"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -319,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--sweep",
         action="store_true",
-        help="the summary at each of SWEEP_M's merge distances; --merge-m is not read",
+        help="the traffic kind's count at each of SWEEP_M's merge distances; --merge-m is not read",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -328,22 +366,38 @@ def main(argv: list[str] | None = None) -> int:
     if spec is None:
         log.info("parked_room: the city declares no parked block")
         return 0
-    merge_m = spec.clearances.room_merge_m if args.merge_m is None else args.merge_m
+    clear = spec.clearances
+    # Each kind's bar: its width and the traffic's side clearance each side.
+    kinds = {
+        kind: (spec.vehicle(kind).width_m + 2.0 * clear.route_side_m, spec.vehicle(kind).length_m)
+        for kind in (clear.traffic_kind, *ROUTED_KINDS)
+    }
+    bar_m, passing_m = kinds[clear.traffic_kind]
     if args.sweep:
-        log.info("parked_room %s: edges under each bar by merge distance", args.region)
+        log.info(
+            "parked_room %s: edges under a %s's %.1f m by merge distance",
+            args.region,
+            clear.traffic_kind,
+            bar_m,
+        )
         for swept in SWEEP_M:
-            pinches, _ = measure(city, args.region, args.out_root, swept)
-            log.info("  merge %4.1f m: %s", swept, _summary(pinches))
+            pinches, _ = measure(city, args.region, args.out_root, swept, passing_m)
+            log.info("  merge %4.1f m: %s", swept, _under(pinches, bar_m))
         return 0
-    pinches, parked_edges = measure(city, args.region, args.out_root, merge_m)
+    merge_m = clear.room_merge_m if args.merge_m is None else args.merge_m
+    cells = []
+    for kind, (kind_bar_m, kind_m) in kinds.items():
+        pinches, parked_edges = measure(city, args.region, args.out_root, merge_m, kind_m)
+        cells.append(f"{kind} <{kind_bar_m:g} m: {_under(pinches, kind_bar_m)}")
     log.info(
         "parked_room %s: %d edges carry parking, merge %.1f m; %s",
         args.region,
         parked_edges,
         merge_m,
-        _summary(pinches),
+        ", ".join(cells),
     )
-    under = sorted((p for p in pinches if p.room_m < BARS_M[-1]), key=lambda p: (p.room_m, p.edge))
+    pinches, _ = measure(city, args.region, args.out_root, merge_m, passing_m)
+    under = sorted((p for p in pinches if p.room_m < bar_m), key=lambda p: (p.room_m, p.edge))
     for pinch in under[:NAMED_LIMIT]:
         log.info(
             "  e%-4d %s %s room %.2f m (%.2f published alone) at %.1f m%s: %s — %s",
@@ -355,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
             pinch.along_m,
             "" if pinch.hour is None else f", {pinch.hour:g} h",
             "+".join(pinch.sources),
-            "invented" if pinch.invented(BARS_M[-1]) else "published",
+            "invented" if pinch.invented(bar_m) else "published",
         )
     if len(under) > NAMED_LIMIT:
         log.info("  … and %d more", len(under) - NAMED_LIMIT)

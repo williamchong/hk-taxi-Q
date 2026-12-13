@@ -277,17 +277,27 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
-- `Q298` a join with no lane centre clear lands beside the parked row (2026-12-13): with `Q296`
-  and `Q297`, cars held behind parking over six routed seeds fall 393,633 → 98,119 car-ticks in
-  Causeway Bay and 174,302 → 4,993 in Wan Chai. Open: Causeway Bay's stops served fell 14 → 8
-  (seed 2 serves 0) as the freed cars queue at its junctions; e7's bus on a two-way bend and
-  e92's left turn stay pinched.
-- `Q297` a stop's own vehicle owes the traffic's room, its pole does not (2026-12-13, the
-  assistant's call under the user's goal): Wan Chai e349's minibus refused. Open: the user's yes.
+- `Q300` two lanes bound for one lane file up, and a merge is waited for off a car's own road
+  too (2026-12-13): two cars abreast on Wan Chai's e618 met in e341's signalled junction on the
+  joined drive's seed 4 once `Q299` moved the traffic. Open: `Q182`'s other merges; Causeway Bay
+  drives 12 % less with it.
+- `Q299` a parked vehicle on a bend is passed half the passing vehicle's length wider
+  (2026-12-13): the room rule reads the traffic's own `bend`, Causeway Bay 309 → 305 placed and
+  Wan Chai 697 → 685. Over 18 routed seeds with `Q296`, `Q298` and `Q300`, cars held behind
+  parking fall 1,047,381 → 175,094 car-ticks in Causeway Bay and 544,610 → 17,639 in Wan Chai,
+  cars stood 30 s 74 → 13 and 49 → 2, stops served 34 → 27, 115 → 109 and joined 168 → 161.
+  Open: Causeway Bay drives 28 % less as the freed cars queue at its junctions (`cars` is the
+  dial); e7's bus beside a published bay; a wandering bus's tail swings over the last bay as it
+  turns out of a back street (1 of 54 runs).
+- `Q298` a join with no lane centre clear lands beside the parked row (2026-12-13), measured
+  under `Q299`.
+- `Q297` a stop's own vehicle owing the traffic's room (2026-12-13): built and withdrawn. Opening
+  Wan Chai's e349 and e247 cut the joined drive's stops served 168 → 114 over 18 seeds, the
+  routed minibuses standing at the give-way lines beyond; the vehicles stand.
 - `Q296` the room a parked vehicle leaves is measured against what stands (2026-12-13): a fill
   car across from a bay walled four one-way streets to 1.8–2.0 m; `narrow_for_traffic` refuses 8
   fill in Causeway Bay and 2 in Wan Chai, and `tools/parked_room.py` grades it. Open: published
-  bays alone pinch e11, e44 and e115.
+  bays alone pinch Causeway Bay's e11 and e10 and Wan Chai's e115, e44 and e158.
 - `Q295` a turn's join reaches no further than the road's bend (the chord's swing dropped since
   `Q289`), a turn back is to the side its road lies, and a junction walk takes each stub move once
   (2026-12-13): held behind parking in Causeway Bay's routed drive 103,918 → 61,515 car-ticks,

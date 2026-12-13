@@ -55,6 +55,7 @@ two face apart.
 from __future__ import annotations
 
 import argparse
+import itertools
 import logging
 import math
 import random
@@ -102,6 +103,7 @@ from pipeline.polyline import (
     Segments,
     Snap,
     bearing_deg,
+    directed_residual_deg,
     frame,
     plan_lengths_2d,
     plan_projections,
@@ -155,6 +157,15 @@ NARROW_FOR_TRAFFIC = "narrow_for_traffic"
 # A stretch along or across a road, metres; a placement's hours, `None` all day.
 Span = tuple[float, float]
 Window = tuple[float, float] | None
+
+
+@dataclass(frozen=True)
+class Passing:
+    """A vehicle driving past the parked: the room it needs, its width and the
+    side clearance each side, and its length, which a bend adds to that."""
+
+    need_m: float
+    length_m: float
 
 
 @dataclass
@@ -496,6 +507,20 @@ def _route_room(spec: Parked, routes: list[dict]) -> dict[int, float]:
     return room
 
 
+def _route_passing(spec: Parked, routes: list[dict]) -> dict[int, Passing]:
+    """`_route_room` with the longest routed vehicle stopping on each road: what
+    a bend swings wide of the parked there (`Q299`)."""
+    room = _route_room(spec, routes)
+    longest: dict[int, float] = {}
+    for route in routes:
+        length_m = spec.vehicle(route["kind"]).length_m
+        for stop in route["stops"]:
+            edge = int(stop["edge"])
+            if edge >= 0:
+                longest[edge] = max(longest.get(edge, 0.0), length_m)
+    return {edge: Passing(need_m, longest[edge]) for edge, need_m in room.items()}
+
+
 def _terminal_candidates(
     spec: Parked, street: _Street, routes: list[dict], report: ParkedReport
 ) -> list[Candidate]:
@@ -799,12 +824,32 @@ class _Room:
     # A station this far off the asphalt reads the edge's own kerbs.
     ON_ROAD_M = 0.5
 
-    def __init__(self, street: _Street, asphalt: Any, merge_m: float) -> None:
+    def __init__(
+        self, street: _Street, asphalt: Any, merge_m: float, bend_reach_m: float = 0.0
+    ) -> None:
         self.street = street
         self.asphalt = asphalt
         self.merge_m = merge_m
-        # By edge: `(along, across, windows)` of each accepted vehicle.
-        self.taken: dict[int, list[tuple[Span, Span, tuple[Window, ...]]]] = {}
+        self.bend_reach_m = bend_reach_m
+        # By edge: `(along, across, bend, windows)` of each accepted vehicle.
+        self.taken: dict[int, list[tuple[Span, Span, float, tuple[Window, ...]]]] = {}
+
+    def bend(self, edge: int, along: Span) -> float:
+        """The sine of the most the road turns within `bend_reach_m` of a
+        vehicle standing over `along`, as `TrafficSystem._measure_parked` reads
+        it: a car's box keeps its heading while the lanes bend under it, so it
+        passes half its length times this wider of the vehicle (`Q299`)."""
+        length_m = self.street.length_m(edge)
+        headings = [
+            self.street.heading_deg(edge, float(np.clip(at / length_m, 0.0, 1.0)))
+            for at in (
+                along[0] - self.bend_reach_m,
+                (along[0] + along[1]) / 2.0,
+                along[1] + self.bend_reach_m,
+            )
+        ]
+        turned = max(directed_residual_deg(a, b) for a, b in itertools.combinations(headings, 2))
+        return math.sin(math.radians(min(turned, 90.0)))
 
     def spans(self, edge: int, footprint: shapely.Polygon) -> tuple[Span, Span]:
         """`footprint`'s extent along and across `edge`, nearside positive."""
@@ -837,21 +882,29 @@ class _Room:
         middle_m, half_m = ribbon.kerb_at(t)
         return middle_m - half_m, middle_m + half_m
 
-    def left_m(self, edge: int, footprint: shapely.Polygon, windows: tuple[Window, ...]) -> float:
+    def left_m(
+        self,
+        edge: int,
+        footprint: shapely.Polygon,
+        windows: tuple[Window, ...],
+        passing_m: float = 0.0,
+    ) -> float:
         """The least room the road keeps at any station within `merge_m` of
         `footprint`, with it and everything already standing within `merge_m`
-        of that station in an hour the two share."""
+        of that station in an hour the two share, for a vehicle `passing_m`
+        long: each is passed half that times its own bend wider."""
         along, across = self.spans(edge, footprint)
         reach = self.merge_m
         low = max(along[0] - reach, 0.0)
         high = min(along[1] + reach, self.street.length_m(edge))
         shared = [
-            (their_along, their_across)
-            for their_along, their_across, hours in self.taken.get(edge, ())
+            (their_along, _swung(their_across, their_bend, passing_m))
+            for their_along, their_across, their_bend, hours in self.taken.get(edge, ())
             if their_along[0] - 2.0 * reach <= along[1]
             and their_along[1] + 2.0 * reach >= along[0]
             and _share_an_hour(windows, hours)
         ]
+        mine = _swung(across, self.bend(edge, along), passing_m)
         least = math.inf
         for station in np.linspace(low, high, max(2, math.ceil((high - low) / self.STATION_M) + 1)):
             near = [
@@ -859,26 +912,33 @@ class _Room:
                 for their_along, their_across in shared
                 if their_along[0] - reach <= station <= their_along[1] + reach
             ]
-            least = min(least, _widest(self._chord(edge, float(station)), [across, *near]))
+            least = min(least, _widest(self._chord(edge, float(station)), [mine, *near]))
         return least
 
     def take(self, edge: int, footprint: shapely.Polygon, windows: tuple[Window, ...]) -> None:
-        self.taken.setdefault(edge, []).append((*self.spans(edge, footprint), windows))
+        along, across = self.spans(edge, footprint)
+        self.taken.setdefault(edge, []).append((along, across, self.bend(edge, along), windows))
 
 
-def _room_needed(candidate: Candidate, traffic_m: float, route_room: dict[int, float]) -> float:
-    """The room `candidate` must leave the road, or 0 where it stands as found.
+def _swung(across: Span, bend: float, passing_m: float) -> Span:
+    """`across` as a vehicle `passing_m` long passes it round `bend`."""
+    swing = passing_m / 2.0 * bend
+    return across[0] - swing, across[1] + swing
+
+
+def _room_needed(
+    candidate: Candidate, traffic: Passing, routes: dict[int, Passing]
+) -> list[Passing]:
+    """Who `candidate` must leave room for; no one where it stands as found.
 
     What the stage invents leaves the traffic its room, and a route its own on
-    its stops' roads (`Q296`). A stop is published and the vehicle standing at
-    it all day is not (`Q297`): it leaves the traffic's room, and its pole
-    stands whatever happens to it. A bay, a lay-by and a terminus rank are
-    where the publisher or the timetable put them."""
-    if candidate.source not in AS_FOUND:
-        return max(traffic_m, route_room.get(candidate.edge, 0.0))
-    if candidate.source == SOURCE_STOP:
-        return traffic_m
-    return 0.0
+    its stops' roads (`Q296`). A bay, a lay-by, a terminus rank and a stop's
+    own vehicle stand where the publisher or the timetable put them: a stop's
+    vehicle owing the room was built and withdrawn (`Q297`)."""
+    if candidate.source in AS_FOUND:
+        return []
+    route = routes.get(candidate.edge)
+    return [traffic] if route is None else [traffic, route]
 
 
 def _widest(chord: Span, taken: list[Span]) -> float:
@@ -1214,8 +1274,17 @@ def build_region(
 
     swept = None if city.tramway is None else _tram_path(out_dir, city.tramway.lines.tram_path_m)
     route_room = _route_room(spec, routes)
-    room = _Room(street, drawn_carriageway(city, out_dir, region_id), clear.room_merge_m)
-    traffic_m = spec.vehicle(clear.traffic_kind).width_m + 2.0 * clear.route_side_m
+    # The bend is read as far each way as the traffic reads it: its longest
+    # vehicle's half-length (`TrafficSystem._reach_m`).
+    room = _Room(
+        street,
+        drawn_carriageway(city, out_dir, region_id),
+        clear.room_merge_m,
+        max(vehicle.length_m for vehicle in spec.vehicles.values()) / 2.0,
+    )
+    traffic_kind = spec.vehicle(clear.traffic_kind)
+    traffic = Passing(traffic_kind.width_m + 2.0 * clear.route_side_m, traffic_kind.length_m)
+    route_passing = _route_passing(spec, routes)
 
     # ---- the shared refusals, in precedence ----
     candidates.sort(key=lambda c: (_PRIORITY[c.source], c.edge, c.t, c.side))
@@ -1255,8 +1324,11 @@ def build_region(
             report.refuse(candidate.source, OVERLAPPING)
             continue
         windows = (candidate.hours, *candidate.more_hours)
-        need_m = _room_needed(candidate, traffic_m, route_room)
-        if need_m > 0.0 and room.left_m(candidate.edge, placed.footprint, windows) < need_m:
+        if any(
+            room.left_m(candidate.edge, placed.footprint, windows, passing.length_m)
+            < passing.need_m
+            for passing in _room_needed(candidate, traffic, route_passing)
+        ):
             report.refuse(candidate.source, NARROW_FOR_TRAFFIC)
             continue
         room.take(candidate.edge, placed.footprint, windows)
