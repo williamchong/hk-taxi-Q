@@ -89,7 +89,7 @@ from pipeline.config import (
 )
 from pipeline.crossings import CrossingReport, read_crossings
 from pipeline.crs import GameTransform, transformer
-from pipeline.documents import read_document, write_document
+from pipeline.documents import read_document, read_published, write_document
 from pipeline.drawnroad import Ribbon, flows_along, kerbed_ribbons, nearside
 from pipeline.fares import FARES_NAME, FARES_SCHEMA, read_places
 from pipeline.fence import FENCE_NAME, FENCE_SCHEMA
@@ -456,12 +456,10 @@ def hour_windows(hours: list[bool]) -> list[tuple[float, float] | None]:
 
 def _read_routes(out_dir: Path) -> list[dict]:
     """Every route direction `busroutes` wrote for the region, or none."""
-    rebuild = "python -m pipeline.busroutes"
-    manifest = read_document(out_dir / BUSROUTES_MANIFEST_NAME, BUSROUTES_MANIFEST_SCHEMA, rebuild)
-    document = manifest["document"]
-    if document is None:
-        return []
-    return read_document(out_dir / document, BUS_ROUTES_SCHEMA, rebuild)["routes"]
+    published = read_published(
+        out_dir, BUSROUTES_MANIFEST_NAME, BUSROUTES_MANIFEST_SCHEMA, BUS_ROUTES_SCHEMA, "busroutes"
+    )
+    return published.get("routes", [])
 
 
 def _route_room(spec: Parked, routes: list[dict]) -> dict[int, float]:
@@ -482,14 +480,13 @@ def _route_room(spec: Parked, routes: list[dict]) -> dict[int, float]:
 
 
 def _terminal_candidates(
-    spec: Parked, street: _Street, out_dir: Path, report: ParkedReport
+    spec: Parked, street: _Street, routes: list[dict], report: ParkedReport
 ) -> list[Candidate]:
     """Each terminus's queue: rank `k` stands in every hour whose departures
     keep more than `k` buses laid over there."""
     terminals = spec.terminals
     if terminals is None:
         return []
-    routes = _read_routes(out_dir)
     by_stop: dict[str, tuple[dict, list[int]]] = {}
     for route in routes:
         if route["kind"] != terminals.kind or not route["stops"]:
@@ -987,7 +984,8 @@ def build_region(
             # itself keeps cars away at the fill's own gap.
             keep_out.append(shapely.Point(x, z).buffer(clear.gap_m))
             candidates.append(candidate)
-    candidates.extend(_terminal_candidates(spec, street, out_dir, report))
+    routes = _read_routes(out_dir)
+    candidates.extend(_terminal_candidates(spec, street, routes, report))
     keep_out_tree = STRtree(keep_out) if keep_out else None
 
     for x, z, t, edge, kind, category in fare_points:
@@ -1073,7 +1071,7 @@ def build_region(
         candidates.extend(_fill_candidates(street, spec, report))
 
     swept = None if city.tramway is None else _tram_path(out_dir, city.tramway.lines.tram_path_m)
-    route_room = _route_room(spec, _read_routes(out_dir))
+    route_room = _route_room(spec, routes)
 
     # ---- the shared refusals, in precedence ----
     candidates.sort(key=lambda c: (_PRIORITY[c.source], c.edge, c.t, c.side))

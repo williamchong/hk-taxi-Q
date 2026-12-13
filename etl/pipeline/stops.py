@@ -57,7 +57,7 @@ from pipeline.config_blocks.stops import (
     TramShelter,
 )
 from pipeline.direction_signs import box
-from pipeline.documents import read_document, write_document
+from pipeline.documents import read_document, read_published, write_document
 from pipeline.drawnroad import Ribbon, drawn_carriageway, kerbed_ribbons
 from pipeline.fares import FARES_NAME, FARES_SCHEMA, STATION_EXIT
 from pipeline.fetch import cached_source
@@ -670,7 +670,7 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
     colours = liveries(city, spec)
     meshes: dict[str, MeshData] = {}
     stands: list[Placement] = []
-    routes = _published(
+    routes = read_published(
         out_dir, BUSROUTES_MANIFEST_NAME, BUSROUTES_MANIFEST_SCHEMA, BUS_ROUTES_SCHEMA, "busroutes"
     )
     fares = read_document(out_dir / FARES_NAME, FARES_SCHEMA, "python -m pipeline.fares")
@@ -751,7 +751,7 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
             report.stood[STATION_EXIT] = report.stood.get(STATION_EXIT, 0) + 1
 
     if spec.tram is not None:
-        tracks = _published(
+        tracks = read_published(
             out_dir,
             TRAMLINES_MANIFEST_NAME,
             TRAMLINES_MANIFEST_SCHEMA,
@@ -782,16 +782,6 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
 
     _write_manifest(out_dir, city, region_id, report)
     return report
-
-
-def _published(
-    out_dir: Path, manifest_name: str, manifest_schema: int, schema: int, stage: str
-) -> dict[str, Any]:
-    """A sibling stage's document through its manifest, schema-checked as
-    `parked.py` reads it; nothing where the stage drew none."""
-    rebuild = f"python -m pipeline.{stage}"
-    document = read_document(out_dir / manifest_name, manifest_schema, rebuild).get("document")
-    return read_document(out_dir / str(document), schema, rebuild) if document else {}
 
 
 def _write_manifest(out_dir: Path, city: Config, region_id: str, report: StopReport) -> int:

@@ -250,8 +250,9 @@ class TestTheTerminus:
     def _candidates(self, spec, tmp_path) -> tuple[list[Candidate], ParkedReport]:
         report = ParkedReport()
         spec = dataclasses.replace(spec, terminals=self.TERMINALS)
+        routes = parked_stage._read_routes(tmp_path)
         found = parked_stage._terminal_candidates(
-            spec, _street(_graph(), _surface()), tmp_path, report
+            spec, _street(_graph(), _surface()), routes, report
         )
         return found, report
 

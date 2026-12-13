@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 
 def read_document(path: Path, schema_version: int, rebuild: str) -> dict:
@@ -78,3 +79,13 @@ def round_position(point: tuple[float, float, float]) -> list[float]:
     a second copy would eventually lose it.
     """
     return [round(value, 3) + 0.0 for value in point]
+
+
+def read_published(
+    out_dir: Path, manifest_name: str, manifest_schema: int, schema: int, stage: str
+) -> dict[str, Any]:
+    """A sibling stage's document through its manifest, schema-checked; nothing
+    where the stage drew none. `stops` and `parked` read `busroutes` this way."""
+    rebuild = f"python -m pipeline.{stage}"
+    document = read_document(out_dir / manifest_name, manifest_schema, rebuild).get("document")
+    return read_document(out_dir / str(document), schema, rebuild) if document else {}
