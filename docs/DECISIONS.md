@@ -4471,6 +4471,15 @@ and a new player did not see what the pad was for. Owed: a handset and a new pla
   it: Causeway Bay's 0-stop seeds are the whole back-street network's jam, not one join rule.
   Whether a bus route takes an invented fill car that leaves less than a bus's room is a
   `parked` stage question (only the tram's path refuses one, `Q176`), and is the user's call.
+- The user's call (2026-12-13): refuse it, on the stops' own roads only (the paths between are
+  the game router's; a path search in the ETL would be a third router). `parked` refuses fill or
+  a frontage on an edge a route stops on where its way, a two-way road's half or a one-way's
+  whole, keeps less than the widest routed vehicle stopping there plus `route_side_m` (0.3, the
+  traffic's `side_clear_m`) each side: `narrow_for_route`, Wan Chai 10 fill and 8 frontage
+  (711 → 699 placed, none standing at the drives' hours), Causeway Bay 24 and 2 (340 → 317).
+  Causeway Bay's routed drive serves 2, 2, 3, 3, 3 and 1 stops on seeds 1, 2, 23, 4, 7 and 8
+  (7 → 14 in all, none at 0), so its stops served are gated like Wan Chai's and joined's, and
+  `ROUTED_SERVED_PRINTED` is gone. Owed: the drive by day and night the parked rule asks.
 - Open: those two road stands (`_edge_out` merges rows staggered along the road); Causeway Bay's
   e158, where a car edging out at lane 0.05 is held by a car turning in behind it, which
   `_lane_blocked` counts as beside it; and the nearside landing for that right turn.

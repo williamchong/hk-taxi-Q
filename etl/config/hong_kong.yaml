@@ -5670,3 +5670,9 @@ parked:
     # lane left (the user's drive, 2026-10-11 — 303 of Wan Chai's 359 minor
     # streets stood nothing with both lanes demanded beside the row).
     row_lanes: 1
+    # Each side of a routed bus or minibus passing a parked vehicle: the
+    # traffic's own `side_clear_m` (`traffic.tres`). On a road a route stops on,
+    # a vehicle the stage invents leaves its way the route's widest vehicle and
+    # this each side, or is refused (`Q295`: a bus on Causeway Bay's e158, its
+    # own stops' road, stood the whole drive behind a fill car leaving 2.99 m).
+    route_side_m: 0.3

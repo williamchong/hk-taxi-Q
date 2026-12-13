@@ -44,6 +44,7 @@ from pipeline.parked import (
     _layby_candidates,
     _licence,
     _region_licences,
+    _route_room,
     _stand,
     _Street,
     _tram_path,
@@ -118,6 +119,7 @@ BLOCK: dict[str, Any] = {
         "gap_m": 0.4,
         "lane_width_m": 3.0,
         "row_lanes": 1,
+        "route_side_m": 0.3,
     },
 }
 
@@ -388,6 +390,42 @@ class TestTheRefusals:
         # A second row prices the first's width too: 6.4 - 4.1 - 3.0 < 0.
         two = _stand(street, spec, _candidate("car", 0.5, 1.0, SOURCE_FILL, rows=2))
         assert two == "too_narrow"
+
+    def test_a_route_stop_road_keeps_its_way_a_bus_wide(self, spec) -> None:
+        """`Q295`: Causeway Bay's e158, two-way, 10.1 m, a car filled on one
+        kerb leaving its half 3.0 m where a bus passes in 2.5 + 2 x 0.3."""
+        street = _street(_graph(width_m=10.1), _surface(half_width_m=5.05))
+        room = {7: 3.1}
+        fill = _candidate("car", 0.5, 1.0, SOURCE_FILL, rows=1)
+        assert _stand(street, spec, fill, room) == "narrow_for_route"
+        # The offside's half is the other way's, priced the same.
+        offside = _candidate("car", 0.5, -1.0, SOURCE_FILL, rows=1)
+        assert _stand(street, spec, offside, room) == "narrow_for_route"
+        # Off a route's road, and a bay the publisher drew, it stands.
+        assert not isinstance(_stand(street, spec, fill), str)
+        assert not isinstance(_stand(street, spec, fill, {8: 3.1}), str)
+        assert not isinstance(_stand(street, spec, _candidate("car", 0.5, 1.0), room), str)
+        # A half with the room keeps it.
+        assert not isinstance(_stand(street, spec, fill, {7: 2.9}), str)
+
+    def test_a_one_way_route_road_prices_every_row_in_its_way(self, spec) -> None:
+        street = _street(_graph(direction="forward", width_m=8.0), _surface(half_width_m=4.0))
+        one = _candidate("car", 0.5, 1.0, SOURCE_FILL, rows=1)
+        two = _candidate("car", 0.5, 1.0, SOURCE_FILL, rows=2)
+        # 8.0 - 2.05 = 5.95 past one row; 8.0 - 4.1 = 3.9 past two.
+        assert not isinstance(_stand(street, spec, one, {7: 5.9}), str)
+        assert _stand(street, spec, two, {7: 5.9}) == "narrow_for_route"
+
+    def test_the_route_room_is_its_widest_vehicle_on_each_stop_road(self, spec) -> None:
+        routes = [
+            {"kind": "taxi", "stops": [{"edge": 7}, {"edge": 9}]},
+            {"kind": "bus", "stops": [{"edge": 7}, {"edge": -1}]},
+        ]
+        room = _route_room(spec, routes)
+        # The unsnapped stop (-1) holds no road.
+        assert room == pytest.approx({7: 2.5 + 0.6, 9: 1.7 + 0.6})
+        with pytest.raises(KeyError):
+            _route_room(spec, [{"kind": "ferry", "stops": [{"edge": 11}]}])
 
     def test_a_hidden_kerb_stands_nothing(self, spec) -> None:
         street = _street(_graph(), _surface(kerb_hidden_m={"near": [[90.0, 110.0]], "off": []}))

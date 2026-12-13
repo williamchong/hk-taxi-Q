@@ -284,6 +284,11 @@ class Clearances:
     # and never fewer than one. A second row on the other kerb keeps
     # `lanes - 2 * row_lanes`.
     row_lanes: int
+    # Each side of a routed bus or minibus passing a parked vehicle, as the
+    # traffic keeps it (`traffic.tres` `side_clear_m`): an invented vehicle on
+    # a road a route stops on leaves its way the route's widest vehicle and
+    # this each side, or is refused (`Q295`).
+    route_side_m: float
 
     def lanes_kept(self, lanes: int, rows: int) -> int:
         return max(1, lanes - rows * self.row_lanes)
@@ -601,7 +606,15 @@ def _fill(body: Any, where: str, vehicles: dict[str, Vehicle]) -> Fill | None:
     )
 
 
-_CLEARANCES = ("kerb_gap_m", "junction_m", "fare_m", "crossing_m", "gap_m", "lane_width_m")
+_CLEARANCES = (
+    "kerb_gap_m",
+    "junction_m",
+    "fare_m",
+    "crossing_m",
+    "gap_m",
+    "lane_width_m",
+    "route_side_m",
+)
 
 
 def _clearances(body: Any, where: str) -> Clearances:

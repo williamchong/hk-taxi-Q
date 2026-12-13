@@ -40,6 +40,12 @@ colliders resident is owed (`P4-5`).
   is a flare or slip road; do not raise it. Counters `layby_runs`, `layby_m`.
 - **The fill is a share** (`Q161`, `fill.share`, seeded by the slot); a single yellow joins
   outside `single_yellow_hours` only. Do not raise `share` to make a street busy.
+- **An invented vehicle leaves a route's stop road its bus** (`Q295`, `route_side_m`): fill or a
+  frontage on an edge a bus or minibus route stops on is refused (`narrow_for_route`) where its
+  way (a two-way road's half, a one-way's whole) keeps less than the widest routed vehicle
+  stopping there and `route_side_m` each side. Only the stops' own roads: the paths between are
+  the game router's. Paste `narrow_for_route` for both regions and `verify_traffic`'s routed
+  `route:` line.
 - **Nothing stands in a tram's path** (`Q176`): `on_tram_line` in `refused`, published sources
   included (`tramway.lines.tram_path_m`). `parked` runs after `tramlines` and `busroutes`.
 - **No bus stands at a stop; a terminus is filled by the timetable** (`Q187`): `terminals` queues

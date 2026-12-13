@@ -121,13 +121,6 @@ const KNOCK_RUN_S: float = 40.0
 const ROUTED_HOUR: float = 8.0
 ## How many `RUN_S` the routed drive runs.
 const ROUTED_RUNS: float = 3.0
-## The regions whose routed drive, held alone, prints its stops served rather
-## than gating them (`Q289`): Causeway Bay's back streets jam behind their parked
-## rows at 08:00 — a car stands behind one for 84–88 s of every 90 s drive — and
-## its one stop served came 5 s before the end, which the turn curve moved past
-## it. Since `Q295` it serves 2 on this seed, but 0 on seeds 1 and 4. Gated in
-## Wan Chai and joined.
-const ROUTED_SERVED_PRINTED: Array[String] = ["causeway_bay"]
 ## The routed drive's `pinch:` lines name each car stood this long behind
 ## parking at its end (`Q295`).
 const PINCH_STOOD_S: float = 30.0
@@ -2301,11 +2294,9 @@ func _check_routed(
 		)
 	)
 	_expect(system.routed_spawned > 0, "route", "the routed fleet was placed on its routes")
-	var resident: PackedStringArray = system.graph.resident_regions()
-	if resident.size() == 1 and resident[0] in ROUTED_SERVED_PRINTED:
-		print("  route: stops served printed, not gated, in %s alone (Q289)" % resident[0])
-	else:
-		_expect(system.stops_served > 0, "route", "some routed vehicle drove to its stop and stood")
+	# Gated in every region since `Q295`: Causeway Bay's, printed from `Q289`,
+	# served none behind fill cars on its stops' own roads.
+	_expect(system.stops_served > 0, "route", "some routed vehicle drove to its stop and stood")
 	_expect(
 		off_route == 0,
 		"route",

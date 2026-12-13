@@ -280,11 +280,12 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
 - `Q295` a turn's join reaches no further than the road's bend (the chord's swing dropped since
   `Q289`), a turn back is to the side its road lies, and a junction walk takes each stub move once
   (2026-12-13): held behind parking in Causeway Bay's routed drive 103,918 → 61,515 car-ticks,
-  stops served 0 → 2 (seeds 1 and 4 still 0, so still printed). Open: rows on opposite kerbs a few
+  stops served 0 → 2. Open: rows on opposite kerbs a few
   metres apart read as one wall, e158's edge-out held by a car turning in behind, and the nearside
   landing for a blocked right turn. A join over the centre line was built and withdrawn (no gain,
-  or three gates failed). Owed by the user: whether a fill car may leave a bus route less than a
-  bus's room (`parked`).
+  or three gates failed). On the user's call `parked` refuses fill or a frontage leaving a route's
+  stop road less than its bus's room (`narrow_for_route`): Causeway Bay serves stops on all six
+  seeds (7 → 14) and is gated. Owed: a drive by day and night.
 - `Q294` Android's back does what the cancel key does and quits only from HOME or a REPORT
   (2026-12-13); Godot's own quit is off while a menu is up. Open: the handset.
 - `Q293` the touch handbrake's side is a CONTROLS pick, LEFT or RIGHT, default the steering

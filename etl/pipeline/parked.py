@@ -139,6 +139,7 @@ IN_KEEP_OUT = "in_keep_out"
 OVERLAPPING = "overlapping"
 FAST_STREET = "fast_street"
 ON_TRAM_LINE = "on_tram_line"
+NARROW_FOR_ROUTE = "narrow_for_route"
 
 
 @dataclass
@@ -177,7 +178,9 @@ class ParkedReport:
     fill_night_only: int = 0
     # Every refusal, by the source that asked and the rule that answered, in
     # the order the rules are asked: `FENCED`, `NO_RIBBON`, `AT_JUNCTION`,
-    # `KERB_HIDDEN`, `TOO_NARROW`, `IN_KEEP_OUT` (a fare node or a crossing),
+    # `KERB_HIDDEN`, `TOO_NARROW`, `NARROW_FOR_ROUTE` (an invented vehicle on a
+    # road a route stops on, leaving its way less than the route's widest
+    # vehicle passes in), `IN_KEEP_OUT` (a fare node or a crossing),
     # `ON_TRAM_LINE` for anything in a tram's path, `OVERLAPPING`,
     # and `FAST_STREET` for a frontage on a street the stage
     # may not invent a kerb on. ⚠️ The fill draws no slot on such a street
@@ -451,6 +454,33 @@ def hour_windows(hours: list[bool]) -> list[tuple[float, float] | None]:
     return windows
 
 
+def _read_routes(out_dir: Path) -> list[dict]:
+    """Every route direction `busroutes` wrote for the region, or none."""
+    rebuild = "python -m pipeline.busroutes"
+    manifest = read_document(out_dir / BUSROUTES_MANIFEST_NAME, BUSROUTES_MANIFEST_SCHEMA, rebuild)
+    document = manifest["document"]
+    if document is None:
+        return []
+    return read_document(out_dir / document, BUS_ROUTES_SCHEMA, rebuild)["routes"]
+
+
+def _route_room(spec: Parked, routes: list[dict]) -> dict[int, float]:
+    """The way a vehicle the stage invents must leave on each road a route
+    stops on: the widest routed vehicle stopping there and `route_side_m` each
+    side (`Q295`). Only the stops' own roads: the paths between are the game
+    router's, which the ETL does not run."""
+    side_m = spec.clearances.route_side_m
+    room: dict[int, float] = {}
+    for route in routes:
+        need_m = spec.vehicle(route["kind"]).width_m + 2.0 * side_m
+        for stop in route["stops"]:
+            # -1: a stop `busroutes` could not snap.
+            edge = int(stop["edge"])
+            if edge >= 0:
+                room[edge] = max(room.get(edge, 0.0), need_m)
+    return room
+
+
 def _terminal_candidates(
     spec: Parked, street: _Street, out_dir: Path, report: ParkedReport
 ) -> list[Candidate]:
@@ -459,12 +489,7 @@ def _terminal_candidates(
     terminals = spec.terminals
     if terminals is None:
         return []
-    rebuild = "python -m pipeline.busroutes"
-    manifest = read_document(out_dir / BUSROUTES_MANIFEST_NAME, BUSROUTES_MANIFEST_SCHEMA, rebuild)
-    document = manifest["document"]
-    if document is None:
-        return []
-    routes = read_document(out_dir / document, BUS_ROUTES_SCHEMA, rebuild)["routes"]
+    routes = _read_routes(out_dir)
     by_stop: dict[str, tuple[dict, list[int]]] = {}
     for route in routes:
         if route["kind"] != terminals.kind or not route["stops"]:
@@ -650,8 +675,15 @@ def _snap_candidate(
     return Candidate(kind, source, snap.edge, snap.t, side, hours, chance), snap
 
 
-def _stand(street: _Street, spec: Parked, candidate: Candidate) -> Stood | str:
-    """One candidate stood, or the name of the refusal that stopped it."""
+def _stand(
+    street: _Street,
+    spec: Parked,
+    candidate: Candidate,
+    route_room: dict[int, float] | None = None,
+) -> Stood | str:
+    """One candidate stood, or the name of the refusal that stopped it.
+    `route_room` is `_route_room`'s: the way an invented vehicle leaves on a
+    road a route stops on."""
     vehicle = spec.vehicle(candidate.kind)
     clear = spec.clearances
     ribbon = street.ribbons.get(candidate.edge)
@@ -687,6 +719,16 @@ def _stand(street: _Street, spec: Parked, candidate: Candidate) -> Stood | str:
     lane_room_m = road_m - rows_m - kept * clear.lane_width_m
     if lane_room_m < 0.0 and not as_found:
         return TOO_NARROW
+    need_m = None if as_found or route_room is None else route_room.get(candidate.edge)
+    if need_m is not None:
+        # Its way: the whole road one way, its own half of a two-way road,
+        # whose traffic keeps to it at a junction (`TrafficSystem._join_lane`).
+        if street.one_way(candidate.edge):
+            way_m = road_m - rows_m
+        else:
+            way_m = half_m - clear.kerb_gap_m - across_m
+        if way_m < need_m:
+            return NARROW_FOR_ROUTE
     lateral_m = middle_m + candidate.side * (half_m - clear.kerb_gap_m - across_m / 2.0)
     edge_heading = street.heading_deg(candidate.edge, candidate.t)
     if vehicle.across:
@@ -1031,6 +1073,7 @@ def build_region(
         candidates.extend(_fill_candidates(street, spec, report))
 
     swept = None if city.tramway is None else _tram_path(out_dir, city.tramway.lines.tram_path_m)
+    route_room = _route_room(spec, _read_routes(out_dir))
 
     # ---- the shared refusals, in precedence ----
     candidates.sort(key=lambda c: (_PRIORITY[c.source], c.edge, c.t, c.side))
@@ -1044,7 +1087,7 @@ def build_region(
         if candidate.edge in fenced:
             report.refuse(candidate.source, FENCED)
             continue
-        placed = _stand(street, spec, candidate)
+        placed = _stand(street, spec, candidate, route_room)
         if isinstance(placed, str):
             report.refuse(candidate.source, placed)
             continue
