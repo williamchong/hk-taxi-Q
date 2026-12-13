@@ -4593,6 +4593,10 @@ the user's standing goal; it restates the traffic's own `bend` in the stage and 
     0 of 54 before, when no bus reached those streets. The turn pivots a box about its middle; a
     long vehicle's swing past the kerb it leaves is new machinery, deferred.
   - Published bays alone under 2.4 m: Causeway Bay e11, e10; Wan Chai e115, e44, e158.
+  - "Some minibus or taxi stood at a kerbside stop" fails on 9 of the 54 runs, 6 before. It
+    asks for an event: every failing run picked 0–2 kerbside stops. Picks fall 194 → 150 as
+    Causeway Bay circulates less; of those picked, 62 % → 69 % are stood at. Gated on seed 23
+    alone, where it holds.
 - A look from above at Causeway Bay's e197 by day and at `--time-of-day=0.9`: the bay row
   stands, the kerb across is clear, no console error.
 
