@@ -252,9 +252,7 @@ class Car:
 	var over_centre: bool = false
 	## Whether the car has re-picked its move on this edge for want of a gap.
 	var replanned: bool = false
-	## The sine of the angle the next turn turns through, and which way it turns
-	## (`turn_side`: 1 left, -1 right, 0 straight on).
-	var turn_sin: float = 0.0
+	## Which way the next turn turns: 1 left, -1 right, 0 straight on.
 	var turn_side: int = 0
 	## The way it is moving across the lanes: 1 toward the nearside (left), -1
 	## toward the offside, 0 not — its indicator. Off the goal, not the move, so
@@ -1597,7 +1595,7 @@ func _plan_one_move(car: Car) -> void:
 	# Through the junction's inside roads to the road out, a bounded walk.
 	while move.x >= 0 and graph.is_stub(move.x) and car.via.size() < ADVANCE_STEPS:
 		car.via.append(move)
-		move = _pick_move(car, move.x, move.y == 1)
+		move = _pick_move(car, move.x, move.y == 1, car.via)
 	if move.x < 0:
 		car.next_edge = -1
 		car.leave_m = car.length_m
@@ -1619,7 +1617,12 @@ func _plan_one_move(car: Car) -> void:
 ## One of the legal moves off a way at random, or `(-1, 0)` at a dead end. A
 ## routed vehicle takes its goal's move instead, and `(-1, 0)` on the way its stop
 ## stands on or while it stands at one; off its route it wanders from here.
-func _pick_move(car: Car, edge: int, along: bool) -> Vector2i:
+##
+## Round a junction's ring of inside roads once: a roll onto a move in `crossed`
+## takes the first move not in it, with no roll more. Causeway Bay's ring of six
+## stubs (e66 … e70) was circled past `ADVANCE_STEPS` and a car left on e67
+## drove along it (seed 7, `Q295`).
+func _pick_move(car: Car, edge: int, along: bool, crossed: Array[Vector2i] = []) -> Vector2i:
 	if car.route != null:
 		if car.goal == null:
 			return Vector2i(-1, 0)
@@ -1631,7 +1634,12 @@ func _pick_move(car: Car, edge: int, along: bool) -> Vector2i:
 	var moves: Array[Vector2i] = router.moves_from(edge, along)
 	if moves.is_empty():
 		return Vector2i(-1, 0)
-	return moves[_rng.randi_range(0, moves.size() - 1)]
+	var pick: Vector2i = moves[_rng.randi_range(0, moves.size() - 1)]
+	if crossed.has(pick):
+		for move: Vector2i in moves:
+			if not crossed.has(move):
+				return move
+	return pick
 
 
 ## Travel metres from a way's mouth at its entry end (`entry`) or its exit end
@@ -1654,8 +1662,13 @@ func _pick_lanes(car: Car) -> void:
 	var out: Vector3 = _travel_dir(car.next_edge, car.join_m, next_length, car.next_along)
 	var here: int = graph.lanes_each_way(car.edge)
 	var there: int = graph.lanes_each_way(car.next_edge)
-	var side: int = turn_side(into, out, profile.straight_deg)
-	car.turn_sin = absf(into.cross(out).y)
+	var mouth: Vector3 = graph.lane_at(
+		car.edge, _edge_m(car.leave_m, car.length_m, car.along), car.along
+	)
+	var landing: Vector3 = graph.lane_at(
+		car.next_edge, _edge_m(car.join_m, next_length, car.next_along), car.next_along
+	)
+	var side: int = turn_side(into, out, profile.straight_deg, landing - mouth)
 	car.turn_side = side
 	if side > 0:
 		car.lane_out = 0.0
@@ -1726,7 +1739,6 @@ func _replan_for_lane(car: Car) -> void:
 		car.lane_out,
 		car.next_lane,
 		car.turn_side,
-		car.turn_sin,
 		car.join_clear
 	]
 	for _try: int in REPLAN_TRIES:
@@ -1741,15 +1753,24 @@ func _replan_for_lane(car: Car) -> void:
 	car.lane_out = kept[5]
 	car.next_lane = kept[6]
 	car.turn_side = kept[7]
-	car.turn_sin = kept[8]
-	car.join_clear = kept[9]
+	car.join_clear = kept[8]
 
 
 ## 1 for a left turn, -1 for a right, 0 for straight on within `straight_deg`.
-static func turn_side(into: Vector3, out: Vector3, straight_deg: float) -> int:
-	var angle: float = rad_to_deg(Vector2(into.x, into.z).angle_to(Vector2(out.x, out.z)))
+## Within `straight_deg` of turning back the angle's sign is noise (−179° and
+## 179° are one turn), so there the side is where the road out lies, `toward`
+## from the mouth to the join: Causeway Bay's e99 turns back through a stub at
+## −179°, read as a left from the nearside lane, and swept across the offside
+## one into the car standing in it (seed 7, `Q295`).
+static func turn_side(
+	into: Vector3, out: Vector3, straight_deg: float, toward: Vector3 = Vector3.ZERO
+) -> int:
+	var flat := Vector2(into.x, into.z)
+	var angle: float = rad_to_deg(flat.angle_to(Vector2(out.x, out.z)))
 	if absf(angle) < straight_deg:
 		return 0
+	if absf(angle) > 180.0 - straight_deg and toward.length_squared() > 0.0:
+		angle = rad_to_deg(flat.angle_to(Vector2(toward.x, toward.z)))
 	# Plan x right, z toward the camera: a negative angle turns to the left.
 	return 1 if angle < 0.0 else -1
 
@@ -2484,9 +2505,8 @@ func _parked_gap(car: Car) -> float:
 
 
 ## `_nearest_parked` on the road `car`'s turn joins, past the join, before
-## `to_m`. Within two car-lengths of the join the car's box still lies across
-## the lanes as it comes out of the turn, so its reach there is its half-length
-## times the turn's sine more.
+## `to_m`. The turn arrives along the road (`Q289`), so past the join the car's
+## box lies along its lane: no more reach for the turn than the road's own bend.
 func _nearest_past_join(car: Car, lane: float, to_m: float) -> float:
 	var nearest: float = INF
 	var next_length: float = graph.plan_length_of(car.next_edge)
@@ -2494,8 +2514,7 @@ func _nearest_past_join(car: Car, lane: float, to_m: float) -> float:
 		var span: Vector2 = parked.span(car.next_along, next_length)
 		if span.y <= car.join_m or span.x >= to_m or span.x >= nearest:
 			continue
-		var swing: float = car.turn_sin if span.x < car.join_m + 4.0 * car.half_length else 0.0
-		var reach: float = car.half_width + car.half_length * maxf(swing, parked.bend)
+		var reach: float = car.half_width + car.half_length * parked.bend
 		if parked.in_lane(car.next_along, lane, reach, profile.side_clear_m) and parked.standing():
 			nearest = span.x
 	return nearest

@@ -277,6 +277,12 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q295` a turn's join reaches no further than the road's bend (the chord's swing dropped since
+  `Q289`), a turn back is to the side its road lies, and a junction walk takes each stub move once
+  (2026-12-13): held behind parking in Causeway Bay's routed drive 103,918 → 61,515 car-ticks,
+  stops served 0 → 2 (seeds 1 and 4 still 0, so still printed). Open: rows on opposite kerbs a few
+  metres apart read as one wall, e158's edge-out held by a car turning in behind, and the nearside
+  landing for a blocked right turn.
 - `Q294` Android's back does what the cancel key does and quits only from HOME or a REPORT
   (2026-12-13); Godot's own quit is off while a menu is up. Open: the handset.
 - `Q293` the touch handbrake's side is a CONTROLS pick, LEFT or RIGHT, default the steering
@@ -287,8 +293,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
 - `Q291` the touch handbrake is a pad beside the pedals, slid onto by the driving thumb or held by
   a second finger (2026-12-10). Open: its enter distance and side on the handset (`P0-3b`).
 - `Q290` a straight-on join takes the half-lane between two when no whole lane is clear
-  (2026-12-10): Causeway Bay's e30 pinch is open, Wan Chai and joined byte-identical. Open:
-  Causeway Bay's other back-street pinches, so its routed drive serves 0 stops (printed, `Q289`).
+  (2026-12-10): Causeway Bay's e30 pinch is open, Wan Chai and joined byte-identical. Its other
+  back-street pinches went on to `Q295`.
 - `Q289` the turn is a cubic that leaves along its road and arrives along the next (2026-12-10):
   758 of 1,659 lane-moves had snapped their heading at the mouth, by up to 133°; seed 4 joined
   goes 3 → 0 signalled car-ticks. `check.sh` drives traffic on the two regions joined, 118 →

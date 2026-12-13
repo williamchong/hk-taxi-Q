@@ -114,6 +114,10 @@ By `verify_traffic` line:
   next** (`Q289`): never the chord, whose heading snapped at the mouth and swung a tail into the
   lane beside. A straight-on join with no whole lane clear takes the half-lane between two
   (`Q290`). A turn landing in another lane than its own was built and withdrawn (no gain).
+  Past the join the car lies along its lane, so a parked vehicle there is reached by the road's
+  `bend` alone, never a swing for the turn (`Q295`). Within `straight_deg` of turning back, the
+  side is where the road out lies, never the angle's sign; a junction walk takes each stub move
+  once. Paste the routed drive's `pinch:` lines for both regions and joined.
 - `queue:` — the lane is the turn's (left nearside, right offside); a lane change needs room to
   stop from the closing speed (`_lane_blocked`, `_moving_onto`); a car ahead on its own edge is as
   far as the road says (`_leads_on_edge`).

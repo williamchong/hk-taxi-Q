@@ -4432,3 +4432,35 @@ and a new player did not see what the pad was for. Owed: a handset and a new pla
 - `verify_menu` `_check_go_back` holds the steps and the two root pages. `Main`'s routing is
   unverified off a handset: no tool builds `Main` with a level. Also owed there: that back raises
   no `ui_cancel` key event beside the notification, which would step twice.
+
+
+## `Q295` — A turn's join reaches no further than the road's bend; a turn back is to the side its road lies
+
+**Status.** Built 2026-12-13 for `P3-3a`, on `Q290`'s open residue (Causeway Bay's pinches).
+
+- Measured first (`verify_traffic`'s routed drive, new `pinch:` lines). 5 of Causeway Bay's 7 cars
+  stood 30 s or more at a join had room past it: 3.2–6.0 m on their way's half against
+  2.3–3.1 m needed. 2 of the 5 were held by nothing else than `_nearest_past_join`'s swing, the
+  car's half-length times the turn's sine within two car-lengths past the join. It was written for
+  the chord turn (`e7bdbada`); since `Q289` the turn arrives along the road, so the swing is gone.
+- Routed drive, seed 23: held behind parking 103,918 → 61,515 car-ticks in Causeway Bay, 28,139 →
+  21,008 in Wan Chai, 1,669 → 1,515 joined; stops served 0 → 2, 7 → 8 and 10 → 10. Over seeds
+  1, 2, 4, 7, 8 and 23, Causeway Bay serves 4 → 7 stops in all, and seeds 1 and 4 still serve 0,
+  so it stays printed (`ROUTED_SERVED_PRINTED`).
+- Two older faults, shown by the new traffic and gated. `turn_side` read a 179° turn back
+  through a stub (e99 → e105) by the angle's sign, a left from the nearside lane, and swept across
+  the offside lane into the car standing there (Causeway Bay seed 7, a signalled meeting of 48
+  car-ticks). Within `straight_deg` of turning back, the side is now where the road out lies, from
+  the mouth to the join. And a wandering car circled a ring of six stubs (e66 … e70) past
+  `ADVANCE_STEPS` and drove along e67. Now a junction walk takes each stub move once: a roll onto
+  a move already crossed takes the first move not crossed, with no extra roll.
+- Not built. Phase 0 did not support the shared join and road room search: once the swing was
+  gone, no join with room was refused except a right turn whose only clear lane is the nearside,
+  `Q290`'s withdrawn landing. The parked data is not at fault either: the two road stands
+  short of room are rows on opposite kerbs a few metres apart, which `_edge_out` reads as one
+  wall, and a fill car whose own `bend` is 1.0. Sampling `bend` only between the mouths moved
+  nothing in Causeway Bay's six seeded routed drives (joined seed 7 by 16 car-ticks) and was
+  withdrawn.
+- Open: those two road stands (`_edge_out` merges rows staggered along the road); Causeway Bay's
+  e158, where a car edging out at lane 0.05 is held by a car turning in behind it, which
+  `_lane_blocked` counts as beside it; and the nearside landing for that right turn.

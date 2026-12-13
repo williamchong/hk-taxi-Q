@@ -125,8 +125,12 @@ const ROUTED_RUNS: float = 3.0
 ## than gating them (`Q289`): Causeway Bay's back streets jam behind their parked
 ## rows at 08:00 — a car stands behind one for 84–88 s of every 90 s drive — and
 ## its one stop served came 5 s before the end, which the turn curve moved past
-## it. Gated in Wan Chai and joined.
+## it. Since `Q295` it serves 2 on this seed, but 0 on seeds 1 and 4. Gated in
+## Wan Chai and joined.
 const ROUTED_SERVED_PRINTED: Array[String] = ["causeway_bay"]
+## The routed drive's `pinch:` lines name each car stood this long behind
+## parking at its end (`Q295`).
+const PINCH_STOOD_S: float = 30.0
 ## The hour the wandering seeds are driven at (`Q186`, `Q198`): the busiest, the
 ## evening rush, at which the whole of `cars` is out — the fleet the seeds were
 ## measured on.
@@ -1038,9 +1042,15 @@ func _check_rules() -> void:
 			TrafficScript.turn_side(north, Vector3(-1, 0, 0), 30.0) == 1
 			and TrafficScript.turn_side(north, Vector3(1, 0, 0), 30.0) == -1
 			and TrafficScript.turn_side(north, Vector3(0.2, 0, -1).normalized(), 30.0) == 0
+			# Turned back at -179°: the side is where the road out lies.
+			and TrafficScript.turn_side(north, Vector3(-0.02, 0, 1), 30.0, Vector3(1, 0, 0)) == -1
+			and TrafficScript.turn_side(north, Vector3(0.02, 0, 1), 30.0, Vector3(-1, 0, 0)) == 1
 		),
 		"rules",
-		"north to west is a left turn, to east a right, a 11° bend straight on"
+		(
+			"north to west is a left turn, to east a right, a 11° bend straight on,"
+			+ " and a turn back is to the side the road out lies"
+		)
 	)
 
 
@@ -1767,6 +1777,8 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 		)
 	)
 	print("  parked:   the longest stand behind one %.1f s" % (longest_wait.max() * TICK_S))
+	if routed:
+		_print_pinches(system, waited)
 	# Gated where the lights and the give-way both hold; without a light one pair
 	# in seed 4 meets where two roads cross with no junction between them.
 	if not routed:
@@ -2102,6 +2114,96 @@ func _inside_parked(system: TrafficSystem, car: TrafficSystem.Car) -> Node:
 			if _overlap(mine, theirs) > INSIDE_M:
 				return parked.layer
 	return null
+
+
+## The cars standing behind a parked vehicle at the end of the routed drive,
+## `PINCH_STOOD_S` or longer, a line each (printed, not gated): on its own road
+## or at its join into the next, the turn's side, and the widest room across
+## its way's half of the road clear of every standing footprint in that stretch
+## against what the car needs, its width and `side_clear_m` each side. Then the
+## routed vehicles still on their routes, by what holds them.
+func _print_pinches(system: TrafficSystem, waited: Array[int]) -> void:
+	var lines: PackedStringArray = []
+	for index: int in system.cars.size():
+		var car: TrafficSystem.Car = system.cars[index]
+		if not car.live or waited[index] * TICK_S < PINCH_STOOD_S:
+			continue
+		var on_road: bool = (
+			not car.turning
+			and (
+				system._parked_ahead(car, car.lane)
+				or car.next_edge < 0
+				or car.leave_m - car.s - car.half_length > system.profile.look_m
+			)
+		)
+		var edge: int = car.edge if on_road else car.next_edge
+		var along: bool = car.along if on_road else car.next_along
+		var from_m: float = car.s - car.half_length if on_road else car.join_m
+		var to_m: float = (
+			car.s + car.half_length + system.profile.pass_look_m
+			if on_road
+			else car.join_m + system.profile.look_m
+		)
+		var room: Vector2 = _widest_room(system, edge, along, from_m, to_m)
+		var need: float = 2.0 * (car.half_width + system.profile.side_clear_m)
+		var line: String = (
+			"    car %d %s on e%d %s, side %d, %d lanes: room %.2f m of %.2f at lane %.2f"
+			% [
+				index,
+				"routed" if car.route != null else "wandering",
+				edge,
+				"road" if on_road else "join",
+				car.turn_side,
+				system.graph.lanes_each_way(edge),
+				room.x,
+				need,
+				room.y,
+			]
+		)
+		lines.append(line)
+	print("  pinch:    %d cars stood %.0f s or more behind parking" % [lines.size(), PINCH_STOOD_S])
+	for line: String in lines:
+		print(line)
+	var held: Dictionary[String, int] = {}
+	for car: TrafficSystem.Car in system.cars:
+		if car.live and car.route != null:
+			var why: String = TrafficSystem.Held.find_key(car.held)
+			held[why] = held.get(why, 0) + 1
+	print("  pinch:    routed vehicles on their routes at the end, by hold: %s" % held)
+
+
+## The widest stretch across `edge`'s way `along`, kerb to its half's edge (the
+## whole road one way), clear of every standing footprint between travel metres
+## `from_m` and `to_m`: `x` its width in metres, `y` its middle in lane
+## positions; `(INF, -1)` where nothing stands there.
+static func _widest_room(
+	system: TrafficSystem, edge: int, along: bool, from_m: float, to_m: float
+) -> Vector2:
+	var length_m: float = system.graph.plan_length_of(edge)
+	var blocks: Array[Vector2] = []
+	var lane_m: float = 0.0
+	for parked: TrafficSystem.Parked in system.parked_on(edge):
+		var span: Vector2 = parked.span(along, length_m)
+		if parked.standing() and span.y > from_m and span.x < to_m:
+			blocks.append(parked.across_along if along else parked.across_against)
+			lane_m = parked.lane_m
+	if lane_m <= 0.0:
+		return Vector2(INF, -1.0)
+	var high: float = (
+		float(system.graph.lane_positions(edge)) - 0.5
+		if system.graph.is_one_way(edge)
+		else float(system.graph.lanes_each_way(edge)) - 0.5
+	)
+	blocks.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	blocks.append(Vector2(high, high))
+	var best := Vector2(0.0, -1.0)
+	var at: float = -0.5
+	for block: Vector2 in blocks:
+		var open: float = minf(block.x, high) - at
+		if open * lane_m > best.x:
+			best = Vector2(open * lane_m, at + open * 0.5)
+		at = maxf(at, block.y)
+	return best
 
 
 ## Whether lamp `bits` show a turn's indicator (`side` 1 left, -1 right) and not
