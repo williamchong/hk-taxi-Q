@@ -99,7 +99,9 @@ By `verify_traffic` line:
   a free car coming that ranks first. A car in the junction never gives way, and a wait on a coming
   car is only on one held by nothing: keep both (the deadlock argument). A car turning into
   the car's own lane behind it is never waited on (`_joins_behind`, `Q303`), and the box rule
-  counts only a HELD car past the join: over a car under way it cost 3–11 % of the distance. Signalled is gated at 0,
+  counts only a HELD car past the join: over a car under way it cost 3–11 % of the distance.
+  A car in by its TAIL alone is given way to for that tail, never for a turn it has not begun
+  (`TAIL_STRETCHES`, `Q304`: a ring of four stood Causeway Bay's e196 all drive). Signalled is gated at 0,
   unsignalled printed. A car clearing the last junction is not excused its next line
   (`_past_stopping`) and carries BOTH turns in `_turn_path`. Over the centre line only on a
   give-way, which the line stages (`_oncoming_clear`, `_coming_over`): past a car coming
@@ -135,7 +137,8 @@ By `verify_traffic` line:
   A car STOOD in its turn into the mover's own lane is behind it, not beside it; one under way
   still blocks the move (`_lane_blocked`, `Q301`, `Q303`).
 - `junction:` (`Q302`, the routed drive) — every wait followed to what it ends at
-  (`_wait_root`), printed and never gated. A junction change owes Causeway Bay's 18-seed table
+  (`_wait_root`), printed and never gated. ⚠️ A ring at a signal reads as a red while the light
+  is red: check cars CROSS on the green before touching a timing (`Q304`). A junction change owes Causeway Bay's 18-seed table
   before and after.
 - `parked:` — a parked vehicle is a car ahead that never moves, read off `ParkedLayer.is_standing`.
 - `near:` — `near_cars` is what the near miss reads (`Q175`). `FareSystem` finds the system by

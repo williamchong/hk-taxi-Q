@@ -4679,6 +4679,7 @@ gated on nothing. Nothing built on it yet.
 - Cars stood in the box are 138,186 car-ticks, every one at a junction with no signal, and
   hold 15 times that behind them. No stopping in the box is worth a fifth of the waiting at
   most, not the queueing: over a third ends at a red and a quarter at traffic with priority.
+- Corrected by `Q304`: most of the reds stood behind a ring this reads as a red.
 - Rings are gone (`Q301`). Before following a queue's head through its junction the table read
   22 % "in or past the junction" and 13 % in the box; 11 % is still untraced.
 - Not measured: Wan Chai and joined; what the reds' share is of a cycle that gives every stage
@@ -4725,3 +4726,43 @@ that call asks for is withdrawn on its cost; what stood most cars in the box was
     951,916), the overlap on e158 stayed (373 car-ticks) and Causeway Bay's box read 121,643
     car-ticks: the overlap was a move across, not an entry.
 - Not staged: that `_give_way_gap` calls `_joins_behind`. The predicate is, and the drives are.
+
+## `Q304` — A car in the junction by its tail alone is given way to for its tail, not for its next turn
+
+**Status.** Built 2026-12-16 for `P3-78`, decided by the assistant on a trace of where the reds
+are. It replaces the plan's "greens by an approach's lanes", whose premise was wrong.
+
+- The reds' share was one jam. By approach, 71 % of Causeway Bay's waiting at a red ended at
+  one junction of its 21 (16, Tung Lo Wan Road and Lai Yin Street), whose approaches passed 57
+  cars in 18 drives with a car at the line for 69–86 % of their green. They gave way on green.
+- The ring: e196 is a 24 m link of two lanes. The second car in each lane still has its tail in
+  the junction behind, so `committed` had it in the junction ahead too, on a turn it had not
+  begun. Each lane's first car gave way to the other lane's second, which stood behind the
+  first, and e157 and e160 gave way to them as well. In 7 of 9 seeds traced it stood for most of the drive.
+  `junction:` read it as "a red" while the light was red and as priority traffic on green.
+- `_give_way_gap` reads such a car's path to the end of its tail's way out (`TAIL_STRETCHES`).
+  Its next turn counts once it is turning, past stopping, or coming and first, as any car's.
+- 18 routed seeds, `Q303` → now:
+
+  | | held behind parking, car-ticks | cars stood 30 s | metres driven | stops served |
+  |---|---|---|---|---|
+  | Causeway Bay | 26,967 → 34,993 | 0 → 0 | 536,611 → 873,035 | 33 → 56 |
+  | Wan Chai | 18,494 → 32,859 | 2 → 3 | 1,345,088 → 1,352,837 | 109 → 110 |
+  | joined | 12,182 → 15,396 | 0 → 0 | 959,783 → 1,040,598 | 171 → 167 |
+
+  Causeway Bay is 36 % over `Q296`'s before (641,221). Signalled meetings (printed): Wan Chai
+  4 → 0, joined 7 → 4.
+- Cost: unsignalled meetings (printed) Wan Chai 26 → 41, Causeway Bay 6 → 10, joined 1 → 2. Ten of
+  the fifteen more in Wan Chai are one seed at e678, a 14.9 m link: a 12 m bus turning
+  e254 → e238 now goes before the car stood at e678's line and its swing clips that car's nose,
+  as it did there before on other seeds. A car in a parked vehicle in 3 of 54 runs from 1,
+  each a routed 12 m bus in its turn (Causeway Bay e210, e179, e190, e191, e145, e177), up to
+  1.58 m: the long vehicle's swing (`Q181`, `Q299`).
+- Tried and not kept: the same only for a tail car that is held. Metres within noise (873,311;
+  1,354,133; 1,053,076), signalled meetings 6 against 4, unsignalled 41 against 53.
+- Causeway Bay's waiting now ends at a red 60 %, a car under way 18 %, traffic with priority
+  14 %, untraced 5 %. e196 alone is 57 % of the reds, its green in use 87 % of the time; Wan
+  Chai's reds are spread, no junction over 14 %.
+- Greens by lanes not built: a wider approach clears faster as well as filling faster, 12 of
+  Causeway Bay's 21 junctions have one stage, and e196 has the two lanes its rivals have.
+- Staged through `_give_way_gap` (`_check_tail_in`), three mutations caught.

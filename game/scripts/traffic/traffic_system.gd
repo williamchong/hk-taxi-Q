@@ -112,6 +112,10 @@ const NEAR_CELL_M: float = 64.0
 const ADVANCE_STEPS: int = 16
 ## Lanes apart under which two cars share one, in lane widths.
 const SAME_LANE: float = 0.75
+## The stretches of `Car.path` that are its tail's way out of the last junction:
+## one fewer than the `CURVE_SAMPLES + 2` points `_write_curve` gives a curve. The
+## next turn's, where it has one, follow.
+const TAIL_STRETCHES: int = TrafficTurns.CURVE_SAMPLES + 1
 ## Within this of the angle it is easing to, a car's drawn steer snaps there: an
 ## ease that never arrives would rewrite a straight car's pose every tick.
 const STEER_SETTLED_RAD: float = 1e-4
@@ -2700,7 +2704,12 @@ static func to_give_way_m(car: Car) -> float:
 ## mouth a car had just joined by), or too near its line to stop for it even
 ## braking hard (the amber's own judgement).
 func committed(car: Car) -> bool:
-	return car.turning or car.s < car.joined_until_m or _past_stopping(car)
+	return car.turning or _tail_in(car) or _past_stopping(car)
+
+
+## Whether `car`'s tail is still in the junction it last turned through.
+static func _tail_in(car: Car) -> bool:
+	return car.s < car.joined_until_m
 
 
 ## Whether `car` is too near its next line to stop for it even braking hard. A
@@ -2752,7 +2761,11 @@ func _stopping_for_light(car: Car) -> bool:
 ## car within `give_way_look_m` of its line, and still able to stop for it,
 ## waits for any car whose turn crosses its own that is:
 ##
-## - **in the junction** (`committed`): turning, or past stopping for its line;
+## - **in the junction**: turning, or past stopping for its line; or its tail
+##   still in the last one (`_tail_in`), by that tail alone. Its next turn it has
+##   not begun and may not be able to (`Q304`, Causeway Bay's e196, a 24 m link
+##   of two lanes: each lane's first car gave way on green to the other lane's
+##   second, which stood behind the first, and the junction stood all drive);
 ## - **or coming, and goes first** (`_coming_first`): running free toward its
 ##   own line within `give_way_look_m` — held by nothing, not stopping for a light;
 ## - **or, whatever crosses, the road it joins has no room past the join** (`_queued_past_join`):
@@ -2795,7 +2808,10 @@ func _give_way_gap(car: Car) -> float:
 			continue
 		if _queues_with(car, other) or _joins_behind(car, other):
 			continue
-		if not committed(other) and not _coming_first(car, other):
+		# In the junction by its tail alone, its path is cut to that tail: the
+		# turn after it counts only where a car still coming would.
+		var turns_now: bool = other.turning or _past_stopping(other) or _coming_first(car, other)
+		if not turns_now and not _tail_in(other):
 			continue
 		_turn_path(car)
 		_turn_path(other)
@@ -2805,7 +2821,7 @@ func _give_way_gap(car: Car) -> float:
 			car.plan_dirs,
 			car.plan_bounds,
 			other.plan,
-			other.plan_dirs,
+			other.plan_dirs if turns_now else other.plan_dirs.slice(0, TAIL_STRETCHES),
 			other.plan_bounds,
 			touch_m + profile.side_clear_m,
 			touch_m,
@@ -2899,12 +2915,12 @@ func _turn_path(car: Car) -> PackedVector3Array:
 	var from_u: float = 0.0
 	if car.turning and car.turn_len > 0.0:
 		from_u = maxf(car.turn_u - car.half_length, 0.0) / car.turn_len
-	elif car.s < car.joined_until_m and car.turn_len > 0.0:
+	elif _tail_in(car) and car.turn_len > 0.0:
 		# Its tail's way back along the curve, from where it joined.
 		var joined_m: float = car.joined_until_m - car.half_length * 2.0
 		var behind: float = car.half_length - (car.s - joined_m)
 		from_u = clampf(1.0 - behind / car.turn_len, 0.0, 1.0)
-	var behind_it: bool = car.turning or car.s < car.joined_until_m
+	var behind_it: bool = car.turning or _tail_in(car)
 	var ahead: bool = (
 		not car.turning
 		and (not behind_it or car.next_edge >= 0 and to_give_way_m(car) <= profile.give_way_look_m)

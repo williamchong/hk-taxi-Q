@@ -898,6 +898,72 @@ func _drop(system: TrafficSystem) -> void:
 	system.free()
 
 
+## `Q304`: two lanes of a short link, `first` at its line and `second` behind it
+## in the lane beside, its tail still in the last junction and its next turn
+## across `first`'s. Off a graph: each car's path is written by hand for the tick.
+func _check_tail_in() -> void:
+	var system: TrafficSystem = TrafficScript.new()
+	system.profile = load(TrafficProfile.PATH) as TrafficProfile
+	var first := TrafficSystem.Car.new()
+	var second := TrafficSystem.Car.new()
+	second.id = 1
+	system.cars.assign([first, second])
+	for car: TrafficSystem.Car in system.cars:
+		car.live = true
+		car.edge = 5
+		car.leave_m = 20.0
+		car.half_length = 2.2
+		car.half_width = 0.9
+		car.path_tick = system._tick
+	first.next_edge = 6
+	first.s = 17.5
+	first.pose.origin = Vector3(0, 0, -17.5)
+	_write_path(first, [Vector3(0, 0, -20), Vector3(0, 0, -40)])
+	second.next_edge = 7
+	second.lane = 1.0
+	second.s = 7.0
+	second.joined_until_m = 8.0
+	second.pose.origin = Vector3(3, 0, -7)
+	second.held = TrafficSystem.Held.CAR
+	var tail: Array[Vector3] = [Vector3(3, 0, 10), Vector3(3, 0, -10)]
+	var turn: Array[Vector3] = [Vector3(3, 0, -20), Vector3(-10, 0, -30)]
+	_write_path(second, tail + turn)
+	_expect(
+		is_inf(system._give_way_gap(first)),
+		"rules",
+		"a car held with its tail in the last junction is not given way to for its next turn"
+	)
+	second.speed = 12.0
+	second.s = 14.0
+	second.joined_until_m = 15.0
+	var past_stopping: bool = is_finite(system._give_way_gap(first))
+	var across: Array[Vector3] = [Vector3(-10, 0, -30), Vector3(10, 0, -30)]
+	second.speed = 0.0
+	second.s = 7.0
+	second.joined_until_m = 8.0
+	_write_path(second, across + turn)
+	_expect(
+		past_stopping and is_finite(system._give_way_gap(first)),
+		"rules",
+		"it is past stopping for that turn, and for its tail across the car's own"
+	)
+	system.free()
+
+
+## `points` in pairs, a straight curve each, into `car`'s path as
+## `TrafficSystem._turn_path` lays it out: a curve's samples and a point past its end.
+static func _write_path(car: TrafficSystem.Car, points: Array[Vector3]) -> void:
+	car.path.clear()
+	for start: int in range(0, points.size(), 2):
+		for index: int in TrafficTurns.CURVE_SAMPLES + 2:
+			car.path.append(
+				points[start].lerp(
+					points[start + 1], float(index) / (TrafficTurns.CURVE_SAMPLES + 1)
+				)
+			)
+	car.plan_bounds = TrafficTurns.write_plan(car.path, car.plan, car.plan_dirs)
+
+
 static func _knock_road(system: TrafficSystem) -> Vector2i:
 	var stops: Dictionary[int, bool] = {}
 	for route: BusRoutes.Route in system.bus_routes.routes:
@@ -1060,6 +1126,7 @@ func _check_rules() -> void:
 		"rules",
 		"a car turning in behind another in its lane, its way, is not given way to"
 	)
+	_check_tail_in()
 	# A left turn: in heading north (-z) at the origin, out heading west (-x)
 	# from (-6, 0, -6); the lines meet at (0, 0, -6), and the cubic is the
 	# quadratic bent there.
