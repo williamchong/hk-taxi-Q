@@ -174,6 +174,10 @@ const WAITS: Array[TrafficSystem.Held] = [
 	TrafficSystem.Held.LIGHT, TrafficSystem.Held.CAR, TrafficSystem.Held.GIVE_WAY
 ]
 
+## A ring of stood cars, each waiting on the next (`Car.waits_on`), as old as this
+## is a jam nothing on it can end.
+const RING_S: float = 20.0
+
 ## The camera the last drive runs under (`Q219`), or null.
 var _camera: Camera3D = null
 
@@ -947,6 +951,40 @@ func _check_tail_in() -> void:
 		"rules",
 		"it is past stopping for that turn, and for its tail across the car's own"
 	)
+	second.waits_on = first.id
+	_expect(
+		is_inf(system._give_way_gap(first)), "rules", "a car stood for this one is not given way to"
+	)
+	system.free()
+
+
+## `_age_rings` on cars staged by hand: a queue behind a ring of two is not on it,
+## the ring ages while it stands, and a car of it moving breaks it.
+func _check_rings() -> void:
+	var system: TrafficSystem = TrafficScript.new()
+	for id: int in 4:
+		var car := TrafficSystem.Car.new()
+		car.id = id
+		car.live = true
+		car.waits_on = [1, 2, 1, 0][id]
+		# A red on one of them hides nothing (`Q304`'s ring stood through it).
+		car.held = TrafficSystem.Held.LIGHT if id == 2 else TrafficSystem.Held.GIVE_WAY
+		system.cars.append(car)
+	var rings: Dictionary[PackedInt32Array, int] = {}
+	_age_rings(system, rings)
+	_age_rings(system, rings)
+	_expect(
+		rings.size() == 1 and rings.get(PackedInt32Array([1, 2]), 0) == 2,
+		"rules",
+		"two cars waiting on each other are a ring, aged by the tick, and their queue is not"
+	)
+	system.cars[2].speed = 1.0
+	_age_rings(system, rings)
+	_expect(rings.is_empty(), "rules", "a ring one car drives out of is gone")
+	system.cars[2].speed = 0.0
+	system.cars[2].waits_on = -1
+	_age_rings(system, rings)
+	_expect(rings.is_empty(), "rules", "a queue behind a car waiting on none is no ring")
 	system.free()
 
 
@@ -1127,6 +1165,7 @@ func _check_rules() -> void:
 		"a car turning in behind another in its lane, its way, is not given way to"
 	)
 	_check_tail_in()
+	_check_rings()
 	# A left turn: in heading north (-z) at the origin, out heading west (-x)
 	# from (-6, 0, -6); the lines meet at (0, 0, -6), and the cubic is the
 	# quadratic bent there.
@@ -1328,10 +1367,45 @@ func _check_give_way(system: TrafficSystem) -> void:
 				"give way",
 				"and the car coming stops for it once it is out"
 			)
+			_check_turn_in(system, passer, coming, met)
 			break
 	_expect(staged, "give way", "a back street with a parked vehicle to stage it on")
 	passer.live = false
 	coming.live = false
+
+
+## `Q305`: `coming`, now on another road, is to turn in on `passer`, which is out
+## over the centre line; in lane `met` it has no room to pass, in its own it has.
+func _check_turn_in(
+	system: TrafficSystem, passer: TrafficSystem.Car, coming: TrafficSystem.Car, met: float
+) -> void:
+	coming.next_edge = passer.edge
+	coming.next_along = not passer.along
+	coming.join_m = coming.s
+	coming.edge = passer.next_edge
+	coming.leave_m = coming.s + 30.0
+	coming.speed = 0.0
+	coming.next_lane = met
+	_expect(
+		system._met_past_join(coming) == passer,
+		"give way",
+		"a car waits to turn in on one out over the centre line it has no room to pass"
+	)
+	coming.next_lane = 0.0
+	_expect(system._met_past_join(coming) == null, "give way", "and not where it has the room")
+	passer.over_centre = false
+	passer.lane = 0.0
+	coming.next_lane = met
+	_expect(
+		system._lane_goal(passer) > 0.0,
+		"give way",
+		"a car goes out before one that can still stop short of turning in"
+	)
+	coming.s = coming.leave_m - coming.half_length - 1.0
+	coming.speed = 10.0
+	_expect(
+		system._lane_goal(passer) == 0.0, "give way", "and not before one that is too near to stop"
+	)
 
 
 ## Two looks a car takes across the lanes (`Q219`), on the knock's road with
@@ -1640,6 +1714,9 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 		"signalled": Vector2i.ZERO, "unsignalled": Vector2i.ZERO
 	}
 	var overlapping: Dictionary[int, bool] = {}
+	var rings: Dictionary[PackedInt32Array, int] = {}
+	var lasting_rings: int = 0
+	var longest_ring: int = 0
 	for tick: int in ticks:
 		system.signals.clock_s += TICK_S
 		system.step(TICK_S)
@@ -1895,6 +1972,12 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 		rear_end += _rear_ends(system)
 		head_on += _head_ons(system)
 		_count_crossings(system, crossings, overlapping)
+		_age_rings(system, rings)
+		for ring: PackedInt32Array in rings:
+			if rings[ring] == roundi(RING_S / TICK_S):
+				lasting_rings += 1
+				print("  ring:     %s" % _ring_line(system, ring))
+			longest_ring = maxi(longest_ring, rings[ring])
 		if routed:
 			_tally_junctions(system, junction_time)
 	_expect(
@@ -1988,6 +2071,14 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 		causes.sort()
 		for cause: String in causes:
 			print("  junction: %9d car-ticks %s" % [junction_time[cause], cause])
+	_expect(
+		lasting_rings == 0,
+		"ring",
+		(
+			"no ring of cars stood waiting on each other %.0f s (%d did, the longest %.1f s)"
+			% [RING_S, lasting_rings, longest_ring * TICK_S]
+		)
+	)
 	# Gated where the lights and the give-way both hold; without a light one pair
 	# in seed 4 meets where two roads cross with no junction between them.
 	if not routed:
@@ -2447,6 +2538,55 @@ static func _head_ons(system: TrafficSystem) -> int:
 			if _overlap(mine, theirs) > INSIDE_M:
 				found += 1
 	return found
+
+
+## The rings standing this tick into `rings`, each by its cars' ids from the least,
+## with the ticks it has stood unbroken. A car waits on one other, so a ring is
+## walked to from any car held by it; one stood behind a ring is not on it. A jam
+## that lasts ends in a ring or at something that is no car.
+static func _age_rings(system: TrafficSystem, rings: Dictionary[PackedInt32Array, int]) -> void:
+	var now: Dictionary[PackedInt32Array, int] = {}
+	# By id, the walk that first came to it: a car is walked through once a tick.
+	var walked: Dictionary[int, int] = {}
+	for start: TrafficSystem.Car in system.cars:
+		var chain: PackedInt32Array = []
+		var at: TrafficSystem.Car = start
+		while _stands_waiting(at) and not walked.has(at.id):
+			walked[at.id] = start.id
+			chain.append(at.id)
+			at = system.cars[at.waits_on]
+		if not _stands_waiting(at) or walked[at.id] != start.id:
+			continue
+		var ring: PackedInt32Array = chain.slice(chain.find(at.id))
+		ring.sort()
+		now[ring] = rings.get(ring, 0) + 1
+	rings.assign(now)
+
+
+static func _stands_waiting(car: TrafficSystem.Car) -> bool:
+	return (
+		car.live and not car.knocked and car.waits_on >= 0 and car.speed < TrafficSystem.STOPPED_MPS
+	)
+
+
+static func _ring_line(system: TrafficSystem, ring: PackedInt32Array) -> String:
+	var cars: PackedStringArray = []
+	for id: int in ring:
+		var car: TrafficSystem.Car = system.cars[id]
+		cars.append(
+			(
+				"car %d %s on e%d for e%d, %s, waits on %d"
+				% [
+					id,
+					system.kind_name(car),
+					car.edge,
+					car.next_edge,
+					TrafficSystem.Held.find_key(car.held),
+					car.waits_on
+				]
+			)
+		)
+	return "; ".join(cars)
 
 
 ## Where the cars' waiting goes this tick, into `tally` in car-ticks: a

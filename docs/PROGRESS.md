@@ -277,6 +277,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q305` a car never gives way to one stood for it, and `verify_traffic` fails on any ring of
+  cars stood 20 s (2026-12-18): found three more pairs, 47, 77 and 129 s, now none in 69 drives.
 - `Q304` a car in the junction by its tail alone is given way to for that tail, not its next
   turn (2026-12-16): four cars on Causeway Bay's e196 gave way to each other in a ring, on
   green, all drive, and 71 % of the region's waiting at a red stood there. Over 18 routed seeds

@@ -140,6 +140,10 @@ By `verify_traffic` line:
   (`_wait_root`), printed and never gated. ⚠️ A ring at a signal reads as a red while the light
   is red: check cars CROSS on the green before touching a timing (`Q304`). A junction change owes Causeway Bay's 18-seed table
   before and after.
+- `ring:` (`Q305`, every drive) — no ring of stood cars lasts 20 s, read off `Car.waits_on`, which
+  no light hides. A new reason to wait sets `_blocker`, or its rings are not seen. Never raise
+  `RING_S` to pass: the ring's line names the cars and the roads. The 18-seed table runs
+  `drive4` alone: run the other parts too, e75's ring stood only on the back streets.
 - `parked:` — a parked vehicle is a car ahead that never moves, read off `ParkedLayer.is_standing`.
 - `near:` — `near_cars` is what the near miss reads (`Q175`). `FareSystem` finds the system by
   `GROUP`, so `--traffic=off` leaves none.

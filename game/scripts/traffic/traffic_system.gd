@@ -295,6 +295,10 @@ class Car:
 	var half_length: float = 0.0
 	var half_width: float = 0.0
 	var held: Held = Held.NONE
+	## The car this one cannot move for, by `id`: the one it gives way to, else the
+	## one ahead it has closed up on; -1 for none. Read whatever its light shows,
+	## so a ring of cars is one through a red too (`Q305`).
+	var waits_on: int = -1
 	## Slowing or standing: the brake lamps (`vehicle_body.gdshader`).
 	var braking: bool = false
 	## Seconds until this car may sound its horn again.
@@ -432,6 +436,9 @@ var recovered: int = 0
 ## `--fares=off`.
 var fares: FareSystem = null
 
+## The car the last `_give_way_gap` or `_gap_ahead` answered with a distance for,
+## by id (`Car.waits_on`).
+var _blocker: int = -1
 ## Ticks run, so a car's turn path is read once a tick.
 var _tick: int = 0
 ## The horns (`Q178`, `P3-79`): their voices, patterns and counters.
@@ -1473,6 +1480,7 @@ func _place(car: Car, edge: int, along: bool, s: float, lane: float, cruise_shar
 	car.unseen_s = 0.0
 	car.answered = false
 	car.answer_age_s = 0.0
+	car.waits_on = -1
 	_enter(car)
 	car.speed = car.cruise_mps * cruise_share
 	car.pose = _pose_on_edge(car)
@@ -1941,10 +1949,11 @@ func _edge_out(car: Car) -> float:
 	return out
 
 
-## Whether no car coming the other way on `car`'s road, or turning into it that
-## way, is between `car` and `pass_look_m` past `until_m` and in its way at
-## lane position `out`. One keeping its own lane `side_clear_m` clear of that
-## is passed abreast (`Q301`: a bus stood a whole drive beside a bay on
+## Whether no car coming the other way on `car`'s road is between `car` and
+## `pass_look_m` past `until_m` and in its way at lane position `out` — nor one
+## turning into it that way, or too near its mouth to stop (one that can stop
+## waits, `_met_past_join`). One keeping its own lane `side_clear_m` clear of
+## that is passed abreast (`Q301`: a bus stood a whole drive beside a bay on
 ## Causeway Bay's e7, 10 m wide, for a queue it cleared by 0.43 m). Two cars
 ## each waiting at a parked vehicle for the other: the earlier in the fleet
 ## goes.
@@ -1958,7 +1967,11 @@ func _oncoming_clear(car: Car, until_m: float, out: float, lane_m: float) -> boo
 		if not other.turning and other.edge == car.edge and other.along != car.along:
 			at = car.length_m - other.s
 			theirs = maxf(other.lane, other.lane_out)
-		elif other.turning and other.next_edge == car.edge and other.next_along != car.along:
+		elif (
+			other.next_edge == car.edge
+			and other.next_along != car.along
+			and (other.turning or _past_stopping(other))
+		):
 			at = car.length_m - other.join_m
 			theirs = other.next_lane
 		else:
@@ -2080,6 +2093,7 @@ func _drive(car: Car, delta: float) -> void:
 	car.answered = true
 	var target: float = minf(car.cruise_mps, profile.turn_mps) if car.turning else car.cruise_mps
 	car.held = Held.NONE
+	car.waits_on = -1
 	var to_stop: float = INF
 	var light: SignalController.Light = SignalController.Light.GREEN
 	var for_light: bool = false
@@ -2126,12 +2140,16 @@ func _drive(car: Car, delta: float) -> void:
 	var give_way: float = _give_way_gap(car)
 	if give_way < INF:
 		var limit: float = stopping_speed(give_way - STOP_SHORT_M, profile.brake_mps2)
+		if limit < STOPPED_MPS:
+			car.waits_on = _blocker
 		if limit < target:
 			target = limit
 			car.held = Held.GIVE_WAY
 	var gap: float = _gap_ahead(car)
 	if gap < INF:
 		var limit: float = stopping_speed(gap - profile.gap_m, profile.brake_mps2)
+		if limit < STOPPED_MPS and car.waits_on < 0:
+			car.waits_on = _blocker
 		if limit < target:
 			target = limit
 			car.held = Held.CAR
@@ -2263,6 +2281,7 @@ func _knock(car: Car) -> void:
 	car.passing = false
 	car.over_centre = false
 	car.held = Held.NONE
+	car.waits_on = -1
 	car.kerb_m = INF
 	car.kerb_left = 0.0
 	TrafficRouted.leave_route(car)
@@ -2488,11 +2507,12 @@ func _gap_ahead(car: Car) -> float:
 		if other.knocked:
 			# Off its lane at any heading: in the way wherever it stands across the
 			# car's path, as the taxi is.
-			best = minf(
+			best = _nearer(
 				best,
 				_gap_to(
 					origin, forward, car, other.pose.origin, other.half_length, other.half_width
-				)
+				),
+				id
 			)
 			continue
 		if _on_path(car, other) or _coming_over(car, other):
@@ -2501,10 +2521,10 @@ func _gap_ahead(car: Car) -> float:
 			# lane beside, stood half a metre up its flank.
 			if _leads_on_edge(car, other):
 				apart = minf(apart, other.s - car.s)
-			best = minf(best, apart - car.half_length - other.half_length)
+			best = _nearer(best, apart - car.half_length - other.half_length, id)
 			continue
 		if _merging(car, other):
-			best = minf(best, to_give_way_m(car) + profile.gap_m)
+			best = _nearer(best, to_give_way_m(car) + profile.gap_m, id)
 			continue
 		var heading: Vector3 = -other.pose.basis.z
 		if forward.x * heading.x + forward.z * heading.z < follow_cos:
@@ -2512,7 +2532,7 @@ func _gap_ahead(car: Car) -> float:
 		var gap: float = _gap_to(
 			origin, forward, car, other.pose.origin, other.half_length, other.half_width
 		)
-		best = minf(best, gap)
+		best = _nearer(best, gap, id)
 	if is_instance_valid(trams):
 		# A tram `_gap_to` would find is within `look_m` ahead and the two
 		# half-widths across: no farther than their sum on either axis.
@@ -2526,11 +2546,23 @@ func _gap_ahead(car: Car) -> float:
 			var heading: Vector3 = -tram.pose.basis.z
 			if forward.x * heading.x + forward.z * heading.z < follow_cos:
 				continue
-			best = minf(
+			best = _nearer(
 				best,
-				_gap_to(origin, forward, car, tram.pose.origin, trams.half_length, trams.half_width)
+				_gap_to(
+					origin, forward, car, tram.pose.origin, trams.half_length, trams.half_width
+				),
+				-1
 			)
 	return best
+
+
+## The lesser of `best` and `gap`, car `id` (-1 for a tram) the `_blocker` where
+## it is `gap`.
+func _nearer(best: float, gap: float, id: int) -> float:
+	if gap >= best:
+		return best
+	_blocker = id
+	return gap
 
 
 ## Bumper to the taxi in `car`'s cone, whatever its heading, or INF. Apart from
@@ -2776,17 +2808,23 @@ func _stopping_for_light(car: Car) -> bool:
 ##
 ## 🔴 **No two cars wait on each other.** A car in the junction never gives
 ## way, so a wait on one ends when it is through. A wait for room is on a car
-## on the road ahead, which waits only down that road. A wait on a car still coming
-## is on one held by nothing — not waiting — and among cars at their lines the
-## waits run one way down `goes_first`'s strict order. Its own approach is the
-## queue's (`_queues_with`, `_gap_ahead`).
+## on the road ahead, which waits only down that road. A car stood for this one
+## (`waits_on`) is never given way to across a turn, or the two would stand for
+## good (`Q305`). A wait on a car still coming is on one held by nothing — not
+## waiting — and among cars at their lines the waits run one way down
+## `goes_first`'s strict order. Its own approach is the queue's (`_queues_with`,
+## `_gap_ahead`).
 func _give_way_gap(car: Car) -> float:
 	if car.turning or car.next_edge < 0:
 		return INF
 	var to_line: float = to_give_way_m(car)
 	if to_line > profile.give_way_look_m or _past_stopping(car):
 		return INF
-	if _queued_past_join(car) != null:
+	var past_join: Car = _queued_past_join(car)
+	if past_join == null:
+		past_join = _met_past_join(car)
+	if past_join != null:
+		_blocker = past_join.id
 		return maxf(to_line, 0.0)
 	# Two cars each up to `give_way_look_m` short of their lines, the lines a
 	# junction's width (at most a `look_m`) apart.
@@ -2808,6 +2846,9 @@ func _give_way_gap(car: Car) -> float:
 			continue
 		if _queues_with(car, other) or _joins_behind(car, other):
 			continue
+		# It stands for this one already: to wait on it is a ring (`Q305`).
+		if other.waits_on == car.id and other.speed < STOPPED_MPS:
+			continue
 		# In the junction by its tail alone, its path is cut to that tail: the
 		# turn after it counts only where a car still coming would.
 		var turns_now: bool = other.turning or _past_stopping(other) or _coming_first(car, other)
@@ -2827,6 +2868,7 @@ func _give_way_gap(car: Car) -> float:
 			touch_m,
 			min_sin
 		):
+			_blocker = id
 			return maxf(to_line, 0.0)
 	return INF
 
@@ -2894,6 +2936,36 @@ func _queued_past_join(car: Car) -> Car:
 		if edge != car.next_edge or along != car.next_along or not same_lane(lane, car.next_lane):
 			continue
 		if other.turning or other.s - other.half_length < room:
+			return other
+	return null
+
+
+## The car coming the other way on the road `car`'s turn joins, out over its
+## centre line past a parked vehicle, that `car` would have no room to pass in
+## the lane it joins — or null. Each stops for one out over the line
+## (`_coming_over`), so a car that turned in on it would stand for good, and it
+## for the car (`Q305`, Wan Chai's e75).
+func _met_past_join(car: Car) -> Car:
+	for other: Car in _cars_on(car.next_edge):
+		if (
+			not other.over_centre
+			or other == car
+			or not other.live
+			or other.knocked
+			or other.turning
+			or other.along == car.next_along
+		):
+			continue
+		var to_join: float = other.length_m - other.s - car.join_m
+		if to_join < -other.half_length or to_join > profile.pass_look_m:
+			continue
+		var lane_m: float = RoadGraph.plan_distance(
+			graph.lane_at(other.edge, other.s, true, 0.0),
+			graph.lane_at(other.edge, other.s, true, 1.0)
+		)
+		var far: float = float(graph.lane_positions(other.edge) - 1)
+		var abreast_m: float = (far - other.lane - car.next_lane) * lane_m
+		if abreast_m < car.half_width + other.half_width + profile.side_clear_m:
 			return other
 	return null
 
