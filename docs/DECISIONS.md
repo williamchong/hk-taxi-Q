@@ -4767,6 +4767,28 @@ are. It replaces the plan's "greens by an approach's lanes", whose premise was w
   Causeway Bay's 21 junctions have one stage, and e196 has the two lanes its rivals have.
 - Staged through `_give_way_gap` (`_check_tail_in`), three mutations caught.
 
+## `Q307` — A bend beside a parked vehicle is read at the passing vehicle's own length
+
+**Status.** Built 2026-12-19 for `P3-78`, the third of the user's five go items.
+
+- `Q299` passes a parked vehicle half the passing vehicle's length times the sine of the road's
+  turn wider, and read that turn the longest vehicle's half-length (6 m) each way for every kind.
+  On Wan Chai's e158 a 4.5 m car needed 1.07 lanes past two motorcycles for a corner 6 m on,
+  against 0.99 at its own 2.25 m, and stood the whole drive on seeds 7, 9 and 13.
+- The turn is read the passing vehicle's own half-length each way, in the three that hold the rule:
+  `Parked.swing_m` by kind in the traffic, `_Room.swing_m` in the stage, `parked_room.py`.
+- The stage places 685 → 692 in Wan Chai and 305 → 306 in Causeway Bay. `parked_room`'s pinches the
+  stage's own vehicles make stay 0 under the car's bar; under the minibus's 2 → 4 and 3 → 4.
+- 18 routed seeds, `Q306` → now:
+
+  | | stood 30 s behind parking | held behind parking, car-ticks | stops served | metres driven |
+  |---|---|---|---|---|
+  | Wan Chai | 3 → 0 | 49,255 → 5,397 | 108 → 117 | 1,345,908 → 1,338,903 |
+  | Causeway Bay | 0 → 0 | 32,476 → 37,793 | 57 → 67 | 863,174 → 876,182 |
+  | joined | 0 → 0 | 15,592 → 14,846 | 167 → 171 | 1,048,378 → 1,051,208 |
+
+- No staged test holds it: the table's `pinch:` line is the check.
+
 ## `Q306` — A deck under two opposed roads is each road's to the middle
 
 **Status.** Built 2026-12-18 for `P3-78`, the second of the user's five go items.

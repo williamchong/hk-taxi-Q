@@ -823,32 +823,31 @@ class _Room:
     # A station this far off the asphalt reads the edge's own kerbs.
     ON_ROAD_M = 0.5
 
-    def __init__(
-        self, street: _Street, asphalt: Any, merge_m: float, bend_reach_m: float = 0.0
-    ) -> None:
+    def __init__(self, street: _Street, asphalt: Any, merge_m: float) -> None:
         self.street = street
         self.asphalt = asphalt
         self.merge_m = merge_m
-        self.bend_reach_m = bend_reach_m
-        # By edge: `(along, across, bend, windows)` of each accepted vehicle.
-        self.taken: dict[int, list[tuple[Span, Span, float, tuple[Window, ...]]]] = {}
+        # By edge: `(along, across, windows)` of each accepted vehicle.
+        self.taken: dict[int, list[tuple[Span, Span, tuple[Window, ...]]]] = {}
 
-    def bend(self, edge: int, along: Span) -> float:
-        """The sine of the most the road turns within `bend_reach_m` of a
-        vehicle standing over `along`, as `TrafficSystem._measure_parked` reads
-        it: a car's box keeps its heading while the lanes bend under it, so it
-        passes half its length times this wider of the vehicle (`Q299`)."""
+    def swing_m(self, edge: int, along: Span, passing_m: float) -> float:
+        """How much wider of a vehicle standing over `along` one `passing_m`
+        long passes it, as `TrafficSystem._measure_parked` reads it: a car's
+        box keeps its heading while the lanes bend under it, so it swings half
+        its length times the sine of the most the road turns within that half
+        length of the vehicle (`Q299`, `Q307`)."""
+        half_m = passing_m / 2.0
         length_m = self.street.length_m(edge)
         headings = [
             self.street.heading_deg(edge, float(np.clip(at / length_m, 0.0, 1.0)))
             for at in (
-                along[0] - self.bend_reach_m,
+                along[0] - half_m,
                 (along[0] + along[1]) / 2.0,
-                along[1] + self.bend_reach_m,
+                along[1] + half_m,
             )
         ]
         turned = max(directed_residual_deg(a, b) for a, b in itertools.combinations(headings, 2))
-        return math.sin(math.radians(min(turned, 90.0)))
+        return half_m * math.sin(math.radians(min(turned, 90.0)))
 
     def spans(self, edge: int, footprint: shapely.Polygon) -> tuple[Span, Span]:
         """`footprint`'s extent along and across `edge`, nearside positive."""
@@ -891,19 +890,19 @@ class _Room:
         """The least room the road keeps at any station within `merge_m` of
         `footprint`, with it and everything already standing within `merge_m`
         of that station in an hour the two share, for a vehicle `passing_m`
-        long: each is passed half that times its own bend wider."""
+        long: each is passed its own `swing_m` wider."""
         along, across = self.spans(edge, footprint)
         reach = self.merge_m
         low = max(along[0] - reach, 0.0)
         high = min(along[1] + reach, self.street.length_m(edge))
         shared = [
-            (their_along, _swung(their_across, their_bend, passing_m))
-            for their_along, their_across, their_bend, hours in self.taken.get(edge, ())
+            (their_along, _widened(their_across, self.swing_m(edge, their_along, passing_m)))
+            for their_along, their_across, hours in self.taken.get(edge, ())
             if their_along[0] - 2.0 * reach <= along[1]
             and their_along[1] + 2.0 * reach >= along[0]
             and _share_an_hour(windows, hours)
         ]
-        mine = _swung(across, self.bend(edge, along), passing_m)
+        mine = _widened(across, self.swing_m(edge, along, passing_m))
         least = math.inf
         for station in np.linspace(low, high, max(2, math.ceil((high - low) / self.STATION_M) + 1)):
             near = [
@@ -916,13 +915,11 @@ class _Room:
 
     def take(self, edge: int, footprint: shapely.Polygon, windows: tuple[Window, ...]) -> None:
         along, across = self.spans(edge, footprint)
-        self.taken.setdefault(edge, []).append((along, across, self.bend(edge, along), windows))
+        self.taken.setdefault(edge, []).append((along, across, windows))
 
 
-def _swung(across: Span, bend: float, passing_m: float) -> Span:
-    """`across` as a vehicle `passing_m` long passes it round `bend`."""
-    swing = passing_m / 2.0 * bend
-    return across[0] - swing, across[1] + swing
+def _widened(across: Span, by_m: float) -> Span:
+    return across[0] - by_m, across[1] + by_m
 
 
 def _room_needed(
@@ -1273,14 +1270,7 @@ def build_region(
 
     swept = None if city.tramway is None else _tram_path(out_dir, city.tramway.lines.tram_path_m)
     route_room = _route_room(spec, routes)
-    # The bend is read as far each way as the traffic reads it: its longest
-    # vehicle's half-length (`TrafficSystem._reach_m`).
-    room = _Room(
-        street,
-        drawn_carriageway(city, out_dir, region_id),
-        clear.room_merge_m,
-        max(vehicle.length_m for vehicle in spec.vehicles.values()) / 2.0,
-    )
+    room = _Room(street, drawn_carriageway(city, out_dir, region_id), clear.room_merge_m)
     traffic_kind = spec.vehicle(clear.traffic_kind)
     traffic = Passing(traffic_kind.width_m + 2.0 * clear.route_side_m, traffic_kind.length_m)
     route_passing = _route_passing(spec, routes, route_room)

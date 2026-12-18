@@ -277,6 +277,10 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q307` a bend beside a parked vehicle is read half the passing vehicle's own length away, not
+  the longest's (2026-12-19): a car on Wan Chai's e158 stood all drive on 3 of 18 seeds for a
+  corner only a bus's box reaches. Cars stood 30 s 3 → 0, stops served 108 → 117, Causeway Bay's
+  57 → 67.
 - `Q306` a deck under two opposed roads is each road's to the middle, not the whole slab to both
   (2026-12-18): cars on Canal Road Flyover drove through the ones coming. Over 18 routed seeds
   cars meeting mid-road fall 138 → 9 in Wan Chai, 15 → 1 in Causeway Bay, 21 → 4 joined. 18 decks

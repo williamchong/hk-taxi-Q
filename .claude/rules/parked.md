@@ -38,10 +38,11 @@ paths:
   `tools/parked_room.py` is the second implementation (`test_grader_copies.py`): change both, and
   paste its line for both regions; `invented` under the car's bar reads 0. `room_merge_m` is swept
   (`--sweep`), not raised to clear a street.
-- **A bend widens what is passed** (`Q299`, `_Room.bend`): each vehicle is passed half the
+- **A bend widens what is passed** (`Q299`, `_Room.swing_m`): each vehicle is passed half the
   passing vehicle's length times the sine of the road's turn about it wider, the traffic's own
-  `bend` (`TrafficSystem._measure_parked`, the longest vehicle's half-length each way): change
-  the three together, grader included. The traffic's kind passes at its own length, a stop road's
+  `swing_m` (`TrafficSystem._measure_parked`). The turn is read that same half-length each way,
+  the passing vehicle's own and never the longest's (`Q307`): change the three together, grader
+  included. The traffic's kind passes at its own length, a stop road's
   route at its longest vehicle's.
 - **A stop's own vehicle stands as found** (`Q297`, built and withdrawn): refusing Wan Chai's
   e349 and e247 opened streets whose junction jams, and the joined drive's stops served fell

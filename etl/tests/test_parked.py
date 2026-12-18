@@ -569,20 +569,21 @@ class TestTheRoomLeft:
         surface["carriageway"][0] |= {"half_width_m": [3.05] * 3, "offset_m": [0.0] * 3}
         return _street(graph, surface)
 
-    def test_a_bend_is_read_as_far_as_the_traffic_reads_it(self) -> None:
-        room = _Room(self._bent(), None, 6.0, 6.0)
-        # 5 m short of the corner the reach is round it; 20 m short it is not.
-        assert room.bend(7, (90.0, 94.5)) == pytest.approx(1.0)
-        assert room.bend(7, (75.0, 79.5)) == pytest.approx(0.0)
-        # With no reach the road is as straight as the vehicle's own length.
-        assert _Room(self._bent(), None, 6.0).bend(7, (90.0, 94.5)) == pytest.approx(0.0)
+    def test_a_bend_is_read_half_the_passing_vehicles_length_away(self) -> None:
+        """`Q307`: read a bus's half-length away for all, a car was refused a
+        gap for a corner its own box never reaches."""
+        room = _Room(self._bent(), None, 6.0)
+        # 5.5 m short of the corner a bus's 6 m is round it and a car's is not.
+        assert room.swing_m(7, (90.0, 94.5), 12.0) == pytest.approx(6.0)
+        assert room.swing_m(7, (90.0, 94.5), 4.5) == pytest.approx(0.0)
+        assert room.swing_m(7, (93.5, 98.0), 4.5) == pytest.approx(2.25)
 
     def test_a_vehicle_on_a_bend_is_passed_half_a_length_wider(self, spec) -> None:
         """`Q299`: Causeway Bay's e92, a fill car at a right-angle bend a car's
         box swings 2.25 m wide of."""
         street = self._bent()
-        room = _Room(street, None, 6.0, 6.0)
-        at_bend = self._stood(street, spec, _candidate("car", 0.46, 1.0, SOURCE_FILL))
+        room = _Room(street, None, 6.0)
+        at_bend = self._stood(street, spec, _candidate("car", 0.48, 1.0, SOURCE_FILL))
         straight = self._stood(street, spec, _candidate("car", 0.2, 1.0, SOURCE_FILL))
         assert room.left_m(7, straight, (ALWAYS,), 4.5) == pytest.approx(6.1 - 2.05)
         assert room.left_m(7, at_bend, (ALWAYS,), 4.5) == pytest.approx(6.1 - 2.05 - 2.25)
@@ -590,7 +591,7 @@ class TestTheRoomLeft:
         assert room.left_m(7, at_bend, (ALWAYS,), 12.0) == pytest.approx(0.0)
         # One already standing there is passed as wide.
         room.take(7, at_bend, (ALWAYS,))
-        across = self._stood(street, spec, _candidate("car", 0.46, -1.0))
+        across = self._stood(street, spec, _candidate("car", 0.48, -1.0))
         assert room.left_m(7, across, (ALWAYS,), 4.5) == pytest.approx(0.0)
 
     def test_the_side_clearance_is_the_traffics_own(self) -> None:

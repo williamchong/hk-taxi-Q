@@ -26,7 +26,7 @@ doing. A stop's own vehicle is as found (`Q297`, built and withdrawn).
 
 **A bend widens what is passed** (`Q299`): a car's box keeps its heading while
 the lanes turn under it, so each parked vehicle is passed half the passing
-vehicle's length times the sine of the road's turn about it wider, as
+vehicle's length times the sine of the road's turn within that half length of it wider, as
 `TrafficSystem._measure_parked` reads `bend`. So the room is a vehicle's own:
 the summary measures it for the traffic's kind and `ROUTED_KINDS` in turn, and the table is the
 traffic's own kind's.
@@ -102,7 +102,8 @@ class Vehicle:
     across: tuple[float, float]
     source: str
     hours: tuple[float, float] | None
-    # The sine of the most the road turns within `bend_reach_m` of it.
+    # The sine of the most the road turns within half the passing
+    # vehicle's length of it.
     bend: float = 0.0
 
     def passed(self, passing_m: float) -> tuple[float, float]:
@@ -307,8 +308,6 @@ def measure(
     }
     spec = city.parked
     assert spec is not None
-    # As far each way as the traffic reads a bend: its longest vehicle's half.
-    bend_reach_m = max(vehicle.length_m for vehicle in spec.vehicles.values()) / 2.0
     by_edge: dict[int, list[Vehicle]] = {}
     for entry in json.loads((out_dir / PLACEMENTS_NAME).read_text())["placements"]:
         line = lines.get(int(entry["edge"]))
@@ -323,7 +322,7 @@ def measure(
                 (float(located[:, 1].min()), float(located[:, 1].max())),
                 str(entry["source"]),
                 None if hours is None else (float(hours[0]), float(hours[1])),
-                line.bend(along, bend_reach_m),
+                line.bend(along, passing_m / 2.0),
             )
         )
     edges = {int(edge["id"]): edge for edge in graph["edges"]}

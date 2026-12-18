@@ -395,10 +395,11 @@ class Parked:
 	var across_against: Vector2 = Vector2.ZERO
 	## One lane's width at its middle, lane centre to lane centre.
 	var lane_m: float = 0.0
-	## The sine of the most the road turns within a car's length of the
-	## footprint: a car's box keeps its own heading while the lanes bend under
-	## its corners, so its half-length times this is added to its half-width.
-	var bend: float = 0.0
+	## How much wider of it each kind of car passes for the road's turn there, by
+	## kind: a car's box keeps its own heading while the lanes bend under its
+	## corners, so it swings half its length times the sine of the most the road
+	## turns within that half-length of the footprint (`Q299`, `Q307`).
+	var swing_m: PackedFloat32Array = []
 	var source: String = ""
 	## A knocked car standing here (`Q180`): it stands while that car is knocked,
 	## and `_unwreck` takes it off on a push, a recovery or a retire.
@@ -489,8 +490,8 @@ var centre: Vector3 = Vector3.ZERO
 var _parked: Dictionary[int, Array] = {}
 var _parked_read: bool = false
 var _parked_layers: Array[Node] = []
-## The library's longest half-length: how far past a footprint a car's box can
-## reach, for the bend it reads.
+## The library's longest half-length: how far a car's box can reach past where
+## it is placed, for the view.
 var _reach_m: float = 0.0
 ## The next placement to read: `x` the layer, `y` its entry.
 var _parked_next: Vector2i = Vector2i.ZERO
@@ -1004,15 +1005,21 @@ func _measure_parked(edge: int, obstacle: Dictionary) -> Parked:
 					minf(parked.across_against.x, lanes), maxf(parked.across_against.y, lanes)
 				)
 	var length_m: float = graph.plan_length_of(edge)
-	var reach_m: float = _reach_m
-	var first: Vector3 = _travel_dir(edge, maxf(parked.s_from - reach_m, 0.0), length_m, true)
-	var last: Vector3 = _travel_dir(edge, minf(parked.s_to + reach_m, length_m), length_m, true)
 	var middle_dir: Vector3 = _travel_dir(edge, s, length_m, true)
-	var turned: float = maxf(
-		maxf(first.angle_to(last), first.angle_to(middle_dir)), middle_dir.angle_to(last)
-	)
-	parked.bend = sin(minf(turned, PI * 0.5))
+	for extent_of_kind: AABB in _extents:
+		var half_m: float = extent_of_kind.size.z * 0.5
+		var first: Vector3 = _travel_dir(edge, maxf(parked.s_from - half_m, 0.0), length_m, true)
+		var last: Vector3 = _travel_dir(edge, minf(parked.s_to + half_m, length_m), length_m, true)
+		var turned: float = maxf(
+			maxf(first.angle_to(last), first.angle_to(middle_dir)), middle_dir.angle_to(last)
+		)
+		parked.swing_m.append(half_m * sin(minf(turned, PI * 0.5)))
 	return parked
+
+
+## Half the width `car` takes as it passes `parked`.
+static func _reach_past(car: Car, parked: Parked) -> float:
+	return car.half_width + parked.swing_m[car.kind]
 
 
 ## Every parked vehicle published on `edge`, standing or not.
@@ -1033,7 +1040,7 @@ func _nearest_parked(
 		var span: Vector2 = parked.span(along, length_m)
 		if span.y <= from_m or span.x >= to_m or span.x >= nearest:
 			continue
-		var reach: float = car.half_width + car.half_length * parked.bend
+		var reach: float = _reach_past(car, parked)
 		if parked.in_lane(along, lane, reach, profile.side_clear_m) and parked.standing():
 			nearest = span.x
 	return nearest
@@ -1768,9 +1775,7 @@ func _join_out(car: Car) -> float:
 		):
 			continue
 		var across: Vector2 = parked.across_along if car.next_along else parked.across_against
-		var room: float = (
-			(car.half_width + car.half_length * parked.bend + profile.side_clear_m) / parked.lane_m
-		)
+		var room: float = (_reach_past(car, parked) + profile.side_clear_m) / parked.lane_m
 		blocks.append(Vector2(across.x - room, across.y + room))
 		lane_m = parked.lane_m
 	if lane_m <= 0.0:
@@ -1927,9 +1932,7 @@ func _edge_out(car: Car) -> float:
 		):
 			continue
 		var across: Vector2 = parked.across_along if car.along else parked.across_against
-		var room: float = (
-			(car.half_width + car.half_length * parked.bend + profile.side_clear_m) / parked.lane_m
-		)
+		var room: float = (_reach_past(car, parked) + profile.side_clear_m) / parked.lane_m
 		blocks.append(Vector2(across.x - room, across.y + room))
 		lane_m = parked.lane_m
 		until_m = maxf(until_m, span.y)
@@ -2021,7 +2024,7 @@ func _lane_blocked(car: Car, toward: float) -> bool:
 		var span: Vector2 = parked.span(car.along, car.length_m)
 		if span.x >= car.s + car.half_length or span.y <= car.s - car.half_length - profile.gap_m:
 			continue
-		var reach: float = car.half_width + car.half_length * parked.bend
+		var reach: float = _reach_past(car, parked)
 		if not parked.in_lane(car.along, toward, reach, profile.side_clear_m):
 			continue
 		if not parked.standing():
@@ -2623,7 +2626,7 @@ func _nearest_past_join(car: Car, lane: float, to_m: float) -> float:
 		var span: Vector2 = parked.span(car.next_along, next_length)
 		if span.y <= car.join_m or span.x >= to_m or span.x >= nearest:
 			continue
-		var reach: float = car.half_width + car.half_length * parked.bend
+		var reach: float = _reach_past(car, parked)
 		if parked.in_lane(car.next_along, lane, reach, profile.side_clear_m) and parked.standing():
 			nearest = span.x
 	return nearest
