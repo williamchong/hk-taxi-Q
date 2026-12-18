@@ -4767,6 +4767,47 @@ are. It replaces the plan's "greens by an approach's lanes", whose premise was w
   Causeway Bay's 21 junctions have one stage, and e196 has the two lanes its rivals have.
 - Staged through `_give_way_gap` (`_check_tail_in`), three mutations caught.
 
+## `Q309` — A longer green on Causeway Bay's e196: trialled, not kept
+
+**Status.** Measured 2026-12-19 for `P3-78`, the last of the user's five go items. Nothing shipped.
+
+- e196's stage (junction 16, stage 2 of 3) was given more green than the table's 15 s, each stage's
+  start the sum of those before it: still a pure function of the clock. The cycle lengthens, so
+  the junction's offset moves with it.
+- Causeway Bay, 18 routed seeds:
+
+  | green on e196 | metres driven | stops served | unsignalled meetings | car-ticks inside a parked vehicle (seeds) |
+  |---|---|---|---|---|
+  | 15 s | 876,182 | 67 | 5 | 23 (2) |
+  | 25 s | 951,754 | 71 | 3 | 218 (7) |
+  | 35 s | 993,865 | 62 | 2 | 140 (6) |
+
+- Not kept: the traffic it frees is long vehicles turning through parked ones, a gate that fails
+  on three times the seeds, and at 35 s the stops served fall. Car-ticks held at a light do not
+  move (1,453,669 → 1,447,901 → 1,466,819): the reds go elsewhere.
+- The joined drive is byte-identical at all three: no car of it reaches that junction.
+- To ship it would need a per-stage green in `signals_plan.json` or `signal_plan.tres`; the trial
+  set it from the environment.
+
+## `Q308` — Steering a car by its axles through a turn: built, measured, withdrawn
+
+**Status.** Withdrawn 2026-12-19 for `P3-78`, the fourth of the user's five go items. Nothing shipped.
+
+- The case that asked for it is gone: Wan Chai's e254/e678, 18 meetings of a long vehicle crossing
+  one coming, reads 0 since `Q306` and `Q307`.
+- Built: a car's pose from its two axles (0.55 of its half-length each side of the middle), each on
+  its lane, the turn's curve or the lane that joins, so the front leads the body round. Modelled on
+  a 9 m right angle a 12 m bus's nose swings 1.19 m outside its path against 2.03 m, its tail 1.57
+  against 2.03, and its flank cuts 0.74 m inside.
+- 18 routed seeds, 54 drives, `Q307` → built: cars meeting in a junction or mid-road 19 → 19
+  (signalled 4 → 6, unsignalled 6 → 5, mid-road 9 → 8); car-ticks inside a parked vehicle 23 → 61;
+  metres 3,266,293 → 3,231,285.
+- What is left is 24 meetings over 54 drives in about 15 places, a long vehicle in under half; the
+  worst is Wan Chai's e556/e618, two opposed roads at grade, 4.
+- `signals.py`'s mirror of the curve was not touched: it sweeps moves under 30 degrees only.
+- Not tried: a rear axle dragged behind the front (it needs the axle's place kept from tick to
+  tick, and cuts 1.6 m inside the same corner).
+
 ## `Q307` — A bend beside a parked vehicle is read at the passing vehicle's own length
 
 **Status.** Built 2026-12-19 for `P3-78`, the third of the user's five go items.
