@@ -2976,10 +2976,13 @@ def main(argv: list[str] | None = None) -> int:
             )
             log.info(
                 "      %d stations on a deck (%d clipped by the walk), %d with the centreline "
-                "off it entirely, %d edges unmeasured and left authored (Q103)",
+                "off it entirely, %d shared with an opposed road and cut to the middle, %d too "
+                "narrow to share (Q306), %d edges unmeasured and left authored (Q103)",
                 width.deck_stations_on,
                 width.deck_stations_saturated,
                 width.deck_stations_off,
+                width.deck_stations_shared,
+                width.deck_stations_unshared,
                 width.deck_edges_unmeasured,
             )
         log.info(

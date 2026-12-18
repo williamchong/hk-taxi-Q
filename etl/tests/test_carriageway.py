@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import inspect
 import math
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -49,6 +50,7 @@ from pipeline.carriageway import (
     _deck_lane_ceiling,
     _deck_reach,
     _deck_width_or_none,
+    _DeckFlows,
     _lane_bracket,
     _lanes,
     _license,
@@ -65,6 +67,7 @@ from pipeline.carriageway import (
     _street_widths,
     _Symbol,
     _union_boundary,
+    _walk_the_deck,
     _widest_rows,
 )
 from pipeline.config import BOTH, FORWARD, WidthBounds
@@ -1017,6 +1020,76 @@ class TestDeckReach:
         gap = DECK_BRIDGE_M * 2.0
         deck = _FlatDeck([(-3.0, 2.0, 10.0), (2.0 + gap, 7.0, 10.0)])
         assert _reach(deck, self.POINT, self.NORMAL, +1.0) == pytest.approx(2.0, abs=DECK_ACROSS_M)
+
+
+class TestSharedDeck:
+    """`Q306`: one slab under two opposed one-way roads is each road's to the middle."""
+
+    # Edge 1 runs -z down x = 0, so its right normal is +x. Edge 2 stands 8 m right.
+    LINE: ClassVar[list] = [(0.0, 10.0, 0.0), (0.0, 10.0, -40.0)]
+
+    def _walk(self, other: list, *, deck=None, direction: str = FORWARD):
+        mine = replace(_road_edge(1), polyline=self.LINE)
+        theirs = replace(_road_edge(2), polyline=other, direction=direction)
+        report = CarriagewayReport()
+        plan = np.array([[0.0, 0.0], [0.0, -40.0]])
+        (point, normal), *_ = _stations(plan, 20.0)
+        assert normal == pytest.approx([1.0, 0.0])
+        spans: list[float] = []
+        offsets: list[float] = []
+        rims: list[tuple[float, float, float]] = []
+        _walk_the_deck(
+            report,
+            (deck or _FlatDeck([(-5.0, 13.0, 10.0)]), 0.5, 0.0),
+            _DeckFlows.build([mine, theirs], _bounds()),
+            1,
+            point,
+            normal,
+            plan,
+            np.array([0.0, 40.0]),
+            np.array([10.0, 10.0]),
+            spans,
+            offsets,
+            rims,
+        )
+        return report, rims[0][1:], offsets[0]
+
+    def test_an_opposed_road_on_the_slab_halves_the_reach_toward_it(self) -> None:
+        report, (left, right), offset = self._walk([(8.0, 10.0, -40.0), (8.0, 10.0, 0.0)])
+        assert (left, right) == pytest.approx((5.0, 4.0), abs=DECK_ACROSS_M)
+        assert offset == pytest.approx(-0.5, abs=DECK_ACROSS_M)
+        assert report.deck_stations_shared == 1
+
+    @pytest.mark.parametrize(
+        "other",
+        [
+            # The same way, on another level, and 50 degrees across.
+            [(8.0, 10.0, 0.0), (8.0, 10.0, -40.0)],
+            [(8.0, 16.0, -40.0), (8.0, 16.0, 0.0)],
+            [(2.0, 10.0, -25.0), (14.0, 10.0, -15.0)],
+        ],
+    )
+    def test_any_other_road_leaves_the_slab_whole(self, other: list) -> None:
+        report, (left, right), _ = self._walk(other)
+        assert (left, right) == pytest.approx((5.0, 12.0), abs=DECK_ACROSS_M)
+        assert report.deck_stations_shared == 0
+
+    def test_a_share_under_one_lane_leaves_the_slab_whole(self) -> None:
+        """`e208`'s tail: 0.1 m of deck on one side, 2.74 m to the middle on the other."""
+        deck = _FlatDeck([(-0.5, 13.0, 10.0)])
+        report, (left, right), _ = self._walk([(4.0, 10.0, -40.0), (4.0, 10.0, 0.0)], deck=deck)
+        assert (left, right) == pytest.approx((0.5, 12.0), abs=DECK_ACROSS_M)
+        assert (report.deck_stations_shared, report.deck_stations_unshared) == (0, 1)
+
+    def test_a_two_way_road_is_no_opposed_half(self) -> None:
+        report, _, _ = self._walk([(8.0, 10.0, -40.0), (8.0, 10.0, 0.0)], direction=BOTH)
+        assert report.deck_stations_shared == 0
+
+    def test_a_void_between_them_makes_two_decks(self) -> None:
+        deck = _FlatDeck([(-5.0, 3.0, 10.0), (6.0, 13.0, 10.0)])
+        report, (left, right), _ = self._walk([(8.0, 10.0, -40.0), (8.0, 10.0, 0.0)], deck=deck)
+        assert (left, right) == pytest.approx((5.0, 3.0), abs=DECK_ACROSS_M)
+        assert report.deck_stations_shared == 0
 
 
 class TestDeckReachSaturation:

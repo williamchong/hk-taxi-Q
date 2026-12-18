@@ -174,6 +174,11 @@ const WAITS: Array[TrafficSystem.Held] = [
 	TrafficSystem.Held.LIGHT, TrafficSystem.Held.CAR, TrafficSystem.Held.GIVE_WAY
 ]
 
+## Mid-road meetings a drive may have (`_count_crossings`). Two carriageways drawn
+## over each other gave 14 of Wan Chai's 18 routed seeds more, up to 15 (`Q306`);
+## 2 is the most since, long vehicles straightening out of a turn.
+const MID_ROAD_MEETINGS: int = 3
+
 ## A ring of stood cars, each waiting on the next (`Car.waits_on`), as old as this
 ## is a jam nothing on it can end.
 const RING_S: float = 20.0
@@ -1711,7 +1716,7 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 	# Two cars in one another at a junction, by where: car-ticks then meetings.
 	var junction_time: Dictionary[String, int] = {}
 	var crossings: Dictionary[String, Vector2i] = {
-		"signalled": Vector2i.ZERO, "unsignalled": Vector2i.ZERO
+		"signalled": Vector2i.ZERO, "unsignalled": Vector2i.ZERO, "mid-road": Vector2i.ZERO
 	}
 	var overlapping: Dictionary[int, bool] = {}
 	var rings: Dictionary[PackedInt32Array, int] = {}
@@ -2077,6 +2082,14 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 		(
 			"no ring of cars stood waiting on each other %.0f s (%d did, the longest %.1f s)"
 			% [RING_S, lasting_rings, longest_ring * TICK_S]
+		)
+	)
+	_expect(
+		crossings["mid-road"].y <= MID_ROAD_MEETINGS,
+		"crossing",
+		(
+			"no two roads are drawn over each other: %d meetings mid-road, at most %d"
+			% [crossings["mid-road"].y, MID_ROAD_MEETINGS]
 		)
 	)
 	# Gated where the lights and the give-way both hold; without a light one pair
@@ -2707,35 +2720,41 @@ static func _give_way_to(
 	return "traffic under way at a give-way"
 
 
-## Pairs of live cars on one level, one at least in its turn, whose plan boxes
-## overlap — two cars in one another in a junction — into `found` by whether either turns off
-## a signalled approach: `x` car-ticks, `y` meetings (a pair's first tick in).
+## Pairs of live cars on one level whose plan boxes overlap — two cars in one
+## another — into `found`: where neither is in its turn and they are on two
+## roads, "mid-road" (two carriageways drawn over each other, `Q306`); else in a
+## junction, by whether either turns off a signalled approach. `x` car-ticks,
+## `y` meetings (a pair's first tick in).
 ## `overlapping` carries the pairs in one another between ticks.
 static func _count_crossings(
 	system: TrafficSystem, found: Dictionary[String, Vector2i], overlapping: Dictionary[int, bool]
 ) -> void:
 	var now: Dictionary[int, bool] = {}
 	var cars: Array[TrafficSystem.Car] = system.cars
+	var boxes: Array[Array] = []
+	for car: TrafficSystem.Car in cars:
+		boxes.append(_plan_box(car.pose, system.extent_of(car)) if car.live else [])
 	for a: int in cars.size():
 		var one: TrafficSystem.Car = cars[a]
 		if not one.live:
 			continue
-		var mine: Array[Vector2] = _plan_box(one.pose, system.extent_of(one))
 		for b: int in range(a + 1, cars.size()):
 			var two: TrafficSystem.Car = cars[b]
-			if not two.live or not (one.turning or two.turning):
+			if not two.live:
+				continue
+			var mid_road: bool = not one.turning and not two.turning
+			# On one road they are `_rear_ends`' and `_head_ons`'.
+			if mid_road and one.edge == two.edge:
 				continue
 			# One on a deck over the other is not a meeting (seeds 4 and 7, Wan Chai alone).
 			if absf(one.pose.origin.y - two.pose.origin.y) > TrafficSystem.LEVEL_APART_M:
 				continue
-			var theirs: Array[Vector2] = _plan_box(two.pose, system.extent_of(two))
-			if _overlap(mine, theirs) <= INSIDE_M:
+			if _overlap(boxes[a], boxes[b]) <= INSIDE_M:
 				continue
-			var signalled: bool = false
+			var where: String = "mid-road" if mid_road else "unsignalled"
 			for car: TrafficSystem.Car in [one, two]:
 				if car.turning and system.stop_travel_m(car) >= 0.0:
-					signalled = true
-			var where: String = "signalled" if signalled else "unsignalled"
+					where = "signalled"
 			var key: int = a * cars.size() + b
 			now[key] = true
 			found[where] += Vector2i(1, 0 if overlapping.has(key) else 1)

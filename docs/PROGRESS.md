@@ -277,6 +277,10 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q306` a deck under two opposed roads is each road's to the middle, not the whole slab to both
+  (2026-12-18): cars on Canal Road Flyover drove through the ones coming. Over 18 routed seeds
+  cars meeting mid-road fall 138 → 9 in Wan Chai, 15 → 1 in Causeway Bay, 21 → 4 joined. 18 decks
+  are narrower and six lose a lane.
 - `Q305` a car never gives way to one stood for it, and `verify_traffic` fails on any ring of
   cars stood 20 s (2026-12-18): found three more pairs, 47, 77 and 129 s, now none in 69 drives.
 - `Q304` a car in the junction by its tail alone is given way to for that tail, not its next

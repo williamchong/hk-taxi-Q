@@ -130,14 +130,16 @@ log = logging.getLogger(__name__)
 # against 9**, `Q51`'s gap at `Q51`'s size. The before side reproduced
 # 22 / 26 / 6 and 6 / 7 / 1 exactly, from a worktree of the commit before
 # `P3-33c` graded by its own tools.
-# Wan Chai's eight: grader-only `e132`, `e257`, `e351`, `e450`, `e499`, `e571`;
+# Wan Chai's nine: grader-only `e118` (a one-lane half of a shared deck, 2.77 m
+# against 3.25, `Q306`), `e132`, `e257`, `e351`, `e450`, `e499`, `e571`;
 # pipeline-only `e187` and `e405`, both stubs whose end vertex is the binding
-# station. Causeway Bay's four are grader-only: `e96`, `e122`, `e124`, `e142`.
+# station. Causeway Bay's four are grader-only: `e96`, `e122`, `e124`, `e142`; its
+# `e81` and `e204` are starved to both, one-lane halves of a shared deck (`Q306`).
 # ⚠️ The per-edge notes below describe the pre-region split and are kept as the
 # record of how the gap behaves, not as today's list.
 EXPECT = {
-    "wan_chai": (27, 31, 8),
-    "causeway_bay": (9, 13, 4),
+    "wan_chai": (27, 32, 9),
+    "causeway_bay": (11, 15, 4),
 }
 # Edges the two disagree about: 3 the grader condemns and the pipeline clears
 # (`e207`, `e485`, `e781`), plus `e702` the other way. ⚠️ `e207` left both starved

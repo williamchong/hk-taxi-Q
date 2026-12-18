@@ -95,6 +95,8 @@ measurement, not a gate).
 By `verify_traffic` line:
 
 - `lights:` — amber is judged at `brake_max_mps2`, TO THE LINE (`to_stop + STOP_SHORT_M`).
+- `crossing: mid-road` is two cars overlapping on two roads, neither turning: the roads are drawn over
+  each other, so the fix is in the ETL (`deck`, `Q306`). Gated at `MID_ROAD_MEETINGS` a drive.
 - `crossing:`, `give way:` (`_give_way_gap`, `Q173`) — keep clear, then a car in the junction, then
   a free car coming that ranks first. A car in the junction never gives way, and a wait on a coming
   car is only on one held by nothing: keep both (the deadlock argument). A car turning into

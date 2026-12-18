@@ -56,6 +56,10 @@ still exits 0.
     published apart; their sum is not a width where either is negative, and the tool refuses to
     print unless that count equals `centre_off_deck`. `priced_widths` excludes those stations
     (`TestPricedWidths`). It licenses paint, never a `width_m`.
+  - **A deck under two opposed one-way roads is each road's to the middle** (`_DeckFlows`, `Q306`):
+    the walk measures the slab, and both were drawn the whole of it. Read the roads stage's `shared
+    with an opposed road` line and `verify_traffic`'s `crossing: mid-road` over the routed seeds. Opposed
+    only: a merging pair's middle pinches both at the gore. A share under `hard_min_m` is refused.
   - No "stations on deck after the clamp" counter: a half cut to its own rim cannot overhang it,
     so it is total by construction (`Q58`).
 - Measured shut (`Q103`): the width survey is not extended off-grade. The publishers license 5 of

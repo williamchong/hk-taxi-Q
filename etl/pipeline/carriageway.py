@@ -350,6 +350,11 @@ class CarriagewayReport:
     # a tenth of directions reach the cap on the widest interchanges — but a
     # rising count means the cap has stopped clearing the decks it is sized for.
     deck_stations_saturated: int = 0
+    # Stations whose deck carries an opposed road too, cut to the middle of the
+    # two (`Q306`).
+    deck_stations_shared: int = 0
+    # The same, left whole: the share would not hold one through lane.
+    deck_stations_unshared: int = 0
 
     @property
     def measured(self) -> int:
@@ -462,9 +467,14 @@ class _Segments:
         undefined — out of the arithmetic rather than inside it producing a
         silent zero.
         """
+        _, distance = self.hits(origin, direction, reach)
+        return float(distance.min()) if len(distance) else None
+
+    def hits(
+        self, origin: np.ndarray, direction: np.ndarray, reach: float
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Every segment the probe crosses within `reach`: its row and how far along."""
         rows = self.near(origin, direction, reach)
-        if not len(rows):
-            return None
         far = origin + direction * reach
         a, b = self.starts[rows], self.ends[rows]
 
@@ -475,10 +485,7 @@ class _Segments:
         d1, d2 = orient(a, b, origin), orient(a, b, far)
         d3, d4 = orient(origin, far, a), orient(origin, far, b)
         crosses = (d1 * d2 < 0.0) & (d3 * d4 < 0.0)
-        if not crosses.any():
-            return None
-
-        a, b = a[crosses], b[crosses]
+        rows, a, b = rows[crosses], a[crosses], b[crosses]
         # Distance along the probe to each crossing. The denominator cannot
         # vanish here: a segment parallel to the probe cannot have produced
         # opposite signs above.
@@ -486,8 +493,8 @@ class _Segments:
         denominator = direction[0] * seg[:, 1] - direction[1] * seg[:, 0]
         offset = a - origin
         distance = (offset[:, 0] * seg[:, 1] - offset[:, 1] * seg[:, 0]) / denominator
-        ahead = distance[distance > 0.0]
-        return float(ahead.min()) if len(ahead) else None
+        ahead = distance > 0.0
+        return rows[ahead], distance[ahead]
 
 
 def _read_publisher(
@@ -985,6 +992,79 @@ def _deck_reach(
     return float(offsets[ends[0] - 1]), False
 
 
+@dataclass(frozen=True)
+class _DeckFlows:
+    """The off-grade one-way centrelines, to ask which other road a deck carries (`Q306`).
+
+    A flyover drawn as one slab carries both its carriageways, and a walk out
+    from either centreline finds the whole of it: Canal Road Flyover's `e272`
+    and `e338`, 10.1 m apart, published 14.8 and 17.0 m, each shifted toward the
+    other, and their lanes ran through each other.
+    """
+
+    segments: _Segments
+    units: np.ndarray
+    # Ribbon heights at each segment's two ends.
+    heights: np.ndarray
+    edge_ids: np.ndarray
+    min_cos: float
+    # The narrowest share of a deck that is a road's: one through lane.
+    min_width_m: float
+
+    @staticmethod
+    def build(edges: list, bounds: WidthBounds) -> _DeckFlows:
+        one_way = [
+            (edge.id, np.asarray(edge.polyline, dtype=np.float64))
+            for edge in edges
+            if edge.elevation_level != 0 and edge.direction != BOTH
+        ]
+        # No segment of its own, so a region with no such road stacks to empty.
+        none = np.empty((0, 3))
+        starts = np.vstack([none, *(line[:-1] for _, line in one_way)])
+        ends = np.vstack([none, *(line[1:] for _, line in one_way)])
+        ids = np.repeat([id_ for id_, _ in one_way], [len(line) - 1 for _, line in one_way])
+        steps = (ends - starts)[:, [0, 2]]
+        lengths = np.hypot(steps[:, 0], steps[:, 1])
+        return _DeckFlows(
+            _Segments.build(starts[:, [0, 2]], ends[:, [0, 2]]),
+            steps / np.where(lengths > 0.0, lengths, 1.0)[:, None],
+            np.column_stack([starts[:, 1], ends[:, 1]]),
+            ids,
+            math.cos(math.radians(bounds.pair_bearing_tolerance_deg)),
+            bounds.hard_min_m,
+        )
+
+    def opposed_at(
+        self,
+        edge_id: int,
+        point: np.ndarray,
+        across: np.ndarray,
+        travel: np.ndarray,
+        ribbon_y: float,
+        reach_m: float,
+        slab_gap_m: float,
+    ) -> float | None:
+        """Metres from `point` along `across` to the nearest opposed centreline, or None.
+
+        Within `slab_gap_m` of this ribbon's height: past that it is the road on
+        a deck over or under this one.
+        """
+        rows, distance = self.segments.hits(point, across, reach_m)
+        if not len(rows):
+            return None
+        a, b = self.segments.starts[rows], self.segments.ends[rows]
+        steps = b - a
+        along = ((point + across * distance[:, None] - a) * steps).sum(axis=1)
+        share = along / (steps * steps).sum(axis=1)
+        heights = self.heights[rows, 0] * (1.0 - share) + self.heights[rows, 1] * share
+        opposed = (
+            (self.edge_ids[rows] != edge_id)
+            & (self.units[rows] @ travel <= -self.min_cos)
+            & (np.abs(heights - ribbon_y) <= slab_gap_m)
+        )
+        return float(distance[opposed].min()) if opposed.any() else None
+
+
 def _rims_at_vertices(
     rims: list[tuple[float, float, float]], along_edge: np.ndarray
 ) -> list[tuple[float, float]]:
@@ -1037,6 +1117,8 @@ def _rims_at_vertices(
 def _walk_the_deck(
     report: CarriagewayReport,
     deck: tuple[HeightField, float, float],
+    flows: _DeckFlows,
+    edge_id: int,
     point: np.ndarray,
     normal: np.ndarray,
     plan: np.ndarray,
@@ -1066,17 +1148,49 @@ def _walk_the_deck(
     ⚠️ **A station is dropped, never defaulted, where the centreline stands on
     no deck.** That is the defect being sized, so scoring it as a zero-width
     deck would fold the thing being measured into the measurement.
+
+    🔴 **A deck shared with an opposed road is this road's to the middle of the
+    two and no further (`Q306`).** Only where the walk reaches the other
+    centreline on one run of structure: two decks with a void between are each
+    their own. The two reaches meet at one line, so the two ribbons cannot
+    cross. A road the same way is left alone — it merges, and at a gore the
+    middle would pinch both. Nor is a share too narrow for one through lane
+    believed: there the centreline is off its carriageway's middle (`e208`'s
+    tail, 0.1 m from its rim), and the few such stations are the p10 that the
+    whole edge is drawn at.
     """
     field, slab_gap_m, clearance_m = deck
     # Bound once: `_along_at` is a per-segment projection over the whole
     # polyline, and both readers below want the same answer by construction
     # rather than by two calls agreeing.
     along_m = _along_at(plan, along_edge, point)
-    deck_y = float(np.interp(along_m, along_edge, heights)) - clearance_m
+    ribbon_y = float(np.interp(along_m, along_edge, heights))
+    deck_y = ribbon_y - clearance_m
     reaches = [_deck_reach(field, slab_gap_m, point, normal, sign, deck_y) for sign in (+1.0, -1.0)]
     if any(reach is None for reach in reaches):
         report.deck_stations_off += 1
         return
+    # `_stations`' normal is right of travel, so travel is that turned back.
+    travel = np.array([normal[1], -normal[0]])
+    cut = list(reaches)
+    shared = False
+    for side, sign in enumerate((+1.0, -1.0)):
+        reach, capped = reaches[side]
+        # Past the cap the slab runs on unwalked, and a road out there still
+        # halves the reach.
+        look_m = 2.0 * reach if capped else reach
+        other = flows.opposed_at(
+            edge_id, point, sign * normal, travel, ribbon_y, look_m, slab_gap_m
+        )
+        if other is not None:
+            cut[side] = (other / 2.0, False)
+            shared = True
+    if shared:
+        if cut[0][0] + cut[1][0] >= flows.min_width_m:
+            reaches = cut
+            report.deck_stations_shared += 1
+        else:
+            report.deck_stations_unshared += 1
     (right, right_capped), (left, left_capped) = reaches
     report.deck_stations_on += 1
     if right_capped or left_capped:
@@ -1157,6 +1271,7 @@ def measure(
         edge for edge in edges if edge.elevation_level in survey.levels and len(edge.polyline) > 1
     ]
     report.edges_walked = len(walked)
+    flows = _DeckFlows.build(walked, bounds)
     # Every walked edge's spanned stations, and the edges resting on exactly two
     # of them — both only readable once the loop has finished. See the licence
     # below the loop for why the decision cannot be taken inside it.
@@ -1212,6 +1327,8 @@ def measure(
                 _walk_the_deck(
                     report,
                     deck,
+                    flows,
+                    edge.id,
                     point,
                     normal,
                     plan,
