@@ -88,7 +88,7 @@ Common emoji for this project:
 - Generated assets go to `game/assets/generated/` and are **gitignored** — they are build output.
 - **Rationale for a `.tres`, `.tscn`, `project.godot` or `export_presets.cfg` goes in prose beside
   the file, never in it** (`Q119`): a resource's in a sidecar (`tyre.md` beside `tyre.tres`), the
-  config files' in `docs/ARCHITECTURE.md`. Godot's writer drops comments and default values, so the
+  config files' in `docs/SETTINGS.md`. Godot's writer drops comments and default values, so the
   files are committed in the writer's own form and an editor save is a no-op. `check.sh` refuses a `;` line in a resource and requires the sidecar.
 - Hand-authored assets go to `game/assets/authored/` and **are** committed.
 - This is not a Node project. Do not run npm/npx/node commands.
@@ -182,11 +182,12 @@ consistency" is how most of them broke before.
 | `docs/DATA_SOURCES.md` | Verified datasets, formats, licences, CRS, known issues. **Read before touching ETL.** |
 | `LICENSING.md` | Which licence covers what, and what must never be relicensed |
 | `CONTRIBUTING.md` | Checks to run, commit style, inbound-MIT licensing of contributions |
-| `docs/ARCHITECTURE.md` | Stack, project settings, checks, repo layout, performance budget, runtime systems |
+| `docs/ARCHITECTURE.md` | Stack, checks, repo layout, performance budget, runtime systems |
+| `docs/SETTINGS.md` | `project.godot` and `export_presets.cfg`: every pinned value and its reason; the debug overlay |
 | `docs/CONTRACT.md` | The ETL↔game data contract: every generated document, its schema version, writer and reader |
 | `docs/GAME_DESIGN.md` | Core loop, fares, scoring, controls, HK authenticity mechanics |
 | `docs/ART_DESIGN.md` | Visual direction, palette, shaders, LOD policy, hero buildings |
 | `docs/RULES.md` | The rules' trigger table, and what is measured shut |
-| `docs/PLAN.md` | Phased task breakdown with acceptance criteria |
+| `docs/PLAN.md` | Phased task breakdown with acceptance criteria; done tasks are rows in `docs/PLAN_DONE.md` |
 | `docs/PROGRESS.md` | Live status — task board, open questions, risks, measured metrics |
 | `docs/decisions/<ID>.md` | **Why anything is the way it is**, one record a file, keyed by `Q` or task ID. Read the record before re-proposing something; `docs/DECISIONS.md` is the generated index, to search by subject |

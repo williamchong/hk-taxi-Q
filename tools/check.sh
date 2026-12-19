@@ -383,7 +383,7 @@ run_godot "import" --headless --path "$ROOT/game" --import
 # FORCE. For three weeks that read as "an editor save dropped the settings";
 # it never had. Reading the value back passes a canonical, editor-written
 # project.godot and fails a setting that has really been lost — which is the
-# only distinction worth checking. docs/ARCHITECTURE.md "Project settings" has
+# only distinction worth checking. docs/SETTINGS.md has
 # the rows and the history.
 echo "==> settings"
 run_godot "verify_settings" --headless --path "$ROOT/game" --script "res://tools/verify_settings.gd"

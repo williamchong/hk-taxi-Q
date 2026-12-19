@@ -75,7 +75,7 @@ first on a tree that already holds Causeway Bay). See
 
 **Look at it.** Open the project (`open -a Godot --args --path "$PWD/game"`) and press **F5** to
 play `scenes/main.tscn`, or **F6** on `scenes/dev/city_preview.tscn` to fly around the city.
-**F3** cycles the debug overlay (`docs/ARCHITECTURE.md` "The debug overlay").
+**F3** cycles the debug overlay (`docs/SETTINGS.md` "The debug overlay").
 
 **Check it.**
 
@@ -125,6 +125,7 @@ own screenshots and feature graphic, to Google Play, and `fastlane android inter
 | [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) | Verified datasets, licences, CRS, known defects. Read before touching the ETL |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Stack, repo layout, checks, perf budget |
 | [`docs/CONTRACT.md`](docs/CONTRACT.md) | The ETL↔game data contract |
+| [`docs/SETTINGS.md`](docs/SETTINGS.md) | Project and export settings, each with its reason |
 | [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md) | Core loop, fares, scoring, controls, HK authenticity mechanics |
 | [`docs/ART_DESIGN.md`](docs/ART_DESIGN.md) | Visual direction, palette, shaders, LOD policy |
 | [`docs/PLAN.md`](docs/PLAN.md) | Phased task breakdown with acceptance criteria |

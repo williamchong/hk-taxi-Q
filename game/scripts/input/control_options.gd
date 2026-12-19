@@ -206,7 +206,7 @@ static func screen_height_in() -> float:
 
 
 ## Whether this run takes a frame cap at all: a phone, the app or its browser.
-## A desk is uncapped (`ARCHITECTURE.md`, "Project settings") and stays so.
+## A desk is uncapped (`SETTINGS.md`) and stays so.
 static func caps_frames() -> bool:
 	return Handset.is_phone(OS.has_feature)
 

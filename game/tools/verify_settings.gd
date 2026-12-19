@@ -50,8 +50,8 @@ const PROMOTED: PackedStringArray = [
 	"onready_with_export",
 ]
 
-## Every other pinned value, with the row in docs/ARCHITECTURE.md "Project
-## settings" that says why.
+## Every other pinned value, with the row in docs/SETTINGS.md that says
+## why.
 const PINNED: Dictionary = {
 	"rendering/renderer/rendering_method": "mobile",
 	"rendering/renderer/rendering_method.web": "gl_compatibility",
@@ -142,7 +142,7 @@ func _init() -> void:
 				_problem("importer_defaults/%s lacks %s = %s" % [importer, key, want[key]])
 
 	if _failed > 0:
-		printerr('        See docs/ARCHITECTURE.md "Project settings". Restore the value;')
+		printerr("        See docs/SETTINGS.md. Restore the value;")
 		printerr("        do NOT edit this list to match.")
 	_finish(
 		(

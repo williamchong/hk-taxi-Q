@@ -62,10 +62,14 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
 ⬜ not started · 🟡 built, the user's drive / look / review owed · ✅ done · 🟢 closed by verdict ·
 🚫 built, withdrawn · ❌ no-go. A clause names only what is owed beyond the drive, or the blocker.
 
+Done tasks are listed in [`PLAN_DONE.md`](PLAN_DONE.md), not here. Still owed on them:
+
+- Phase 3's (`P3-24` … `P3-3e`): the `B1` drive; a press of SAVE RESULT on the web build; the
+  minimap's web clip frame; the outline's handset frame time.
+- Phase 5's: the drive across the seam (`P5-9f`).
+
 Phase 0–2
 
-- ✅ `P0-1`, `P0-2`, `P0-3`, `P0-4`, `P0-5` (`a`–`d`), `P1-1`–`P1-7`, `P2-1`–`P2-3`, `P2-5`, `P2-7`.
-  `P1-2t` superseded by `P3-10`.
 - `P0-3b` 🟡 Mobile device build — owed: FPS on an A13, Android. The iOS simulator cannot run it
   (the 4.7.2 template's simulator slice is x86_64 only).
 - `P2-4` 🟡 `InputRouter` — touch drives four of six actions (`Q97`), the handbrake a pad beside the
@@ -77,8 +81,6 @@ Phase 0–2
 
 Phase 3 — `B2` and the road
 
-- ✅ `P3-11`, `P3-11d`, `P3-13`, `P3-16`, `P3-18`–`P3-20`, `P3-22`, `P3-23`, `P3-26`, `P3-28`–`P3-31`
-  (`P3-29a` included), `P3-34`, `P3-36`–`P3-42`, `P3-66`, `P3-77`.
 - `P3-9a` 🟢 Recognition round 0 — recognised; stopped by the blocked bridges (`P3-9a′`).
 - `P3-6` 🟡 Hero buildings — HKCEC reviewed; Central Plaza unjudged; three not built.
 - `P3-7` 🟡 Window-band shader. `P3-10` 🟡 Ground surface — buries the carriageway on hill streets
@@ -174,9 +176,6 @@ Phase 3 — `B2` and the road
 
 Phase 3 — `B1`, `B3`, `B4`
 
-- ✅ `P3-24`, `P3-25`, `P3-43`, `P3-1a`, `P3-5a`, `P3-44`–`P3-47`, `P3-52`, `P3-59`, `P3-60`, `P3-64`,
-  `P3-80`, `P3-3e`. Owed on them: the `B1` drive; a press of SAVE RESULT on the web build; the
-  minimap's web clip frame; the outline's handset frame time.
 - `P3-1a` note: four pickups are stranded by one-way exits off the map (`wan_chai/f_017`, `f_018`,
   `f_020`, `causeway_bay/f_001`); only `Q6` reopens them.
 - `P3-86` 🟡 Street hails and a measured par (`Q203`).
@@ -217,8 +216,6 @@ Phase 4–6
   `e425` closed — owed: the user's drive over nodes 269 and 369. `P4-4` ✅ (`Q267`): every routed
   arc read off the graph alone, 60 of 1,077 off grade in Wan Chai and 9 of 314 in Causeway Bay;
   the seeded drives take 12–41 level moves each. `P4-5` ⬜ — streaming distances and LOD0's cell.
-- ✅ `P5-1`–`P5-7`, `P5-9a`–`d`, `f`, `g`, `P5-10`–`P5-13`, `P5-15`–`P5-28`. `P5-9e` 🚫 shared
-  libraries (+3 to +11 draw calls at the seam). Owed: the drive across the seam (`P5-9f`).
 - `P5-8` ⬜ Content — behind `P3-9`, `Q6`. `P5-14` ⬜ Textures as an option on tiles.
 - `P6-1` 🟡 Start menu, options, credits, pause; free mode's hour picked at FREE and on its pause (`Q266`); Android's back pauses, steps back, and leaves from HOME or a REPORT (`Q294`) — owed: that back on a handset (`P0-3b`).
 - `P6-2` 🟡 Saved run and CONTINUE (`Q253`) — owed: a handset kill mid-fare and its resume.

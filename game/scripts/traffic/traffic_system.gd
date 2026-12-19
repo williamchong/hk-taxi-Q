@@ -2818,9 +2818,7 @@ func _stopping_for_light(car: Car) -> bool:
 ##
 ## - **in the junction**: turning, or past stopping for its line; or its tail
 ##   still in the last one (`_tail_in`), by that tail alone. Its next turn it has
-##   not begun and may not be able to (`Q304`, Causeway Bay's e196, a 24 m link
-##   of two lanes: each lane's first car gave way on green to the other lane's
-##   second, which stood behind the first, and the junction stood all drive);
+##   not begun and may not be able to (`Q304`, the ring on Causeway Bay's e196);
 ## - **or coming, and goes first** (`_coming_first`): running free toward its
 ##   own line within `give_way_look_m` — held by nothing, not stopping for a light;
 ## - **or, whatever crosses, the road it joins has no room past the join** (`_queued_past_join`):
@@ -2915,9 +2913,7 @@ func _queues_with(car: Car, other: Car) -> bool:
 
 ## Whether `other` is in its turn onto `car`'s own road, its way and its lane,
 ## joining behind it: it follows `car` and waits on it, so `car` never waits on
-## it (`Q303`,
-## Causeway Bay's e155: a bus on a 32 m link gave way for four minutes to the
-## car stood in the junction behind its tail, which stood for the bus).
+## it (`Q303`, the bus on Causeway Bay's e155).
 static func _joins_behind(car: Car, other: Car) -> bool:
 	return (
 		other.turning

@@ -94,7 +94,7 @@ tools/check.sh
 - **Rationale for a resource goes in its sidecar, never in the file.** Godot rewrites every
   `.tres`, `.tscn`, `project.godot` and `export_presets.cfg` on save and drops comments, so each
   resource's argument lives in `<name>.md` beside it and the config files' in
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). `tools/check.sh` refuses a `;` line in a resource
+  [`docs/SETTINGS.md`](docs/SETTINGS.md). `tools/check.sh` refuses a `;` line in a resource
   and requires the sidecar (`Q119`).
 - **Update [`docs/PROGRESS.md`](docs/PROGRESS.md)** when a task changes status or a number is
   re-measured, and **[`docs/decisions/`](docs/decisions/README.md)** when a decision is made or a question
@@ -104,4 +104,4 @@ tools/check.sh
 
 If a task's acceptance criteria turn out to be wrong, say so and propose a change rather than quietly
 redefining it. If your change touches the ETL↔game data contract, both sides move in the same commit
-and `schema_version` bumps — see the rule in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+and `schema_version` bumps — see the rule in [`docs/CONTRACT.md`](docs/CONTRACT.md).
