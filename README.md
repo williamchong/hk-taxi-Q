@@ -123,12 +123,13 @@ own screenshots and feature graphic, to Google Play, and `fastlane android inter
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | Locked decisions, hard rules, conventions. **Read first.** |
 | [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) | Verified datasets, licences, CRS, known defects. Read before touching the ETL |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Stack, repo layout, ETL↔game data contract, checks, perf budget |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Stack, repo layout, checks, perf budget |
+| [`docs/CONTRACT.md`](docs/CONTRACT.md) | The ETL↔game data contract |
 | [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md) | Core loop, fares, scoring, controls, HK authenticity mechanics |
 | [`docs/ART_DESIGN.md`](docs/ART_DESIGN.md) | Visual direction, palette, shaders, LOD policy |
 | [`docs/PLAN.md`](docs/PLAN.md) | Phased task breakdown with acceptance criteria |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Live status — task board, open questions, risks, measured metrics |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Why anything is the way it is, keyed by `Q` or task ID |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Index of [`docs/decisions/`](docs/decisions/): why anything is the way it is, one record a file, keyed by `Q` or task ID |
 | [`LICENSING.md`](LICENSING.md) | Which licence covers what, and why the generated data is not ours to relicense |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Checks to run, commit style, and the inbound-MIT licensing of contributions |
 | [`PRIVACY.md`](PRIVACY.md), [`SUPPORT.md`](SUPPORT.md) | The app's privacy policy and support page |

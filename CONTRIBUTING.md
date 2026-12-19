@@ -97,7 +97,7 @@ tools/check.sh
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). `tools/check.sh` refuses a `;` line in a resource
   and requires the sidecar (`Q119`).
 - **Update [`docs/PROGRESS.md`](docs/PROGRESS.md)** when a task changes status or a number is
-  re-measured, and **[`docs/DECISIONS.md`](docs/DECISIONS.md)** when a decision is made or a question
+  re-measured, and **[`docs/decisions/`](docs/decisions/README.md)** when a decision is made or a question
   closes. Decision records are keyed by ID and stated in the present tense — no dates, no narration.
 
 ## Scope

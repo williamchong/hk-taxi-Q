@@ -147,5 +147,5 @@ Flags beyond `--region`:
 - **All tuning is data** (hard rule 4): a width, a floor or a colour goes in the YAML, not in code.
 - **Datums:** HK1980 and WGS84 differ by ~304 m on the ground in Hong Kong. Region bounds are
   geodetic and the sources are HK1980 grid (EPSG:2326); only `crs.py` converts.
-- **The data contract** (`docs/ARCHITECTURE.md`): a change a consumer would misread bumps
+- **The data contract** (`docs/CONTRACT.md`): a change a consumer would misread bumps
   `schema_version` and moves both sides together.

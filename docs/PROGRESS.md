@@ -232,8 +232,8 @@ Phase 4–6
 
 ## Questions
 
-Every record is in `DECISIONS.md` under its ID. A question closes here and there in the same
-change. Closed questions are not listed here: see the headings in `DECISIONS.md`.
+Every record is `decisions/<ID>.md`. A question closes here and there in the same
+change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 
 ### Open
 

@@ -2,8 +2,9 @@
 
 Arcade taxi game set in Hong Kong, built from HK government open geodata.
 
-**Read `docs/` before starting any task.** These decisions are settled — do not re-litigate
-them without explicit instruction from the user.
+**Before a task, read the doc its subject has in "Where to look", and the record of each `Q` or
+task ID you meet — `docs/decisions/<ID>.md`, one file each. Never read `docs/` whole.** These
+decisions are settled — do not re-litigate them without explicit instruction from the user.
 
 ## Locked decisions
 
@@ -57,7 +58,7 @@ them without explicit instruction from the user.
      ⚠️ **The codec is full**: the next field needs another channel. Both row readers
      (`carriageway._row_reading`, `arrows._row_reading`) restate the rule;
      `lanes_split_disagreement` is their diff.
-5. **Respect the data contract** in `docs/ARCHITECTURE.md`. ETL output and game input are a
+5. **Respect the data contract** in `docs/CONTRACT.md`. ETL output and game input are a
    versioned interface; change both sides together and bump `schema_version`. Bump where a consumer
    would be **wrong** to keep its old interpretation — not wherever bytes change.
 6. **Attribution is mandatory, and it is stronger than naming a source.** The credits screen must
@@ -132,7 +133,8 @@ Common emoji for this project:
   and read the output** — Godot exits `0` even when a script fails to parse, so only the script's
   exit code means anything. See `docs/ARCHITECTURE.md` "Checks".
 - Update `docs/PROGRESS.md` — task status, metrics, risks, and the open questions.
-- Record any new decision, or any question that closes, in `docs/DECISIONS.md`, keyed by its ID —
+- Record any new decision, or any question that closes, in `docs/decisions/<ID>.md`, then run
+  `tools/decisions_index.py` —
   a `**Status.**` line and a few lines: the decision, the reason, the deciding number. No narrative.
 - **Attack the premise.** When two fixes resting on one assumption fail the same check, test the
   assumption before writing a third.
@@ -257,9 +259,10 @@ read like inconsistencies and are not — "restoring consistency" is how most of
 | `docs/DATA_SOURCES.md` | Verified datasets, formats, licences, CRS, known issues. **Read before touching ETL.** |
 | `LICENSING.md` | Which licence covers what, and what must never be relicensed |
 | `CONTRIBUTING.md` | Checks to run, commit style, inbound-MIT licensing of contributions |
-| `docs/ARCHITECTURE.md` | Stack, repo layout, data contract, performance budget, runtime systems |
+| `docs/ARCHITECTURE.md` | Stack, project settings, checks, repo layout, performance budget, runtime systems |
+| `docs/CONTRACT.md` | The ETL↔game data contract: every generated document, its schema version, writer and reader |
 | `docs/GAME_DESIGN.md` | Core loop, fares, scoring, controls, HK authenticity mechanics |
 | `docs/ART_DESIGN.md` | Visual direction, palette, shaders, LOD policy, hero buildings |
 | `docs/PLAN.md` | Phased task breakdown with acceptance criteria |
 | `docs/PROGRESS.md` | Live status — task board, open questions, risks, measured metrics |
-| `docs/DECISIONS.md` | **Why anything is the way it is**, keyed by `Q` or task ID. Read before re-proposing something |
+| `docs/decisions/<ID>.md` | **Why anything is the way it is**, one record a file, keyed by `Q` or task ID. Read the record before re-proposing something; `docs/DECISIONS.md` is the generated index, to search by subject |
