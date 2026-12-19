@@ -1,6 +1,7 @@
 ---
 paths:
   - "etl/pipeline/buildings.py"
+  - "etl/pipeline/facade.py"
   - "etl/pipeline/gltf.py"
   - "tools/collider_offset.py"
   - "etl/tests/test_buildings.py"

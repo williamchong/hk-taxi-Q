@@ -6,6 +6,7 @@ paths:
   - "tools/lighting_rig.py"
   - "tools/frame_stats.py"
   - "etl/pipeline/colour.py"
+  - "etl/pipeline/facade.py"
   - "etl/tests/test_facade_*.py"
   - "etl/tests/test_colour.py"
   - "game/tuning/city_facade*.{tres,md}"

@@ -524,7 +524,7 @@ void vertex() {
 
 	// `along_m` — distance along the wall, in metres, from a consistent origin —
 	// was computed here until `P5-11` and now arrives on `UV.x`, by the same
-	// rule, from `etl/pipeline/buildings.py::along_m`:
+	// rule, from `etl/pipeline/facade.py::along_m`:
 	//
 	// ⚠️ **Not the plan-perpendicular of the face normal, which is what this used
 	// to be and what broke every curved podium.** Deriving the tangent from the
