@@ -1249,7 +1249,7 @@ became a 165° spin).
 
 ## `Q90` — Every hole in the structure is a touchdown; the sampler descends instead of clamping
 
-**Status.** Closed (`pipeline/roads.py::_descend`); node 269's residue closed by `Q264`.
+**Status.** Closed (`pipeline/road_heights.py::_descend`); node 269's residue closed by `Q264`.
 
 - `INFRASTRUCTURE` stops where a ramp reaches grade. `_descend` ramps from the node's at-grade
   height to the first covered station, bounded by `deck.touchdown_max_grade_pct` (10.0). The cap
@@ -3587,7 +3587,7 @@ share `twilight.tres`, a rose horizon; a shift never sees the 06:15 dawn.
 
 ## `Q257` — An off-grade edge with no structure under it is drawn between the roads at its ends
 
-**Status.** Closed 2026-11-19 (`pipeline/roads.py::_bridge_uncovered`) on the user's report from
+**Status.** Closed 2026-11-19 (`pipeline/road_heights.py::_bridge_uncovered`) on the user's report from
 the drive (a Moreton Terrace road that "becomes a disconnected huge slope spike").
 
 - `_deck_heights` puts an off-grade edge the structure covers nowhere on the level's flat offset.

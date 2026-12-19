@@ -1,6 +1,8 @@
 ---
 paths:
   - "etl/pipeline/roads.py"
+  - "etl/pipeline/road_heights.py"
+  - "etl/pipeline/road_model.py"
   - "tools/deck_margin.py"
   - "tools/touchdown_error.py"
   - "tools/node_step.py"
