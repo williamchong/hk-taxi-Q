@@ -1,8 +1,6 @@
-• Pull the handbrake on touch: slide your pedal thumb sideways onto the bar beside the pedals, and pick in Controls whether the bar sits left or right
-• New Control Size option makes the steering wheel and pedals smaller or larger
-• Four camera views: far chase, near chase, hood and bumper
-• Hit a lamp post or sign pole hard enough and it comes down
-• Menus reworked for phones: one option per line, easier to tap, and the title no longer runs off the top of the screen
-• Traffic turns more smoothly, stops clear of the junction, no longer gets stuck on narrow one-way streets, and its wheels now roll
-• New app icon, headlamps that light the road ahead, and no more white outline round buildings at night
-• Smoother frame rate: cars and road markings out of view are no longer drawn
+• Traffic no longer locks up: cars that waited on each other at junctions, or sat behind parked vehicles, now get moving
+• Cars pass parked vehicles wherever the road leaves room, and file in properly where two lanes become one
+• No more oncoming cars meeting mid-road on flyovers and narrow one-way streets
+• Buses are no longer blocked at their own stops by parked cars
+• Privacy policy linked from the Privacy page
+• Menu labels that ran onto two lines now fit on one
