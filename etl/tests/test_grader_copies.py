@@ -6,8 +6,9 @@ construction, so a bug in one would grade itself correct. A change to the rule
 both encode is made twice, by hand, and the grader's own diff against the stage
 is the check on the pair. This holds each grader to that by reading its source.
 
-- `tools/carriageway_margin.py` re-surveys the carriageway width `Q95` publishes
-  (two independent implementations on the user's instruction).
+- `tools/carriageway_margin.py` (with `tools/_lib/margin.py`, where the survey
+  lives) re-surveys the carriageway width `Q95` publishes (two independent
+  implementations on the user's instruction).
 - `tools/carriageway_region.py` rebuilds the level-0 territory `pipeline/region.py`
   ships and diffs it per territory (`against_stage`, `Q129`).
 - `pipeline/arrows.py` reads a row of arrows into a lane count the way
@@ -32,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 PYTHON_BANS: dict[str, frozenset[str]] = {
     "tools/carriageway_margin.py": frozenset({"pipeline.carriageway", "pipeline.carriageway_area"}),
+    "tools/_lib/margin.py": frozenset({"pipeline.carriageway", "pipeline.carriageway_area"}),
+    "tools/_lib/margin_report.py": frozenset({"pipeline.carriageway", "pipeline.carriageway_area"}),
     "tools/carriageway_region.py": frozenset(
         {"pipeline.region", "pipeline.carriageway", "pipeline.carriageway_area"}
     ),

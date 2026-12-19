@@ -3,6 +3,8 @@ paths:
   - "etl/pipeline/carriageway.py"
   - "etl/pipeline/carriageway_area.py"
   - "tools/carriageway_margin.py"
+  - "tools/_lib/margin.py"
+  - "tools/_lib/margin_report.py"
   - "tools/width_evidence.py"
   - "tools/centreline_error.py"
   - "etl/tests/test_carriageway.py"
