@@ -4767,6 +4767,23 @@ are. It replaces the plan's "greens by an approach's lanes", whose premise was w
   Causeway Bay's 21 junctions have one stage, and e196 has the two lanes its rivals have.
 - Staged through `_give_way_gap` (`_check_tail_in`), three mutations caught.
 
+## `Q318` — Store builds are made with Godot 4.8 from 1.0.3; CI stays on 4.7.1
+
+**Status.** Closed 2026-12-19, on the user's instruction.
+
+- Homebrew moved the installed editor to 4.8 and only the 4.7.1 and 4.7.2 export templates
+  were present, so neither store export could run. Offered a 4.7.2 editor beside it or the 4.8
+  templates, the user chose to ship on 4.8.
+- 1.0.3 is the first: TestFlight build 2612191109 and Play internal build 29961312, both from
+  `d23ea568`. `tools/check.sh` passed on that commit under 4.8.
+- Not done: no handset drive of a 4.8 build before the upload, CI's pin (`4.7.1-stable`) and
+  `project.godot`'s `config/features` are unmoved, and no frame rate or PCK size is measured
+  on 4.8.
+- The Gradle template does not survive an engine upgrade in place: 4.8's installed over 4.7.2's
+  failed to compile (`BuildConfig.FLAVOR`). `game/android/` was removed and installed fresh.
+- A Play upload is tagged `play/<version>-<version code>` by hand, as `tools/ios.sh` tags a
+  TestFlight one.
+
 ## `Q317` — The verify tools that ended by hand end through `verify_tool.gd`
 
 **Status.** Closed 2026-12-19, on the user's instruction.

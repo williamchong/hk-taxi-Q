@@ -7,7 +7,7 @@ per-resource rationale in the sidecar `.md` beside each `.tres` / `.tscn`.
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Engine | Godot 4.7 (CI pins `4.7.1-stable`) | MIT, no royalties |
+| Engine | Godot 4.7 (CI pins `4.7.1-stable`; store builds are made with 4.8 from 1.0.3, `Q318`) | MIT, no royalties |
 | Renderer | Mobile; Compatibility on web | Forward+ only if a desktop tier ever justifies it |
 | Physics | Jolt | Trimesh collision; the car is a `VehicleBody3D` whose tyre force is `TyreVehicleController`'s (`Q50`, `Q152`) |
 | Game language | GDScript, statically typed | C# has no web export and experimental mobile export. Escape hatch is GDExtension, never C# |
@@ -835,7 +835,8 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
   account's key in `SUPPLY_JSON_KEY`. `fastlane android internal` sends `tools/android.sh`'s bundle
   to the internal track with the same key, each locale's `release_notes.txt` as its notes when it
   fits Play's 500 characters (one that does not goes up with none); `status:draft` while Play
-  still holds the app as a draft, which refuses a completed release.
+  still holds the app as a draft, which refuses a completed release. An upload is tagged
+  `play/<version>-<version code>` by hand on the commit the bundle was built from, and pushed.
 
 ### Looking at it
 
