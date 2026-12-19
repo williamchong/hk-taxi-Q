@@ -283,8 +283,12 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 - `Q319` the docs and the largest files cut to what one reader can hold (2026-12-20): the
   decisions log is a record a file, `CLAUDE.md` 24k → 13.5k characters, the city config a block a
   file, eight more Python files and five verify tools split by verbatim moves, every output
-  byte-identical, and `test_file_sizes.py` holds a file to 60 kB. Owed: the user's read of
-  `docs/RULES.md` and of what was left whole.
+  byte-identical, and `test_file_sizes.py` holds a file to 60 kB. The four files `Q316` left
+  whole are split too, on the user's instruction: `surface.py` 203 → 26 kB, `traffic_system.gd`
+  140 → 48 kB, `start_menu.gd` 67 → 22 kB, `hud.gd` 59 → 13 kB. Owed: the user's read of
+  `docs/RULES.md`; a handset look at the HUD and the menu in both languages; his call on the
+  traffic tick's 4.6–4.9 % cost and on whether `verify_hud` should build a `Hud` (two painter
+  mutations pass it).
 - `Q317` the thirteen verify tools that ended by hand end through `verify_tool.gd`
   (2026-12-19): one `_report`, no check changed, thirteen of thirteen caught an injected failure.
 - `Q316` the largest stage, grader and test files split by verbatim moves (2026-12-19): eleven new
