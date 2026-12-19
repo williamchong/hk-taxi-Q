@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/stops.yaml"
   - "etl/pipeline/stops.py"
   - "etl/pipeline/drawnroad.py"
   - "etl/pipeline/config_blocks/stops.py"

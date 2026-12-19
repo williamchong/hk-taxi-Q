@@ -1,0 +1,87 @@
+# Authored furniture at published stops (`P3-93`-`P3-95`, `Q242`): a flag on a
+# pole where a bus or a green minibus stops and at TD's taxi pick-up / drop-off
+# points, a shelter beside the track at a tram stop. `pipeline/stops.py`.
+#
+# WHERE is the bundle's own: `bus_routes.json`'s stop points, `fares.json`'s
+# `pudo` nodes, `tram_lines.json`'s stops. A taxi STAND takes no flag - TD's
+# `TS324` plate stands there.
+#
+# WHAT is authored, every number here, and the user's to move: nothing
+# publishes a flag's size or a shelter's (0 of iB1000's open-sided blocks lie
+# within 6 m of a stop). The liveries are the operators' broad colours - a red
+# bus flag, a green minibus one, a taxi-red point - and no logo or wording.
+# Colours are names in `signs.colours`, the one livery table.
+# Off switch: delete the block.
+stops:
+  # Past the drawn kerb, the lamps' own 0.45; a pole is pushed out to it and
+  # never pulled in, and refused past `max_shift_m`.
+  outset_m: 0.45
+  max_shift_m: 6.0
+  # Stops of one kind this close share a pole: two operators' flags a pace
+  # apart are one here.
+  merge_m: 4.0
+  pole_radius_m: 0.04
+  pole_colour: grey
+  plate_thickness_m: 0.04
+  flags:
+    bus_stop:     {width_m: 0.50, height_m: 0.80, mount_m: 2.50, colour: red, band: white}
+    minibus_stop: {width_m: 0.45, height_m: 0.60, mount_m: 2.40, colour: green, band: white}
+    # No `taxi_point` flag (the user's call, 2026-11-18): TD's own PICK UP &
+    # DROP OFF plate (`TS3643`) and the road lettering mark a taxi point.
+  tram:
+    # From the track's centreline to the shelter's, on the left of travel. A
+    # tram is 1.98 m wide, so 1.9 m leaves the roof 0.2 m off its side.
+    offset_m: 1.9
+    length_m: 8.0
+    width_m: 1.4
+    height_m: 2.7
+    roof_m: 0.12
+    colour: green
+    roof: green
+  # A station exit's portal (`P3-107`), after the street entrances the user
+  # sent (Central D1, Jordan, HKU): a dark fascia over the door lettered
+  # `灣仔站 Wan Chai Station` in white, a jamb of the station's colour each side
+  # (its `colour` in `fares.stations.table`), a steel trim under the fascia, the
+  # doorway dark as the stairwell, and the exit's letter white on blue on a
+  # plate beside the door. No logo and no word mark: the user's call,
+  # 2026-11-22. It is drawn on the wall the tiles already stand at the exit -
+  # 19 of the 42 exits are their own small block in iB1000 (12-161 m2, 2-6 m
+  # tall: a stair head) and 21 open from a larger building - and its fascia
+  # tops a post where no wall is in reach.
+  station_exit:
+    font_source: noto_sans_hk
+    font_weight: 700
+    # Coarser than the road lettering's 0.02: a fascia's name is a hand's
+    # height, and every curve is triangles on a mobile budget.
+    flatten_em: 0.05
+    # Wan Chai A3 is surveyed 4.4 m behind the wall facing its road, which a
+    # post at its point stood behind; every other exit is within 2.6 m of one.
+    wall_reach_m: 5.0
+    # Metres of distance traded for a wall facing straight away from the road:
+    # past `wall_reach_m`, so a wall in reach facing the road always wins.
+    facing_weight_m: 6.0
+    # A stair head's opening, two abreast; a wall too low for the door and its
+    # fascia takes the fascia at its brow and a shorter door.
+    door_width_m: 2.4
+    door_height_m: 2.5
+    jamb_m: 0.3
+    fascia_m: 0.6
+    depth_m: 0.15
+    letter_m: 0.45
+    letter_mount_m: 1.7
+    letter_fill: 0.7
+    # The fascia's lines, the Chinese twice the English as the photos set them.
+    zh_m: 0.30
+    en_m: 0.15
+    trim_m: 0.08
+    # Off the most proud wall facing its way across its width.
+    off_wall_m: 0.03
+    lift_m: 0.006
+    fascia_zh: "{station}站"
+    fascia_en: "{station} Station"
+    fascia: black
+    opening: black
+    trim: grey
+    ink: white
+    letter_ground: blue
+    letter_ink: white

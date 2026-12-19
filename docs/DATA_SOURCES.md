@@ -1,7 +1,7 @@
 # Data Sources
 
 Facts verified against primary sources. If one turns out wrong, correct it here and record the
-finding in `DECISIONS.md`. Which sources a build fetches is `etl/config/hong_kong.yaml`
+finding in `DECISIONS.md`. Which sources a build fetches is `etl/config/hong_kong/sources.yaml`
 (`sources:`, `paged_sources:`, `tiled_sources:`); `pipeline/fetch.py` walks them into `etl/sources/`.
 
 ## Licence

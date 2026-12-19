@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/carriageway_region.yaml"
   - "etl/pipeline/region.py"
   - "etl/pipeline/surface_region.py"
   - "etl/pipeline/surface.py"

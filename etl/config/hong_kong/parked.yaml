@@ -1,0 +1,221 @@
+parked:
+  library: res://assets/authored/vehicles/parked.glb
+
+  # Plan footprints, metres. ⚠️ Pinned against the library's own extents by
+  # `tests/test_make_parked.py`: the stage places by these and the engine
+  # draws the mesh. Real vehicles, not toy proportions, because a parked car
+  # sits beside the player's Crown Comfort (`Q153`) and a toy next to it reads
+  # as a toy.
+  vehicles:
+    car: {length_m: 4.5, width_m: 1.8, meshes: [car_a, car_b]}
+    # One mesh per licence (`Q183`): the colour IS the licence, so it is never
+    # a livery (`Q167`); `licences:` below says which one stands where.
+    # The player's die-cast body, bumper to bumper (`P3-85`, `Q190`): 4.575 m
+    # where the real Crown Comfort's 4.7 stood, so the taxi in the next lane
+    # is the car the player drives.
+    taxi: {length_m: 4.575, width_m: 1.7, meshes: [taxi, taxi_nt, taxi_lantau]}
+    minibus: {length_m: 7.0, width_m: 2.1}
+    bus: {length_m: 12.0, width_m: 2.5}
+    coach: {length_m: 12.0, width_m: 2.5}
+    van: {length_m: 4.7, width_m: 1.8}
+    # The 5.5-tonne box lorry (`P3-85`, `Q200`): an Isuzu N's, the light goods
+    # vehicle a Hong Kong kerb carries beside the van.
+    lorry: {length_m: 6.0, width_m: 2.1}
+    # A Hong Kong tram's published 8.89 m (`Q166`); 1.98 m wide, within the
+    # library's slack of 2.0.
+    tram: {length_m: 8.89, width_m: 2.0}
+    # Nose to the kerb, a hand apart: the published bays are a metre apart
+    # (nearest neighbour p50 0.98 m), which is a row of bikes standing across.
+    motorcycle: {length_m: 2.1, width_m: 0.8, gap_m: 0.2, across: true}
+
+  # Road Network v2's on-street parking: `ONSTREETPARK` is one point per bay
+  # (`CAPACITY` 1 on 605 of Wan Chai's 607) with nothing but an id on it, and
+  # `GISP_ON_STREET_PARKING` the attribute table beside it, joined on the grid
+  # coordinate the publisher writes into both. Measured 2026-10-11: 606 of 607
+  # join; 342 motorcycle, 220 any vehicle, 23 disabled, 17 coach, 2 goods, 2
+  # other; 237 metered (8am to midnight, mostly). ⚠️ `Q54`'s sweep called this
+  # layer "out of scope" for the RESTRICTION stage; it is the positive source
+  # this stage needs.
+  bays:
+    source: road_network_gdb
+    layer: ONSTREETPARK
+    fields: {}
+    attributes:
+      layer: GISP_ON_STREET_PARKING
+      fields:
+        x: X_COOR
+        y: Y_COOR
+        vehicle_type: VEHICLE_TYPE_DESCRIPTION_1
+        hours: OPERATIVE_HOUR_ENG
+    # The publisher's vehicle-type text, verbatim, to the roster. A text not
+    # here is counted under `bays_unknown_type`, never guessed.
+    kinds:
+      "Motor Cycles": motorcycle
+      "Any Vehicles": car
+      "Disable": car
+      "Coaches/Buses": coach
+      "Goods Vehicles": lorry
+      "Others": car
+    join_m: 1.0
+
+  # A minibus is at its terminus most of the time: a terminus is where the
+  # fleet queues, and a minibus does stand at the kerb. A bus never parks on
+  # the street (the user's call, 2026-11-06): it only stops at its stop, and
+  # the routed fleet drives it there (`P3-78`), so `bus_stops` stands nothing.
+  stops:
+    - source: gmb_termini
+      crs: EPSG:4326
+      kind: minibus
+      chance: 0.8
+      max_snap_m: 12.0
+
+  # The buses laid over at a terminus before they leave on the timetable (the
+  # user's call, 2026-11-06: "buses park at bus terminal before they launch
+  # according to timetable ... fill bus terminal with bus according to time").
+  # A terminus is a bus route direction's first stop (`bus_routes.json`); each
+  # clock hour `ceil(departures x layover_min / 60)` buses queue behind its pole,
+  # at most `queue`. `layover_min` is authored: TD publishes no layover. Ten
+  # minutes is a driver's break between runs; a route every 10 minutes keeps two
+  # buses there, a route an hour one, an hour with no departure none.
+  terminals:
+    kind: bus
+    layover_min: 10.0
+    queue: 4
+    pitch_m: 13.5
+    # `busroutes`' own snap is 12 m; Wan Chai Ferry Pier's interchange, where 19
+    # route directions start, stands 12.3 m off its access road. Fifteen takes it
+    # and leaves Causeway Bay's 936 terminus (21.8 m, the road's very end) out.
+    max_snap_m: 15.0
+
+  # What waits at `fares.json`'s own kinds. Two red taxis queue behind a taxi
+  # stand, starting `clearances.fare_m` back so the hail ring and the
+  # passenger's kerb stay clear. No tram stands: they run (`P3-4`, `tramlines.py`).
+  stands:
+    taxi_stand: {kind: taxi, queue: 2, pitch_m: 6.5}
+
+  # Which taxi a licence colour is (`Q183`). Hong Kong has three: red urban,
+  # green New Territories, blue Lantau. A stand is served by the licences its
+  # published category names (TD's Taxi Stands, `Status_EN`, filed by the
+  # `fares:` group's `categories:`), so a taxi queued there wears one of them.
+  # Anywhere else a region's taxi is drawn on the REGION's mix: every stand in
+  # the districts (`District_EN`) the region's own stands lie in, each counted
+  # by its category's weights. A region with no stand inside it has no mix and
+  # draws the vehicle's first mesh.
+  licences:
+    kind: taxi
+    fare_kind: taxi_stand
+    by_category:
+      urban: {taxi: 1.0}
+      cross_harbour: {taxi: 1.0}
+      urban_and_nt: {taxi: 0.5, taxi_nt: 0.5}
+      nt: {taxi_nt: 1.0}
+      lantau: {taxi_lantau: 1.0}
+
+  # What a building's published name says about its kerb (`Q161`): no land use
+  # or building use exists in the estate (`ART_DESIGN.md`), and the name's
+  # vocabulary is the proxy — measured on the six Wan Chai sheets' 266 current
+  # names: Hotel 4, Centre / Tower / Plaza 95, Station / Pool / Hall 13.
+  # ⚠️ ORDER IS LOAD-BEARING: first hit wins, and a token an earlier class
+  # already matches is refused by the loader.
+  frontage:
+    classes:
+      hotel:
+        match: [Hotel]
+        kinds: [coach, taxi]
+      office:
+        match: [Centre, Center, Tower, Plaza, Exchange]
+        # A van at the door and a delivery lorry behind it (`P3-85`): the
+        # second rank is new candidates, so no van's own place moved for it;
+        # what a lorry stands over is counted under `refused`.
+        kinds: [van, lorry]
+        hours: [8, 19]
+    max_distance_m: 15.0
+    pitch_m: 14.0
+
+  # The restriction layer's complement as a density fill — a SHARE, never a
+  # licence (`Q161`): slots `pitch_m` apart down every kerb with no double
+  # yellow, `share` of them kept on a seeded draw. A single yellow is a
+  # posted-hours restriction (`NSR.TIME_ZONE` 2-5; the hours themselves are
+  # not published), so its kerb joins the fill outside `single_yellow_hours`,
+  # the one place the night street carries more cars than the day. Vans park
+  # by day only.
+  fill:
+    # Spread evenly along the kerb, every 1/share slots from a seeded phase.
+    share: 0.4
+    pitch_m: 7.0
+    kinds: {car: 0.8, van: 0.2}
+    single_yellow_hours: [7, 19]
+    hours_by_kind:
+      van: [8, 19]
+
+  # A lay-by, read off the kerb line (the user's drive, 2026-10-11: "allow
+  # stopped cars on lane that suddenly widen and shrink back because those
+  # area are probably for stopping cars"): a run of kerb standing a parking
+  # lane's depth proud of the edge's median kerb. Measured on Wan Chai, 28
+  # runs of 1.8 m or more, 8–60 m long; past 4 m a bulge is a junction flare
+  # or a slip road. Stood on any street, either kerb — the widening is the
+  # stopping place — at a chance, as a stop is: a lay-by is not always taken.
+  laybys:
+    min_bulge_m: 1.8
+    max_bulge_m: 4.0
+    min_run_m: 8.0
+    max_run_m: 90.0
+    pitch_m: 7.0
+    kinds: {car: 0.5, van: 0.2, taxi: 0.3}
+    chance: 0.6
+
+  # Where the stage may INVENT a kerb — the fill and a frontage — against where
+  # the publisher put a bay or a stop (the user's drive, 2026-10-11: "cars
+  # dont park in fast lanes"). Secondary roads only (`roads.street_class`'s
+  # `minor`: SER, TRA, RER — Lockhart, Jaffe, Harbour Road), at the urban
+  # 50 km/h, with no bus lane; Gloucester, Hennessy and the interchange stand
+  # nothing invented. An edge the class join never reached stands nothing.
+  # Nor a one-lane street (the user: "usually not 1 lane only roads" — parked
+  # on, it is blocked) nor a bridge or flyover (`on_structure`). And on a
+  # one-way street the nearside only: the offside is the fast lane ("cars
+  # dont park in right most lane which is fast lane in hong kong").
+  slow_streets:
+    street_classes: [minor]
+    max_speed_kph: 50
+    bus_lane: false
+    min_lanes: 2
+    on_structure: false
+
+  clearances:
+    kerb_gap_m: 0.25
+    # Past the junction trim. 10 m left Wan Chai's short back streets with no
+    # slot at all (the user's drive, 2026-10-11: cars on every street); Hong
+    # Kong parks closer to a corner than that.
+    junction_m: 7.0
+    # Over `fares.hail_radius_m` (12) and `RoadSpawn.DEFAULT_SETBACK_M` (20):
+    # the hail ring and the car's own start stay clear.
+    fare_m: 25.0
+    crossing_m: 5.0
+    # Bumper to bumper, as Hong Kong parks: the car bays are published at a
+    # 4.96 m median pitch for a 4.5 m car, and a wider gap drops every other bay.
+    gap_m: 0.4
+    # TPDM 4.3.9.8's narrow lane: a kerb whose road leaves less than this per
+    # lane KEPT beside the parked vehicle is refused.
+    lane_width_m: 3.0
+    # A parked row takes one lane off the authored count, never below one:
+    # the 6.4 m two-way back street is parked on one side and passed in the
+    # lane left (the user's drive, 2026-10-11 — 303 of Wan Chai's 359 minor
+    # streets stood nothing with both lanes demanded beside the row).
+    row_lanes: 1
+    # Each side of a routed bus or minibus passing a parked vehicle: the
+    # traffic's own `side_clear_m` (`traffic.tres`). On a road a route stops on,
+    # a vehicle the stage invents leaves its way the route's widest vehicle and
+    # this each side, or is refused (`Q295`: a bus on Causeway Bay's e158, its
+    # own stops' road, stood the whole drive behind a fill car leaving 2.99 m).
+    route_side_m: 0.3
+    # The room every road keeps (`Q296`): a vehicle the stage invents leaves
+    # the asphalt this kind and `route_side_m` each side, past everything
+    # already standing within `room_merge_m` along the road, or is refused. The
+    # car and van are 97 % of the wandering fleet (`traffic.tres` `kinds`). A
+    # fill car across from a published bay walled Causeway Bay's e130, e131 and
+    # e197 and Wan Chai's e707 to 1.8-2.0 m of a 6.1 m one-way street.
+    traffic_kind: car
+    # 6 m sits on the plateau of `tools/parked_room.py --sweep`: the edges
+    # under a car's 2.4 m read 6 from 4 to 8 m in Causeway Bay and 4 from 0 to
+    # 6 m in Wan Chai.
+    room_merge_m: 6.0

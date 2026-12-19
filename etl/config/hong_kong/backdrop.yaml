@@ -1,0 +1,36 @@
+# Each region's far version (`P3-100`, `Q249`): what another region sees of it
+# past the camera's 400 m far plane, where its tiles are never loaded. Every
+# declared region ships one over its own `bounds`; `pipeline/backdrop.py`
+# extrudes the topographic map's own building blocks between their published
+# base and roof levels into one silhouette mesh, stands them on a flat shore
+# closed over what stands there, and runs the sea round it.
+backdrop:
+  source: topography
+  member: "{tile}/{tile}.gdb"
+  # How far past a region's read box its far version runs the water. Wan Chai's
+  # frame stops 510 m short of Tsim Sha Tsui's box (`Q249`'s `gap_m`), so 600 m
+  # meets it from either side.
+  sea_reach_m: 600.0
+  buildings:
+    layer: Building
+    fields:
+      base: BASELEVEL
+      roof: ROOFLEVEL
+  min_height_m: 30.0
+  simplify_m: 4.0
+  triangle_cap: 5000
+  # The reclaimed waterfronts stand at about +4 to +5 mPD; one flat slab at
+  # this, the far version's ground. Inland, nearer tiles hide it.
+  ground_level_m: 4.5
+  # The published shoreline does not close over Kowloon (West Kowloon and east
+  # Tsim Sha Tsui are gaps of several hundred metres), so the slab is closed
+  # over what stands on it: a waterfront with nothing published for 400 m is sea.
+  ground_close_m: 200.0
+  ground_material: concrete_kerb
+  bands:
+    - above_m: 0.0
+      material: render_pale
+    - above_m: 60.0
+      material: tile_neutral
+    - above_m: 120.0
+      material: panel_grey

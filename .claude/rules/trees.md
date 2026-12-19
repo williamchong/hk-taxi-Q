@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/trees.yaml"
   - "etl/pipeline/trees.py"
   - "etl/pipeline/config_blocks/trees.py"
   - "etl/tests/test_trees.py"

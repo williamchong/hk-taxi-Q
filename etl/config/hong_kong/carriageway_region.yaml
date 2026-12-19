@@ -1,0 +1,72 @@
+# ---------------------------------------------------------------------------
+# The level-0 carriageway as a REGION (Q129, P3-33b) — pipeline/region.py
+# ---------------------------------------------------------------------------
+# R is the union of HyD's Pavement Polygons, plus rails cast to the line
+# publishers' kerbs where HyD is silent; each level-0 edge owns the part of R
+# nearest its own centreline. Its publishers are carriageway_survey's three and
+# are NOT restated here.
+#
+# 🔴 BOTH VALUES ARE RESOLUTIONS, NOT BOUNDS. How far a rail casts and what span
+# it refuses are carriageway_survey.width_bounds' max_m and hard_min_m, read
+# from that block, so the region and the ray survey cannot sit on two bars.
+#
+# ⚠️ Leave the block out and the stage writes nothing: the level-0 road stays a
+# ribbon at roads.surface's floors, and no consumer sees a corridor_* or a
+# lanes_painted. With it, surface.py draws level 0 from the document (P3-33c).
+carriageway_region:
+  # Pitch of the Voronoi sites along each centreline. The boundary between two
+  # territories is resolved to about half of it; Q129's numbers are at 1.0.
+  sample_m: 1.0
+
+  # Station pitch of the rails where HyD is silent — GLOUCESTER ROAD's main
+  # carriageway and all of HKCEC, 13.5% of Wan Chai's level-0 length.
+  rail_m: 2.0
+
+  # Pitch of the stations each territory's left/right extents are published at,
+  # between the published vertices. NOT optional resolution: a straight street is
+  # two vertices, both at nodes, where a territory pinches to a wedge — extents at
+  # the vertices alone describe a sliver the length of the block. surface.py
+  # inserts a ribbon station at each, so this is the drawn kerb's resolution too.
+  station_m: 2.0
+
+  # How far a territory's rail may sit off the straight line between two KEPT
+  # stations before surface.py keeps the station between them (P3-33c).
+  # 🔴 NOT a resolution like the three above: it trades triangles for kerb
+  # fidelity. Every ribbon station is two carriageway triangles and four kerb
+  # strips; with every 2 m station kept, Wan Chai's road surface is 226,824
+  # triangles against the 32,177 it replaces. HyD's own registration error is
+  # ~0.3 m (Q129), so a rail held to 0.10 m is inside what the source knows.
+  rail_tolerance_m: 0.10
+
+  # The shortest OUTWARD bump a ribbon's rail still follows (P3-33c, from the
+  # driving seat: "a straight road broadens and shrinks"). Anything shorter — a
+  # lay-by, a bus bay, the mouth of a road with no centreline — is let go of and
+  # drawn as area with its own kerb, so a straight road's lane lines stay straight.
+  # The rail only ever narrows, and a bump must stand out by more than
+  # kerb_width_m at its peak to be let go of at all.
+  #
+  # ⚠️ AUTHORED — no publisher says how long a bay is — and swept on Wan Chai.
+  # Sides still bumping outward > 0.75 m off their own 20 m median, 25 m or more
+  # from either node (nearer than that it is junction flare, which the TRIM
+  # handles and no rail filter should flatten):
+  #    0 m  51 sides    10 m  21    20 m  12  <- shipped    30 m  11
+  # A trade curve that has flattened by 20, not a plateau to read a value off.
+  #
+  # The same window is how far ahead flare_m looks when it reads where a
+  # carriageway has SETTLED after a junction — the trim, read instead of guessed.
+  # Both together, inside the drawn ribbons: outward wobble 3,030 -> 644 m of
+  # rail, inward 2,196 -> 570 m, and lane_paint 151 -> 79 edges under 3.00 m.
+  rail_opening_m: 20.0
+
+  # The widest gap between two HyD Pavement Polygons that is still their SEAM.
+  # HyD tiles the carriageway and its tiles do not always meet: a sliver
+  # 0.01-0.15 m across, straight over the road, is R's own boundary and reads as
+  # a kerb ON THE CENTRELINE — LEIGHTON ROAD e136 drew pinched to 0.00 m. The
+  # union is closed (dilate, then erode, mitred) by this much before anything
+  # reads it; a gap under twice it is filled.
+  #
+  # ⚠️ Swept on both regions, and it sits on a plateau. m2 added / pieces:
+  #   wan_chai      0.05 5.3/115   0.10 7.0/122   0.15 8.9/141   0.25 17.6/156   0.40 161/212
+  #   causeway_bay  0.05 1.7/33    0.10 1.8/42    0.15 1.9/46    0.25 2.6/46     0.40 49/70
+  # Past 0.25 the largest piece is 8-26 m2: that is a real gap, not a seam.
+  seam_m: 0.10

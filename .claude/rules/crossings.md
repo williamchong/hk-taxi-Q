@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/crossings.yaml"
   - "etl/pipeline/crossings.py"
   - "etl/pipeline/config_blocks/crossings.py"
   - "etl/tests/test_crossings.py"

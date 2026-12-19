@@ -1,0 +1,315 @@
+# How P1-2 turns the source massing into vertex-coloured tiles. Every number
+# here is art direction, not pipeline logic — see docs/ART_DESIGN.md, which is
+# the document to change first if a colour looks wrong.
+buildings:
+  # Sub-directories inside a sheet zip holding massing to tile.
+  classes:
+    - BUILDING
+    - INFRASTRUCTURE
+    - TERRAIN(TB)
+
+  # The ground. Named here rather than in the pipeline because the parenthesis
+  # is a LandsD spelling, not a fact about terrain.
+  #
+  # It is in `classes` above since P3-10, so it is drawn as well as sampled —
+  # roads.py reads it as a height field to decide how high every road sits, and
+  # the tile stage draws the same geometry. The source ships it *textured*, 224
+  # MB of JPEG against 43 MB of geometry, and the texture is read at build time
+  # and never shipped: the tile output carries no textures, which is what keeps
+  # a tile one draw call. `--terrain` still emits the textured version for
+  # evaluation, and docs/ART_DESIGN.md records why we do not ship it.
+  terrain_class: TERRAIN(TB)
+
+  # The class holding elevated road structure, which `roads.deck` below samples
+  # a flyover's height from. Named here for the same reason as terrain_class:
+  # the spelling is the publisher's, not a fact about structure.
+  #
+  # Must be one of `classes` above, and that is the point rather than a
+  # formality — P2-7 measures the ribbon against the *shipped* tiles, so a
+  # carriageway laid on geometry only the sampler can see would be accurate
+  # against nothing the player ever meets.
+  structure_class: INFRASTRUCTURE
+
+  # A flat material for a class, overriding the height bands. Elevated road
+  # structures are concrete whatever their height, and banding a flyover deck by
+  # height would tint it like the tower it happens to be as tall as. The ground
+  # has no height of its own to band by at all.
+  #
+  # ⚠️ **This is also what `surface_class` reads to decide what the window-band
+  # shader may band** — a class with a flat material here is a thing whose colour
+  # does not depend on how tall it is, which is exactly the set with no floors to
+  # draw. Adding an entry here silently stops that class being banded.
+  #
+  # ⚠️ **Both materials take the same 0.520 anchor as the facades**, and for the
+  # same reason: a facade-only anchor leaves the ground as the one bright plane in
+  # the frame. That both are named from one table now is what keeps "the level
+  # moved" from becoming "the palette was re-mixed" — there is one place to change
+  # and it cannot be half-applied. What each colour *is*, and the whole argument
+  # behind the ground's chroma, sits with it under `materials:` at the top.
+  class_materials:
+    INFRASTRUCTURE: concrete_sooty
+    TERRAIN(TB): concrete_paving
+
+  # Jitter for a class that must not vary like the rest, overriding
+  # colour_jitter below.
+  #
+  # The ground takes none. Jitter is seeded per *source mesh*, which for a
+  # building is one building — the variation is what stops a height band reading
+  # as a single mass. Terrain arrives as a handful of sheet-sized meshes, so the
+  # same rule would paint the region in six shades with the seams landing on the
+  # publisher's sheet boundaries. Ground wants the opposite of what buildings
+  # want: one continuous surface.
+  class_colour_jitter:
+    TERRAIN(TB): 0.0
+
+  # How far under its sampled height the drawn ground is placed, in metres.
+  #
+  # Not taste, and not optional: roads.py lays the level-0 carriageway at
+  # `terrain + 0.0`, so ground and road are coplanar *by construction* and would
+  # z-fight the length of all 98.6 km of network. The ground drops under the
+  # kerb, whose riser and lip are what hide the seam — ART_DESIGN.md calls that
+  # the lip's second job.
+  #
+  # Sized by measuring what still stands proud of the shipped carriageway rather
+  # than by picking a number, on the precedent of roads.deck.clearance_m below:
+  # `collapse` moves vertices to cluster means, so the ground that ships is not
+  # the ground the sampler found. tools/ground_clearance.py grades it.
+  ground_sink_m: 0.20
+
+  # Cell sizes for a class that must not decimate like the rest, overriding
+  # lod_cell_sizes_m below. Same reasoning as class_materials: infrastructure is
+  # not a building and does not behave like one under either rule.
+  #
+  # A building is a big box, so a 1.5 m cell halves its triangles and leaves the
+  # silhouette intact. An elevated road deck is *thin* — thinner than 1.5 m — so
+  # the same cell clusters its top surface into its bottom one and the structure
+  # folds into a warped sliver. P2-1 caught this on screen at Gloucester Road
+  # and on the Hennessy Road footbridge; see docs/DECISIONS.md, P2-1.
+  #
+  # 0.5 m and 1.0 m rather than an outright exemption. Exempting infrastructure
+  # entirely cost +20% and +57% on the two coarser tiers of the old three-tier
+  # table, against +8.5% and +21% for these, and the deck survives either way —
+  # it only has to beat its own thickness.
+  #
+  # The ground goes the other way, and for the mirror-image reason. A building's
+  # cell is fine enough to keep a silhouette worth keeping; ground has no
+  # silhouette, only extent, so the finest tier can be far coarser than a
+  # building's without losing anything anyone can see. It is also the largest
+  # single surface in the region, so the cell is what decides whether it costs
+  # a rounding error or a fifth of the bundle.
+  class_lod_cell_sizes_m:
+    INFRASTRUCTURE: [0.5, 1.0]
+    TERRAIN(TB): [4.0, 8.0]
+
+  # Otherwise the material is picked by the building's own height above its base.
+  # The ramp runs warm-and-darker for the low pre-war and post-war stock to
+  # cool-and-paler for curtain-walled towers.
+  #
+  # ⚠️ **This is a lightness ramp, and since `Q34` that is *all* it claims.** It
+  # used to carry the colours and their albedos inline, which made the shape of
+  # this file assert that material is a function of height. The comments here used
+  # to say the ramp is "how the Wan Chai skyline actually reads: old grain at
+  # street level, new glass above it" — that reading was tested and it is not
+  # supported. On the 2,171-building photo survey height explains **0.9%** of
+  # facade `L*` once log pixel count is controlled and **0.7%** of `a*`; the best
+  # geometric key of any kind, height and footprint together, reaches 1.4%.
+  #
+  # So the ramp stays as *art direction* — tall buildings paler is a defensible
+  # look, and the frame-level measurement behind the anchor is real — but which
+  # material a band names is a styling choice, not evidence about the city's
+  # stock. Do not read a band's material as a claim about buildings of that
+  # height. See `materials:` at the top of this file.
+  material_assignment:
+    # ⚠️ **The two branches are named for what is *known* about a building, not
+    # for how the answer is computed.** An unsurveyed building is not a surveyed
+    # one whose hue is being guessed at — it is a building the ramp answers for,
+    # exactly as it always did.
+    unsurveyed:
+      by_height:
+        - up_to_m: 12.0     # shophouses, podiums, market blocks
+          material: render_warm
+        - up_to_m: 30.0     # walk-up tenements
+          material: render_pale
+        - up_to_m: 60.0     # 1970s-80s residential
+          material: tile_neutral
+        - up_to_m: 120.0    # modern residential towers
+          material: render_cool
+        - up_to_m: .inf     # commercial towers
+          material: panel_grey
+
+    # Reached by having a measurement. Optional, and it must stay optional: this
+    # whole block is dead on a clone that has never fetched the 4.9 GB survey,
+    # and such a clone builds the city the ramp above describes.
+    #
+    # ⚠️ **What this buys is *lightness conditioned on hue*, and not more than
+    # that.** `with_hue` replaces a* and b* immediately afterwards, so the drawn
+    # material's own chroma never reaches the screen — only its L* survives. The
+    # gain is that a building rendering cream gets an albedo plausible for cream
+    # rather than one plausible for concrete. It is not "the material now agrees
+    # with the colour"; that phrasing was used while designing this and it claims
+    # more than the mechanism delivers.
+    #
+    # ⚠️ **It buys no spatial coherence either.** Neighbours draw independently,
+    # and hue does not supply it: only 0.5% of hue variance lies between the
+    # survey's six sheets. Real blocks share cladding and these will not. That is
+    # the open half of `Q34`.
+    #
+    # ⚠️ **Every bin's weights are authored so its *expected* reflectance matches
+    # what the height ramp already gave that same population.** The ramp hands
+    # every hue bin almost the same mean — 57.6 inside the neutral ring, 57.8
+    # warm, 55.7 cool — because height and hue are close to independent, which is
+    # the whole finding behind `Q34`. Matching them is what makes this change
+    # gradeable: anything visible in a before/after frame is hue structure and
+    # not a level change.
+    #
+    # ⚠️ **Re-derive these if the ramp moves, and `tools/ring_weights.py` is what
+    # re-derives them** — including when the *survey* moves under them, which is
+    # the case `Q34′` answers. Three materials against two constraints leave a
+    # line of solutions, so the tool moves each set the smallest distance that
+    # lands on its bin's ramp mean, keeping whichever material is dominant
+    # dominant. Weights reached any other way are not comparable with these.
+    surveyed:
+      rings:
+        # Near-neutral, and 40.5% of the surveyed stock. No sectors: below this
+        # chroma the hue angle is mostly measurement noise, and splitting on it
+        # would assign cladding from a number that is not really there.
+        - up_to_chroma: 5.0
+          weights: {panel_grey: 0.56, render_cool: 0.28, tile_neutral: 0.16}
+        # Everything with hue worth reading. ⚠️ Sectors rather than a second flat
+        # bin, because chroma alone cannot tell cool grey from neutral grey —
+        # C* 2.6 against 3.1, but opposite in b*.
+        - up_to_chroma: .inf
+          sectors:
+            # Warm: 30-180 deg is +b*, the cream / beige / ochre direction, and
+            # it is where the coloured stock overwhelmingly sits — 83.5% of this
+            # ring. render_warm is the ochre tail.
+            - from_deg: 30.0
+              weights: {render_pale: 0.46, tile_neutral: 0.36, render_warm: 0.18}
+            # Cool: 180 deg round through 360 and on to 30, the -b* blue-grey
+            # direction. Only 16.5% of the ring, and the ramp gave it the darkest
+            # mean of any bin, which is why the split is this lopsided.
+            - from_deg: 180.0
+              weights: {panel_grey: 0.89, render_cool: 0.11}
+
+  # Per-building brightness variation, seeded from the building id so it is
+  # stable across runs. Without it a height band renders as one flat mass and
+  # the block reads as a single object rather than many buildings.
+  colour_jitter: 0.06
+
+  # Per-building hue measured off the individualised set's photo textures, and
+  # keyed by the building id's stem. Optional by design: the survey is a 4.9 GB
+  # read cached under etl/sources/ and gitignored, so a clone without it builds
+  # the same city the height bands alone produced. See docs/DECISIONS.md,
+  # Q34, for what was measured and, more importantly, what was not.
+  #
+  # ⚠️ Hue only. The same measurement carries a per-building L* and it is NOT
+  # used, and the intuitive reason — sunlit walls differ from shaded ones — is
+  # testable and wrong. It is unused because it is not *needed*: the flat city it
+  # would have fixed was fixed by the height_bands anchor above, for two numbers
+  # and no new data. Revisit only if the city still reads flat with the bands
+  # where they are. `colour.py`'s header carries the argument and DECISIONS.md
+  # the arithmetic.
+  #
+  # `strength` multiplies the measured chroma. 1.0 is faithful and *muted* —
+  # mean measured C* is 7.75, and six buildings in ten sit under C* 8. Above 1.0
+  # keeps which building is warmer and exaggerates only by how much, so the
+  # ordering stays evidence while the amount becomes art direction. This is the
+  # line to move if the city reads too grey or too candy.
+  #
+  # ⚠️ **This line cannot reach the state it describes, and 3.0 does not change
+  # that — it chooses an end.** At the shipped 3.0, 35.2% of facades exceed
+  # C* 20, above anything ART_DESIGN.md's palette authorises, while 24.8% are
+  # still under C* 8: the city is loud and grey at once, and moving this number
+  # trades one complaint for the other rather than fixing either. `Q30` has why.
+  #
+  # 🔴 **3.0 was chosen by the user at `P5-28d`, on a sweep, and it is NOT a
+  # restoration.** `P5-28c` un-baked the exposure, so `with_hue` now assigns
+  # (a*, b*) at reflectance level and the rig's 0.520 scales C* by 0.520**(1/3)
+  # afterwards — the same strength delivers 0.804x the chroma it used to. 2.5 was
+  # measured to reproduce the old look to noise (p50 12.38 against 12.25) and was
+  # **not** taken. 3.0 is louder than anything this project has shipped.
+  #
+  # ⚠️ **Two costs, both new since the un-bake, both measured and accepted**:
+  # 7.8% of facades fall outside sRGB (was 0.6%) and `colour_for`'s jitter clamp
+  # fires on 5.50% of buildings (was 0.09%), because the tint is asked for at a
+  # lighter L* where there is less gamut and less 8-bit to give. ⚠️ **`max`
+  # saturates at 82.32 here and at 2.5 alike** — that is the gamut ceiling, not
+  # the palette, so raising this further makes more buildings clip without making
+  # any of them louder.
+  #
+  # Moving this or the survey invalidates both; `tools/facade_chroma.py`
+  # re-measures them, and `--strengths` is what sweeps this line.
+  #
+  # `vegetation_max` drops a survey row whose sample was more than this fraction
+  # canopy — 36 of Wan Chai's 2,213 at 0.5. They sit 4.45 a* to the green side of
+  # the rest, and `strength` below then doubles that, so an unfiltered one reaches
+  # the facade about 9 a* green. Omit the key for no threshold at all; setting one
+  # makes the survey's `vegetation` column required, so a threshold can never
+  # silently filter nothing.
+  #
+  # `source` is a filename, not a path: the pipeline resolves it through
+  # `fetch.source_dir`, which is the single definition of the sources-tree
+  # layout. A city's own config never repeats its own id.
+  #
+  # `bands` (Q197, the user's pick of two from frames): the street band (5 m)
+  # and the podium (to its iB1000 line) each take the survey's colour for them,
+  # pulled toward the tower's by how much the band's own walls disagree, so a
+  # difference the photos cannot resolve ships as the tower's colour. Needs a
+  # survey with the `bands` column; false is every building one colour.
+  #
+  # `band_lightness` (Q240, the user's call from frames): how much of the
+  # street band's measured `L*` step from its tower ships, 0 to 1, after the
+  # same shrinkage by the walls' disagreement. The street band only — the
+  # photographs' lightness stays refused for the building. Needs the survey's
+  # `noise_l`; 0.0 is hue only.
+  facade_hue:
+    source: facade_lab.json
+    strength: 3.0
+    vegetation_max: 0.5
+    bands: true
+    band_lightness: 1.0
+
+  # Vertex-clustering cell size per LOD tier, in metres, coarsest last.
+  #
+  # No 0.0 entry, and that is the P2-1 review's verdict rather than an
+  # oversight: an exact-weld tier was indistinguishable from 1.5 m at closest
+  # range and cost 30.5 MB of a 51.6 MB bundle. Adding one back is this line
+  # plus a rebuild. See docs/ART_DESIGN.md "LOD policy" and Q16.
+  lod_cell_sizes_m: [1.5, 4.0]
+
+  # The cell the tile COLLIDER is clustered at, in metres (P5-12) — its own
+  # mesh, `<tile>_collision-colonly` beside the render tiers, so it is stated
+  # here rather than borrowed from the finest tier above.
+  #
+  # Equal to that tier today, on purpose and by value rather than by reference:
+  # the collider is then the same triangles the finest tier draws, the drive
+  # timeline is what it was when the render mesh collided, and the wall offset
+  # `tools/collider_offset.py` measures is 0.00 m. A coarser cell buys a smaller
+  # trimesh and costs an offset between what the car hits and what it sees;
+  # that tool's sweep prices it. Per-class overrides mirror
+  # class_lod_cell_sizes_m and for the same reasons — a deck thinner than the
+  # cell folds, and the ground has extent rather than silhouette.
+  collision_cell_m: 1.5
+  class_collision_cell_m:
+    INFRASTRUCTURE: 0.5
+    TERRAIN(TB): 4.0
+
+  # The tile OCCLUDER (P5-13): a `<tile>_occluder-occonly` primitive in a tier
+  # file, which the importer turns into an OccluderInstance3D and removes the
+  # mesh of. Clustered at its own stated cell, like the collider above, and
+  # from these classes only. The ground is left out: it is the region's largest
+  # surface, and a hillside occludes little that the buildings in front of it
+  # do not. rendering/occlusion_culling in game/project.godot is what reads it;
+  # docs/ARCHITECTURE.md has the numbers and the sweep that priced this cell.
+  #
+  # PER TIER since P5-17 (Q122): one entry per lod_cell_sizes_m entry, null for
+  # a tier that carries no occluder. The streamer swaps whole tier scenes, so
+  # an occluder is either in the resident tier or nowhere, and its PCK price is
+  # paid once per tier that names a cell. [4.0, 4.0] is P5-13's build exactly;
+  # [4.0, null] keeps it in the near tier only; [null, null] is a bundle with
+  # none, which is what the web cut wants because the stock Web export template
+  # cannot cull (Q122). The far-tier decision is measured in PLAN.md P5-17.
+  occluder_cell_m: [4.0, 4.0]
+  class_occluder_cell_m:
+    INFRASTRUCTURE: 1.0
+  occluder_classes: [BUILDING, INFRASTRUCTURE]

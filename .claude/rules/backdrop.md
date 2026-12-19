@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/backdrop.yaml"
   - "etl/pipeline/backdrop.py"
   - "etl/pipeline/config_blocks/backdrop.py"
   - "etl/tests/test_backdrop.py"

@@ -1,0 +1,97 @@
+# Hero buildings shipped as authored models (P3-6) — the landmarks.json
+# contract in docs/ARCHITECTURE.md. The building stage excludes every stem
+# named in `replaces_source_ids` from the tile meshes; export.py converts each
+# `pos` to game space and writes the shipped document.
+#
+# ⚠️ `replaces_source_ids` holds *stems* — DATA_SOURCES.md's cross-dataset
+# building key (the source id minus its variant suffix), the same key the
+# facade survey and P3-7a's override table join on. A stem that matches no
+# source mesh fails export validation, both directions.
+#
+# ⚠️ `pos` is projected CRS (easting/northing, metres) with elevation in mPD —
+# the numbers are checkable against the sheets by eye. `rot_y_deg` is a compass
+# bearing, 0 = north rising eastward, per CityManifest.bearing_deg.
+#
+# Names are display names for HUD/credits use — never rendered signage (Q42,
+# hard rule 8).
+landmarks:
+  # Phase 2 island wing + atrium link only. The Phase 1 podium south of Harbour
+  # Road is a different stem (B358611580502063) carrying four separately-named
+  # towers above it — all stay generated. Discovered 2026-08-12 from 11-SW-9D:
+  # iB1000 block 1103124251 (base 3.6 / roof 70.3 mPD, CERTAINTY 1), 3D-BIT
+  # mesh footprint 201 x 349 m, top 71.9 mPD, single mesh, no sheet-edge dupes.
+  #
+  # Mesh-sourced (`source_paint` below): the shipped model is the source mesh
+  # itself, extracted and vertex-repainted by `pipeline/landmarks.py` — the
+  # generated hero the P3-6 review rounds converged on, after the user judged
+  # the source closer to the Expo Drive East photos than the generator's
+  # massing. Generated output under government terms; never committed.
+  - id: hkcec
+    asset: "res://assets/generated/landmarks/hkcec.glb"
+    pos:
+      easting: 835867.5 # base-band footprint centroid of the excluded mesh
+      northing: 816041.0
+      elevation: 4.0 # mesh base 3.99 mPD; sits on terrain the tiles agreed with
+    # The mesh keeps its source orientation, so no bearing: the 6.4 PCA figure
+    # retired with the generated massing it oriented.
+    rot_y_deg: 0.0
+    name:
+      en: "Convention Centre"
+      zh: "會展"
+    replaces_source_ids: [B358761603301063]
+    # Measured 99,577 after slicing (41,273 in the source; the growth is the
+    # walls being cut at every ribbon edge — crisp vertex-colour bands cost
+    # exactly those edges), plus ~20% headroom for source-data revisions.
+    triangle_budget: 120000
+    source_paint:
+      materials: { wall: panel_pale, ribbon: curtain_glass, roof: roof_grey, base: concrete_pale }
+      # Measured off the street views by pixel profile (six sampled columns:
+      # dark share 0.27-0.37, 9-10 bands over ~45 m of hull): storey lines at
+      # constant absolute elevations, cut off one by one as the roofline
+      # descends — the derivation P3-6 records.
+      ribbons: { first_m: 15.0, pitch_m: 4.8, thickness_m: 1.5, count: 10 }
+      # The generator's podium band: below it everything paints as base
+      # concrete regardless of facing (service base, tunnel piers, deck edge).
+      base_below_m: 8.0
+      # The building's own aerial photo (the individualised `A0` variant of
+      # the same mesh) vetoes procedural ribbons where the elevation carries
+      # no glazing — the roof sweeps and fasciae read uniform in the photo,
+      # so the bands stop at the eave the way the real ones do. Needs
+      # sources/individualised/11-SW-9D.zip on disk.
+      reference_texture: true
+
+  # iB1000 block 1103126797 (base 3.9 / roof 380.7 mPD, CERTAINTY 1, no P
+  # block — DATA_SOURCES.md); 3D-BIT mesh footprint 78.6 x 82.9 m, top
+  # 378.5 mPD. The footbridge touching the podium is INFRASTRUCTURE class and
+  # a different stem; it stays generated.
+  - id: central_plaza
+    asset: "res://assets/authored/landmarks/central_plaza.glb"
+    pos:
+      easting: 835930.5
+      northing: 815683.0
+      elevation: 4.0
+    rot_y_deg: 143.1 # triangular plan's major axis; refine in the art pass
+    name:
+      en: "Central Plaza"
+      zh: "中環廣場"
+    replaces_source_ids: [B359321570101063]
+
+  # A Star Ferry moored at Wan Chai Ferry Pier (`P3-102`, `Q254`, the user's
+  # ask). The pier is iB1000 11-SW-10C block 1810133737 (named 灣仔渡輪碼頭 by
+  # BUILDINGNAME 1810037446), a 27 m finger whose west face runs from the sea
+  # wall (836191.3, 816020.0) to its seaward corner (836184.0, 816088.8), a
+  # bearing of 353.9°. The hull lies alongside that face, as the fleet berths
+  # in the user's photos, the strake at its seaward end 2.0 m past the
+  # corner: 4.95 m out (its 4.25 m half beam, the 0.2 m strake and 0.5 m of
+  # water) and 15.9 m back along the face (the 17.9 m half length less 2.0). Replaces nothing, and no elevation: it
+  # rests at `basemap.water_level_m` and the runtime rocks it.
+  - id: star_ferry
+    asset: "res://assets/authored/landmarks/star_ferry.glb"
+    pos:
+      easting: 836180.76
+      northing: 816072.47
+    rot_y_deg: 353.9
+    afloat: true
+    name:
+      en: "Star Ferry"
+      zh: "天星小輪"

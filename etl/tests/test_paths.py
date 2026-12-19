@@ -12,9 +12,8 @@ import copy
 import numpy as np
 import pytest
 import shapely
-import yaml
 
-from pipeline.config import CONFIG_PATH, _materials, _MaterialTable
+from pipeline.config import _materials, _MaterialTable, read_document
 from pipeline.config_blocks.paths import _paths
 from pipeline.gltf import is_collider
 from pipeline.paths import PATHS_MATERIAL, PathReport, build_paths
@@ -73,7 +72,7 @@ def spec(hong_kong):
     ],
 )
 def test_block_refuses(mutate, message: str) -> None:
-    document = yaml.safe_load(CONFIG_PATH.read_text())
+    document = read_document()
     table = _MaterialTable(_materials(document["materials"], "materials"))
     body = copy.deepcopy(document["paths"])
     mutate(body)

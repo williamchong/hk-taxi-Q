@@ -1,0 +1,355 @@
+road_marks:
+  source: traffic_aids_drawings_gdb
+  layer: DTAD_RD_MARK_LINE
+  fields:
+    mark_type: LINETYPE
+    # The same structure column arrows:, boxjunctions: and railings: read, with
+    # the same reading: a code names a structure and null is the ground. Null on
+    # 209 of the region's 211 parts.
+    level: ELEVATION
+
+  # 🔴 **The sister layer TD files the BROKEN half of this family in** (`Q132`).
+  # `Q118` looked for RM1002/RM1003 in `layer` alone and recorded them absent.
+  more_layers:
+    - layer: DTAD_RD_MARK_LINE_C
+      fields:
+        mark_type: LINETYPE
+        level: ELEVATION
+
+  # 🔴 `ELEVATION` codes whose paint is drawn on the DECKS (`P3-37`, `Q134`). Until
+  # then every non-null level was refused on `Q13`'s closed elevated network;
+  # `Q111` opened level 1 and `Q132` switched the shader's lane lines off, so
+  # the bridges had no paint at all. Measured on Wan Chai, 2026-09-21:
+  #
+  #   code   marks   metres   vertices over a drawn deck
+  #   A01      107    3,917   733 of 847 over level 1
+  #   A03      180   14,720   0 over level 1; 934 of 1,827 over level -1
+  #
+  # A01 is the elevated network (`traffic_aids.off_grade_codes` above measured
+  # the same on the sister layer). A03 is the bores, shut by `Q21` — not listed.
+  deck_codes: [A01]
+
+  # Which level-0 edges are CONSIDERED for the host — not how far the host may
+  # be. At 20 m every one of the region's 209 at-grade parts finds a
+  # candidate, and the chosen host then sits p50 7.23 m (p90 16.78) away for
+  # RM1011 and p50 5.11 m (p90 17.55) for RM1013. Far further than an arrow ever
+  # is from its edge, and correctly so: a bar across a four-lane mouth starts on
+  # the far kerb.
+  host_radius_m: 20.0
+
+  # How far the chosen host may sit from square across the marking before the
+  # match is refused. arrows.bearing_tolerance_deg's value with its logic
+  # inverted — there a symbol must lie along its edge, here across it. Keeps
+  # 114 of 120 RM1011 and 75 of 83 RM1013; what it refuses is the tail that is
+  # not a transverse bar at all, of which a 56.9 m RM1013 lying 78.8 deg off
+  # square is the extreme. ⚠️ It refuses the MATCH and never rotates the bar
+  # onto the road, which would be an invented marking in Q54's sense.
+  bearing_tolerance_deg: 30.0
+
+  # Degrees of angular error one metre of extra distance is worth, for the tie
+  # between two candidates equally square across the marking. Small on purpose:
+  # at 0.05 it takes 20 m of extra distance to overturn one degree, so this
+  # breaks ties and never decides a host.
+  proximity_weight_deg_per_m: 0.05
+
+  # Pitch a drawn line is stationed at along its length. Every station takes its
+  # own height from the road under it, so this is what lets the region's longest
+  # drawn bar — 32.37 m — follow the crown of a wide street instead of chording
+  # across it. ⚠️ Not the 33.8 m RM1011: that one is refused as transverse to
+  # nothing, so it is not an example of anything this value does.
+  station_m: 2.0
+
+  # ⚠️ **Above arrows' 0.015, and the order is a legibility call.** A stop line
+  # is the boundary the player must not cross; an arrow is an instruction they
+  # have already read by the time they reach it. So where the two overlap the bar
+  # wins — the same shape of argument boxjunctions.lift_m makes for putting
+  # arrows over box hatching, and a clear 1 mm rather than a hair, because the
+  # engine re-quantises Y on import too.
+  lift_m: 0.016
+
+  # The side of the plan cells `roadmarks.glb` is cut into, one mesh a cell, so
+  # the engine can cull it (`P3-40`, `Q135`). As one mesh the layer was one box
+  # and drew whole from anywhere in the region: 72,356 triangles a pass on Wan
+  # Chai's throttle route, constant to the triangle. ⚠️ A draw call a visible
+  # cell, against a budget that reads 136-150 on the seam line — which is why
+  # this is twice the 150 m tile and not the tile. Measured in `Q135`.
+  cell_m: 300.0
+
+  # See `RoadMarks.longitudinal_legibility_scale`. 🔴 **1.0 since 2026-09-06, on
+  # the user's call from the driving seat: the double white line at 1.88 was too
+  # thick, and the accurate size is the one to draw.** That is TD's own `LINE
+  # WIDTH = 150, LINES SPACING = 100`, unstretched. The 1.88 it replaces was not
+  # picked either — it was what `road_markings.gdshader` draws its own lines at
+  # (`centre_width` 0.055 lane units over a 5.12 m U-lane against the sheet's
+  # 0.150 m), on the argument that the surveyed line and the shader's dashes
+  # should read as one convention. ⚠️ The dial stays, at exactly 1.0, so the
+  # choice remains reviewable here rather than disappearing into the geometry;
+  # below 1.0 is refused as a transcription error.
+  longitudinal_legibility_scale: 1.0
+
+  # 🔴 **The one placement this stage INFERS, and the reason it is a config key
+  # rather than a constant** (`Q125`). Where two one-way carriageways run as one
+  # dual road, the line between the flows is the marking neither half's own
+  # geometry locates — `surface.py` pairs them geometrically and publishes
+  # `opposed_pairs`, and this stage draws that join wherever TD surveyed no
+  # RM1001 of its own.
+  #
+  # ⚠️ **Measured before it was built, on Wan Chai's 95 pairs**: 13 are already
+  # covered by a surveyed line end to end, 24 are partly covered, and **58 carry
+  # none at all** — HUNG HING ROAD among them, which is where the user found the
+  # missing line from the driving seat. So a per-edge switch could not work in
+  # either position, and the cut is per metre.
+  #
+  # ⚠️ **It names an entry above rather than declaring a width**: the shape is
+  # RM1001's transcribed 150/100, and only the placement is this project's. That
+  # is `Q54`'s debit stated at its true size, and it is why `Q117`'s shader join
+  # is not simply switched back on — that one drew a 28 cm line beside the
+  # survey's 15 cm and fought it where the two overlapped.
+  #
+  # ⚠️ **Deleting this key is the switch**, and it returns the region to drawing
+  # only what its publisher surveyed.
+  opposed_join_mark: double_white_lines
+
+  marks:
+    # 🔴 **The one LONGITUDINAL entry, and the axis is what makes it drawable.**
+    # Every other row here is a bar across a junction mouth; this one runs along
+    # the carriageway, so the host rule that finds the road a stop line crosses
+    # finds nothing for it. `axis` selects the rule — see `RoadMark.axis`, where
+    # the failure mode is that all 19 km draw nothing with every counter closing.
+    #
+    #   1001 (TC 501)  DOUBLE LINES   LINE WIDTH = 150, LINES SPACING = 100,
+    #                  - WHITE        MODULE: LEFT LINE = CONTINUOUS,
+    #                  REGULATORY             RIGHT LINE = CONTINUOUS
+    #
+    # ⚠️ **WHITE, and read off the sheet rather than assumed.** The colour is not
+    # in the `LINETYPE` code and this layer publishes none, so it comes from the
+    # Description column; RM1040-RM1049 on the same sheet are yellow and are the
+    # reason that is worth checking rather than inferring from "double line".
+    #
+    # ⚠️ **The family is RM1001-RM1004 and only this one is drawable from a
+    # config row.** RM1002 and RM1003 are the same 150/100 pair with one line
+    # broken at 1000 MARK / 5000 GAP — a per-LINE module, which `lines`/`mark_m`
+    # cannot say — and RM1004 publishes `LINES SPACING = VARIABLE`, which no
+    # fixed value can. RM1004 is **40.7 m** in region, against RM1001's 19,308.
+    # 🔴 **"RM1002 and RM1003 are absent" stood here and was WRONG** (`Q132`):
+    # they are filed in `more_layers`' sister layer, and `broken_line` below is
+    # the per-line module this paragraph said could not be written.
+    - id: double_white_lines
+      codes: [RM1001]
+      axis: longitudinal
+      divides_flows: true
+      line_width_m: 0.15
+      lines: 2
+      lines_spacing_m: 0.1
+
+    #   1002 (TC 502)  DOUBLE LINES   LINE WIDTH = 150, LINES SPACING = 100,
+    #                  - WHITE        MODULE: LEFT LINE = CONTINUOUS,
+    #                  REGULATORY             RIGHT LINE = 1000 MARK, 5000 GAP
+    #
+    # ⚠️ LEFT and RIGHT are of the part's digitised direction — see
+    # `RoadMark.broken_line` for why that is TD's own frame and not a guess.
+    - id: double_white_right_broken
+      codes: [RM1002]
+      axis: longitudinal
+      divides_flows: true
+      line_width_m: 0.15
+      lines: 2
+      lines_spacing_m: 0.1
+      broken_line: right
+      mark_m: 1.0
+      gap_m: 5.0
+
+    #   1003 (TC 502)  DOUBLE LINES   LINE WIDTH = 150, LINES SPACING = 100,
+    #                  - WHITE        MODULE: LEFT LINE = 1000 MARK, 5000 GAP
+    #                  REGULATORY             RIGHT LINE = CONTINUOUS
+    - id: double_white_left_broken
+      codes: [RM1003]
+      axis: longitudinal
+      divides_flows: true
+      line_width_m: 0.15
+      lines: 2
+      lines_spacing_m: 0.1
+      broken_line: left
+      mark_m: 1.0
+      gap_m: 5.0
+
+    # 🔴 **From here down the rows are TD drawing `CT174/51-5(2)G`**, the second
+    # index-plan sheet, `Index Plan/(RM 1101 - 1180).pdf`, read at 600 dpi on
+    # 2026-09-19 (`Q132`). These replace `road_markings.gdshader`'s invented lane
+    # dashes and two-way centre line: where TD surveys a line it is drawn as
+    # surveyed, and where TD is silent nothing is — the user's call.
+    #
+    # ⚠️ **The publisher draws the RUN, not the dashes** — an `RM1104` part is
+    # p50 22.9 m — so the module is the sheet's and the PHASE is
+    # `band_quads`' anchor at the part's first vertex.
+    #
+    #   1101 (TC 601)  LANE LINES     LINE WIDTH = 100
+    #                  - WHITE        MODULE: 1000 MARK, 5000 GAP
+    #                  INFORMATORY
+    - id: lane_line
+      codes: [RM1101]
+      axis: longitudinal
+      line_width_m: 0.1
+      lines: 1
+      mark_m: 1.0
+      gap_m: 5.0
+
+    #   1102 (TC 601)  LANE LINES     LINE WIDTH = 100
+    #                  - WHITE        MODULE: 2000 MARK, 7000 GAP
+    - id: lane_line_long
+      codes: [RM1102]
+      axis: longitudinal
+      line_width_m: 0.1
+      lines: 1
+      mark_m: 2.0
+      gap_m: 7.0
+
+    #   1103 (TC 602)  CENTRE LINE    LINE WIDTH = 100
+    #                  - WHITE        MODULE: 3000 MARK, 5000 GAP
+    - id: centre_line
+      codes: [RM1103]
+      axis: longitudinal
+      divides_flows: true
+      line_width_m: 0.1
+      lines: 1
+      mark_m: 3.0
+      gap_m: 5.0
+
+    #   1104 (TC 603)  WARNING LINE   LINE WIDTH = 100
+    #                  - WHITE        MODULE: 4000 MARK, 2000 GAP
+    #
+    # ⚠️ **`divides_flows` is set although most of this code does NOT divide
+    # flows** — the region is 93.5% one-way and carries 9.8 km of it, so it is
+    # mostly a lane line on the approach to a hazard. It is set because where one
+    # DOES run along a join, the inferred double white would be painted on top of
+    # a surveyed broken line; the invention yielding too often is the safe side.
+    - id: warning_line
+      codes: [RM1104]
+      axis: longitudinal
+      divides_flows: true
+      line_width_m: 0.1
+      lines: 1
+      mark_m: 4.0
+      gap_m: 2.0
+
+    #   1105 (TC 603)  WARNING LINE   LINE WIDTH = 100
+    #                  - WHITE        MODULE: 6000 MARK, 3000 GAP
+    - id: warning_line_long
+      codes: [RM1105]
+      axis: longitudinal
+      divides_flows: true
+      line_width_m: 0.1
+      lines: 1
+      mark_m: 6.0
+      gap_m: 3.0
+
+    # 🔴 **The bus lane's line is TD's survey since 2026-11-09, and the shader's
+    # `draw_bus_lane` is 0.0** (`Q192`, the user's call). The shader drew a
+    # 0.09-lane line at `U = 1` of every `bus_lane` edge — `bus_lane` is a ROUTE
+    # flag off `BUS_ONLY_LANE`, which says a bus lane exists along the route and
+    # not where its line runs — so on HENNESSY ROAD (edge 237: 10.3 m drawn,
+    # tram lane included, `lanes` 2) it painted a 0.46 m bar 1.7 m inside the
+    # traffic lane, beside a bus stop box (`RM1048`) and with no `RM1006` within
+    # 282 m. Back on sheet `CT174/51-5(1)F`:
+    #
+    #   1006 (TC 504)  BUS LANE       LINE WIDTH = 250
+    #                  - WHITE        MODULE: CONTINUOUS
+    #                  REGULATORY
+    #
+    # ⚠️ Not `divides_flows`: it divides a lane from a lane, and a lane line must
+    # never carry it (the inferred join's `_covered` reach).
+    - id: bus_lane_line
+      codes: [RM1006]
+      axis: longitudinal
+      line_width_m: 0.25
+      lines: 1
+
+    #   1007 (TC 518)  BUS LANE       LINE WIDTH = 250
+    #                  CONTINUATION   MODULE: 1000 MARK, 1000 GAP
+    #                  - WHITE
+    #                  REGULATORY
+    #
+    # Filed in the sister layer (`DTAD_RD_MARK_LINE_C`), as the broken family is.
+    - id: bus_lane_continuation
+      codes: [RM1007]
+      axis: longitudinal
+      line_width_m: 0.25
+      lines: 1
+      mark_m: 1.0
+      gap_m: 1.0
+
+    # ⚠️ No `lines_spacing_m`: a single line has no gap to declare, and the
+    # loader only reads one where there is a second line for it to sit between.
+    - id: stop_line
+      codes: [RM1011]
+      axis: transverse
+      line_width_m: 0.2
+      lines: 1
+
+    # ⚠️ **NOT in the original scope, and adding it was the cheap half of the
+    # decision.** RM1012 is the same object drawn double — 8 features, 6 at
+    # grade — and it costs the RM1013 two-band machinery with the module left
+    # continuous. Leaving it out would have given eight junctions no stop line
+    # while their neighbours got one.
+    - id: stop_lines
+      axis: transverse
+      codes: [RM1012]
+      line_width_m: 0.2
+      lines: 2
+      lines_spacing_m: 0.3
+
+    # ⚠️ **A double BROKEN line, and not triangles.** The give-way triangle is a
+    # different marking on a different row; TC 508 is two dashed lines, and the
+    # sheet's own words are quoted above.
+    - id: give_way_lines
+      axis: transverse
+      codes: [RM1013]
+      line_width_m: 0.2
+      lines: 2
+      lines_spacing_m: 0.2
+      mark_m: 0.6
+      gap_m: 0.3
+
+    # 🔴 **Hatching — IN SCOPE on the user's call, 2026-09-20 (`P3-35g3`).**
+    # `P3-18` and `P3-23` held the family out on `Q65`'s "none tells the player
+    # where to drive"; a prohibitory marking says where not to. Back on sheet
+    # `CT174/51-5(1)F`, read at 400-600 dpi:
+    #
+    #   1037 (TC 513)  PROHIBITORY HATCHED   LINE WIDTH = 150
+    #                  TRAFFIC ISLAND        MODULE : CONTINUOUS
+    #                  MARKING - WHITE       DISTANCE BETWEEN HATCHING =
+    #                  REGULATORY            NOT GREATER THAN 3000
+    #
+    # TD surveys the STRIPES: one part per hatch line and per boundary leg (850
+    # at-grade parts on Wan Chai, p50 1.79 m, 2,696 m; every one at grade), so
+    # each is drawn as the line it is and no fill or spacing is authored.
+    # ⚠️ `axis: oblique` — a stripe lies at whatever angle its island's taper
+    # gave it, and both other rules refuse most of them.
+    - id: hatched_island
+      axis: oblique
+      codes: [RM1037]
+      line_width_m: 0.15
+      lines: 1
+
+    #   1035 (TC 512)  PROHIBITORY CHEVRON   LINE WIDTH = 150
+    #   1036 (TC 512)  - WHITE               MODULE : CONTINUOUS
+    #                  REGULATORY            CHEVRON WIDTH = 900
+    #                                        DISTANCE BET. CHEVRONS = 2000
+    #
+    # The two rows are identical in every dimension and differ only in which way
+    # the chevrons point, which the survey draws and this stage does not read.
+    # 🔴 **Two widths under one code, and the GEOMETRY says which part takes
+    # which**: TD surveys a chevron as one V. Of the 3-vertex parts none turns
+    # 10-30 deg at its middle vertex (19 under 10, 215 over 30, both regions), and
+    # neighbouring apexes stand p50 2.00 / 1.99 m apart — the sheet's 2000.
+    # ⚠️ **A known under-draw**: some chevrons are surveyed as two separate
+    # 2-vertex legs, which nothing tells from an outline segment; those are drawn
+    # at 150 rather than guessed at (`Q54`). 667 m of 2-vertex parts on Wan Chai
+    # is the ceiling on it.
+    - id: prohibitory_chevron
+      axis: oblique
+      codes: [RM1035, RM1036]
+      line_width_m: 0.15
+      lines: 1
+      chevron_width_m: 0.9
+      chevron_turn_deg: 20.0

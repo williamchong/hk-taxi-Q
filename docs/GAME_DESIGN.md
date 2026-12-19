@@ -167,7 +167,7 @@ Built (`.claude/rules/signals.md`, `traffic.md`, `busroutes.md`, `trams.md`, `pa
 
 ## Region and free-slice boundary
 
-Regions are in `etl/config/hong_kong.yaml`; the game ships `wan_chai` and `causeway_bay` joined.
+Regions are in `etl/config/hong_kong/city.yaml`; the game ships `wan_chai` and `causeway_bay` joined.
 Design Wan Chai to be standalone-playable: it becomes the free tier and the web demo, the rest the
 unlock.
 

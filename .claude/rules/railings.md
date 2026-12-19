@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/railings.yaml"
   - "etl/pipeline/config_blocks/railings.py"
   - "etl/pipeline/railings.py"
   - "etl/tests/test_railings.py"

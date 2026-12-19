@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/clearance.yaml"
   - "etl/pipeline/clearance.py"
   - "tools/carriageway_occupancy.py"
   - "tools/_lib/occupancy.py"

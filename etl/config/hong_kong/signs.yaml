@@ -1,0 +1,670 @@
+# Published traffic signs (P3-16, the sign half of the DTAD estate).
+#
+# ⚠️ **DTAD_TS_ABV_PT IS NOT WHERE THE SIGN IS.** The publisher's own fgdb
+# specification calls it "Traffic sign **abbreviation** point" and calls
+# DTAD_TS_POLE_PT "Traffic sign pole point". Measured over this region: **zero**
+# of 3,276 abbreviation points sit on a pole, the nearest pole is p50 2.63 m
+# away (p90 8.25, max 115.5), and the direction of that offset is uncorrelated
+# with ANGLE — 48% within 20 deg of perpendicular, which is noise. The
+# abbreviation point is where a draughtsman put the label so the drawing stayed
+# legible. It says *which* sign, never *where*.
+#
+# So the position is read as data and never as geometry — Q54's rule, the same
+# move arrows: makes when it registers a symbol into the lane the ribbon
+# actually has. The pole is the object; the abbreviation point names it.
+#
+# ⚠️ **GG_NAME — "Graphical group Name" in the spec — is the join**, and it is
+# the only thing that ties the two layers. 3,032 of the region's 3,276 signs
+# (92.6%) resolve to exactly one pole through it, 24 to more than one, 220 to
+# none. Signs group 1 to 7 per GG_NAME, which is a pole carrying a stack of
+# plates. The 244 that do not resolve to exactly one pole are refused and
+# counted, never dragged onto the nearest pole.
+signs:
+  source: traffic_aids_drawings_gdb
+  layer: DTAD_TS_ABV_PT
+  fields:
+    code: SIGNID
+    bearing: ANGLE
+    level: ELEVATION
+    group: GG_NAME
+
+  # The pole layer, read through the same source. Its own ANGLE is not read:
+  # the plate's orientation comes from the sign, and the pole is round.
+  poles:
+    layer: DTAD_TS_POLE_PT
+    fields:
+      group: GG_NAME
+      level: ELEVATION
+
+  # ---- the faces, transcribed from the publisher's index plan ----
+  #
+  # ⚠️ **Read by eye off TD's own TS Index Plan sheets**, inside the dataspec
+  # zip that traffic_aids_data_dictionary fetches — CT174/51-1(1)C
+  # "(TS 101 - 205)" for the regulatory codes and CT174/51-3(2)D
+  # "(TS 701 - 805)" for the supplementary arrow plates. Neither has a text
+  # layer (pdftotext returns nothing), so this is Q59's glyph-table rule
+  # restated: the table is transcribed from the publisher, never inferred from
+  # the histogram.
+  #
+  # ⚠️ **They are NOT scanned, which this comment used to say.** pdfinfo reads
+  # `CT174_51_11.dgn` / PScript5.dll / Distiller and pdffonts returns no
+  # embedded font: a MicroStation DGN export whose ruling lines, digits and most
+  # pictograms are vector *paths*. "No text layer" is why the digits must be
+  # read; "scanned" is why the wrong extraction method looked necessary. P3-20
+  # depends on the difference — the table grid is recoverable exactly rather
+  # than detected in pixels.
+  #
+  # ⚠️ **~/hk-traffic-sign-map's signCatalogue.json is cross-check only, never
+  # authority.** It is OCR-built, its own README records partial coverage on the
+  # dense sheets, and 380 of this region's signs are uncatalogued (344 of them
+  # TSSEPA separators).
+  #
+  # 🔴 **"It agreed with the sheets on every row below" was here, and it did
+  # not.** Its `desc` disagrees with the sheet across TS181-TS183 and the sheet
+  # is right — which is the whole reason `Q64` exists. Read its *crops*, which
+  # are the deterministic same-cell half of that project and are correct; its
+  # descriptions come from a separate full-page model read and carry the shift.
+  #
+  # ⚠️ **WHAT IS ABSENT IS THE DECISION.** Only signs whose meaning is their
+  # *shape* are here — 912 of the region's 3,276. Every sign whose meaning is
+  # its **text** is refused: TS860 time plates x148, TS280 parking x74, the
+  # TS21xx/TS22xx no-stopping-zone family, the vehicle-class prohibitions.
+  # Roughly 2,360 signs. ⚠️ **TS101 STOP x18 was refused with them and is not
+  # any more**: it is lettered, from the same sheet and by the same machinery
+  # TS102's 讓 uses, so the thing that refused it — a wordless octagon instructs
+  # nothing — stopped applying the moment the atlas existed (Q68).
+  #
+  # 🔴 **"TS182 CYCLES ONLY x155 needs a texture" was here, and it was wrong on
+  # the code.** TS182 is ONE WAY TRAFFIC, a pure shape, and it is drawn below;
+  # CYCLES ONLY is TS181, which this region does not carry at all. 155 plates —
+  # the second-commonest code in region after TS115 — were refused for a reason
+  # that never applied to them. See the TS182 face and `Q64`.
+  #
+  # 🔴 **AND THE REASON IS THE ZERO-TEXTURE RULE, NOT Q42 — an earlier draft of
+  # this block cited Q42 and hard rule 8 and both citations were wrong.** Hard
+  # rule 8 is about the phrase "Crazy Taxi", a SEGA trademark, and has nothing to
+  # do with street furniture. Q42's "never rendered text" is about the facade
+  # survey reading real *company* marks — SHUI ON GROUP, REVENUE TOWER, YMCA,
+  # FWD — and its reason is trademark exposure. A traffic sign's lettering is
+  # none of that: 讓 and GIVE WAY are government traffic-control glyphs, published
+  # in the same TD index plan the RM arrow glyphs above are transcribed from.
+  #
+  # What actually refuses them is that **this game ships zero textures**
+  # (`Texture memory: 0`, measured), so lettering has to be geometry — and a
+  # 24-stroke character on a 0.68 m plate seen from a moving car is a few pixels
+  # of smudge, which reads worse than a clean shape. The refusal is a *rendering*
+  # judgement and it should be argued as one, not borrowed from a rule about
+  # trademarks.
+  #
+  # ⚠️ **TS102 GIVE WAY is drawn with its lettering omitted, and it is the one
+  # incomplete face here.** The plate reads "GIVE WAY / 讓" on the index sheet;
+  # what ships **for now** is the red-bordered inverted triangle alone, and from
+  # the road it reads as a blank plate — which is how the user found it.
+  #
+  # 🔴 **讓 is owed, not refused.** It is coming as part of the sign texture
+  # atlas, and the reason it is not here is the no-texture contract rather than
+  # anything about trademarks: see the scope note above. Thickening the border to
+  # the wordless Vienna-Convention proportion was tried as a substitute and
+  # rejected by the user in favour of the real character.
+  #
+  # ⚠️ **`rank` orders a stack, and it is read off the sheet the code is defined
+  # on** — CT174/51-1(1)C is titled "TRAFFIC SIGNS (REGULATORY)" and
+  # CT174/51-3(2)D "TRAFFIC SIGNS (SUPPLEMENTARY)", so this is the publisher's own
+  # classification rather than an art call. It defaults to `regulatory`.
+  # A main sign goes on top and its supplementary plate hangs below it, which is
+  # the rule ~/hk-traffic-sign-map's compute-stacks.mjs encodes as
+  # `regulatory 0 → … → supplementary 9`. Sorting by SIGNID alone puts TS733
+  # above TS115 and hangs the NO ENTRY off the bottom of its own arrow plate.
+  #
+  # A face is a stack of flat coloured layers drawn on the front of the plate,
+  # first listed at the bottom. `size` is a fraction of the plate's own
+  # dimension, so a 600 mm disc and a 750 mm disc scale together. `draw` names
+  # geometry this pipeline has; a word it does not know fails the load rather
+  # than drawing nothing.
+  faces:
+    # -- prohibitory: red ring or red disc --
+    # NO ENTRY, and the commonest code in the region.
+    # ⚠️ **0.87, measured off the cell (`Q67`), where this said 0.66.** The bar
+    # spans nearly the full disc on TD's own drawing and the shipped one stopped
+    # two thirds of the way across. Its thickness moved with it, in code rather
+    # than here — see `_NO_ENTRY_BAR_THICKNESS`, and see `Q67` for why the two
+    # bars have the same area and so agreed with each other for a year.
+    # 🔴 **`faces_against_traffic` on the two NO ENTRY faces, and only on them**
+    # (`Q72`). Every other face here speaks to the traffic already legally
+    # proceeding and so stands facing back down the road at it, which is what
+    # `_facing_from_side` derives from the pole. These two speak to a driver who
+    # would come *in* the wrong way, so they face **with** the flow instead —
+    # 180 degrees from their own post.
+    #
+    # ⚠️ **It is a property of the FACE, not of the post.** 82 of this region's
+    # 499 posts carry a NO ENTRY beside a GIVE WAY, a mandatory disc or a ONE WAY
+    # plate; on the street those are back-to-back, and a facing derived from the
+    # pole alone cannot say so. It drew all 84 of those NO ENTRY plates turned at
+    # the traffic they are not addressing, which is how the defect was reported —
+    # from the driving seat, with a NO ENTRY staring back down a road the car was
+    # legally on.
+    TS115:                                   # NO ENTRY
+      faces_against_traffic: true
+      plate: disc
+      layers:
+        - {draw: disc, colour: red, size: 1.00}
+        - {draw: bar, colour: white, size: 0.87}
+    # ALL VEHICLES PROHIBITED BOTH DIRECTIONS.
+    # ⚠️ **0.80, measured (`Q67`), where this said 0.74.** TD draws ONE
+    # prohibitory ring and draws it at 0.10 of the diameter on every face that
+    # has one — TS116 0.099, TS131/TS132/TS133 0.102, TS183 0.100 — so the white
+    # field is 0.80 throughout. The three turn prohibitions below already said
+    # 0.80; this face said 0.74, which is a ring a third too thick, and it is
+    # `Q64`'s slash finding arriving on the ring that carries it.
+    TS116:                                   # ALL VEHICLES PROHIBITED BOTH DIRECTIONS
+      faces_against_traffic: true
+      plate: disc
+      layers:
+        - {draw: disc, colour: red, size: 1.00}
+        - {draw: disc, colour: white, size: 0.80}
+    TS131:                                   # NO LEFT TURN
+      plate: disc
+      layers:
+        - {draw: disc, colour: red, size: 1.00}
+        - {draw: disc, colour: white, size: 0.80}
+        - {draw: arrow_bent_left, colour: black, size: 0.62}
+        - {draw: slash, colour: red, size: 0.92}
+    TS132:                                   # NO RIGHT TURN
+      plate: disc
+      layers:
+        - {draw: disc, colour: red, size: 1.00}
+        - {draw: disc, colour: white, size: 0.80}
+        - {draw: arrow_bent_right, colour: black, size: 0.62}
+        - {draw: slash, colour: red, size: 0.92}
+    TS133:                                   # NO U-TURNS
+      plate: disc
+      layers:
+        - {draw: disc, colour: red, size: 1.00}
+        - {draw: disc, colour: white, size: 0.80}
+        - {draw: arrow_u, colour: black, size: 0.62}
+        - {draw: slash, colour: red, size: 0.92}
+
+    # -- mandatory: white symbol on a blue disc --
+    #
+    # ⚠️ **The sizes here are measured (`Q67`) and every one of them said 0.70.**
+    # TD draws these arrows nearly to the rim: TS106's spans 0.85 of the disc,
+    # TS107's 0.82, and the two diagonals 0.64. A single authored 0.70 across all
+    # five is what a table filled in by eye looks like. ⚠️ The GLYPH weight was
+    # right — at 0.85 the drawn white area lands on 0.211 against the sheet's
+    # 0.212 — so this is a scale error and not an arrow that needed redrawing.
+    # ⚠️ The two bent arrows are left at 0.70: they measure 0.83 blue against a
+    # drawn 0.85, which is inside the corner-radius noise the sheet carries.
+    TS106: {plate: disc, layers: [{draw: disc, colour: blue, size: 1.00}, {draw: arrow_up, colour: white, size: 0.85}]}
+    TS107: {plate: disc, layers: [{draw: disc, colour: blue, size: 1.00}, {draw: arrow_left, colour: white, size: 0.85}]}
+    TS108: {plate: disc, layers: [{draw: disc, colour: blue, size: 1.00}, {draw: arrow_right, colour: white, size: 0.85}]}
+    TS109: {plate: disc, layers: [{draw: disc, colour: blue, size: 1.00}, {draw: arrow_down_left, colour: white, size: 0.81}]}
+    TS110: {plate: disc, layers: [{draw: disc, colour: blue, size: 1.00}, {draw: arrow_down_right, colour: white, size: 0.81}]}
+    TS111: {plate: disc, layers: [{draw: disc, colour: blue, size: 1.00}, {draw: arrow_bent_left, colour: white, size: 0.70}]}
+    TS112: {plate: disc, layers: [{draw: disc, colour: blue, size: 1.00}, {draw: arrow_bent_right, colour: white, size: 0.70}]}
+
+    # -- stop: the first of the two faces in this game with words on it --
+    #
+    # ✅ **STOP / 停 SHIPS.** The companion to TS102 below, and the plate half of
+    # the pair P3-23 opened: 114 stop lines were drawn on the carriageway with
+    # nothing standing over them. Q68 left this as the last thing the atlas
+    # refused, deliberately for its own diff, because Q63's point is that an
+    # image ships when someone declares room for it — and the room is declared
+    # in `generated_layer.gd` in the same commit as this row.
+    #
+    # 🔴 **This face is drawn in NEGATIVE and that is not a detail.** TD's cell
+    # is a solid red octagon with the words *knocked out* of it, where TS102 is
+    # black ink on a white field. The crop runs the opposite way for it, so a
+    # face's polarity is read off the two colours below — a `white` glyph over a
+    # `red` field is lighter than what it sits on, and that is what says
+    # knockout. Q67 found TS414 shipped in negative for the same reason: TD
+    # draws both ways and the pipeline assumed one.
+    #
+    # ⚠️ **The colours here are READ, where they used to be assumed.** `colour`
+    # on a `text` layer went unused and `sign_text.py` baked black-on-white for
+    # every face; the field is the layer beneath the words. Nothing about the
+    # face schema changed to allow it.
+    #
+    # ⚠️ **`octagon` is not a 12-gon with a different count** — a STOP plate has
+    # a flat top and flat sides, so its vertices sit at 22.5 + k*45 degrees. Half
+    # a step out and it reads as a rotated square, perfectly rendered.
+    TS101:
+      plate: octagon
+      layers:
+        - {draw: octagon, colour: red, size: 1.00}
+        - {draw: text, colour: white, size: 1.00}
+
+    # -- give way, and the second face with words on it --
+    #
+    # ✅ **讓 SHIPS (P3-20, 2026-08-23).** This plate reads "GIVE WAY / 讓" on
+    # CT174/51-1(1)C and shipped as a bare red triangle until now — from the road
+    # a blank sign, which is how the user found it. The `text` layer is a quad
+    # carrying the lettering out of the atlas `pipeline/sign_text.py` bakes from
+    # that very cell.
+    #
+    # ⚠️ **Nothing here says where the words go.** `size` is ignored on a `text`
+    # layer: the crop, its aspect and its position on the triangle are all read
+    # off TD's drawing, which is why the face schema did not have to grow a
+    # per-layer offset. ⚠️ **It must be the LAST layer** — layers lift in order
+    # and the words go in front of the white field, not behind it.
+    #
+    # ⚠️ The white triangle stays 0.72 and is not a defect: the sheet's field
+    # measures 0.79 wide, but its corners are ROUNDED and this pipeline draws
+    # sharp ones, so the two agree on *area* to a point and a half once the
+    # lettering is counted. `Q67`'s survey is what says so.
+    TS102:
+      plate: triangle_down
+      layers:
+        - {draw: triangle_down, colour: red, size: 1.00}
+        - {draw: triangle_down, colour: white, size: 0.72}
+        - {draw: text, colour: black, size: 1.00}
+
+    # -- one-way and the supplementary arrow plates --
+    # TS182 is regulatory: a white arrow on a blue rectangle. TS733/TS734 are
+    # supplementary plates off CT174/51-3(2)D and are **black on white with a
+    # black border**, not blue — checked against the sheet, because the obvious
+    # assumption is that a one-way arrow plate matches the one-way sign.
+    #
+    # 🔴 **This face shipped under TS183 until 2026-08-23, and that was wrong by
+    # exactly one row.** CT174/51-1(1)C prints 181 (TC 138) CYCLES ONLY,
+    # **182 (TC 139) ONE WAY TRAFFIC**, **183 (TC 140) NO STOPPING** — number,
+    # pictogram and description in one cell. So the game drew a one-way arrow on
+    # 11 plates the street gives a no-stopping saltire, and refused the 155
+    # TS182 that are this very face. ⚠️ **The bad row came from
+    # ~/hk-traffic-sign-map's signCatalogue.json `desc`, which is shifted one row
+    # across TS181-TS183 while its *crops* are correct** — two extraction paths
+    # inside that project disagreeing, and this table took the wrong one despite
+    # saying the sheet is authority. `Q59`'s rule was right and was not followed;
+    # `Q64` is the record. Nothing in the bundle could see it: the mesh is
+    # correct, `facing_away` is 0 and `verify_signs.gd` passes. A mislabelled
+    # sign renders perfectly.
+    # ⚠️ **0.88, measured (`Q67`), where this said 0.78** — TD's one-way arrow
+    # runs to within 3% of the plate's top and bottom edges.
+    TS182:
+      plate: rect
+      layers:
+        - {draw: rect, colour: blue, size: 1.00}
+        - {draw: arrow_up, colour: white, size: 0.88}
+    # NO STOPPING — a red saltire over a blue disc inside a red ring. The two
+    # bars are two layers rather than one `cross` word so that they sit at two
+    # lifts; `backslash` exists for this face and `pipeline/signs.py` says why.
+    # The blue field is 0.805 of the diameter on the publisher's own cell, so
+    # 0.82 is within a pixel of measured rather than chosen.
+    #
+    # ⚠️ **0.95, not 1.00, and the reason is that a `disc` is a DODECAGON.**
+    # `disc_segments: 12` puts a vertex every 30 degrees, so the rim's inscribed
+    # radius is `cos(15 deg)` = 0.966 of its circumscribed one — and a saltire
+    # sits at exactly 45 degrees, which lands on a **flat**, not a vertex. Bars a
+    # full diameter long put their corners at 1.005 of the radius and they
+    # visibly poke out past the rim at all four diagonals. Found by eye in
+    # review, and it reads as a second sign interpenetrating the first rather
+    # than as an overhang, which is why it is written down here. The existing
+    # slash faces never met it: TS131/TS132/TS133 all draw at 0.92.
+    TS183:
+      plate: disc
+      layers:
+        - {draw: disc, colour: red, size: 1.00}
+        - {draw: disc, colour: blue, size: 0.82}
+        - {draw: slash, colour: red, size: 0.95}
+        - {draw: backslash, colour: red, size: 0.95}
+    # -- P3-22: signs that tell the driver where to go, whose meaning is a shape --
+    #
+    # 🔴 **These four were refused with the text families and do not belong to
+    # them** — Q64 at a second layer. Every row read off TD's own sheet:
+    # TS414 is TC 210 on (TS 401 - 505), TS589 on (TS 506 - 600), TS615
+    # TC 310 on (TS 601 - 700), TS735 TC 408 / PA 10 on (TS 701 - 805). ⚠️ Not off
+    # signCatalogue.json, whose desc calls TS414 "PERMANENT **SPEED** DEVIATION"
+    # where the sheet says **SHARP** — the second independent desc error found.
+    #
+    # ⚠️ **"direction signs" was the heading here and it is not what these are.**
+    # TD's own classification, off the sheet titles: TS414 and TS589 are
+    # CT174/51-2 TRAFFIC SIGNS (**WARNING**), TS615 is CT174/51-3(1) TRAFFIC SIGNS
+    # (**INFORMATORY**), TS735 is CT174/51-3(2) TRAFFIC SIGNS (**SUPPLEMENTARY**),
+    # and TD publishes DIRECTION SIGNS as a separate family this block has none
+    # of. That matters beyond the label: `rank` IS the sheet class, and three of
+    # these were silently defaulting to `regulatory` — which is a stack order, so
+    # a NO THROUGH ROAD could sit above a NO ENTRY on a post they share.
+    #
+    # ⚠️ **TS589 carries NO TC number on the sheet** — 588 and 589 both leave the
+    # "(Reg. Fig. No.)" cell blank, unlike every other row here. Written down
+    # because a missing number reads exactly like an untranscribed one.
+    #
+    # PERMANENT SHARP DEVIATION (TC 210): black chevrons on a white board.
+    # 🔴 `mirror: true` — which way the chevrons point is DERIVED, not read. See
+    # Q66 and `_draw_plate`; TD publishes no left/right pair for a deviation
+    # board the way it does TS615/TS616/TS617, so this is the one face here
+    # whose orientation the publisher does not give.
+    # 🔴 **THIS FACE SHIPPED IN NEGATIVE UNTIL 2026-08-23.** It was authored as
+    # black chevrons on a white board. TD's cell is the other way round: a
+    # **black** board with the chevrons cut out of it in **white**, which is what
+    # TS588/TS589 below already say and what a deviation board looks like on the
+    # street. Measured, the sheet's cell is 0.81 black to 0.19 white and the
+    # shipped face was 0.23 black to 0.77 white — the largest single disagreement
+    # `sign_face_survey.py` found on its first run, and the reason that tool
+    # exists. `Q64` again: it rendered perfectly the whole time.
+    TS414:
+      plate: board_wide
+      rank: warning
+      mirror: true
+      layers:
+        - {draw: board_wide, colour: black, size: 1.00}
+        - {draw: chevrons, colour: white, size: 0.86}
+    # PERMANENT SHARP DEVIATION WITH YELLOW BORDER — the sheet's own words, and
+    # "chevron hazard marker" was this project's paraphrase rather than a
+    # transcription. The same board with a yellow border and the colours
+    # inverted: white chevrons on black. One chevron, because the plate is
+    # portrait and `_chevrons` takes its count from the aspect.
+    TS589:
+      plate: board_tall
+      rank: warning
+      mirror: true
+      layers:
+        - {draw: board_tall, colour: yellow, size: 1.00}
+        - {draw: board_tall, colour: black, size: 0.84}
+        - {draw: chevrons, colour: white, size: 0.68}
+    # NO THROUGH ROAD (TC 310). The white T with the red bar laid over its
+    # crossbar; TD splits the side-road variants out as TS616/TS617, so the code
+    # carries the direction and this face needs no mirror.
+    TS615:
+      plate: rect_info
+      rank: informatory
+      layers:
+        - {draw: rect_info, colour: blue, size: 1.00}
+        - {draw: tee, colour: white, size: 1.00}
+        - {draw: tee_bar, colour: red, size: 1.00}
+    # ARROWS (TC 408 / PA 10) — the double-headed supplementary plate.
+    #
+    # 🔴 **"Bordered top and bottom ONLY" was here, and it was wrong.** Re-read
+    # off CT174/51-3(2)D at 12x: the TS735 cell carries the SAME full rounded
+    # frame as its TS733/TS734 siblings. The earlier reading was taken from a
+    # crop wide enough that the side rules of the frame sat outside it, so
+    # "no dark column" was a fact about the crop. Q59's rule again — the sheet is
+    # authority, and it has to be looked at at a size that can answer the
+    # question being asked of it. `bars_h` existed only for this misreading and
+    # went with it.
+    TS735:
+      plate: rect_wide
+      rank: supplementary
+      layers:
+        - {draw: rect_wide, colour: black, size: 1.00}
+        - {draw: rect_wide, colour: white, size: 0.88}
+        - {draw: arrow_double, colour: black, size: 0.78}
+
+    # -- stands (`P3-92`, `Q242`) --
+    # TAXI STAND 的士站, white on green; the lettering is the sheet's own cell.
+    # The minibus stands' pictogram (`TS322` green, `TS323` red) is a coloured
+    # ink on white, border included, so the whole plate is the baked cell.
+    # `TS3643`, the taxi pick-up / drop-off plate, is black on white with the
+    # taxi's red as its `accent`.
+    # `back_to_back`: TD files the plate twice at one pole and one angle, the
+    # two faces of a double-sided sign (18 of Wan Chai's 24 poles).
+    TS324:
+      plate: rect_stand
+      rank: informatory
+      back_to_back: true
+      layers:
+        - {draw: rect_stand, colour: green, size: 1.00}
+        - {draw: text, colour: white, size: 1.00}
+    TS322:
+      plate: rect_minibus
+      rank: informatory
+      back_to_back: true
+      layers:
+        - {draw: rect_minibus, colour: white, size: 1.00}
+        - {draw: text, colour: green, size: 1.00}
+    TS323:
+      plate: rect_minibus
+      rank: informatory
+      back_to_back: true
+      layers:
+        - {draw: rect_minibus, colour: white, size: 1.00}
+        - {draw: text, colour: red, size: 1.00}
+    TS3643:
+      plate: rect_pickup
+      rank: informatory
+      back_to_back: true
+      layers:
+        - {draw: rect_pickup, colour: white, size: 1.00}
+        - {draw: text, colour: black, accent: red, size: 1.00}
+
+    TS733:
+      plate: rect_wide
+      rank: supplementary
+      layers:
+        - {draw: rect_wide, colour: black, size: 1.00}
+        - {draw: rect_wide, colour: white, size: 0.88}
+        - {draw: arrow_right, colour: black, size: 0.72}
+    TS734:
+      plate: rect_wide
+      rank: supplementary
+      layers:
+        - {draw: rect_wide, colour: black, size: 1.00}
+        - {draw: rect_wide, colour: white, size: 0.88}
+        - {draw: arrow_left, colour: black, size: 0.72}
+
+  # ---- the livery ----
+  # A city fact, not an art choice: these are the colours the publisher's own
+  # sheets print, so they live here rather than in game/tuning/signs.tres (hard
+  # rule 3 — the second city's signs are its own).
+  #
+  # ⚠️ **This is why signs.glb ships COLOR_0 and arrows.glb does not.** An arrow
+  # is one paint, so Q53 put its colour in the .tres beside the markings it
+  # matches. A sign is four colours on one plate and the whole layer is one
+  # draw call, so the colour has to travel on the vertex. The channel is read —
+  # signs.gdshader takes COLOR_0 straight to ALBEDO — which is the bar Q54 set
+  # when it found COLOR_0.a broadcasting an unread 255 down the road mesh.
+  colours:
+    red: "#c21a26"
+    blue: "#0d4794"
+    white: "#f0f0ea"
+    black: "#1c1c1f"
+    # The plate's back and the pole. Galvanised steel, the same reading P3-19
+    # settled for the railings: grey, not green.
+    # TS589's border. The one colour here that arrived with P3-22.
+    yellow: "#f0c020"
+    grey: "#70737a"
+    # The stand plates' green (`TS324`, `P3-92`). The sheet draws pure #00ff00, a
+    # plotter's pen; this is the plate's own darker green at the livery's
+    # saturation. Authored — the user's to move.
+    green: "#1f8a4c"
+    # Each station's colour on its exit signs (`P3-107`), named in
+    # `fares.stations.table`. ⚠️ AUTHORED ESTIMATES, the user's to correct: no
+    # dataset publishes a station's colour. Mong Kok's red is the one a source
+    # states (SCMP 2016); Wan Chai's olive is zh.wikipedia's 橄欖綠; every other
+    # is read off memory of the platform walls and is a guess.
+    mtr_wan_chai: "#7a8b2f"
+    mtr_exhibition_centre: "#3b8fb0"
+    mtr_causeway_bay: "#7a4b9a"
+    mtr_tin_hau: "#d9822b"
+    mtr_mong_kok: "#c8302f"
+    mtr_yau_ma_tei: "#7d7f85"
+    mtr_mong_kok_east: "#9aa0a6"
+    mtr_sha_tin: "#4f9ac8"
+    mtr_sha_tin_wai: "#8c6d3f"
+
+  # ---- dimensions, every one of them authored ----
+  # ⚠️ **NO SIGN DIMENSION IS PUBLISHED.** Every TS index sheet is stamped "NOT
+  # TO SCALE" and notes "Please refer to working drawings for detail dimensions
+  # of the traffic sign" — and no working drawing ships in the dataspec bundle.
+  # So these are authored to the standard sizes, exactly the debt Q60 recorded
+  # for railing height and post pitch, and they are the weakest-evidenced
+  # numbers in this block. They are not a position: where a sign goes is read.
+  disc_diameter_m: 0.60
+  triangle_height_m: 0.68
+  # STOP, across the flats. Matched to disc_diameter_m so a STOP reads the
+  # same size as the NO ENTRY beside it; TD publishes no dimension for
+  # either, and this is Q60's debt at one more plate.
+  octagon_height_m: 0.60
+  rect_width_m: 0.45
+  rect_height_m: 0.60
+  # The supplementary arrow plates are landscape where TS182 is portrait.
+  rect_wide_width_m: 0.60
+  rect_wide_height_m: 0.25
+
+  # ---- P3-22's plates, and where their PROPORTIONS come from ----
+  # ⚠️ **Absolute size is still authored — the sheets are NOT TO SCALE — but the
+  # aspect is not.** A drawing with no scale still draws a plate the right shape,
+  # so the ratio below is measured off the extracted cell's opaque bounding box
+  # and only the size is chosen. That is strictly more evidence than Q60's debt
+  # had, and it is deliberately not retro-fitted to the plates already shipping:
+  # the same measurement says rect_wide should be 1.63 where it is authored 2.4,
+  # and moving it would silently re-shape every TS733/TS734 already reviewed.
+  #
+  # NO THROUGH ROAD (TS615). Cell aspect 1.083.
+  rect_info_width_m: 0.60
+  rect_info_height_m: 0.55
+  # The stand plate (`TS324`, `P3-92`). TD's cell is 2 to 1; the size is authored,
+  # as every plate's is (`Q60`: no TS sheet carries a dimension).
+  rect_stand_width_m: 0.60
+  rect_stand_height_m: 0.30
+  # The minibus stand plates (`TS322`, `TS323`): cell aspect 1.73. The taxi
+  # pick-up / drop-off plate (`TS3643`): 2.34.
+  rect_minibus_width_m: 0.52
+  rect_minibus_height_m: 0.30
+  rect_pickup_width_m: 0.70
+  rect_pickup_height_m: 0.30
+  # The deviation board (TS414). Cell aspect 3.95 — but the sheet draws three
+  # solid chevrons and two outlined, the outline being "repeat as required", so
+  # the drawn width is a minimum rather than the sign. Three chevrons at this
+  # aspect, which `_chevrons` derives rather than being told.
+  board_wide_width_m: 1.20
+  board_wide_height_m: 0.40
+  # The yellow-bordered deviation board (TS589), which is portrait and carries
+  # one chevron. Cell aspect 0.783.
+  board_tall_width_m: 0.45
+  board_tall_height_m: 0.58
+
+  # Bottom of the lowest plate above the footway. 2.1 m is the standard
+  # clearance where pedestrians pass under a sign.
+  mount_height_m: 2.10
+  # Vertical gap between stacked plates on one pole.
+  stack_gap_m: 0.06
+  # The pole. Rendered as a prism rather than a cylinder — at 60 mm across, from
+  # a car, six sides and twelve are the same picture and one is half the mesh.
+  pole_radius_m: 0.032
+  pole_sides: 6
+  # How far the pole stands proud above the topmost plate.
+  pole_headroom_m: 0.05
+  # ---- the lettering (P3-20), and the bundle's only texture ----
+  #
+  # 🔴 **This is where `Texture memory` stops being 0.** One square cell per
+  # lettered face, laid in a row, so the atlas is 256 x 256 for the one face that
+  # carries words today. `mesh_contract.gd` admits it only because
+  # `generated_layer.gd` declares room for exactly this many pixels — Q63's
+  # amendment — so raising this number without moving that one fails the build,
+  # which is the entire point of the amendment.
+  #
+  # ⚠️ **256 is chosen against the glyph, not against the budget.** 讓 is 24
+  # strokes and occupies rather less than half the cell's height, so it lands at
+  # roughly 120 px across; at 128 the strokes merge. A 0.68 m plate is a few tens
+  # of pixels on screen at driving distance, so there is nothing to gain above
+  # this and the mip chain does the rest.
+  text_cell_px: 256
+  # 🔴 **A DIFFERENT ARCHIVE from `source` above.** The sign points come from the
+  # 218 MB fgdb; the glyphs are cut out of the publisher's index-plan sheets,
+  # which ship inside the 8.5 MB dataspec zip the layer's own field spec is read
+  # from. Both are already fetched.
+  text_source: traffic_aids_data_dictionary
+
+  # Segments in a drawn disc. A 600 mm disc at driving distance is a few pixels
+  # across; twelve is already round and twenty-four is twice the mesh.
+  disc_segments: 12
+
+  # How far each face layer floats in front of the one beneath it. Coplanar
+  # layers z-fight, which is the same reason arrows.lift_m exists — and the
+  # plate is vertical here, so this is along the plate normal rather than up.
+  #
+  # ⚠️ **4 mm was not enough and the failure was easy to misread.** At that value
+  # the white bar of a NO ENTRY z-fought its own red disc, and from 4 m it read
+  # as an *arrowhead-shaped* wedge — plausible enough to be written off as the
+  # 12-gon's facets, which is what happened until a 2.2 m shot settled it. The
+  # geometry was correct throughout: the bar is 4 mm in front and the vertex dump
+  # said so. Only a close render showed it. 12 mm is clean at every distance
+  # tried, and a sign plate is a rendering device here rather than a thickness —
+  # the paint on a real plate is coplanar.
+  layer_lift_m: 0.018
+
+  # ---- the registration, and why a published position is moved ----
+  # 🔴 **77.3% of this region's sign poles are surveyed INSIDE the drawn
+  # carriageway** — 540 of 699, a median 1.52 m past the drawn kerb and up to
+  # 4.92 m. Not because TD put them there: the ribbon is drawn 1.6x the real
+  # carriageway (widen_default), so a pole standing on the real kerb lands in the
+  # drawn lane. Drawn where surveyed, three quarters of the city's signs stand in
+  # the road, and the player drives through them.
+  #
+  # ⚠️ **So the position is registered rather than read, and this is the SECOND
+  # place in the bundle a published extent is moved** — Q60 called the railings
+  # the only one. It is the same measurement (67.9% of railing metres) arriving
+  # at a second layer for the same reason, and it is answered the same way:
+  # keep the along-edge position and the side, move only the distance across.
+  #
+  # 🔴 **AND ONLY OUTWARD, since Q78.** Read the paragraph above as what it is:
+  # an argument for pushing a post OUT of a ribbon drawn too wide. It says
+  # nothing about a post already standing clear, and until 2026-08-26 the rule
+  # moved those too — every post was assigned the same offset whatever its
+  # surveyed position was. ⚠️ **The split is over a different population from
+  # the 540-of-699 above and must not be subtracted from it**: of the 654 posts
+  # that reach the registration, measured against the drawn kerb PLUS outset_m,
+  # 559 (85.5%) are pushed outward and 95 (14.5%) were being pulled INWARD,
+  # toward the carriageway — p50 0.69 m, p90 2.54, max 4.51, with 36 over a
+  # metre and 6 over three. No counter could see it because shift_m is an
+  # absolute value, so a pull and a push are the same number. Those 95 now keep
+  # the point TD surveyed, and signs.json counts them as posts_kept_as_surveyed.
+  #
+  # How far outside the drawn carriageway edge a post stands. The same 0.6 m the
+  # railing classes use, and for the same reason — it is a footway width, not a
+  # sign fact. ⚠️ It is also the threshold: a post further out than
+  # half_width + outset_m is left alone. Not the bare drawn kerb, which would
+  # keep 151 posts but strand 56 of them in the 0-0.6 m gutter band and so stop
+  # the rule being monotone.
+  outset_m: 0.6
+  # ⚠️ THE BAR ON THE REGISTRATION. A pole whose move exceeds this is refused
+  # rather than drawn. Chosen against the measured distribution below rather than
+  # to admit everything, and signs.json republishes `shift_m` over the poles this
+  # refuses so the choice stays checkable (Q58's trap).
+  # ⚠️ **Since Q78 it can only ever refuse a PUSH** — a post surveyed clear of
+  # the kerb is kept, and a kept post makes no move for the bar to judge. At this
+  # region's widths nothing reaches it at all: posts_over_shift is 0.
+  max_shift_m: 6.0
+  # Two poles closer than this are one post. 🔴 **The published layer has
+  # outright coincident poles** — nearest-other-pole reads 0.00 m at both p10 and
+  # p25, and 232 of 699 (33.1%) have a neighbour inside 0.6 m — because several
+  # GG_NAME groups share one physical post. Drawn separately they interpenetrate
+  # and the plates are unreadable. ~/hk-traffic-sign-map meets the same thing and
+  # collapses an assembly onto its primary's anchor.
+  pole_merge_m: 0.75
+
+  # Furthest a pole may sit from a level-0 centreline and still be drawn. A sign
+  # inside a building forecourt or up a footbridge belongs to no street; beyond
+  # this it is counted unassigned rather than dragged onto the nearest one. The
+  # same bar arrows: and railings: both set, re-measured for this layer:
+  # signs.json republishes the gap as `offset_m` on every run.
+  max_offset_m: 12.0
+
+  # Furthest a sign may sit from the pole its GG_NAME names before the pair is
+  # refused. ⚠️ **Learned from ~/hk-traffic-sign-map, which hit it first**: its
+  # compute-stacks.mjs caps a group's span at 15 m because "the 15 m span cap
+  # drops pathological GG_NAMEs reused across signs kilometres apart". The same
+  # hazard is visible here — signs.json read pole_offset_m p99 16.3 m and max
+  # 20.3 m before this existed, against a p50 of 2.0 — so the cap is taken at
+  # their number rather than re-derived. signs.json republishes the distribution
+  # so the choice stays checkable.
+  max_pole_span_m: 15.0
+
+  # 🔴 **Where a banned movement stops being a left turn and starts being a
+  # straight-on or a U-turn**, for the diff signs.json publishes as
+  # turn_sign_agreed / _disagreed / _unmatched (Q62). The road graph carries 217
+  # banned movements and TS131/TS132/TS133 are the signs that say the same thing
+  # on a post, so the two sources can be diffed — but only after the graph's
+  # movements are classified, because P1-3 reads OTHER_REST_TYPE and never emits
+  # it. The class is therefore read off the movement's own geometry.
+  #
+  # Measured over all 217 published restrictions at these values: 99 right, 80
+  # U-turn (60 of them leaving by the edge they arrived on), 34 left, and 4 that
+  # pass straight through and so are neither. Every one resolves — no restriction
+  # names an edge or a node that is not there.
+  #
+  # ⚠️ **These classify, they never refuse.** The diff is report-only for Q56's
+  # reason — a disagreement is a finding about one of two sources and this stage
+  # has no standing to say which — so nothing is dropped or gated on them.
+  turn_straight_deg: 30.0
+  turn_u_deg: 135.0

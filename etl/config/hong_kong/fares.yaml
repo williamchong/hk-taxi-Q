@@ -1,0 +1,195 @@
+# How P1-5 turns published taxi points into fare nodes.
+fares:
+  # Furthest a source point may sit from a road centreline and still be
+  # attached to it. These are kerbside positions and the graph is centrelines,
+  # so the true distance is about half a carriageway: measured across the
+  # region's 29 points, 1.18-8.37 m. Thirty metres is far enough to catch a
+  # point in a car park or on a pier without rejecting anything real.
+  max_snap_m: 30.0
+
+  # Same sentinel as `roads.null_values` — the same department publishes both —
+  # but declared separately so the two sections stay independent. Neither taxi
+  # dataset actually uses it today; every name is populated in both languages.
+  null_values: ["-99"]
+
+  # The building a passenger names (`P3-5a`, `Q142`): iB1000's `BUILDINGNAME`
+  # relate table, which DATA_SOURCES.md flagged as "bears on fare destinations"
+  # from the first survey. Three tables per sheet: the `Building` footprints,
+  # the bilingual names, and `BUILDINGRELATEBUILDINGNAME` joining them. A name
+  # can sit in a different sheet from its footprint, so the stage pools every
+  # sheet's names before resolving any footprint.
+  #
+  # `NAMESTATUS` is `E` on 1,081 of the six sheets' 1,126 names and `O` on 45
+  # — the old spelling beside the current one ("雅閣苑大廈" `O`, "雅閣大廈" `E`,
+  # both Ascot Mansion), so only `E` is a name a passenger would say today.
+  # 1,083 blocks carry one name, 159 more than one; the lowest name id wins.
+  #
+  # `max_distance_m` is from the kerbside `pos` to the footprint edge: the
+  # region's points sit 0-9 m from the building they are outside, and 25 m
+  # reaches across a wide footway without crossing a street to the far side.
+  places:
+    source: topography
+    member: "{tile}/{tile}.gdb"
+    layer: Building
+    fields:
+      block_id: BUILDINGID
+    names:
+      layer: BUILDINGNAME
+      fields:
+        name_id: BUILDINGNAMEID
+        name_en: ENGLISHBUILDINGNAME
+        name_zh: CHINESEBUILDINGNAME
+        status: NAMESTATUS
+    relate:
+      layer: BUILDINGRELATEBUILDINGNAME
+      fields:
+        name_id: BUILDINGNAMEID
+        block_id: BUILDINGID
+    keep_status: [E]
+    max_distance_m: 25.0
+    # "Elizabeth House Tower C" / "伊利莎伯大廈Ｃ座" / "華登大廈Ａ—Ｂ座": the point's
+    # text says "outside Elizabeth House", so the designation is dropped before
+    # the name is looked for in it. Full-width letters, as the publisher types them.
+    block_suffix: "\\s*(Tower|Block)\\s+[A-Z0-9-]+$|[Ａ-Ｚ0-9—-]+座$"
+
+  # MTR exits as destinations (`P3-106`, `Q268`). iB1000's `RailwayEntrance`
+  # publishes each exit's position and its letter (`ENTRANCENAME`: `A1`, `B`,
+  # sometimes none) and no station, so the station is this table's: an exit
+  # takes the one station within `reach_m`. Measured over the four driven
+  # regions' 42 exits (2026-11-22): every exit within 140 m of its own station,
+  # none nearer than 403 m to another. The table lists every station within
+  # `reach_m` of a driven region (Mong Kok East is 233 m outside `mong_kok`), so
+  # an exit's nearest station is always listed; a new region whose exit finds no
+  # station, or two, stops the build. `at` is lon, lat: the mean of the station's
+  # published exits, read 2026-11-22.
+  # Drop-off only: a passenger is set down at the exit and does not hail at one.
+  stations:
+    source: topography
+    member: "{tile}/{tile}.gdb"
+    layer: RailwayEntrance
+    fields:
+      kind: TYPEOFENTRANCE
+      exit: ENTRANCENAME
+    # The data dictionary's `MTE`, "Railway Entrance" — the domain's only code.
+    kinds: [MTE]
+    reach_m: 250.0
+    # `verify_join`'s bar on a stop's distance from its road, tighter than the
+    # groups' 30 m: refuses three of Wan Chai's exits, 25.5-29.2 m back across a
+    # plaza. Every other node in the four regions is within 21 m.
+    max_snap_m: 25.0
+    names:
+      lettered: {en: "{station} Station Exit {exit}", zh: "{station}站{exit}出口"}
+      unlettered: {en: "{station} Station", zh: "{station}站"}
+    pickup: false
+    dropoff: true
+    table:
+      - {en: Wan Chai, zh: 灣仔, at: [114.1731, 22.2775], colour: mtr_wan_chai}
+      - {en: Exhibition Centre, zh: 會展, at: [114.1755, 22.2814], colour: mtr_exhibition_centre}
+      - {en: Causeway Bay, zh: 銅鑼灣, at: [114.1840, 22.2803], colour: mtr_causeway_bay}
+      - {en: Tin Hau, zh: 天后, at: [114.1919, 22.2827], colour: mtr_tin_hau}
+      - {en: Mong Kok, zh: 旺角, at: [114.1694, 22.3196], colour: mtr_mong_kok}
+      - {en: Yau Ma Tei, zh: 油麻地, at: [114.1705, 22.3131], colour: mtr_yau_ma_tei}
+      - {en: Mong Kok East, zh: 旺角東, at: [114.1725, 22.3221], colour: mtr_mong_kok_east}
+      - {en: Sha Tin, zh: 沙田, at: [114.1876, 22.3827], colour: mtr_sha_tin}
+      - {en: Sha Tin Wai, zh: 沙田圍, at: [114.1950, 22.3771], colour: mtr_sha_tin_wai}
+
+  # Street hails (the user's ask, 2026-11-12): a passenger at any kerb no
+  # restriction covers, beside a named building, on a road with no bus lane.
+  # Every no-stopping run refuses, single as well as double, because `NSR`'s
+  # hours are not carried into `roadgraph.json`. The level-0 roads over 50 kph
+  # here are Gloucester Road, the Wan Chai Interchange and the Cross Harbour
+  # Tunnel approach (measured 2026-11-12): trunk roads a cab does not pull in
+  # on. Measured 2026-11-13 (`Q203`):
+  # - `junction_clear_m`: the Road Users' Code says only "near or at a
+  #   junction" (ch. 5, "Where you must not stop") and leaves no-stopping
+  #   zones to signs and markings, which `kerbside` already refuses. Where TD
+  #   left a mouth unmarked, how near it will put a stop is read off its own:
+  #   the 31 stands and PUDO points of both regions sit 15.6 m from the nearer
+  #   junction at the 10th percentile (nearest 8.1 m). Cleared at a junction
+  #   end only (three or more ends, any level) — a split in one street, a dead
+  #   end or the clip is no mouth, and clearing them cost ~21 kerbs a region.
+  # - `stop_length_m`: the kerb one stopped car takes — TD's car bays, at the
+  #   4.96 m median pitch `parked.clearances.gap_m` records. Was 12 m.
+  # - `spacing_m` has one bar, twice `fares.hail_radius_m` (24 m) so two
+  #   neighbours' hails never overlap; above it, it only sets how many kerbs
+  #   there are. 60 m kept on the user's call against the sweep in `Q203`.
+  street:
+    spacing_m: 60.0
+    junction_clear_m: 15.0
+    stop_length_m: 5.0
+    max_speed_limit_kph: 50.0
+
+  groups:
+    - kind: taxi_stand
+      source: taxi_stands
+      # Both datasets are GeoJSON with no `crs` member, which is CRS84 per
+      # RFC 7946 — WGS84 lon/lat, like the buildings sheet index.
+      crs: EPSG:4326
+      fields:
+        name_en: Location_EN
+        name_zh: Location_TC
+        category: Status_EN
+        district: District_EN
+
+      # ⚠️ ORDER IS LOAD-BEARING. Matching is first-hit-wins over substrings,
+      # because `Status_EN` is free text carrying an operating-time note after
+      # a newline — "Cross Harbour Taxi Stand\n(1200-0600 daily)". The city's
+      # sixteen distinct spellings are surveyed in docs/DATA_SOURCES.md; these
+      # five rules cover all of them. The loader refuses a rule an earlier one
+      # would always shadow, so a bad reordering fails rather than mis-files.
+      #
+      # `cross_harbour` is first because it is the one the game cares about —
+      # docs/GAME_DESIGN.md makes it the premium fare — and because two of its
+      # spellings put the word "Urban" in front of it.
+      categories:
+        - {match: "Cross Harbour", id: cross_harbour}
+        - {match: "Lantau", id: lantau}
+        # Catches both "Urban and NT Taxi Stand" and "Both of Urban and NT
+        # Taxi Stand". Must precede the bare "NT Taxi Stand" rule below.
+        - {match: "Urban and NT", id: urban_and_nt}
+        - {match: "NT Taxi Stand", id: nt}
+        - {match: "Urban", id: urban}
+
+    - kind: pudo
+      source: taxi_pudo
+      crs: EPSG:4326
+      fields:
+        name_en: Location_EN
+        name_zh: Location_TC
+        category: Status_EN
+
+      # A quarter of the territory's published points — 66 of 275, and 4 of the
+      # 15 in this region — are drop-off only. Letting a player hail a fare at
+      # one would be wrong in a way a Hong Kong player would notice, so the
+      # distinction is carried rather than flattened.
+      categories:
+        - {match: "PU/DF", id: pickup_dropoff}
+        - {match: "DF", id: dropoff, pickup: false}
+
+    # Tram stops (`P3-14`, `Q58`) — the `poi` kind the data contract has always
+    # listed and nothing has ever produced. `config.py` says why that is the
+    # right home: "a city that adds hotels or malls adds a group rather than a
+    # code path", and this is the first thing to take it up on that.
+    #
+    # ⚠️ **No `name_en` / `name_zh`, because the source has none.** TD publishes
+    # `OBJECTID`, `STOP_ID` and a revision date and nothing else — verified
+    # against all 117 territory-wide features, of which 19 fall in region. The
+    # names are optional roles for exactly this case; pointing them at
+    # `STOP_ID` would ship "99101" as a place name.
+    #
+    # ⚠️ **`pickup` and `dropoff` are both false, and must be stated.**
+    # `FareCategory` defaults both to true, which is right for a taxi stand and
+    # wrong here: a tram stop is somewhere a *tram* stops. Letting a player hail
+    # a fare at one would be wrong in the way docs/GAME_DESIGN.md cares about.
+    # What these 19 points are for is `P3-4` — a tram needs somewhere to stop.
+    - kind: poi
+      source: tram_stops
+      crs: EPSG:4326
+      fields:
+        # The one required role. This source publishes no category either, so
+        # it names the field it does have and the single rule below matches
+        # everything — an empty `match` is a substring of every string, and the
+        # loader refuses any rule placed after one.
+        category: STOP_ID
+      categories:
+        - {match: "", id: tram_stop, pickup: false, dropoff: false}

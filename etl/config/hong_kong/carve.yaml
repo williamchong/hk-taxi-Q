@@ -1,0 +1,176 @@
+# Which edges P3-28 cuts INFRASTRUCTURE massing back from, and how (Q19).
+#
+# P3-9a' ended when three HK drivers all stopped at blocked bridges: solid
+# structure stands in the published carriageway on the Wan Chai Interchange
+# ramps, and a car meets it as an invisible wall. Q19 split the blocked
+# population on the licence boundary and called this half.
+#
+# 🔴 SEVEN of the eight are edges a publisher surveyed a width for — every one
+# carries `width_source: one_way_uncrossed` with a named `width_publisher`.
+# ⚠️ e222 is in Q19's priced table at 0.00 m and is deliberately NOT here — its
+# wall stands in the drawn fringe rather than the published carriageway, so the
+# carve cannot reach it and it falls to the fence side.
+# ⚠️ Ids, not names: five of them are called WAN CHAI INTERCHANGE.
+#
+# 🔴 **e99 is the EIGHTH and it is the exception, added 2026-09-01 on the user's
+# call after a drive stranded the car there.** Its `width_source` is `authored`,
+# so its prism is cut at an invented 6.40 m — which is exactly what the rest of
+# this block refuses, and what Q19 called "the one thing this section forbids".
+# It is taken anyway, for reasons that are measured rather than argued:
+#
+#   * what stood in it was **100% INFRASTRUCTURE** — 119 band hits, no BUILDING
+#     at all — so the class the carve is licensed to cut was certain here;
+#   * **116 of those 119** already lay inside the authored 6.40 m, so the width
+#     was not doing the work of deciding what to remove;
+#     ⚠️ **Both figures are PRE-CARVE and cannot be reproduced from this bundle.**
+#     Re-measuring today reads 115 hits and 72 inside, because the cut moved the
+#     mass it describes — the justification is a fact about what stood here, not
+#     a counter this bundle publishes. Q19 carries the method.
+#   * every alternative was priced and refused. A vertical bar re-catches Q23's
+#     own suppression (P3-29). A lane-centre bar on the drawn ribbon fences
+#     59-67 edges including YEE WO STREET; on the surveyed width it fences 41
+#     and misses e99, because at e99's lane centre the road IS clear at 4.50 m.
+#     No width bar reaches this defect: the obstruction WAS interior, with
+#     drivable road on both sides, so the quantity that traps a car is the
+#     topology and not the gap.
+#     ⚠️ Those counts are all PRE-CARVE, like the two above — they are the
+#     evidence the call was made on, not a state this bundle is in.
+#
+# ⚠️ **What the carve actually does here is move the wall, not delete it**: the
+# cut face is built at the prism boundary, so an obstacle you can pass either
+# side of becomes a continuous kerb at the carriageway edge with the widening
+# rim walled off beyond it. That is why the corridor barely moves (4.50 → 5.00 m)
+# while the defect goes.
+# ⚠️ **The debit is real and stays visible**: `carve.json` publishes
+# `width_source` per row, so a reviewer sees `authored` on this row and
+# `one_way_uncrossed` on the other seven. Do not generalise it — the remaining
+# unlicensed edges (e125, e207, e781) are P3-29's fence, and e99 earned its
+# exception by having its class and its containment measured, not by being
+# awkward. Numbers in DECISIONS.md Q19.
+#
+# 🔴 **e207 CANAL ROAD EAST is the NINTH, added 2026-11-18 on the user's call
+# after he met the flyover's piers in the lane** — the second `authored` 6.40 m
+# prism, and e207 leaves the unlicensed list above. Measured before the cut:
+# three single columns under the e257 ramp stand inside a 5.0 m kerb-to-kerb
+# territory, one on the centreline; every triangle in the bumper band within
+# the drawn 2.5 m is INFRASTRUCTURE (49, no BUILDING); the corridor read 1.95 m
+# (corridor_truth) and reads 4.96 m after. 141 triangles, 93.8 m2, 13.6 m of
+# wall; all 28 stations are soffit-bounded, so the ramp overhead keeps its
+# deck and stands on nothing here. No other row of carve.json moved, and the
+# parapet band takes 0 triangles on it. ⚠️ The edge now clears the 3.20 m lane
+# bar, so traffic routes down it.
+carve:
+  # 🔴 Each road is named by the [source_id, run] its edge publishes in
+  # roadgraph.json, never by its edge id (Q314). An id is a read ORDINAL —
+  # roads.py assigns `id = len(pending)` — so as ids the same eight integers
+  # named the interchange ramps in wan_chai and six Kowloon roads in mong_kok
+  # (ARGYLE, FERRY, HOI WANG, LIBERTY, PITT and WATERLOO; 7 of the 8 resolved),
+  # and a wan_chai clipped to a wider box by a new neighbour could renumber
+  # them within the region itself, where the region key is no guard at all.
+  # The identity is the one join.py names a road by across two builds; a run
+  # the region no longer owns stops the carve stage. Still keyed by region: the
+  # population is one region's measurement.
+  #
+  # ⚠️ A region absent here carves NOTHING, and that is the correct default
+  # rather than an omission: Q19's population came from running
+  # carriageway_occupancy on wan_chai, and that measurement has never been run
+  # on the other three regions. An empty list is refused — say nothing instead.
+  edges:
+    wan_chai:
+      - [2783, 0] # e233 WAN CHAI INTERCHANGE
+      - [614, 0] # e55 WAN CHAI INTERCHANGE
+      - [21182, 0] # e485 WAN CHAI INTERCHANGE
+      - [35582, 0] # e788 HUNG HING ROAD FLYOVER
+      - [15827, 0] # e398 WAN CHAI INTERCHANGE
+      - [3142, 0] # e256 WAN CHAI INTERCHANGE
+      - [12873, 0] # e327 WAN CHAI INTERCHANGE
+      - [1134, 0] # e99 FLEMING ROAD, on the user's call
+      - [2198, 0] # e207 CANAL ROAD EAST, on the user's call
+
+  # How finely the ribbon is walked; the prism is rebuilt per station, so this
+  # is how closely the cut follows a ramp's curve. Half `carriageway`'s own 4 m
+  # survey pitch, because a cut that strides over a bend leaves concrete in it.
+  station_m: 2.0
+
+  # How far below the carriageway the cut reaches. Q19 measured the blocking
+  # mass starting at or just below road level on all seven (structure y 3.39-4.65
+  # against ribbon 3.37-5.74), so a cut beginning at the ribbon would leave a lip
+  # along the kerb line.
+  floor_below_m: 2.0
+
+  # Clear height a structure must leave above the ribbon before it counts as
+  # something to drive *under* rather than something in the way. Below this a
+  # ramp flank answers, is not a soffit, and is cut away to the sky; above it a
+  # deck answers and bounds the cut. 5.1 m is Hong Kong's headroom for a
+  # vehicular underpass, and it sits in the gap Q19 measured: the walls top
+  # 1.5-2.0 m above the ribbon and a flyover deck answers at 5 m or more.
+  #
+  # ⚠️ Deliberately NOT pinned to carriageway_occupancy.py's 0.30-2.00 m bumper
+  # band, on the same reasoning as roads.bound_low_m: that tool grades the
+  # shipped bundle and this decides what to build, so tying them would let the
+  # grader agree with the pipeline by construction.
+  headroom_m: 5.1
+
+  # How far under a soffit the cut stops, so a deck keeps its own thickness
+  # rather than being shaved by the ramp beneath it.
+  soffit_clearance_m: 0.3
+
+  # The parapet band (P3-51, Q147, the user's call, 2026-09-26): a carved
+  # ramp's edge is jumpable. A SECOND population in the same pass: what stands
+  # ABOVE the deck beside the ribbon — the source INFRASTRUCTURE parapet, and
+  # what the carve's own cut face would otherwise stand as — is cut, render
+  # and collider together, so a car can leave the ramp over its edge. The
+  # population is `edges` above: the eight ramps Q19 licensed, whose flanks
+  # the carve already removes. `levels` and `on_structure` are the switch for
+  # the wider call; a band over every flyover edge was built, measured and
+  # withdrawn the same day (Q147: "keep the original structure").
+  #
+  # 🔴 The band keeps the DECK and removes the WALL by the triangle's normal
+  # (carve.py::_band_split): a prism floored at the ribbon would take the deck
+  # top beside the ribbon with the parapet, and a car leaving the road would
+  # fall THROUGH the deck. `deck_top_kept` in carve.json is the counter that
+  # mutation moves. The band draws no retaining wall — a parapet is a sheet.
+  #
+  # ⚠️ Absent, no deck edge is touched and the bundle is byte-identical to the
+  # carriageway carve alone (the Q95 validation move, and how a change here
+  # is proved to change only what it claims).
+  parapets:
+    # Elevation levels whose EVERY edge takes the band, over and above the
+    # listed ramps. Empty on the user's call (Q147, 2026-09-26): the open
+    # flyover network keeps its published parapets. `[1]` is the switch that
+    # made every flyover jumpable, measured in Q147; a tunnel (-1) has no
+    # edge to fall off.
+    levels: []
+    # Whether Q23's level-0 stations `on_structure` — the interchange
+    # approaches, HUNG HING ROAD FLYOVER — take the band too, by run of
+    # consecutive stations. Off for the same reason.
+    on_structure: false
+    # How far beyond the drawn rail the band reaches. A parapet stands on the
+    # deck's edge, within a metre of the kerb; 1.5 m reaches it across the
+    # deck_error p90 and leaves the next road's structure alone.
+    reach_m: 1.5
+    # A horizontal face this far above the ribbon or less is deck and stays;
+    # higher, it is a parapet's cap and goes. Above deck_error.py's p90
+    # (0.095 m, Q20) and its worst station (0.24 m), under the shortest
+    # parapet a car could not simply drive over.
+    wall_tolerance_m: 0.3
+    # A face whose top stands more than this above the deck is not a parapet
+    # and stays whole: a pier carrying the flyover overhead, the side of a
+    # higher deck alongside at the interchange, a noise barrier. Q19's bumper
+    # band tops at 2.50 m and a Hong Kong vehicle parapet is 1.1-1.4 m; the
+    # first build without this bound took 14,150 m2 in Wan Chai for 2,237 m
+    # of parapet-bounded deck, which is neighbouring decks' sides.
+    wall_max_m: 2.5
+    # How far above the ribbon the carriageway carve's cut face may stand on
+    # the eight listed ramps. Q19 measured the removed flank 1.5-2.0 m above
+    # the road, and a face drawn to its top was a wall along both rails of
+    # e99 — the one parapet the band cannot reach, because the face is built
+    # after the band runs. Capped here, the face closes the cut below the deck
+    # (where the retained mass would show its hollow, Q104) and stops FLUSH
+    # with the ribbon (the user's call, 2026-09-26): a 0.3 m lip was the first
+    # value, and it sits inside the 0.18-0.30 m band Q19 measured as the one
+    # that beaches the car, so a slow sideways exit could catch on it. The
+    # price is cosmetic: where the real deck top stands above the ribbon
+    # (deck_error p90 0.095 m, worst 0.24 m) a thin gap of hollow can show at
+    # the rim. Above the ribbon the band takes what stood beyond the rail.
+    face_above_m: 0.0

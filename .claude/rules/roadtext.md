@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/road_text.yaml"
   - "etl/pipeline/roadtext.py"
   - "etl/pipeline/config_blocks/roadtext.py"
   - "etl/tests/test_roadtext.py"

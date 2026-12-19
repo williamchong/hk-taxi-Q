@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------------------
+# The parked roster (`P3-71`, `Q161`, the user's ask 2026-10-11): the
+# stationary vehicles the streets carry, in place of moving traffic.
+# `pipeline/parked.py` reads this; every kind named below is sized under
+# `vehicles:` and drawn by `tools/make_parked.py` into the authored library.
+# ---------------------------------------------------------------------------
+# The routes a moving bus or green minibus keeps to (`P3-78`, `Q182`). Read by
+# `pipeline/busroutes.py`: each route direction's stops inside the region, in
+# order, snapped to the level-0 road, with its departures per hour off TD's
+# GTFS headways. The path between two stops is the game's legal router's.
+bus_routes:
+  sets:
+    - source: bus_routes
+      kind: bus
+    # A green minibus: the red ones publish no route and keep wandering.
+    - source: gmb_routes
+      kind: minibus
+  crs: EPSG:4326
+  fields:
+    route: routeId
+    bound: routeSeq
+    seq: stopSeq
+    stop: stopId
+    name: routeNameE
+    operator: companyCode
+  trips: pt_trips
+  frequencies: pt_frequencies
+  calendar: pt_calendar
+  # A school-day weekday: the headways' busiest service, and the one a free
+  # drive is most like.
+  service_day: wednesday
+  # `parked.stops`' own snap: a stop pole stands at the kerb, so a point further
+  # than this from any level-0 centreline is on a deck, in a terminus off the
+  # street, or in another region's road.
+  max_snap_m: 12.0

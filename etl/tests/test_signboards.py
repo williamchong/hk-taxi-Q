@@ -14,9 +14,8 @@ import copy
 import numpy as np
 import pytest
 import shapely
-import yaml
 
-from pipeline.config import CONFIG_PATH, Mount
+from pipeline.config import CONFIG_PATH, Mount, read_document
 from pipeline.config_blocks.signboards import _signboards
 from pipeline.railings import facing_away
 from pipeline.signboard_text import build_atlas, characters, ink, pick_name
@@ -302,7 +301,7 @@ def test_a_blown_out_photo_is_clamped_into_the_lightness_bounds(spec) -> None:
     ],
 )
 def test_block_refuses(mutate, message: str) -> None:
-    document = yaml.safe_load(CONFIG_PATH.read_text())
+    document = read_document()
     body = copy.deepcopy(document["signboards"])
     mutate(body)
     with pytest.raises((ValueError, KeyError), match=message):

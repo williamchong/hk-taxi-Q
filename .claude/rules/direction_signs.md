@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/direction_signs.yaml"
   - "etl/pipeline/direction_signs.py"
   - "etl/pipeline/config_blocks/direction_signs.py"
   - "etl/tests/test_direction_signs.py"

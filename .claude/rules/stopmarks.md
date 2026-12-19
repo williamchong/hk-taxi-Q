@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/stop_marks.yaml"
   - "etl/pipeline/stopmarks.py"
   - "etl/pipeline/config_blocks/stopmarks.py"
   - "etl/tests/test_stopmarks.py"

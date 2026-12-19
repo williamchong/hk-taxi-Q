@@ -14,10 +14,9 @@ import copy
 import numpy as np
 import pytest
 import shapely
-import yaml
 from PIL import Image
 
-from pipeline.config import CONFIG_PATH
+from pipeline.config import read_document
 from pipeline.config_blocks.direction_signs import _direction_signs
 from pipeline.direction_signs import (
     COLLIDER_NAME,
@@ -175,7 +174,7 @@ def test_every_face_is_wound_the_way_it_is_lit(spec):
 
 
 def _block():
-    document = yaml.safe_load(CONFIG_PATH.read_text())
+    document = read_document()
     return copy.deepcopy(document["direction_signs"])
 
 

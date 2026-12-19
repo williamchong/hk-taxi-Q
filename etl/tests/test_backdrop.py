@@ -14,7 +14,6 @@ import dataclasses
 import numpy as np
 import pytest
 import shapely
-import yaml
 from shapely.geometry import LineString, Polygon, box
 
 from pipeline.backdrop import (
@@ -30,7 +29,7 @@ from pipeline.backdrop import (
     skyline_of,
 )
 from pipeline.basemap import WATER_MATERIAL
-from pipeline.config import CONFIG_PATH, _materials, _MaterialTable
+from pipeline.config import _materials, _MaterialTable, read_document
 from pipeline.config_blocks.backdrop import _backdrop
 
 
@@ -59,7 +58,7 @@ def _tower(x: float, y: float, height_m: float, side_m: float = 20.0) -> Block:
     ],
 )
 def test_block_refuses(mutate, message: str) -> None:
-    document = yaml.safe_load(CONFIG_PATH.read_text())
+    document = read_document()
     table = _MaterialTable(_materials(document["materials"], "materials"))
     body = copy.deepcopy(document["backdrop"])
     mutate(body)

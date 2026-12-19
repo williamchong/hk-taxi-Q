@@ -1,5 +1,7 @@
 ---
 paths:
+  - "etl/config/hong_kong/materials.yaml"
+  - "etl/config/hong_kong/buildings.yaml"
   - "etl/pipeline/config_blocks/buildings.py"
   - "tools/ring_weights.py"
   - "tools/facade_*.py"

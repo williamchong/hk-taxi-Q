@@ -1,0 +1,34 @@
+# Published road lettering (`P3-21`, `Q262`): `CENTRAL 中區`, `KOWLOON 九龍`,
+# `BEWARE OF PED 小心行人`, drawn by `pipeline/roadtext.py`.
+#
+# `DTAD_RD_MARK_ANNO` files each legend as its string, an `Angle` and the
+# rectangle the lettering fills, word fragments apart (`CEN` and `TRAL` are two
+# features, a lane's width each). The string, the place and the extent are
+# TD's; the letterforms are Noto Sans HK, cut at `font_weight` and set in the
+# rectangle as a drawing program sets text: the rectangle is the advances by
+# the line box, not the ink, so `東` and `及` file identical rectangles. TD's own
+# faces are `ENGINEERING` (a MicroStation stroke font) and `chinese` /
+# 微軟正黑體, both sans.
+#
+# `Angle` is the plan's reading angle and `FlipAngle` is 90 on 465 of Wan
+# Chai's 466, so it fixes the AXIS and never the way the letters face: that is
+# the traffic's (`stopmarks._in_flow_frame`'s rule), letter tops pointing the
+# way the nearest flow runs.
+road_text:
+  source: traffic_aids_drawings_gdb
+  layer: DTAD_RD_MARK_ANNO
+  fields: {text: TextString, bearing: Angle, level: ELEVATION}
+  # `Q134`'s decks; `A03` is the bores `Q21` keeps shut.
+  deck_codes: [A01]
+  font_source: noto_sans_hk
+  font_weight: 700
+  flatten_em: 0.02
+  # TD's `FontLeading` is 0: lines stack a line box apart.
+  line_gap_em: 0.0
+  refused: []
+  # The sliver bar; 2 x the import quantum (4.5 cm) is a stroke's width here.
+  sliver_m: 0.015
+  lift_m: 0.013
+  max_offset_m: 12.0
+  bearing_tolerance_deg: 20.0
+  cell_m: 300.0

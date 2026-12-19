@@ -1,0 +1,113 @@
+# ---------------------------------------------------------------------------
+# Lamp posts (P3-26) — iB1000 `UtilityPoint`, `UTILITYPOINTTYPE = LPO`.
+# ---------------------------------------------------------------------------
+#
+# ✅ **The only street-furniture vocabulary in this file the publisher actually
+# defines.** `LPO - Lamp post` is a coded-value domain stored *inside* the
+# geodatabase, readable out of every sheet's `.gdbtable` bytes. `railings.classes`
+# is a whitelist read off code strings because `LINETYPE` has no domain (Q60) and
+# `signals.head_prefixes` was the same (Q76); this is a selection from an answer
+# the publisher wrote down, and a wrong entry here is checkable against the source.
+#
+# ⚠️ **The layer publishes a position and nothing else.** Six columns, not one of
+# them a length: no height, no arm, no lantern, no angle, no elevation level.
+# Geometry Z is 0.0 on all 1,263 — the file's convention, not a defect, since
+# `SpotHeight` reads 0.0 too and keeps its value in a column this layer lacks. So
+# **every dimension below is authored**, which is Q60's railing debt and P3-16's
+# plate debt at a fourth and fifth layer. None of them is a position.
+#
+# ⚠️ **These sheets are already on disk** for the podium join, so this layer costs
+# no fetch at all — the same free lunch Q57 found for the tramway.
+#
+# Measured over the region (P3-26):
+#
+#   in region                     1,263 LPO   (FWH 215, SWH 26, EPO 2 — not drawn)
+#   nearest-neighbour spacing     p10 7.09  p50 16.74  p90 27.63  max 55.46 m
+#   coincident pairs (<0.05 m)    0        <- why there is no assembly clustering
+#   surveyed inside drawn ribbon  810 / 1,263 (64.1%), p50 1.46 m past the kerb
+#   drawn at max_shift_m 3.0      924 (73.2%)   over_shift 211   in_carriageway 128
+#   drawn at max_shift_m 6.0      992 (78.5%)   over_shift   7   in_carriageway 264
+#
+# 🔴 **3.0 rather than signs' 6.0, and the sweep above is the argument.** Going to
+# 6.0 converts 204 over-shift refusals into pushes — and 136 of them then land in
+# another edge's ribbon and are refused anyway, so it buys **68 posts for a 6 m
+# lateral move**. That is `signs.py`'s "a post on the wrong street", and a lamp
+# column is 10 m tall and part of a regular row, so a mis-registered one is more
+# visible than a mis-registered sign rather than less.
+#
+# ⚠️ The sweep above is measured with a scratch host; the stage's own join adds
+# `too_far` and `no_ribbon`, so it ships **897** rather than 924. `lamps.json` is
+# the live count and these are the shape of the trade.
+# The minimap's harbour and parks (`pipeline/basemap.py`, 2026-09-24, the
+# user's call: "what does an ordinary GPS show that we are missing"). Read off
+# iB1000's own published domains, beside the lamps and the street types.
+basemap:
+  source: topography
+  member: "{tile}/{tile}.gdb"
+  # The map's span: it shows the water the car can see. The fetch downloads
+  # this far (`tiled_sources.topography.fetch_margin_m`), and `config.py`
+  # refuses a reach past it — a missing sheet would read as open sea.
+  reach_m: 320.0
+  shoreline:
+    layer: Shoreline
+    fields:
+      type: SHORELINETYPE
+    # The published domain: `SWA` Sea Wall, `HWM` High Water Mark, `BRE`
+    # Breakwater — the three that bound the harbour.
+    types: [SWA, HWM, BRE]
+    # The two that are built (`P3-101`, `Q250`): the ground stops at a sea wall
+    # or a breakwater in a vertical face down to `seabed_m`. A high-water mark
+    # is a natural shore and slopes from the line.
+    hard_types: [SWA, BRE]
+  parks:
+    layer: Site
+    fields:
+      code: SITECODE
+    # The published domain's open space: `PAR` Park / Garden, `PLA`
+    # Playground, `SOA` Sitting-out Area, `SGR` Sports Ground, `PRO` Promenade.
+    # Victoria Park is one `PAR` of 188,001 m².
+    codes: [PAR, PLA, SOA, SGR, PRO]
+  buildings:
+    layer: Building
+    fields: {}
+  seal_m: 40.0
+  land_cover: 0.01
+  simplify_m: 1.0
+  # The world's water plane (2026-09-25, the user's call): `water.glb`, the
+  # same sea as the map's, drawn flat at this height. Mean sea level is about
+  # +1.3 m above Hong Kong Principal Datum (Hong Kong Observatory, "Tidal
+  # Information": MSL 1.3 mPD at Quarry Bay), and game y = 0 is the Principal
+  # Datum (`GameTransform.origin_elevation`), so 1.3 puts the harbour where the
+  # tide tables put it. A fact about the city, not a dial.
+  water_level_m: 1.3
+  # Where the tile stage sinks the ground under the sea, in game metres.
+  # 🔴 **The sheets' terrain over the harbour is not flat** — 1.1–4.2 m over Wan
+  # Chai's sea at a 4 m grid, against 2.7–4.9 m on the land within 12 m of the
+  # shore (both measured on the shipped LOD0 tiles, 2026-09-25) — so a plane
+  # laid over the ground as shipped shows grey through the blue at 3.0 m (9.6%
+  # of the sea) and floods the promenade at 3.5 m (~40% of the shore band).
+  # Sinking the ground under the sea polygon is what lets the water sit at sea
+  # level and meet the published shoreline. -3.0 is shallow for a harbour that
+  # is 10 m deep off Wan Chai, and deliberately: the drop from the quay is what
+  # a driver sees, and the terrain triangles that straddle the shoreline slope
+  # down over their own width, so a deeper bed is a longer beach, not a wall.
+  seabed_m: -3.0
+  water_material: sea_water
+  # The parks in the world (2026-09-25, the user's call): the tile stage paints
+  # every ground vertex inside the document's `parks` in this colour, beside the
+  # sink under the sea. No mesh of its own — the ground already is one.
+  park_material: park_grass
+  # The face a built shoreline is cut to (`P3-101`): the wall's own colour,
+  # since the paving it stands under is a top and this is a side.
+  quay_material: concrete_sooty
+  # The land in the frame that no region's tiles draw (`P3-101`): breakwaters
+  # and the far side of a typhoon shelter, which stood as bare background
+  # across the water. A flat slab, walled like a quay on every sea edge — the
+  # sheets' terrain is not read out there, so nothing slopes.
+  # 2.6 is the median top of Wan Chai's own cut quay (2.62 m over 1,126 faces,
+  # 2.05-3.4 m at the quartiles), so the slab meets the region near its level.
+  land_level_m: 2.6
+  # ⚠️ Authored: the frame reaches 320 m past the region on every side, the
+  # hillside included, and only the land that bounds the drawn water is wanted.
+  land_within_m: 250.0
+  land_material: concrete_paving

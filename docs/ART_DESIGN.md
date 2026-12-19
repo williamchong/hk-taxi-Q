@@ -21,7 +21,7 @@ mesh per tile, which is what holds draw calls (`PROGRESS.md` owns the budget fig
 ## Palette
 
 **The rule (`Q33`):** every authored colour is a real material's diffuse albedo and declares the
-published range it comes from. The `materials:` table in `etl/config/hong_kong.yaml` holds every
+published range it comes from. The `materials:` table in `etl/config/hong_kong/materials.yaml` holds every
 colour the city ships and is the authority; `buildings:` and `roads:` reference entries by name.
 `config.py` refuses a colour outside its `bounds:`, an unused material, and
 `test_no_colour_escapes_the_materials_table` fails on a `#rrggbb` anywhere else.

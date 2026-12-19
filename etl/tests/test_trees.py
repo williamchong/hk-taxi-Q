@@ -14,9 +14,8 @@ from typing import Any
 
 import numpy as np
 import pytest
-import yaml
 
-from pipeline.config import CONFIG_PATH, _materials, _MaterialTable
+from pipeline.config import _materials, _MaterialTable, read_document
 from pipeline.config_blocks.trees import _trees
 from pipeline.railings import facing_away
 from pipeline.trees import (
@@ -94,7 +93,7 @@ def test_kind_is_read_off_the_genus(hong_kong, species: str | None, kind: str) -
 )
 def test_block_refuses(mutate, message: str) -> None:
     # The shipped block with one thing broken, so each refusal is the only fault.
-    document = yaml.safe_load(CONFIG_PATH.read_text())
+    document = read_document()
     table = _MaterialTable(_materials(document["materials"], "materials"))
     body = copy.deepcopy(document["trees"])
     mutate(body)

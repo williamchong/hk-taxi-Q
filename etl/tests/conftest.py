@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import yaml
 
-from pipeline.config import CONFIG_PATH, load_config
+from pipeline.config import CONFIG_PATH, load_config, read_document
 from tests.helpers import CITY_YAML, NULL_SENTINELS, game_to_source, line_wkb, write_layer
 
 
@@ -256,7 +256,7 @@ def rewrite(tmp_path: Path):
     """
 
     def _rewrite(mutate) -> Path:
-        document = yaml.safe_load((CONFIG_PATH).read_text(encoding="utf-8"))
+        document = read_document()
         mutate(document)
         path = tmp_path / "hong_kong.yaml"
         path.write_text(yaml.safe_dump(document), encoding="utf-8")

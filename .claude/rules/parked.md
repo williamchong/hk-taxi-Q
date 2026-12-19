@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/parked.yaml"
   - "etl/pipeline/parked.py"
   - "etl/pipeline/config_blocks/parked.py"
   - "etl/tests/test_parked.py"

@@ -54,7 +54,7 @@ FONTS = ROOT / "game" / "assets" / "authored" / "fonts"
 TUNING = ROOT / "game" / "tuning"
 MENU_TEXT = TUNING / "menu_text.json"
 SCRIPTS = ROOT / "game" / "scripts"
-CITY_CONFIG = ROOT / "etl" / "config" / "hong_kong.yaml"
+CITY_CONFIG = ROOT / "etl" / "config" / "hong_kong" / "signboards.yaml"
 
 HEI_OUT = FONTS / "NotoSansHK-subset.ttf"
 BRUSH_OUT = FONTS / "TaxiAceBrush-Medium.ttf"

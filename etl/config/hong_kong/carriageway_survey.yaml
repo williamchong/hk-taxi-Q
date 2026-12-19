@@ -1,0 +1,330 @@
+# Where the carriageway edge is *published*, for tools/carriageway_margin.py.
+# Read by the build since Q95 — pipeline/carriageway.py runs the same survey to
+# publish width_m. Q57 established that the width this project calls
+# unpublished is published twice over, and both sources are already on disk.
+#
+# ⚠️ Two entries, and that is the point rather than belt-and-braces. Q57 traced
+# four wrong "no source publishes that" claims to one mechanism: a fact measured
+# against a single dataset and then generalised to the estate. Reading one
+# margin layer and calling the result "the width" would be that same step.
+#
+# ⚠️ Three-letter codes are traps across these two files. `RM` is *Road margin*
+# in iB1000 and a *road-marking code prefix* in the Traffic Aids Drawings; `TW`
+# is *Tramway* in one and *tactile warning strip* in the other. Every code the
+# tool matches on comes from this block, never from a literal in the tool.
+carriageway_survey:
+  # Which elevation levels the width survey walks (Q103).
+  #
+  # 🔴 Level 1 reads its width from the DECK, never from the publishers below.
+  # Their lines are a 2D plan projection, so a ray from a deck centreline finds
+  # the kerb of the street underneath: they license 5 of 45 level-1 edges and 2
+  # of those 5 would publish a width WIDER than the deck, making the overhang
+  # worse on the very population a widening exists to fix. The model is the only
+  # source that knows where a viaduct deck is, and roads.py already reads it.
+  #
+  # ⚠️ Level -1 is left out. Q103 measured the tunnels clear of their bores
+  # after floor_by_elevation_level gained a -1 key, and a bore has no deck for
+  # this walk to find — sampling one would read the tunnel roof or nothing.
+  levels: [0, 1]
+
+  # How close an independent reading must land to a HyD strip width before that
+  # strip is published (Q128). Leave the key out and no strip is published at
+  # all: the reading is a candidate, and the agreement is the licence.
+  #
+  # 🔴 Alone the strip is NOT better than the invented lanes x lane_width_m it
+  # would replace. Q127 graded it at |p90| 2.53 m against the ray survey's own
+  # widths and 4.69 m on the short edges it exists to serve, against today's
+  # 4.14 / 4.56 — which is why nothing shipped at Q127 and why this key is an
+  # agreement tolerance rather than a switch.
+  #
+  # 🔴 A TRADE CURVE, not a plateau, which is why it is data and not a constant.
+  # Q127 swept it on Wan Chai and read |p90| 0.75 / 1.23 / 1.58 m at 11.3 /
+  # 21.8 / 34.9% reach for 0.5 / 1.0 / 2.0 m. There is no value the numbers pick
+  # out; 1.0 m buys about a fifth of the unmeasured network at roughly a
+  # quarter of today's error, and a city with denser paint could afford tighter.
+  #
+  # ⚠️ Not a bar to retune when a count disappoints. Loosening it publishes more
+  # widths that agree with less, and the counter that says so is
+  # `strip_unconfirmed` in the roads stage's own log.
+  confirm_within_m: 1.0
+
+  # What TD's Transport Planning & Design Manual Vol 2 Ch 3 (March 2026) permits
+  # a carriageway to be. READ, not fetched — see DATA_SOURCES.md, which carries
+  # the table and the reason nothing in etl/ downloads it.
+  #
+  # 🔴 These bound the instrument. They never assign a width. A width taken from
+  # a road's class would be authoring policy with better provenance, which is
+  # the move `roads.lanes_by_min_speed_limit_kph` already makes and the one Q95
+  # was opened about.
+  width_bounds:
+    # The widest urban carriageway in the manual:
+    #   13.5 m  four-lane single carriageway         (Table 3.4.2.1)
+    # + 3.0 m   optional parking strip beside it     (3.4.2.6)
+    # = 16.5 m
+    # 3.4.4.1's curve widening (15.8 m under a 150 m radius) is inside this and
+    # needs no term of its own. Above it a two-sided ray has crossed a median, a
+    # 5.5 m tram reserve (3.4.2.3) or a junction mouth.
+    #
+    # ⚠️ It is a plausibility bound and NOT a confound filter. Two opposed
+    # carriageways summing to 13 m are a legal four-lane single carriageway and
+    # pass this cleanly; what separates them is the off-centre column, because
+    # 621 of the region's 737 level-0 edges are one-way.
+    max_m: 16.5
+
+    # Table 3.4.2.1's two-lane single-carriageway minimum.
+    #
+    # ⚠️ REPORTED, never refused. The table is headed *Minimum* and 3.4.2.2 lets
+    # widths fall below it "on economic or other grounds"; Wan Chai is full of
+    # genuinely sub-standard back streets. Refusing here would delete them and
+    # publish a region that agrees with TD's minimum by construction — the
+    # ceiling's trap, inverted.
+    min_m: 7.3
+
+    # One through lane, 4.3.9.8's narrow end. Below this the ray has landed on
+    # a hatched island or a bay line rather than the far kerb, and the reading
+    # is not a carriageway at all. This one IS a refusal, and it is safe to
+    # gate on precisely because it refuses almost nothing.
+    hard_min_m: 3.0
+
+    # 4.3.9.8 — a through traffic lane is 3.0-3.65 m, exclusive of hard strips.
+    #
+    # 🔴 A bracket, and deliberately NOT `roads.lane_width_m`. Dividing a
+    # measured width by the authored 3.2 would make this instrument agree with
+    # the constant under test by construction, which is Q72's tautology one
+    # dimension over. The bracket is ambiguous on much of the network and that
+    # ambiguity is published rather than resolved by fiat.
+    lane_m: [3.0, 3.65]
+
+    # ── Splitting a one-way span back into two carriageways (Q95 follow-on) ──
+    #
+    # Everything above bounds a SPAN. 621 of the region's 737 level-0 edges are
+    # one-way, so on most of the network the centreline sits inside one
+    # carriageway and the two-sided ray crosses the opposed one as well. The
+    # three below bound the PARTS: one carriageway, the thing between them, and
+    # how anti-parallel two centrelines must run to be read as a pair at all.
+
+    # Table 3.4.2.1, dual carriageway, four lanes, Trunk Road — the widest
+    # single carriageway of a pair the manual permits.
+    #
+    # 🔴 A DIFFERENT COLUMN from max_m's, and that is the point. max_m 16.5 is
+    # a four-lane *single* carriageway plus a parking strip; a decomposed half
+    # is by definition a *dual* carriageway, and the manual publishes a tighter
+    # ceiling for it. Reading the single column at both scales would bound the
+    # half by a figure it could never reach.
+    dual_max_m: 14.6
+
+    # Table 3.4.2.1, the SAME dual column's other end — a two-lane dual
+    # carriageway for a Primary, District or Local Distributor. The narrowest
+    # opposed carriageway the manual permits.
+    #
+    # 🔴 It bounds the room a span leaves BEYOND the edge's own carriageway,
+    # never a carriageway itself. `2 x the near ray` is what the edge sits in;
+    # subtract it from the span and what is left is the space an opposed
+    # carriageway would have to occupy. Under `hard_min_m` there is not one
+    # through lane of it, so the ray stopped at the far kerb of the road it was
+    # walking and the span IS this edge's width. At or above this figure there
+    # is room for the narrowest dual carriageway TD publishes, so the span may
+    # have crossed a median and stays a span. Between the two nothing is read.
+    #
+    # ⚠️ The middle band is not indecision to tune away — it is the honest
+    # answer for a reading with room for a lane but not a carriageway, and it is
+    # what keeps a real counter-example out of the published widths. Q95 records
+    # TONNOCHY ROAD e130/e142 at a 16.7 m span with halves of 6.43 and 11.78,
+    # "not a ray that stayed put"; a single threshold anywhere in this gap would
+    # publish that span as somebody's carriageway width.
+    #
+    # ⚠️ Distributors only. The Trunk Road row of the same column is 7.3 m, so
+    # this is the permissive end and a span is called crossed as readily as the
+    # manual allows. Refusing more here would publish more widths, which is the
+    # direction an instrument grading its own project must not lean.
+    dual_min_m: 6.75
+
+    # 3.4.2.3 — a double-track tram reserve requires 5.5 m, the widest
+    # separator transcribed in DATA_SOURCES.md.
+    #
+    # ⚠️ REPORTED, never refused, and the reason is that a wide residual is
+    # AMBIGUOUS where a negative one is not. Negative means the two halves plus
+    # their separator exceed the span that contains them, which cannot be true
+    # and is the decomposition failing. Wide means either a real median or a
+    # centreline this instrument has mis-centred, and nothing here can tell
+    # those apart — so it is published as a distribution and read, not gated.
+    # ⚠️ A distribution sitting above this is a finding about a central-reserve
+    # clause nobody has transcribed, which is a DATA_SOURCES.md change and not
+    # a bar to raise.
+    median_max_m: 5.5
+
+    # How far off anti-parallel two centrelines may run and still pair.
+    #
+    # 🔴 The one value in this block with NO clause behind it, so it is swept
+    # rather than chosen and the sweep is published beside the table. That is
+    # not ceremony: DECISIONS.md's NO ENTRY entry rejected a pairing rule built
+    # on a free radius because its count ran 8 → 29 → 49 → 80 as the radius
+    # went 10 → 30 m. The search DISTANCE here carries no knob — it is the
+    # station's own measured far ray — and this angle is the only thing left
+    # that could behave the same way. A count that plateaus across the sweep is
+    # what says it does not.
+    #
+    # ⚠️ Refused at 90 and above in config.py, where a perpendicular side street
+    # would read as an opposed carriageway.
+    pair_bearing_tolerance_deg: 30.0
+
+  edges:
+    # Ordered by preference — the tool takes the first source that answers a
+    # station. TD's own painted edge leads: it is semantically the edge of the
+    # carriageway, where iB1000's margin is a topographic line that may follow
+    # a kerb, a wall or a lot boundary. It is far sparser, which is why the
+    # denser topographic source sits behind it rather than instead of it.
+    - name: traffic_aids
+      source: traffic_aids_drawings_gdb
+      layer: DTAD_RD_MARK_LINE
+      fields:
+        edge_type: LINETYPE
+        # ⚠️ NOT the Road Network v2 integer level. The FGDB data specification
+        # defines this only as "Relative level (e.g. A01, A02)", 3-char text,
+        # and does not enumerate the domain — so which value means "at grade"
+        # is measured below, not read.
+        elevation: ELEVATION
+      # RM1108/RM1109 EDGE OF CARRIAGEWAY, per the Index Plan drawing
+      # CT174/51-5(1)F inside the dataset's own dataspec zip. One marking, two
+      # codes.
+      codes: [RM1108, RM1109]
+      # ⚠️ Measured 2026-08-20 against the built graph, because guessing here
+      # would have been the exact Q57 mechanism — and the guess would have been
+      # wrong. Of the 317 RM1108/RM1109 features in region, taking each
+      # feature's midpoint and asking how far it sits from the nearest level-0
+      # and level-1 edge:
+      #
+      #   code   n    median to L0   median to L1   within 8 m of L1
+      #   A01   180        5.6 m          2.6 m          93%
+      #   null  126        2.7 m         11.4 m          38%
+      #   A03    11       27.4 m        218.1 m           0%
+      #
+      # A01 is the *elevated* network, not the at-grade one, despite being the
+      # commonest value. Null is at grade. A03 is neither — 27 m from any
+      # level-0 edge, so it describes nothing this instrument measures and is
+      # excluded rather than counted as a kerb.
+      #
+      # Stated as an exclusion because the at-grade value is null, which a list
+      # of included codes cannot spell.
+      #
+      # A02 was added off Mong Kok and Sha Tin (Q313), where Wan Chai has none:
+      # the same midpoint measurement, to the nearest level-0 and off-grade edge,
+      #
+      #   mong_kok  A01 224  79% nearer off-grade    A02 83  83%    null 83   4%
+      #   sha_tin   A01  59  83%                     A02 23  74%    null 28  68%
+      #
+      # and 49 of Mong Kok's 83 lie nearest a level-2 edge. A code in neither this
+      # list nor the at-grade side (null) now stops the build, naming itself.
+      # ⚠️ Sha Tin's nulls are not the street's the way Wan Chai's are: recorded,
+      # not acted on.
+      off_grade_codes: [A01, A02, A03]
+
+    # iB1000 CartoTransLine, dTransportationLineType. `RM` is "Road margin" in
+    # LandsD's data dictionary, verbatim — 56,286 segments over the six sheets
+    # the podium join has been downloading since P3-7a.
+    - name: ib1000
+      source: topography
+      member: "{tile}/{tile}.gdb"
+      layer: CartoTransLine
+      fields:
+        edge_type: TRANSPORTATIONLINETYPE
+      # ⚠️ `RMU` — "Road margin under elevated structures" — is deliberately
+      # absent, and that omission *is* the grade filter for this publisher.
+      # iB1000 has no level column, so the under-deck margin is separated by
+      # carrying its own code; leaving it out of this list excludes it. There
+      # is nothing for `off_grade_codes` to do here, and it must stay out —
+      # listing codes against a column this layer does not have is refused at
+      # load rather than silently filtering nothing.
+      codes: [RM]
+
+    # 🔴 HyD's maintained carriageway, as an AREA (`Q94`). Third in preference
+    # and not first, though it is the most authoritative reading of the three:
+    # `Q95`'s figures were all measured against the two line publishers, and
+    # putting this ahead of them re-baselines the lot. Measured, with it second:
+    # `e503` STEWART ROAD moved 10.536 -> 10.462 m and `e119` TONNOCHY ROAD's
+    # published 16.25 m was lost outright.
+    #
+    # 🔴 **Third does NOT mean "only where the others are silent", and the
+    # difference is measured rather than assumed.** The publisher loop runs per
+    # STATION: where the two line publishers both fail to span a station and
+    # this one does, its reading joins that edge's sample — including on edges
+    # they have already licensed. So it adds 33 edges *and* refines 50, shifting
+    # their medians by p50 **0.019 m** (p90 0.300, max 2.035 on `e134` HENNESSY
+    # ROAD), and `e373` GLOUCESTER ROAD's 15.00 m falls out of the bounds
+    # entirely once its extra stations are in the median. What third *does*
+    # guarantee is that this publisher never OVERRIDES a station the other two
+    # answered — it only fills ones they left empty.
+    #
+    # ⚠️ **`geometry: area` is a different measurement, not a different reader.**
+    # HyD tiles Wan Chai's carriageway into 552 polygons and an internal seam
+    # between two of them is not a kerb, so `_union_boundary` drops every segment
+    # two polygons share. Without it a ray stops at the nearest seam and reports
+    # a plausible, wrong width.
+    - name: hyd_pavement
+      source: pavement_polygon
+      # `pyogrio` names a GeoJSON layer after the filename stem, so this tracks
+      # `paged_sources.pavement_polygon.filename`.
+      layer: INV_PG
+      fields:
+        edge_type: FEAT_TYPE
+        elevation: LVL
+      # `1 = Carriageway` in the layer's own coded-value domain, published in the
+      # service metadata rather than in a separate specification. The domain is
+      # transcribed in DATA_SOURCES.md; the other eleven codes are footway,
+      # traffic island, run-in and car park, none of which is a carriageway edge.
+      # ⚠️ Quoted because the field is a SmallInteger and the comparison is on
+      # `str()`, as it is for the two publishers above.
+      codes: ["1"]
+      # `LVL` 0 is ground level. ⚠️ Stated as an exclusion for the reason the two
+      # publishers above state theirs — but NOT for their reason that at-grade is
+      # the unmarked case. Here the domain is fully published and complete, so
+      # this is the one grade filter in the block that could have been written as
+      # an inclusion. It is not, so that all three read the same way.
+      off_grade_codes: ["1", "2", "3", "-1", "-2", "-3"]
+      # The ground has a value here, where TD's is null (Q313).
+      at_grade_codes: ["0"]
+      geometry: area
+
+  # 🔴 LANE LINES, read by `tools/width_evidence.py` ONLY (`Q127`) — the build
+  # never opens this list, so it moves no byte of any bundle. Same shape as
+  # `edges` above because it reads the same publisher the same way; a different
+  # key because a lane line is not a carriageway edge and must never be cast at
+  # as one. The spacing between two painted lines abreast IS a lane width, and
+  # it is the one width reading in the estate that owes nothing to a kerb.
+  #
+  # ⚠️ **The family is every line TD paints BETWEEN two lanes, not only the one
+  # named "lane line".** Codes and layers as `CT174/51-5(1)F` names them and as
+  # counted at grade in Wan Chai on 2026-09-18:
+  #
+  #   layer                 code     name (index plan)         at grade
+  #   DTAD_RD_MARK_LINE     RM1001   DOUBLE WHITE LINES             142
+  #   DTAD_RD_MARK_LINE_C   RM1002   double line, one broken         47
+  #   DTAD_RD_MARK_LINE_C   RM1003   double line, one broken         50
+  #   DTAD_RD_MARK_LINE_C   RM1101   LANE LINE                      200
+  #   DTAD_RD_MARK_LINE_C   RM1102   LANE LINE                        3
+  #   DTAD_RD_MARK_LINE_C   RM1103   CENTRE LINE                      4
+  #   DTAD_RD_MARK_LINE_C   RM1104   WARNING LINE                   406
+  #
+  # ⚠️ **`RM1004` is left out** — `road_marks` records its spacing as VARIABLE,
+  # so its two lines are not a fixed pair — and **`RM1108`/`RM1109` are left
+  # out** because they are the carriageway's edge, which `edges` already reads;
+  # counting one as a divider would add a lane that is a kerb strip.
+  lane_lines:
+    - name: lane_lines_c
+      source: traffic_aids_drawings_gdb
+      layer: DTAD_RD_MARK_LINE_C
+      fields:
+        edge_type: LINETYPE
+        elevation: ELEVATION
+      codes: [RM1002, RM1003, RM1101, RM1102, RM1103, RM1104]
+      # `traffic_aids` above measured A01 and A03 as off-grade on the sister
+      # layer; the same relative-level column, so the same exclusion.
+      off_grade_codes: [A01, A02, A03]
+    - name: double_white
+      source: traffic_aids_drawings_gdb
+      layer: DTAD_RD_MARK_LINE
+      fields:
+        edge_type: LINETYPE
+        elevation: ELEVATION
+      codes: [RM1001]
+      off_grade_codes: [A01, A02, A03]

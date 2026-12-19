@@ -1,5 +1,7 @@
 ---
 paths:
+  - "etl/config/hong_kong/clearance.yaml"
+  - "etl/config/hong_kong/fence.yaml"
   - "etl/pipeline/fence.py"
   - "etl/tests/test_fence.py"
   - "etl/tests/test_make_barrier.py"

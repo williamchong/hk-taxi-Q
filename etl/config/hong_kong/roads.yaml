@@ -1,0 +1,609 @@
+# How P1-3 turns Road Network v2 into a drivable graph.
+#
+# The `fields:` maps below exist because column names are the Transport
+# Department's schema, not a fact about roads (hard rule 3). The pipeline asks
+# for a role — "the travel direction" — and this file says which column holds it.
+# Every value is verified in docs/DATA_SOURCES.md against the published data
+# specification shipped in `road_data_dictionary`.
+roads:
+  source: road_network_gdb
+
+  centrelines:
+    layer: CENTERLINE
+    fields:
+      # Ordinal grade-separation level, not a height. See elevation_levels.
+      elevation: ELEVATION
+      travel_direction: TRAVEL_DIRECTION
+      # Unique per centreline in the published data, which is what lets the
+      # speed-limit and bus-lane layers below join by key rather than by
+      # linear referencing along a route.
+      route: ROUTE_ID
+      name_en: STREET_ENAME
+      name_zh: STREET_CNAME
+      # The street code, which the topographic map's street centrelines carry
+      # too: the key `street_class` below joins on.
+      street_code: ST_CODE
+
+  turns:
+    layer: TURN
+    fields:
+      first_edge: EDGE1FID
+      first_end: EDGE1END
+      second_edge: EDGE2FID
+
+  speed_limits:
+    layer: SPEED_LIMIT
+    fields:
+      route: ROAD_ROUTE_ID
+      # Text with units, e.g. "70 km/h".
+      speed_limit: SPEED_LIMIT
+
+  bus_lanes:
+    layer: BUS_ONLY_LANE
+    fields:
+      route: ROAD_ROUTE_ID
+
+  # Which class of street each edge is — the minimap draws main roads apart
+  # (2026-09-24, the user's call). ✅ Read off the PUBLISHED domain: iB1000's
+  # `StreetCentreLines.STREETTYPE` is a coded-value domain inside every sheet's
+  # geodatabase (`HIG` Highway, `TUN` Tunnel, `ROB` Road Bridge, `SLR` Slip
+  # Road, `MAR` Main Road, `SER` Secondary Road, `TRA` Track, `RER` Restricted
+  # Road), beside the same `ST_CODE` the centrelines carry. Joined by that key,
+  # and by the nearest same-code segment to an edge's middle where one code
+  # carries two types. ⚠️ As published: Lockhart, Jaffe and Harbour Road are
+  # `SER`, and so they draw.
+  street_class:
+    source: topography
+    member: "{tile}/{tile}.gdb"
+    layer: StreetCentreLines
+    fields:
+      street_code: ST_CODE
+      type: STREETTYPE
+    classes:
+      main: [HIG, TUN, ROB, SLR, MAR]
+      minor: [SER, TRA, RER]
+    # The two publishers draw one street's centreline metres apart, and a dual
+    # carriageway as one line in the map and two in the network; past this the
+    # nearest same-code segment is another stretch of the street, not this one.
+    max_distance_m: 30.0
+
+  # No-stopping restrictions (`P3-13`, closes `Q54`). ⚠️ **This layer does not
+  # join by key.** SPEED_LIMIT and BUS_ONLY_LANE above carry ROUTE_ID, which is
+  # unique per centreline; NSR carries ST_CODE_1..6 — the *street* codes it runs
+  # along, and a street is many centrelines. So the join is geometric, and
+  # `pipeline/kerbside.py` is where it lives.
+  kerbside_restrictions:
+    layer: NSR
+    fields:
+      vehicle_type: VEHICLE_TYPE
+      time_zone: TIME_ZONE
+
+    # Data specification: 1 = all motor vehicles, 2 = taxis, 3 = PLBs,
+    # 4 = goods vehicles, 5 = others.
+    #
+    # ⚠️ **Only 1 is a painted line.** A restriction on taxis, minibuses or
+    # goods vehicles is posted on a sign; painting it on the kerb would assert
+    # on the road something the source puts on a pole. That is 33,074 m of the
+    # region's 44,220 m — the population `Q54` measured before this field was
+    # read, which is why its over-paint figure was 3x rather than the real 4.0x.
+    #
+    # ✅ **5 "Others" was refused until `Q56`, and it is paint.** `P3-13`
+    # refused it because the specification names no class — verified again on
+    # the cached `rdnet_dataspec`, which really does say only "5 – Others" — and
+    # asserting a restriction on an unnamed class was the invention `P3-13`
+    # existed to remove. What settled it was a *second* source rather than a
+    # re-reading of this one: the Transport Department's Traffic Aids Drawings
+    # v2 draw the restriction lines as they are painted, and **93.9% of this
+    # region's code-5 metres carry one** (7,910 m of 8,422 m), 96% of them the
+    # single-yellow `RM1041`. The class stays unnamed; what is now known is that
+    # TD paints a line there, which is the only question this stage asks.
+    # `tools/kerbside_source_audit.py` is that measurement, repeatable.
+    #
+    # ⚠️ **2, 3 and 4 stay refused, and the same drawing is why the reason had
+    # to change.** "A restriction on taxis, minibuses or goods vehicles is a
+    # sign" is not what the drawings show — code 2 is 100% covered by a painted
+    # line and code 4 is 90.2%. They stay out because a *class-specific*
+    # restriction is not a plain yellow line and this codec has no way to say
+    # which class: painting one as an ordinary double yellow would assert on all
+    # motor vehicles what the source restricts for goods vehicles. That is a
+    # codec limit, not a fact about the road, and it is 2,847 m in region.
+    painted_vehicle_types: [1, 5]
+
+    # Data specification: 1 = 24 hours, 2 = 8-10 am and 5-7 pm, 3 = 7 am to
+    # 7 pm, 4 = 7 am to midnight, 5 = others. Hong Kong's road rule is the plain
+    # one — a 24-hour restriction is a double yellow, a posted-hours one a
+    # single. In region: 27,118 m double against 5,956 m single.
+    #
+    # Every code the layer can carry is listed, because an unlisted one raises
+    # rather than defaulting. EFFECTIVE_DAY is published too and is uniformly 1
+    # ("all days") across every code-1 feature in region, so it distinguishes
+    # nothing here and gets no field.
+    kinds:
+      1: double
+      2: single
+      3: single
+      4: single
+      5: single
+
+    # Pitch the restriction lines are sampled at, which is the resolution of
+    # every published run and the cell two overlapping features are deduped
+    # into. A metre is well under the shortest restriction worth drawing and
+    # well over the millimetre the geometry is published at.
+    sample_m: 1.0
+    # Under a car length, so a break this short is not a place a car can stop.
+    # The source draws plenty of them: a vehicle crossing digitised as a gap,
+    # two features meeting with a hair between them.
+    bridge_gap_m: 3.0
+    # Below this a run is sampling noise on a bend rather than a length of kerb.
+    min_run_m: 5.0
+    # ⚠️ Not a tuning value — the guard that says "this restriction belongs to a
+    # road this region does not contain", and the search radius with it.
+    # Measured against the region: offsets run to a median 2.76 m, p99 8.24 m
+    # and a worst 17.83 m, so this binds on nothing here today. It is written
+    # down so that when it does bind, it binds on something absurd.
+    max_offset_m: 20.0
+
+    # The second opinion (`Q56`). **Not read by the pipeline** — only by
+    # `tools/kerbside_source_audit.py`, which runs the block above's join over
+    # this layer instead and diffs the two answers.
+    #
+    # `DTAD_RST_ZONE_LINE` is the same restrictions drawn cartographically:
+    # where `NSR` says *what is restricted, for whom, when*, this says *what is
+    # painted, in what linetype*. That is why it can grade the kind, which
+    # nothing else in the repo can see — and why it cannot replace `NSR`, whose
+    # `TIME_ZONE` it carries as a column that is **null on all 1,763 features in
+    # this region**.
+    #
+    # The two marking codes are the Transport Department's own, defined in the
+    # index plan shipped inside the dataset's `dataspec` zip:
+    #   RM1040 (TC 515) — "NO STOPPING AT ANY TIME - YELLOW", left line
+    #                     continuous + right line continuous = a double yellow
+    #   RM1041 (TC 519) — "NO STOPPING PART TIME - YELLOW", module continuous
+    #                     = a single yellow
+    # Codes outside this table are refused by the tool rather than defaulted,
+    # for the same reason `kinds:` above lists every code it can meet. In region
+    # that leaves 196 m of `SOLID` and null linetype out of 39,292 m.
+    audit:
+      source: traffic_aids_drawings_gdb
+      layer: DTAD_RST_ZONE_LINE
+      fields:
+        line_type: LINETYPE
+      kinds:
+        RM1040: double
+        RM1041: single
+
+  # Data specification: 1 = travel permitted in both directions (default),
+  # 3 = permitted only in the digitised direction of the line feature.
+  travel_directions:
+    1: both
+    3: forward
+
+  # EDGE1END: "Y" means the turn passes through the end of the first edge,
+  # "N" through its beginning.
+  turn_at_end_value: "Y"
+
+  # The source's null sentinel for text fields. Compared after Unicode
+  # normalisation and dash folding, so this one entry also catches the
+  # full-width and en-dash spellings the Chinese name field actually uses.
+  null_values: ["-99"]
+
+  # Hong Kong signs speed limits only where they differ from the 50 km/h urban
+  # default, so the SPEED_LIMIT layer covers under 10% of the region's edges —
+  # all of them 70 or 80 km/h expressway. The default belongs here rather than
+  # in code because it is a national road rule, and the second city's differs.
+  default_speed_limit_kph: 50
+
+  # Douglas-Peucker tolerance for centreline geometry. Not cosmetic: one
+  # 51.7 m centreline in the region ships 54,330 vertices — a median segment
+  # length of 0.4 mm — and five edges hold three quarters of the region's
+  # vertices. At 0.2 m the shape is preserved to well under a lane marking.
+  simplify_tolerance_m: 0.2
+
+  # Centrelines are cut at the region boundary, and a feature that merely clips
+  # a corner leaves a stub behind. Two metres is under the shortest real
+  # centreline in the region (2.6 m) and over any stub worth keeping.
+  min_edge_length_m: 2.0
+
+  # ⚠️ Lane counts are NOT published. Verified against every field of every
+  # layer in the data specification: Road Network v2 has no lane attribute.
+  # These are authored defaults, keyed on the one thing that does correlate —
+  # a signed limit above the urban default marks an expressway. P1-4 applies
+  # the playability widening (~1.3-1.8x) on top; see docs/GAME_DESIGN.md.
+  lanes_default: 2
+  lanes_by_min_speed_limit_kph:
+    70: 3
+
+  # 🔴 **The product of these two is 6.4 m, and that is below every carriageway
+  # width Hong Kong permits.** TD's Transport Planning & Design Manual Vol 2
+  # Table 3.4.2.1 (March 2026) gives a minimum two-lane single carriageway of
+  # **7.3 m** and allows 6.75 m only *per direction* of a dual carriageway. So
+  # the authored width is not merely underived — it is outside the published
+  # range, on 720 of the region's 737 edges. `Q95`.
+  #
+  # ⚠️ **3.2 m is inside the published *lane* range and below the table's own
+  # arithmetic.** TPDM 4.3.9.8 puts a through lane at **3.0-3.65 m**; the
+  # carriageway table implies 3.375 m for distributors (13.5/4, 10/3, 6.75/2)
+  # and 3.65 m for trunk roads (14.6/4). 3.2 is legal and small. It is left
+  # alone deliberately: raising it moves every ribbon in the region, which is
+  # `Q95`'s decision and not a number to change in passing.
+  lane_width_m: 3.2
+
+  # Hand-authored. These are the streets the Hong Kong Tramways route uses
+  # inside the region, including the Happy Valley branch. docs/GAME_DESIGN.md
+  # treats trams as the highest-leverage single object in the game, so this
+  # list earns the attention; it does not earn being invented.
+  #
+  # ⚠️ This block used to say "no dataset marks tram tracks". That was wrong,
+  # and Q57 corrected it on 2026-08-20. iB1000 publishes tramway centrelines —
+  # CartoTransLine, TRANSPORTATIONLINETYPE = TW, "Tramway" in LandsD's own data
+  # dictionary, 168 parts over the six sheets this region already downloads —
+  # and RailwayPolygon carries the same extent as 62 polygons. Traffic Aids
+  # Drawings adds the RM1034 TRAM LANE lettering and the RM1045/RM1046 stop
+  # markings, and CSDI publishes 19 tram stops inside the region.
+  #
+  # ⚠️ Sourcing it is not a one-line swap, which is why this list still stands.
+  # A tram line has no street name of its own, so it reaches one through a
+  # nearest-centreline join, and a naive join lands 35 samples on MARSH ROAD
+  # and 16 on CANAL ROAD FLYOVER — the flyover is above the track it matches.
+  # The list below is not shown wrong by any of that. What was wrong was the
+  # claim that nothing could check it. See docs/DECISIONS.md Q57.
+  tram_streets:
+    - JOHNSTON ROAD
+    - HENNESSY ROAD
+    - YEE WO STREET
+    - CAUSEWAY ROAD
+    - PERCIVAL STREET
+    - RUSSELL STREET
+    - WONG NAI CHUNG ROAD
+
+  # How P1-4 draws the graph as a ribbon. Art direction and playability, not
+  # anything the source says — see docs/ART_DESIGN.md "Roads".
+  surface:
+    # docs/GAME_DESIGN.md fixes the widening range at ~1.3-1.8x: real Wan Chai
+    # street widths are unforgiving at arcade speeds. Measured consequence, and
+    # the reason 1.6 was picked over 1.3: the region's six opposed carriageway
+    # pairs sit 1.49-6.82 m apart, and at 1.6x every one of them overlaps into a
+    # single continuous surface. At 1.0x the widest pair leaves a 0.42 m slot
+    # down the middle of Lockhart Road.
+    # 🔴 A FLOOR in metres since Q95, not a multiplier on width_m. It was a
+    # multiplier while every width_m was the same invented 6.4 m; against a
+    # MEASURED width a multiplier is the wrong shape, because it over-widens the
+    # streets that are already wide and under-widens the narrowest. What
+    # GAME_DESIGN.md asks for is a minimum, and this is that minimum.
+    #
+    # ⚠️ 10.24 is exactly what the old 6.4 x 1.6 drew, so on an authored width
+    # this rule is INERT and the whole re-baseline is confined to the streets the
+    # survey found wider than it. That is what made the change affordable, and
+    # it is the ratchet: the floor landed on its own first and moved no byte.
+    #
+    # 🔴 0.0 SINCE P3-33c (Q129), ON THE USER'S CALL: "we removed road widening
+    # exactly to make stuff trivial". A level-0 ribbon's rails are now its
+    # TERRITORY — the carriageway HyD drew, nearest this centreline — so the floor
+    # no longer sets the drawn width of any road a region reaches. What it still
+    # sets is `_WIDTH`: the junction trim radius, and the plain ribbon of a run
+    # past its region's rectangle. Whether a city at its true widths plays well
+    # is judged from the seat (P3-33f); 10.24 is the value to come back to.
+    floor_default_m: 0.0
+    # Expressways are already drawn wide by their three lanes, and lifting them
+    # to the same floor pushes the deck through the buildings beside it. 12.48 is
+    # what 9.6 x 1.3 drew.
+    # 🔴 0.0 with `floor_default_m` since P3-33c: a floor on expressways alone
+    # would be the widening kept on the one class of road already drawn widest.
+    # The key stays so the precedence it carries is still a rule; 12.48 is the
+    # value to come back to.
+    floor_by_min_speed_limit_kph:
+      70: 0.0
+    # Structure is drawn at its authored width, because both arguments above are
+    # at-grade arguments and neither survives the trip onto a deck. The slot
+    # argument: at grade a gap between opposed carriageways shows the void where
+    # unshipped terrain would be, but on a flyover it shows the deck, which P2-7
+    # put under the ribbon and which the tiles do ship. The room-to-drive
+    # argument: a viaduct is a parapet-to-parapet fixed width in the real city,
+    # and a driver reads the guardrail as the edge whatever the asphalt does.
+    # Measured on Wan Chai, sampling the ribbon across its full drawn width on a
+    # 2.0 x 0.5 m grid and counting a cell as supported when INFRASTRUCTURE has
+    # an upward face within +/-1.0 m: 20.1% of off-grade carriageway hung in air
+    # before, 10.2% after, and the drawn area fell 31%. The remainder is a
+    # separate defect and no width rule reaches it — Q22.
+    # 0.0 is "draw it at its own width" — the floor's way of saying what the
+    # 1.0x multiplier used to say, and the same measured argument stands.
+    #
+    # -1 carries the same argument and was left out until 2026-09-02, when a
+    # drive up the FLEMING ROAD ramp turned into a sweep of the whole off-grade
+    # network. A tunnel bore is a fixed width in the real city exactly as a
+    # viaduct is, and more so: there is no verge to spill onto. The omission was
+    # never a decision — `Config.floor_for`'s own docstring already claimed
+    # "levels 1 and -1 exactly as P2-7 measured them" while -1 fell through to
+    # `floor_default_m` and 15 tunnel edges were drawn at 10.24 / 12.48 m.
+    # Measured before the change with the clearance walk opened to off-grade
+    # (`clearance.walk(levels=...)`, which ships nothing): `e489`
+    # CENTRAL-WAN CHAI BYPASS TUNNEL kept **0.25 m** clear of a 10.24 m ribbon.
+    #
+    # ⚠️ Level 2 is declared in `elevation_levels` and no edge in this region
+    # uses it, so it is deliberately NOT given a rule here: the argument would
+    # be the same and the measurement does not exist, and this file's floors are
+    # all measured. A second deck arriving is what should add it, with a number.
+    floor_by_elevation_level:
+      -1: 0.0
+      1: 0.0
+
+    # Q23. The rule above is keyed on the edge, and a road does not become a
+    # bridge at an edge boundary: P2-7 lifted 16 level-0 edge ends onto the
+    # ramps they physically sit on, which left 1,070 m of level-0 centreline
+    # across 28 edges standing on structure at the full 1.6x — worst at the WAN
+    # CHAI INTERCHANGE approaches (94, 94, 78 m) and HUNG HING ROAD FLYOVER
+    # (72 m). Not a tail: every metre of it was widened. Reported from the
+    # driver's seat before it was measured. Same value as the level rule and for
+    # the same reason — a deck ends at a parapet — but applied per station,
+    # where roads.py publishes `on_structure`.
+    floor_on_structure_m: 0.0
+    # How much of the approach the widening is given up over, so the ribbon is
+    # already narrow when it reaches the deck. 15 m against a 10 m station
+    # spacing (deck.resample_m) puts one or two stations inside the blend. At
+    # 0 the carriageway edge and its kerb jog ~1.9 m sideways in one station on
+    # a two-lane street, which reads as a modelling error rather than as a
+    # bridge; much beyond 20 m and the narrowing starts before anything on the
+    # ground explains it.
+    structure_taper_m: 15.0
+
+    # Low and mountable by design. The lip also gives the carriageway a visible
+    # edge, which matters more here than usual: the terrain is too expensive to
+    # ship, so beyond the kerb there is nothing at all.
+    kerb_height_m: 0.15
+    kerb_width_m: 0.5
+
+    # Each ribbon stops this many of the widest half-width meeting at a node,
+    # and a cap fills the middle. One half-width clears the junction; the
+    # fraction stops a short link between two wide roads being eaten from both
+    # ends — 104 of the region's 797 edges are shorter than twice their own
+    # junction radius.
+    junction_trim_factor: 1.0
+    junction_trim_max_fraction: 0.35
+
+    # How far from anti-parallel two one-way ribbons may run and still be read
+    # as the two halves of one road, which is what earns them a centre line
+    # between the flows. Road Network v2 gives each carriageway of a dual road
+    # its own nodes, so the shared-endpoint rule this replaced paired 12 of the
+    # region's 621 one-way level-0 edges and left the rest drawing two
+    # overlapping ribbons with nothing between them — reported from the driving
+    # seat on HARBOUR ROAD.
+    #
+    # 🔴 The one free value in the pairing, so it is swept rather than chosen.
+    # The search DISTANCE carries no knob — it is the edge's own drawn width,
+    # which is the publish guard (`steps < 8 * lanes`) read backwards, so a
+    # candidate further off could never have published. That matters because
+    # DECISIONS.md's NO ENTRY entry rejected a pairing rule built on a free
+    # radius whose count ran 8 -> 29 -> 49 -> 80 over 10 -> 30 m.
+    #
+    #   deg   paired ends   one-sided   out of range   drew a line
+    #     5            74           3              4            70
+    #    10            84           4              5            79
+    #    20            94           4              5            89
+    #    30            98           6              5            93
+    #    45           100           6              5            95
+    #    60           106           7              5           101
+    #    75           112          10              5           107
+    #    89           122          17              5           117
+    #
+    # ⚠️ NOT a plateau, and it is not quoted as one: over the 10-75 band the
+    # count runs 1.35x. What the sweep says is that it is not the radius rule's
+    # 10x, and that the failure mode announces itself — `one-sided` is votes
+    # that were not returned, and it climbs 4 -> 17 as the bar widens, which is
+    # the pairing telling you the wide angles are matching things that are not
+    # pairs. 30 is where that is still 6, and it is the number
+    # `carriageway_survey.width_bounds.pair_bearing_tolerance_deg` was swept to
+    # for the same question in the other frame.
+    #
+    # ⚠️ Refused at 0 and at 90 or more in config.py, where a perpendicular side
+    # street inside a wide road's own width reads as that road's opposed half.
+    opposed_pair_bearing_deg: 30.0
+
+    # docs/ART_DESIGN.md: HK asphalt reads warm, not blue-grey. The kerb is the
+    # pale concrete that edges every street on the island.
+    #
+    # ⚠️ **Named from the same table as every other colour, and that is the whole
+    # point.** These two were authored here, in their own section, which is how
+    # `235aa4f` re-exposed the rest of the palette and left them behind — the
+    # section was not in the diff. Referencing the table means there is no longer
+    # a second place to forget. The argument for what each one is, and the
+    # 2.5:1 concrete-to-asphalt ratio the rule recovered, sits with them under
+    # `materials:` at the top of this file.
+    surface_material: asphalt_aged
+    kerb_material: concrete_kerb
+
+  # Where game y=0 sits for a road deck (Q11). `terrain` samples the LandsD
+  # ground mesh under each vertex, which is the only source that knows Wan
+  # Chai's ground is ~4 m above the datum rather than at it. `datum` puts
+  # every level-0 road at y=0, and is right only for a city whose sources
+  # carry no height field.
+  ground: terrain
+
+  # How Q24 follows the ground along an at-grade road, rather than sampling it
+  # only where `simplify_tolerance_m` happened to leave a vertex.
+  #
+  # The defect this closes: simplify keeps the vertices a centreline needs *in
+  # plan* — 3,553 of 175,610 here, 2.0% — and the terrain was sampled only at
+  # those. Between two of them the road is a straight chord over ground that
+  # curves, so on a crest the ground rises through it. Cosmetic until P3-10 drew
+  # and collided that ground; solid geometry in legal carriageway since.
+  #
+  # Optional, and requires `ground: terrain` for the obvious reason. Omit the
+  # block and the road is sampled at its plan vertices, which is what shipped
+  # while there was no drawn ground to disagree with.
+  ground_profile:
+    # Station spacing before sampling, as deck.resample_m below and for the same
+    # reason: the justification is the worst vertex gap, not the typical one.
+    resample_m: 10.0
+
+    # Vertical error a station must beat to be kept.
+    #
+    # Measured over the 721 level-0 edges wholly at grade, as the share of
+    # carriageway sitting under ground more than the 0.20 m sink proud of it:
+    #
+    #   today (no resample)         3,123 stations   1.797%
+    #   10 m, no thinning           6,222 (1.99x)    0.107%
+    #   10 m, thinned at 0.20       3,244 (1.04x)    0.175%
+    #   10 m, thinned at 0.10       3,506 (1.12x)    0.110%
+    #   10 m, thinned at 0.05       3,851 (1.23x)    0.107%
+    #
+    # So thinning buys what full densification buys for an eighth of the
+    # stations: most of Wan Chai is flat and needs no extra vertex, and the
+    # tolerance is what spends them where the ground actually bends. 0.10 is
+    # half the sink, so a station kept at this tolerance cannot poke through on
+    # its own. Zero keeps every inserted station.
+    #
+    # The residual 0.107% is not reachable from here at any spacing: it is the
+    # tunnel portals, where a level-0 road descends into a void that has no
+    # geometry to sample. See Q21.
+    tolerance_m: 0.10
+
+  # How P2-7 takes an off-grade carriageway's height from the structure it is
+  # built on, rather than from the flat `elevation_levels` offset. Q20 measured
+  # what that offset costs: the ribbon misses the real deck by |error| p90
+  # 4.19 m, and sits *below* it — inside the structure — in 66% of samples.
+  #
+  # Optional, and requires `ground: terrain` — both the gate and the fallback
+  # below are measured against the ground mesh. Omit the block and every level
+  # keeps its constant offset, which is all a city with no structure class can
+  # do anyway.
+  deck:
+    # Station spacing along an edge before sampling. Off-grade vertex spacing is
+    # median 10.8 m but max 446.2 m, and sampling at today's vertices alone
+    # already clears the p90 criterion — so this is justified by the *maximum*,
+    # not the p90: one 71.5 m gap on FLEMING ROAD spans structure climbing
+    # 4.25 to 5.05 m, which is the defect the P2-5 drive found. Resampling first
+    # takes the worst error from 4.84 m to under a metre.
+    #
+    # It costs the region's level-1 edges 430 vertices to 825. That is dearer
+    # than the 667 the probe predicted, because the shipped `resample` inserts
+    # stations *between* the source's own vertices rather than replacing them
+    # with an evenly spaced set — the probe's version was cheaper and quietly
+    # cut every corner it landed on.
+    resample_m: 10.0
+
+    # Two hits further apart than this are different structures rather than the
+    # two faces of one deck. Measured across the region's covered level-1
+    # stations: within one deck 0.00-2.57 m, between stacked structures
+    # 3.36-8.49 m. A 0.79 m margin — narrow, so it is a tuning value and not a
+    # constant, and a city whose decks are thicker will have to move it.
+    slab_gap_m: 3.0
+
+    # How far under the ground a sample may sit and still be a deck.
+    #
+    # Deliberately not a *minimum clearance*: level-1 ramps genuinely touch
+    # down, so 33 of the region's 645 covered stations sit within a metre above
+    # terrain and no positive threshold could tell a ramp end from a bad sample.
+    # What separates is the other side. INFRASTRUCTURE is not only elevated
+    # decks — ISLAND EASTERN CORRIDOR (e425, a 25 m stub at the region's
+    # north-east corner) samples structure at -8.31 and -8.18 m below terrain,
+    # and the next-lowest value anywhere in the region is -0.54 m. One metre
+    # sits in that 7.64 m gap and rejects exactly those two stations, which
+    # leaves e425 with no valid sample and so wholly on the fallback.
+    max_below_terrain_m: 1.0
+
+    # Where the lift of a level-0 edge that starts on a ramp stops: a structure
+    # top this close to the ground is the ground.
+    #
+    # A tolerance rather than a boundary, and it is worth saying so — the 143
+    # non-zero lifts across the region's 16 such edge ends run continuously from
+    # 0.004 m up, with no gap to sit in. So it is bounded by consequence
+    # instead: this value *is* the residual step the lift leaves behind, so it
+    # must stay well inside P2-7's 0.5 m acceptance, and it must clear the
+    # 0.1-0.2 m sampling wobble that makes those profiles non-monotone. Across
+    # 0.1-0.3 the run length moves by at most one 5 m station on 13 of the 16
+    # ends; at 0.5 one of them loses its lift entirely, and at 1.0 three do.
+    at_grade_m: 0.30
+
+    # The steepest a touchdown may be reconstructed at (Q90). INFRASTRUCTURE
+    # stops being modelled where a ramp reaches grade, so the last stretch of
+    # every touchdown is uncovered; the ribbon is ramped from the node's
+    # at-grade height to the first covered station instead of being held level
+    # in the air, and this is where that stops being a ramp.
+    #
+    # Bounded by the two populations, which are far apart. The six touchdowns
+    # this reconstructs run 1.9-6.1%, and opposed carriageways of one flyover
+    # agree with each other to within a point: FLEMING ROAD 5.3/6.1, HUNG HING
+    # ROAD FLYOVER 2.2/1.9. The worst refusal is MARSH ROAD's e248 at 24.8%,
+    # which is 0.66 m over a 1.9 m hole and no road ramps at that.
+    #
+    # Ten leaves a 4x margin over the steepest keep and refuses the defect by
+    # 2.5x, so anything from 8 to 15 gives this region the same answer. That
+    # makes it a classifier and not a tuning value - but it is still a
+    # statement about what a road can climb, so it is a city's to declare and
+    # not a constant in code. Hong Kong's own steepest public roads are around
+    # 20%, which is the other reason 10 is not close to a real ramp here.
+    touchdown_max_grade_pct: 10.0
+
+    # How far above the sampled structure the carriageway is drawn, which is the
+    # layer a real road actually is: a wearing course on a structural deck.
+    #
+    # Its size, though, is set by something else. P2-7 landed the ribbon on the
+    # deck to a median of 0.00 m against the *source* sheets — and the user's
+    # review drive then found the shipped ramp visibly sawtoothed, because P2-1
+    # decimates INFRASTRUCTURE on a 0.5 m cell and that collapse lifts the deck
+    # a median 0.04 m, p99 0.16 m and max 0.34 m above where it was sampled.
+    # Two coincident surfaces interleave: white deck through dark carriageway,
+    # and wheels riding whichever collider happens to be higher.
+    #
+    # 0.20 leaves 0.37% of stations still poking through at LOD0 and 5.4% at
+    # LOD1. 0.15 leaves 1.31%, still visible in patches; 0.25 removes it but
+    # reads as a step up onto the deck. Thicker than a real wearing course at
+    # 5-10 cm, and that is the decimation's doing rather than a modelling
+    # choice — a finer LOD0 cell would let this come back down.
+    clearance_m: 0.20
+
+    # Q19's lateral probe: how far either side of the centreline to look for a
+    # wall standing at bumper height. The four values below answer "is this
+    # carriageway bounded by structure", which is a different question from
+    # every value above it — those all ask how HIGH the road sits.
+    #
+    # 6.5 is half the widest floor the surface stage can draw (12.48 at 70 kph)
+    # plus a little. A shorter reach cannot see the wall the widest ribbon runs
+    # into, which is the whole population this exists for; a longer one starts
+    # finding the far side of the next street.
+    #
+    # ⚠️ Deliberately NOT read from surface.floor_by_min_speed_limit_kph, even
+    # though that is where 12.48 comes from. The road stage publishes
+    # roadgraph.json and the surface stage consumes it, so reaching up for the
+    # floor would invert the dependency — and it would make a fact about the
+    # road ("there is a wall here") change when a playability value moved.
+    bound_reach_m: 6.5
+
+    # Probe spacing across the carriageway.
+    #
+    # 🔴 A resolution constant in the sense Q51 means, and it does NOT converge —
+    # so the published count is a LOWER BOUND at this step and no finer, exactly
+    # as Q19's own 26 is a bound at a 1.00 m occupier bin. Swept over the region:
+    #
+    #   step   1.0     0.5     0.25    0.125   0.0625
+    #   bound  285     384     426     439     453   stations
+    #
+    # It is still climbing at 0.0625 and there is no plateau to sit on, because a
+    # finer step keeps landing on narrower slivers of wall. 0.25 is the knee
+    # rather than a convergence: halving to it gains 11%, halving again gains 3%.
+    # ⚠️ Do not quote a bounded count without this step beside it, and do not
+    # read a rise on a finer step as more wall — it is more of the same wall.
+    bound_step_m: 0.25
+
+    # The band above the ribbon a structure top must fall in to count as a wall.
+    #
+    # 0.30 is the low bound and it is load-bearing. Q23 refused a narrowing on
+    # exactly this population — "a street on an abutment is a street" — and an
+    # abutment the road rests ON answers this probe at the ribbon's own height.
+    # Everything at or under 0.30 is that case. It is the same figure as
+    # carriageway_occupancy.py's BUMPER_LOW_M and for the same reason, but the
+    # two are independent: that tool grades the shipped bundle and this decides
+    # what to build, so pinning one to the other would let the grader agree with
+    # the pipeline by construction.
+    bound_low_m: 0.30
+
+    # 2.50 is the high bound. Measured at the binding station of every blocked
+    # INFRASTRUCTURE edge, the wall tops 1.5-2.0 m above the ribbon. A flyover
+    # crossing overhead answers with its DECK top — sample_lowest_above returns
+    # a slab top, not a soffit — at 5 m or more, so the gap between the two
+    # populations is wide and 2.50 sits in it.
+    #
+    # ⚠️ Raising this past a storey narrows every ordinary street that passes
+    # under a viaduct, and that defect renders perfectly: Gloucester Road would
+    # simply be drawn narrow under Canal Road Flyover with every counter closing.
+    bound_high_m: 2.50

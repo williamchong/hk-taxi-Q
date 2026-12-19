@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/bus_routes.yaml"
   - "etl/pipeline/busroutes.py"
   - "etl/pipeline/config_blocks/busroutes.py"
   - "etl/tests/test_busroutes.py"

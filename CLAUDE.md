@@ -28,8 +28,8 @@ decisions are settled — do not re-litigate them without explicit instruction f
    usage events to PostHog through `Analytics`, off with the player's PRIVACY switch (`Q256`).
    Never couple the game to a government API, and never make the game wait on the network.
 3. **Hong Kong is the only city (`Q100`).** Its facts live in **one** place each:
-   `etl/config/hong_kong.yaml` for tuning and a publisher's vocabulary (codes, `fields:` role maps,
-   bounds, `elevation_levels`), and `etl/pipeline/hongkong.py` for the constants that *are* the city
+   `etl/config/hong_kong/` for tuning and a publisher's vocabulary (codes, `fields:` role maps,
+   bounds, `elevation_levels`), one top-level block a file (`signs.yaml`, `roads.yaml`), and `etl/pipeline/hongkong.py` for the constants that *are* the city
    (the CRS pair, drive-on-the-left, the branch sign codes). Never a second copy. Multi-**region**
    support stays (`Q6`, `Q10`); there is no second city and no `--city` flag.
 4. **All tuning values are data**, not constants in code. Handling curves, fare timers, road
@@ -145,8 +145,9 @@ one (`Q263`). A new check that replaces a warning shrinks the warning to a point
 ### Scoped checklists — `.claude/rules/`
 
 🔴 **Every other checklist lives in `.claude/rules/<name>.md` and loads ITSELF when a file in its
-`paths:` is read.** A change that arrives another way — a `hong_kong.yaml` block, `config.py` (a stage's own
-`config_blocks/<stage>.py` does load its rule; `roads.py` there serves too many to), a shared
+`paths:` is read.** A change that arrives another way — `config.py` (a stage's own
+`config_blocks/<stage>.py` and its `config/hong_kong/<block>.yaml` do load its rule; `roads.py`
+and `roads.yaml` serve too many to), a shared
 helper, a constant — loads nothing, so **match it against the trigger table in `docs/RULES.md` and
 read the rule by hand before marking work done.** `tools/battery.py --list` carries the same
 triggers with their commands. A new checklist goes in a rule file and its trigger in that table,

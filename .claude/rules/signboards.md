@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/signboards.yaml"
   - "etl/pipeline/signboards.py"
   - "etl/pipeline/signboard_text.py"
   - "game/assets/shaders/signboards_text.gdshader"

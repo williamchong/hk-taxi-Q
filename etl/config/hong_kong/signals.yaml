@@ -1,0 +1,191 @@
+# Published stop lines and give-way lines (P3-23).
+#
+# The markings under the GIVE WAY plates P3-20 put 讓 on: 74 posts told the
+# player to give way and no line on the carriageway said where. DTAD_RD_MARK_LINE
+# publishes all three transverse markings as surveyed polylines — 211 parts,
+# 1,673 m in region, every one of them straight (chord over length p50 1.0000)
+# and every one at grade (ELEVATION null on all 120 RM1011 and all 83 RM1013;
+# 6 of 8 RM1012, the other two on A01).
+#
+# ⚠️ **THE DIMENSIONS BELOW ARE TRANSCRIBED FROM THE PUBLISHER'S OWN SHEET**,
+# TD index plan CT174/51-5(1)F inside dataspec/tadrawings_dataspec.zip, which is
+# Q59's rule and it bites hardest here: the sheet is a SCAN. pdffonts returns no
+# embedded font and the page is eight indexed 2400-ppi images, so there is no
+# text layer to read and the rows below were read by eye off a 600 dpi render.
+# Q67 measured what eye-reading a sign face costs — four faces wrong out of five
+# — so each row is quoted verbatim rather than paraphrased, and they are three
+# lines of plain lettering rather than a pictogram, which is why they survive
+# the same treatment the TS faces did not.
+#
+#   1011 (TC 506)  STOP LINE      LINE WIDTH = 200, MODULE: CONTINUOUS
+#   1012 (TC 507)  STOP LINES     LINE WIDTH = 200, LINES SPACING = 300,
+#                                 UPPER LINE = CONTINUOUS, LOWER = CONTINUOUS
+#   1013 (TC 508)  GIVE WAY LINES LINE WIDTH = 200, LINES SPACING = 200,
+#                                 UPPER LINE = 600 MARK, 300 GAP
+#                                 LOWER LINE = 600 MARK, 300 GAP
+#
+# ⚠️ **LINES SPACING is the clear gap between the two lines, not a pitch**, and
+# the sheet proves it two rows above: RM1001 DOUBLE LINES publishes LINE WIDTH =
+# 150 with LINES SPACING = 100, and two 150 mm lines whose centres are 100 mm
+# apart is one 250 mm line. Only the gap reading draws a shape.
+#
+# 🔴 **THE HOST IS PICKED BY TRANSVERSALITY, NOT BY PROXIMITY.** This is the one
+# place this stage departs from arrows: and boxjunctions:, and it was measured
+# before it shipped rather than argued. Both of those take the nearest level-0
+# edge and both are right to — an arrow sits mid-lane, a box mid-junction. A stop
+# line sits at a junction MOUTH, drawn across the minor road while lying a metre
+# off the major road's kerb (RM1013 midpoint to nearest centreline: p50 1.10 m,
+# p90 3.30). Measured as |90 - angle to host|:
+#
+#   join              RM1011                        RM1013
+#   nearest edge      p50 10.8, over 30 deg 47/120  p50 16.5, over 30 deg 28/83
+#   transverse pick   p50  1.8, over 30 deg  5/120  p50  4.0, over 30 deg  8/83
+#
+#   the two disagree about the host on 53 of 120 and 36 of 83 — 44% and 43%
+#
+# The extent is published, so a wrong host does not move the paint. It moves the
+# HEIGHT, and two arms of one junction disagree about the deck by up to 0.43 m
+# where they meet (boxjunctions:), so it is a bar sunk into or floating over the
+# asphalt at the one place the player is looking.
+#
+# ⚠️ **axis_residual_deg grades a rule that optimises the thing it reports** —
+# Q58's drawn_gauge_m trap in new clothes — so roadmarks.json publishes
+# host_disagreement, chosen against naive-nearest, as the counter that can
+# actually see this regress. The residual ships too, recorded over refusals as
+# well as keeps, and is worth what that caveat leaves it worth.
+# ---------------------------------------------------------------------------
+# Traffic signal heads — REMOVED (P3-17, dropped by Q77, code removed at P3-35a)
+# ---------------------------------------------------------------------------
+#
+# 🔴 **The block was here and was removed on the user's instruction**, so this
+# city ships no signals.glb. 🔴 **And the stage, the config loader, the material,
+# the verify tool, the preview node and the tests went too, at P3-35a (Q133), on
+# the user's call: "we will re-add it much later".** `git show 3787db5` has the
+# block as it shipped; the code is at the commit before P3-35a. ⚠️ Bringing it
+# back is a PORT, not a re-declared block: it was the one point stage still on
+# the merged-mesh path, and P5-2 moved every sibling to a library + placements.
+#
+# ⚠️ **The layer was correct and was dropped anyway, which is the part worth
+# reading.** It drew 415 heads on the positions TD surveyed, both partitions
+# closed, facing_away was 0 and check.sh was green. What it could not do is
+# LIGHT UP — and a dark signal head is not a neutral depiction of a signal, it
+# is a depiction of one that is out of service, asserted 415 times.
+#
+# ⚠️ **And a lit one could not be made honest from what this repo knows.**
+# Measured before the decision: the nearest graph node to a head is p50 11.5 m
+# (max 37.9, and 16 of 132 are `endpoint` nodes rather than junctions); of the
+# 107 junctions carrying two or more heads only **18** have a cleanly opposable
+# pair of approaches, 29 have every head facing one way, and 32 have three
+# directions; and **57 of 137 junctions are partially populated**, because the
+# in-carriageway registration refuses 86 posts. So a phase plan would have had
+# to invent the junction grouping, the phase grouping, the stage order, the
+# timings and the clearance intervals — five layers on top of a facing that is
+# itself ungraded (Q62) and a vocabulary nothing defines (Q76) — and it would be
+# wrong at roughly four junctions in five, where LIGHTING MAKES THE ERROR
+# VISIBLE rather than hiding it.
+#
+# The route that can be honest is B3: P3-3's traffic needs a phase plan to stop
+# at, and the lights then render something real instead of inventing it. See Q77.
+#
+# ✅ **That route is taken (Q173, the user's instruction, 2026-10-29)**: the block
+# below is the plan, not the heads. P3-3e brings the heads back lit by it.
+
+# ---------------------------------------------------------------------------
+# Signalled junctions and their stages (P3-3a, Q173)
+# ---------------------------------------------------------------------------
+#
+# 🔴 **RM1011 IS THE SIGNAL STOP LINE, measured rather than read off a sheet.**
+# Wan Chai, nearest DTAD_TRAFFIC_LIGHT_PT head (P/S codes) to each at-grade bar:
+#
+#   code     bars   p50 m   within 15 m
+#   RM1011    120     3.9   115
+#   RM1012      6    51.9     1
+#   RM1013     83    45.7    11
+#
+# Causeway Bay: RM1011 13 of 15 within 15 m, RM1013 p50 53.4 m. So a junction is
+# signalled when one of these is hosted at it — the road_marks: host, so the bar
+# a car stops at is the bar the paint stage drew — and the heads decide only
+# where a lamp stands (P3-3e).
+signals:
+  stop_line_codes: [RM1011]
+
+  # 🔴 **AUTHORED: TD publishes no stage plan.** Approaches whose travel axes
+  # (heading mod 180) lie within this of each other share a green — the same
+  # way or opposed. road_marks.bearing_tolerance_deg's 30 for the same reason:
+  # degrees off the axis a thing is meant to lie on. Swept on Wan Chai, stage
+  # counts over its 41 junctions:
+  #
+  #   tolerance   1 axis   2 axes   3 axes   4 axes
+  #   20            12       20       7        2
+  #   30            12       23       5        1
+  #   45            14       25       2        0
+  #
+  # A one-axis junction takes an all-red stage for the crossing it serves.
+  axis_tolerance_deg: 30.0
+
+  # 🔴 **The heads are a SECOND WITNESS to which junctions are signalled** (Q173,
+  # the P3-3e gate, 2026-10-30, the user's call). TD's RM1011 survey covers about
+  # half of what its own light estate signals. Junctions (degree >= 3, by stub
+  # cluster) carrying two or more heads within 30 m:
+  #
+  #   region         carry heads   RM1011 hosted   no RM1011   no head, has RM1011
+  #   wan_chai            63            29              34          4 of 198
+  #   causeway_bay        16             6              10          0 of 52
+  #
+  # So a junction is signalled when a stop line OR a head is hosted at it, by the
+  # one host rule: the nearest level-0 edge's nearer node.
+  heads:
+    source: traffic_aids_drawings_gdb
+    layer: DTAD_TRAFFIC_LIGHT_PT
+    fields:
+      code: REFNAME
+      # The structure column every dTAD layer carries; null is the ground, and
+      # it is the NORMAL value here (906 of Wan Chai's 913).
+      level: ELEVATION
+    # 🔴 **The gate, and nothing published defines it** (Q76): REFNAME has no
+    # domain and no Index Plan sheet. A code is a head when it is one of these
+    # letters, digits, and an optional L/R. 70 of Wan Chai's 913 are refused: 51
+    # are not heads (KLBOLL, KRBOLL, WIGWAG, TRAML never match; PBUTT, PBOLL leave
+    # letters; PTR01, PTR02, STR02 leave digits behind a letter), and 19 M<n> all
+    # within 2.57 m of a head are left out as a judgement.
+    head_prefixes: [P, S]
+    refuse_codes: []
+    # P3-17's value: past it a head addresses no street the graph draws.
+    max_offset_m: 25.0
+    # 470 of 913 points sit within 0.05 m of another; at 1 m, 553 posts of 1-5
+    # aspects. Two posts at opposite kerbs are metres apart and never merge.
+    assembly_merge_m: 1.0
+    # P3-17's registration: 72.7% of Wan Chai's head points are surveyed inside
+    # the drawn ribbon (a median 1.48 m past the kerb), so a post in the road is
+    # moved out to outset_m past the kerb (Q60), never pulled in (Q78), and
+    # refused past max_shift_m. P3-17's values; a head's post stands nearer
+    # the kerb than a sign's (signs.outset_m 0.6).
+    outset_m: 0.45
+    max_shift_m: 6.0
+    # One head for every admitted code (Q76: the code describes nothing), drawn
+    # by tools/make_signal_heads.py and committed.
+    library: res://assets/authored/signals/heads.glb
+    # The head tools/make_signal_heads.py draws: P3-17's three-aspect box on a
+    # post, the head IN FRONT of the post (its defect was the reverse). TD
+    # publishes no head dimension; these read as a UK-pattern head at 2.4 m.
+    drawing:
+      mount_height_m: 2.40
+      post_radius_m: 0.06
+      post_sides: 8
+      # The post stands this far above the head's top, so it reads as the
+      # head's own support rather than ending flush.
+      post_headroom_m: 0.15
+      head_width_m: 0.42
+      head_height_m: 1.10
+      head_depth_m: 0.30
+      lens_diameter_m: 0.30
+      lens_segments: 12
+      # Clear of the housing's face along its normal: coplanar faces z-fight.
+      lens_lift_m: 0.012
+      # The unlit glass; the lit colour is signal_heads.tres'. A printed
+      # specification, exempt from Q33's palette as signs.colours is.
+      colours:
+        body: "#2b2f33"
+        red: "#4a1416"
+        amber: "#4d3510"
+        green: "#0f3a24"

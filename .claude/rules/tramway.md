@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/tramway.yaml"
   - "etl/pipeline/config_blocks/tramway.py"
   - "etl/pipeline/tramway.py"
   - "etl/tests/test_tramway.py"

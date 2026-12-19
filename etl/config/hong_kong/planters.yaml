@@ -1,0 +1,40 @@
+# HyD's roadside planters (`P3-98`, `Q247`), built by `pipeline/planters.py`.
+#
+# **Where is read, what is authored.** A wall stands where `INV_RPW` draws
+# one, and a ring of walls that closes is a bed. ⚠️ Every height here is ours,
+# and so is the planting: the layer says nothing about either. The user's pick
+# of three renders (2026-11-18): a kerb-height wall with a low shrub mass.
+planters:
+  source: planter_walls
+  layer: INV_RPW
+  wall_material: planter_wall
+  shrub_material: shrub_foliage
+  # The wall's height above the highest ground under its bed, and the width a
+  # wall that closes no bed is drawn at.
+  wall_height_m: 0.45
+  wall_width_m: 0.24
+  # The planting stands this far inside the wall, in clumps `clump_m` across,
+  # each a height drawn between the two bounds above the wall's top.
+  shrub_inset_m: 0.2
+  clump_m: 1.6
+  shrub_min_m: 0.45
+  shrub_max_m: 0.85
+  # How much darker a clump's sides are than its top, and how far one clump's
+  # green may fall under the next's.
+  side_darken: 0.18
+  tint_darken: 0.12
+  # 🔴 A planter never stands on the drawn road: a bed is cut back to this far
+  # outside the level-0 carriageway, and refused whole when more than
+  # `max_on_road` of it lay inside — a ring that is mostly road is a survey
+  # and a ribbon disagreeing, not a planter.
+  kerb_clear_m: 0.05
+  max_on_road: 0.5
+  # A cut bed smaller than this, or a cut wall piece, is dropped.
+  min_bed_m2: 2.0
+  min_wall_m2: 0.3
+  # The wall goes this far under the lowest ground beneath it.
+  sink_m: 0.1
+  # The plan cell the drawn planters are cut into, so the engine culls a cell
+  # out of view: `paths.cell_m`'s reasoning. A bed or wall goes whole to its
+  # middle's cell. The collider stays one body: it draws nothing.
+  cell_m: 300.0

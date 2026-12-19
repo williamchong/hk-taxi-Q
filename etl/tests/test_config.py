@@ -1,6 +1,6 @@
 """City config loading tests.
 
-These also serve as the check that `hong_kong.yaml` stays consistent with
+These also serve as the check that `config/hong_kong/` stays consistent with
 docs/DATA_SOURCES.md — a config that parses but describes the wrong place is
 the expensive failure here, not a syntax error.
 """
@@ -12,10 +12,12 @@ from typing import Any
 import pytest
 
 from pipeline.config import (
+    CONFIG_PATH,
     SIDES,
     SUPPORTED_SCHEMA,
     _paged_source,
     load_config,
+    read_document,
 )
 
 
@@ -847,3 +849,25 @@ class TestFetchMargin:
 
         with pytest.raises(ValueError, match="fetch_margin_m"):
             load_config(rewrite(negative))
+
+
+def test_a_directory_is_read_as_one_document(tmp_path) -> None:
+    (tmp_path / "a.yaml").write_text("lamps: {height_m: 8}\n# a comment\n")
+    (tmp_path / "b.yaml").write_text("trees: {}\nfence: 1\n")
+    assert read_document(tmp_path) == {"lamps": {"height_m": 8}, "trees": {}, "fence": 1}
+
+
+def test_a_block_two_files_declare_is_refused(tmp_path) -> None:
+    """The later file winning would make the second copy silent (hard rule 3)."""
+    (tmp_path / "a.yaml").write_text("lamps: {height_m: 8}\n")
+    (tmp_path / "b.yaml").write_text("lamps: {height_m: 9}\n")
+    with pytest.raises(ValueError, match=r"b\.yaml declares `lamps`, which a\.yaml already does"):
+        read_document(tmp_path)
+
+
+def test_the_city_keeps_one_block_a_file_but_the_two_that_gather() -> None:
+    """A file is opened for its block, so a block is found by its file's name."""
+    gathered = {"city", "sources"}
+    for part in sorted(CONFIG_PATH.glob("*.yaml")):
+        keys = list(read_document(part))
+        assert part.stem in gathered or keys == [part.stem], f"{part.name} declares {keys}"

@@ -9,12 +9,11 @@ import re
 from typing import Any
 
 import pytest
-import yaml
 
 from pipeline.config import (
-    CONFIG_PATH,
     SurfaceClass,
     load_config,
+    read_document,
 )
 
 
@@ -763,7 +762,7 @@ class TestPaletteExposure:
         fallback for a board the photo survey could not measure. Its lettering's
         `text.inks` are the same: paint on a board, picked for contrast.
         """
-        document = yaml.safe_load((CONFIG_PATH).read_text(encoding="utf-8"))
+        document = read_document()
         declared = {entry["colour"] for entry in document["materials"].values()}
 
         def hex_colours(node: Any, path: str):

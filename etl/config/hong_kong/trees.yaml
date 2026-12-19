@@ -1,0 +1,115 @@
+# The trees (`P3-77`, `Q171`): three published per-tree inventories, each a
+# point and an identity, stood as a library of four kinds by
+# `pipeline/trees.py`. 🔴 **Only where one is surveyed** (the user's call): no
+# fill, so the streets (no roadside inventory is published) stay bare. Victoria
+# Park stands since 2026-11-18, off LCSD's major-parks layer.
+# ⚠️ **No publisher gives a height or a crown**:
+# every size below is authored, and a HyD tree's height off its `DBH` is an
+# authored ratio, not an allometry anyone measured here.
+trees:
+  # In precedence order: a tree both publish within `merge_m` keeps the first
+  # one's record. LCSD's two first, because they name the species.
+  publishers:
+    - id: lcsd
+      source: tree_lcsd
+      layer: LCSD_TREES
+      fields:
+        id: OBJECTID
+        species: Scientific_Name
+    - id: lcsd_parks
+      source: tree_lcsd_parks
+      layer: Trees_Major_Parks
+      fields:
+        id: OBJECTID
+        species: Scientific_Name
+    - id: hyd
+      source: tree_hyd
+      layer: VIS_INV_TREE
+      fields:
+        id: TREE_ID
+        dbh_mm: DBH
+
+  # A species' kind by its genus, the first word of the scientific name. Every
+  # genus not listed — and every HyD tree, which names none — is
+  # `default_kind`. Read off the 93 genera LCSD's venue layer publishes in the
+  # two regions, 2026-10-27, and Victoria Park's 74, 2026-11-18 (`Elaeis` and
+  # `Taxodium` are the park's).
+  default_kind: broadleaf
+  genera:
+    palm: [Archontophoenix, Phoenix, Roystonea, Wodyetia, Hyophorbe, Caryota, Ravenea, Syagrus, Neodypsis, Areca, Dypsis, Cocos, Elaeis]
+    fan_palm: [Livistona, Washingtonia, Trachycarpus, Ravenala, Bismarckia]
+    conifer: [Juniperus, Araucaria, Podocarpus, Casuarina, Nageia, Platycladus, Pinus, Cupressus, Taxodium]
+
+  # The library: one mesh per kind, drawn at `height_m` and stood scaled to
+  # each tree's height. `form` picks the drawing — a faceted crown on a trunk,
+  # a feather palm's drooping fronds, a fan palm's round head, a stacked cone.
+  # `crown_base` is where the leaves start, as a share of the height.
+  # ⚠️ **The trunk is the collider** (a tree is a crash, `Q171`): the engine
+  # stands a cylinder of `trunk_radius_m` and the crown's base height under
+  # every tree, scaled with it, and nothing for the crown.
+  kinds:
+    broadleaf:
+      form: crown
+      height_m: 8.0
+      trunk_radius_m: 0.18
+      crown_base: 0.35
+      crown_radius_m: 2.8
+      crown_material: tree_foliage
+    palm:
+      form: palm
+      height_m: 9.0
+      trunk_radius_m: 0.16
+      crown_base: 0.86
+      crown_radius_m: 2.6
+      crown_material: palm_frond
+    fan_palm:
+      form: fan
+      height_m: 7.0
+      trunk_radius_m: 0.15
+      crown_base: 0.8
+      crown_radius_m: 1.8
+      crown_material: palm_frond
+    conifer:
+      form: cone
+      height_m: 7.0
+      trunk_radius_m: 0.14
+      crown_base: 0.15
+      crown_radius_m: 1.6
+      crown_material: conifer_foliage
+  bark_material: tree_bark
+  # Facets round a trunk and a crown. Six, `lamps.column_sides`' count: a
+  # broadleaf is ~70 triangles at six and the region carries ~1,300-2,600.
+  sides: 6
+
+  # A tree's height either side of its kind's, drawn by a seed on its identity
+  # so a rebuild stands the same tree. An LCSD tree's height is its kind's
+  # within this share.
+  height_jitter: 0.2
+  # Two trees of a kind are not one tree resized (the user's ask, 2026-10-28).
+  # The crown's width against its height, either way within this share; the
+  # trunk's collider widens with it.
+  width_jitter: 0.2
+  # A tint on each tree, multiplied into its vertex colour by the instance:
+  # darker by up to `tint_darken` (never lighter — the canopy colour sits at
+  # the top of `Q33`'s leaf range), and its red against its blue by up to
+  # `tint_warmth` either way, a yellower or a bluer green.
+  tint_darken: 0.25
+  tint_warmth: 0.12
+  # A HyD tree's height off its trunk: `height_per_dbh_m` metres a millimetre
+  # of diameter, held between the two bars. ⚠️ Authored — 0.04 puts the
+  # region's p10/50/90 DBH (102 / 175 / 412 mm) at 4.1 / 7.0 / 14 m.
+  height_per_dbh_m: 0.04
+  min_height_m: 4.0
+  max_height_m: 14.0
+
+  # Two trees closer than this are one, the first publisher's.
+  merge_m: 0.5
+  # 🔴 **No trunk in the road**: a tree is refused whose trunk stands inside
+  # the level-0 carriageway (`carriageway_region.json`'s territories) or less
+  # than this outside its rail. Refused, never pushed — a published tree
+  # moved is a tree that is not where it was surveyed.
+  kerb_clear_m: 0.3
+  # A tree is refused where anything the bundle draws — a building, a podium,
+  # a deck — stands over its foot between this height and its own top: a tree
+  # inside a block, or in a podium garden the street below cannot hold.
+  overhead_clear_m: 2.5

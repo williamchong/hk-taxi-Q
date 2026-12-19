@@ -32,7 +32,7 @@ which running ruff from `etl/` skips:
 
 ## Building a region
 
-All commands run from `etl/`. Regions are the keys under `regions:` in `config/hong_kong.yaml`:
+All commands run from `etl/`. Regions are the keys under `regions:` in `config/hong_kong/city.yaml`:
 `wan_chai` and `causeway_bay` ship in the game; `sha_tin` and `mong_kok` are built for measurement
 only.
 
@@ -125,7 +125,7 @@ Flags beyond `--region`:
 
 | Path | Contains |
 |---|---|
-| `config/hong_kong.yaml` | Tuning and the publishers' vocabulary: bounds, regions, source URLs, field role maps, materials, per-stage blocks |
+| `config/hong_kong/` | One top-level block a file, merged by `config.read_document`. Tuning and the publishers' vocabulary: bounds, regions, source URLs, field role maps, materials, per-stage blocks |
 | `config/certs/` | The extra CA a government endpoint needs |
 | `pipeline/hongkong.py` | The constants that are the city: the CRS pair, drive-on-the-left, the sign codes |
 | `pipeline/config.py` | Loads and validates the YAML; nothing else reads it. Blocks live in `pipeline/config_blocks/`, one module a stage, imported through `config.py`. Refuses any key no parser read |
@@ -141,7 +141,7 @@ Flags beyond `--region`:
 ## Rules
 
 - **Hong Kong is the only city** (`CLAUDE.md` hard rule 3, `Q100`). Each fact lives once: tuning
-  and vocabulary in `config/hong_kong.yaml`, the city's constants in `pipeline/hongkong.py`. No
+  and vocabulary in `config/hong_kong/`, the city's constants in `pipeline/hongkong.py`. No
   second copy in a stage, and no `--city` flag. Tests are exempt: `tests/test_crs.py` hardcodes the
   published HK1980 grid constants on purpose.
 - **All tuning is data** (hard rule 4): a width, a floor or a colour goes in the YAML, not in code.

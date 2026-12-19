@@ -1,0 +1,127 @@
+# The tramway, drawn by pipeline/tramway.py as tram.glb (P3-14, Q58).
+#
+# ⚠️ **This is a build input, not an instrument's truth side** — unlike
+# `carriageway_survey` directly above, which reads the same layer and is only
+# ever opened by tools/carriageway_margin.py. Same shape, different standing.
+#
+# ⚠️ **`TW` is Tramway here and *tactile warning strip* in the Traffic Aids
+# Drawings**, where `DTAD_TW_STRIP_LINE` carries 778 features at dropped kerbs
+# across every street in the region. That trap is Q57's, recorded because it
+# nearly became a published claim; this block reads iB1000 and nothing else.
+#
+# ⚠️ **`codes: [TW]` selects rails, not track centrelines — measured, not
+# assumed.** Q57 and DATA_SOURCES.md both described the layer as tramway
+# centrelines. Q58 walked every tram-flagged edge and found 56.5% of stations
+# cross exactly **four** parts, with the gap between neighbours sharply
+# unimodal at 1.05-1.20 m: that is the 1,067 mm gauge, so a "part" is one rail.
+# Reading them as centrelines would draw a bed a lane wide down each rail.
+#
+#   measured over 1,698 four-rail cross-sections
+#   gauge               p10 1.066  p50 1.124  p90 1.221 m   (published 1.067)
+#   track separation    p10 2.445  p50 2.597  p90 2.768 m
+#
+# ⚠️ **This is why the tramway is geometry and roads.tram_streets cannot place
+# it.** 80 of the 86 flagged edges are one-way — Hennessy, Johnston, Yee Wo and
+# Causeway are opposed pairs — so the reserve runs *between* two ribbons rather
+# than down the middle of either. Only 18.8% of those cross-sections have both
+# tracks on the drawn carriageway at all (Hennessy 1.5%, Causeway 0.0%), and the
+# outer rail sits a median 3.26 m past the drawn kerb. `tram_streets` stays as
+# it is and keeps its own job: it says which streets carry a tram, which is a
+# fact about the street, not a position.
+tramway:
+  source: topography
+  member: "{tile}/{tile}.gdb"
+  layer: CartoTransLine
+  fields:
+    line_type: TRANSPORTATIONLINETYPE
+  codes: [TW]
+
+  # Hong Kong Tramways' published gauge, and how far a neighbouring rail may sit
+  # from it and still be read as the other half of the same track. The tolerance
+  # is the source's digitising spread rather than a preference: the measured p10
+  # to p90 above spans 1.066-1.221, so 0.35 takes the whole distribution and
+  # still stops well short of the 2.597 m separation that would pair a rail with
+  # the next track along. Refused at load if it ever reaches the gauge.
+  gauge_m: 1.067
+  pair_tolerance_m: 0.35
+
+  # Drawing. `rail_width_m` is authored wider than a 70 mm rail head for the
+  # reason tuning/road_markings.tres gives about line widths — a truthful one is
+  # under a pixel at the distance the player is looking — but unlike a painted
+  # line it may not be widened past the four-foot it has to sit inside.
+  rail_width_m: 0.14
+  # ⚠️ **One bed per track, and its ceiling is the track separation measured
+  # above, not taste.** Two beds are drawn 2.597 m apart at the median and
+  # 2.445 at p10; anything wider than that overlaps its neighbour, and two
+  # coplanar beds at the same lift z-fight down the whole reserve. 2.20 clears
+  # p10 with 0.24 m to spare and leaves a sliver of ground showing between the
+  # tracks, which at any speed reads as one continuous reserve.
+  bed_width_m: 2.20
+
+  # ⚠️ **The ground and the level-0 carriageway are coplanar by construction**:
+  # roads.py samples the terrain and lays the ribbon at `terrain + 0.0`, which
+  # is the property tools/ground_clearance.py exists to measure. A tramway laid
+  # at deck height would z-fight the ground it rests on down its whole length,
+  # so the bed is lifted clear and the rail sits proud of the bed — which is
+  # also what a rail does.
+  bed_lift_m: 0.02
+  rail_lift_m: 0.01
+
+  # Furthest a rail station may sit from a level-0 centreline and still take its
+  # height from it. The reserve runs between two carriageways a measured 6-9 m
+  # from either, so this is generous by design; what it excludes is depot and
+  # siding track with no drivable road near it. A station past it is left out
+  # and the rail drawn either side, never dropped whole.
+  max_snap_m: 25.0
+  # Furthest apart two stations of a drawn rail or bed may be. The source
+  # digitises a straight rail as two vertices up to 153 m apart, and a strip is
+  # flat between stations: at the source's own vertices 14.4% of Wan Chai's
+  # rail sat more than its 3 cm lift below the road beside it.
+  height_step_m: 4.0
+  # A rail and its bed lie on what is drawn under them — the road mesh, kerb
+  # tops included, or the ground between two carriageways — where that stands
+  # within this of the nearest centreline's height. Wide enough for a kerb
+  # (0.15) and for the ground's worst measured rise over the reserve (0.83),
+  # and well short of the lowest deck over a tram street.
+  surface_within_m: 1.0
+  # The side of the plan cells `tram.glb` is cut into, one mesh a cell, so the
+  # engine can cull it (`Q284`): one mesh was Wan Chai's 16,768 triangles over
+  # 1.65 km, drawn whole from any street that saw a metre of it. The paint's 300.
+  cell_m: 300.0
+
+  rail_material: steel_rail
+  bed_material: concrete_sooty
+
+  # How `pipeline/tramlines.py` reads the beds as lines a tram runs (`P3-4`,
+  # `Q176`). Bars on a measurement of the beds, not a route: nothing here names
+  # a street.
+  lines:
+    # Two beds are drawn 2.597 m apart at the median and 2.445 at p10 (above).
+    separation_min_m: 1.8
+    separation_max_m: 3.6
+    # The reserve runs between two carriageways a measured 6-9 m from either
+    # (`max_snap_m`), so 12 reaches the street a single line runs down without
+    # reaching the next one over; 30 m of bed is a street, not a junction, and
+    # the double-track witness asks the same of a bed.
+    flow_reach_m: 12.0
+    min_flow_m: 30.0
+    # A fragment through a diamond continues its neighbour within this.
+    touch_m: 6.0
+    # The join gaps between beds that continue each other: p90 5.4 m in Wan Chai
+    # and 6.4 m in Causeway Bay, past a junction 20 m at most. 40 degrees passes
+    # the published turnouts and refuses a bed across the diamond.
+    join_m: 25.0
+    join_heading_deg: 40.0
+    # Rails are cut at the region's rectangle, so an open end stands on it, or up
+    # to this short where `max_snap_m`'s last road ended (Morrison Hill, 24 m).
+    open_end_m: 25.0
+    # The 24 tram stops stand 10.2 m at most from a bed.
+    stop_max_track_m: 12.0
+    # The reserve puts a track up to 8.7 m (p90) off the carriageway that owns
+    # the stop line; 15 m reaches it and stops short of the next road.
+    signal_reach_m: 15.0
+    signal_heading_deg: 30.0
+    # Half the 2.0 m tram (`parked.vehicles`) and a hand's clearance. No vehicle
+    # stands in it, a published stop included, or a tram drives through it, and
+    # `in_tram_path` counts the furniture that does.
+    tram_path_m: 1.3

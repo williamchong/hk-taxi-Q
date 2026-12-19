@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/boxjunctions.yaml"
   - "etl/pipeline/config_blocks/boxjunctions.py"
   - "etl/pipeline/drawnsurface.py"
   - "etl/pipeline/boxjunctions.py"

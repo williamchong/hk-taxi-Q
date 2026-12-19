@@ -2,8 +2,8 @@
 
 A Hong Kong fact has one of two homes (CLAUDE.md hard rule 3, `Q100`): what is
 tunable or a publisher's vocabulary — region bounds, deck heights, source URLs,
-codes — lives in `config/hong_kong.yaml` and reaches the pipeline only through
-this module; the handful of constants that *are* the city live in
+codes — lives in `config/hong_kong/`, one top-level block a file, and reaches
+the pipeline only through this module; the handful of constants that *are* the city live in
 `pipeline/hongkong.py`, which the `Config` properties re-export. A value lives
 in exactly one of the two, never both.
 
@@ -345,7 +345,7 @@ SUPPORTED_SCHEMA = 5
 # palette is worth ~0.4, so this is a round-trip through `#rrggbb` and no more —
 # see `_check_reflectance` for why it is deliberately not slack.
 EXPOSURE_TOLERANCE_PCT = 0.5
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "hong_kong.yaml"
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "hong_kong"
 # Where every stage writes its output. One definition, because two stages
 # writing into the same tree from two of them is how they end up disagreeing.
 OUT_ROOT = Path(__file__).resolve().parent.parent / "out"
@@ -845,10 +845,36 @@ class Config:
         return self.elevation_levels[elevation_level]
 
 
-def load_config(path: Path | None = None) -> Config:
-    """Read and validate the config, `etl/config/hong_kong.yaml` by default."""
+def read_document(path: Path | None = None) -> Any:
+    """The config as YAML holds it, unvalidated: one file, or a directory of them.
+
+    The city's is a directory, a top-level block a file (`Q319`): the one file
+    was 301 kB, 84% of it the comments that argue each value, and nobody
+    changing a lamp's height could open it. A block declared by two files is
+    refused — a fact has one home (hard rule 3), and a merge that let the later
+    file win would make the second copy silent.
+    """
     path = path or CONFIG_PATH
-    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not path.is_dir():
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    document: dict[str, Any] = {}
+    owner: dict[str, Path] = {}
+    for part in sorted(path.glob("*.yaml")):
+        body = yaml.safe_load(part.read_text(encoding="utf-8"))
+        if not isinstance(body, dict):
+            raise ValueError(f"{part} is not a YAML mapping")
+        for key in body:
+            if key in owner:
+                raise ValueError(f"{part} declares `{key}`, which {owner[key].name} already does")
+            owner[key] = part
+        document.update(body)
+    return document
+
+
+def load_config(path: Path | None = None) -> Config:
+    """Read and validate the config, `etl/config/hong_kong/` by default."""
+    path = path or CONFIG_PATH
+    document = read_document(path)
     if not isinstance(document, dict):
         raise ValueError(f"{path} is not a YAML mapping")
     reads: list[_Read] = []

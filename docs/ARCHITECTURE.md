@@ -229,7 +229,7 @@ static typing); the `unsafe_*` family and `return_value_discarded` (generated JS
 ```
 CLAUDE.md, .claude/rules/   agent instructions; change-scoped checklists
 docs/
-etl/config/hong_kong.yaml   the tunable city facts
+etl/config/hong_kong/       the tunable city facts, a block a file
 etl/pipeline/               __main__.py (STAGES, NEEDS), config.py + config_blocks/ (the only route
                             config takes in), hongkong.py (Q100), one <stage>.py per stage, and
                             shared modules (crs, gdb, gltf, mesh, placements, drawnroad, …)
@@ -473,6 +473,6 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
 1. No runtime network calls, except `Analytics`' anonymous events to PostHog (`Q256`). Nothing
    waits on them and a player can switch them off.
 2. No engine-specific formats out of the ETL: glTF, PNG and JSON only.
-3. Hong Kong facts live in `etl/config/hong_kong.yaml` or `etl/pipeline/hongkong.py`, one home each
+3. Hong Kong facts live in `etl/config/hong_kong/` or `etl/pipeline/hongkong.py`, one home each
    (`Q100`).
 4. Tuning values live in `game/tuning/`, never as constants in scripts.

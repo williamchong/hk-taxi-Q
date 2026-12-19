@@ -1,0 +1,405 @@
+# The palette rule (`Q33`, un-baked by `P5-28c`). **Every authored colour in this
+# file IS a real material's diffuse albedo**, and `config.py`'s
+# `_check_reflectance` refuses to load one that is not — or one whose reflectance
+# falls outside the range its own `source:` names.
+#
+# The split is the same one `facade_hue.strength` already makes, and for the same
+# reason. A `reflectance:` is *evidence* — a published albedo for asphalt or
+# concrete or soil, portable to the second city unchanged, and arguable against a
+# source rather than against taste. The *exposure* is art direction — one number
+# carrying the sun, the latitude and the mood, and the only thing that changes
+# when a city wants to look like a different time of day.
+#
+# 🔴 **THE EXPOSURE IS NOT IN THIS FILE ANY MORE.** It was `exposure_anchor:
+# 0.520` here until 2026-09-08, applied at load, so it shipped multiplied into
+# `COLOR_0` on every vertex of every tile and a change of hour was a full region
+# rebuild (`Q38`). It is a Godot global shader parameter now, declared in
+# `game/project.godot` and set by `scripts/world/lighting_rig.gd` from an export
+# on the rig scene — **0.520 in both rigs**, the same measured number. Do not put
+# it back: both halves of the product have to move in one commit, which is why
+# `schema_version` went to 5 for a change that moved no geometry.
+#
+# ⚠️ **It exists because the palette had no external referent and drifted.**
+# Colours were placed by eye against each other, so the only question anyone
+# could ask was whether they looked consistent with one another — and a set
+# judged that way always indicts its most extreme member. It did: the asphalt
+# was 24 L* below everything else and was read as the defect, when dividing by
+# the anchor showed it claiming 8.2% albedo, dead centre of real aged asphalt's
+# 7-12%. The kerb was claiming 58.9% for concrete that is 20-30%.
+#
+# 0.520 was not chosen — it was measured, and it is still the *only* number in
+# this rule with a graded frame behind it. `235aa4f` scaled the bands and both
+# class colours by it in linear light and shipped the result: frame L* 73.0 ->
+# 62.7, gain 0.85, responding share 66.4%. That commit is also what motivated the
+# rule, because it applied the factor to the colours in `buildings:` and not to
+# the two in `roads:` — not by argument, but because `roads:` was not in its diff.
+#
+# 🔴 **`bounds:` is required on every entry and it is what stops this rule being
+# a tautology.** With the exposure gone, `luminance(colour)` IS `reflectance` by
+# construction, so comparing them is a round trip through `#rrggbb` and can only
+# catch a colour edited without its number. `bounds:` is the numeric half of the
+# `source:` every entry already had to write in prose. ⚠️ **Correct a colour that
+# falls outside its bounds; never widen the bounds to admit it** — that is the
+# one direction this rule does not work in, and `P5-28a` is the worked example
+# (`render_cool` read 60.1% against a source naming 30-60% and the *colour* moved
+# one 8-bit code).
+#
+# ⚠️ **The reflectances the five facade materials declare are back-derived from
+# `235aa4f`, not cited.** They come out at 49-62%, which is the top of what
+# painted render and ceramic tile actually do. That is the one soft number in the
+# rule, and it is recorded as a reflectance precisely so it can be argued with; if
+# it is wrong, the exposure is wrong with it and every other colour moves. Do not
+# take them as evidence for a third city.
+
+# Every colour this city ships, by name.
+#
+# ⚠️ **No colour may be authored anywhere else in this file.** `buildings:` and
+# `roads:` reference these names; `_check_reflectance` reads this table and only
+# this table. A colour written somewhere else would ship unchecked — which is
+# not hypothetical, it is precisely what `235aa4f` did.
+#
+# ⚠️ **Top-level rather than inside `buildings:`, deliberately.** Both sections
+# draw from it. Nesting it under either would make the other reach across for its
+# colours, rebuilding the exact asymmetry that let one section be re-exposed and
+# the other missed.
+#
+# ⚠️ **A material is a claim about a surface, not about a kind of building
+# (`Q34`).** `colour` and `reflectance` used to be fields on `height_bands`,
+# which made the *shape* of this file assert that material is a function of
+# height. It is not: measured on the 2,171-building photo survey, height explains
+# **0.9%** of facade `L*` once log pixel count is controlled, and the best
+# geometric key of any kind reaches 1.4%. Where each material is *used* is
+# decided in `buildings:` and `roads:` below; what it *is* is decided here.
+#
+# `source:` is required and deliberately not validated. The point is that
+# somebody had to type an answer, including "back-derived, not cited" where that
+# is the truth — an unsourced albedo is how this palette drifted before `Q33`.
+materials:
+  # The five facade colours, warm-and-darker through to cool-and-paler.
+  #
+  # ⚠️ **These five are not cited.** They were back-derived — what the shipped
+  # colour claimed once the anchor was divided out, 49-62%, the top of what
+  # painted render and ceramic tile do — and `Q216` lowered them to 40-48% by eye,
+  # each scaled in linear light so its hue holds, judged on the `street` and
+  # `skyline` frames. The rule is calibrated *on* them, so it cannot also check
+  # them; they are the one place in this file where the number describes the
+  # colour instead of the colour answering to the number. Recorded anyway,
+  # because a soft number stated is arguable and a soft number implied is not.
+  #
+  # ⚠️ **The level they sit at is the whole city's, and it was measured — see
+  # docs/DECISIONS.md, Q27 and Q33.** These five were 19 L*
+  # lighter and the city read white from every camera; darkening them moved the
+  # rendered frame 10.3 L*, where every other lever tried bought under 1.
+  #
+  # ⚠️ **These colours are what a surface REFLECTS, not what it renders as, and
+  # since `P5-28c` those are two different numbers.** The rig multiplies by
+  # 0.520; `render_warm` ships `#b8a78d` here and reaches the screen at
+  # `#897c68`. So do not read the hex as a look — the
+  # look is this times the rig's exposure — and do not compare one of these to a
+  # colour picked off a screenshot.
+  #
+  # ⚠️ **Five names for what is really one material family**, at five lightnesses.
+  # That is a weaker claim than the height bands used to make and it is still a
+  # claim; it is stated here rather than hidden in the assignment. Do not rename
+  # the last of them to anything glazed: 47% contradicts curtain-wall glass's
+  # 8-15% diffuse albedo, which is the trap `Q34` records at length.
+  render_warm:
+    colour: "#b8a78d"
+    reflectance: 40.0
+    source: "back-derived from 235aa4f, lowered by eye (Q216), not cited; painted render is 30-60%"
+    bounds: [30, 60]
+  render_pale:
+    colour: "#c0b5a3"
+    reflectance: 47.0
+    source: "back-derived from 235aa4f, lowered by eye (Q216), not cited; painted render is 30-60%"
+    bounds: [30, 60]
+  tile_neutral:
+    colour: "#b9b9ad"
+    reflectance: 48.0
+    source: "back-derived from 235aa4f, lowered by eye (Q216), not cited; ceramic facade tile is 45-65%"
+    bounds: [45, 65]
+  render_cool:
+    colour: "#b1b8b3"
+    reflectance: 47.0
+    source: "back-derived from 235aa4f, lowered by eye (Q216), not cited; painted render is 30-60%"
+    bounds: [30, 60]
+  panel_grey:
+    colour: "#b2b7b7"
+    reflectance: 47.0
+    source: "back-derived from 235aa4f, lowered by eye (Q216), not cited; light grey panel is 45-60%"
+    bounds: [45, 60]
+
+  # Weathered concrete at the sooty end: viaduct soffits and pier faces carry
+  # decades of traffic film.
+  #
+  # ⚠️ **Re-placed by the palette rule (`Q33`), which moved it down 7.7 L*.**
+  # Scaling by the anchor had kept it in step with the facades but preserved what
+  # it was in step *from*, and what it was placed by was the eye.
+  concrete_sooty:
+    colour: "#84817b"
+    reflectance: 22.0
+    source: "weathered concrete, sooty end of 20-30% for clean concrete"
+    bounds: [20, 30]
+
+  # The region's ground. Reclamation, and what the player sees on it is paving,
+  # plaza, apron and promenade — the carriageway is drawn separately from
+  # `roads.glb`, so this colours everything *between* the roads. Not the fill
+  # underneath them, which is what the old `fill_dry` name and its "dry soil and
+  # urban fill" source were describing. ⚠️ **`Q36` renamed it for that reason:
+  # the comment here already said "fill and hardstanding" while the material
+  # claimed soil, and `Q34`'s rule is that a material is a claim about a
+  # *surface*.** Reflectance did not move, so nothing about the level changed —
+  # 20.0% also orders correctly against the concrete already in this table
+  # (`concrete_kerb` 25.0, `concrete_sooty` 22.0), because a pavement is walked
+  # on, driven over and stained and is the dirtiest concrete in the city.
+  #
+  # The colour was originally warm concrete placed by what it had to sit between:
+  # clear of the kerb so the 0.15 m riser and 0.5 m lip still read as an edge
+  # rather than dissolving into the pavement, and darker than the lowest facade
+  # band so low blocks read as standing *on* the ground. ⚠️ **That placement is
+  # history: since `Q33` the level is set by the material, not by the
+  # neighbours.** Both relationships still hold and neither is what produces the
+  # number any more — the kerb it is "clear of" moved 19.4 L* in the same change,
+  # which is exactly the fragility of placing a colour against another colour
+  # rather than against a referent. Divided back out, this was claiming 39.6%
+  # albedo where dry soil and urban fill are 15-25%, which is the reading the
+  # art-direction audit gave it independently: the reclamation rendered as sand
+  # rather than as ground. `Q33` moved it down 13.9 L*.
+  #
+  # ⚠️ **`Q18` doubled the chroma to 14.0 and `Q36` took it back out. Read this
+  # before raising it again.** The knee below is real and its numbers still hold;
+  # what did not hold is the conclusion drawn from them. `Q18` measured that the
+  # ground "read dead" at an *unchanged* L* of 52.6 and fixed it with hue: albedo
+  # C* 6.81 arrives at 1.95, 11.0 at 2.93, 14.0 at 6.25, 31.96 at 28.42, so the
+  # old #837d72 rendered neutral and an open expanse read as white plaster. 18.0
+  # was built and rejected on the eye as beach sand.
+  #
+  # ⚠️ **That was compensation for a lightness problem, and `Q33` then fixed the
+  # lightness without anyone removing the compensation.** The two changes were
+  # never graded together. Measured on `art_ground`, same camera, same box:
+  # `Q18`'s failure state rendered at L* 67.2 / C* 6.48, and this material at
+  # C* 5.93 renders at **L* 49.2 / C* 3.53** — *less* chroma than the state `Q18`
+  # rejected, and it reads as a concrete apron rather than as plaster, because
+  # 18 L* came out of the render in between. Nothing survives of "the ground needs
+  # chroma to read"; what it needed was to stop being pale.
+  #
+  # ⚠️ **There is a null, and it is not at the greyest hex.** Rendered chroma is
+  # roughly |warm albedo - blue illuminant|, so it bottoms out where the two
+  # cancel and climbs again past it: authored C* 5.93 renders at 3.53, while
+  # authored C* 4.47 — less colour in the file — renders at **5.04**, pulled cool.
+  # Authoring a little warmth is what cancels the sky, which is also what real
+  # concrete does under one. Do not "simplify" this toward a neutral grey.
+  #
+  # ⚠️ **The illuminant is blue, which is why this colour's chroma was never the
+  # outlier it looked like** — it rendered at 6.71 against the asphalt's 7.05.
+  # `asphalt_aged` is the frame's grey card and measures the rig at ~7 C* of blue
+  # added to everything; the ambient behind that is `Q31`'s, not this table's.
+  #
+  # ⚠️ **The knee sits at C* 11-14 for one viewpoint, and it is a property of the
+  # viewpoint rather than of the renderer** — do not reuse the number. Measured
+  # again on the region's only other terrain — the south-east hillside, which
+  # rises to 50.2 m where the rest is flat reclamation at a median 3.96 m — the
+  # same 6.81 -> 14.0 change buys C* 1.95 -> 6.25 close in, 3.33 -> 5.09 at
+  # ~200 m, and nothing at all at ~350 m through fog. Chroma also survives better
+  # where the ground renders darker: under L* 55 it holds C* 8-10, at L* 65-75
+  # only 3-5. Distance and surface brightness both move the knee. Distant ground
+  # washing toward fog is correct atmospheric perspective, not a defect.
+  #
+  # ⚠️ **One material paints the hillside too, and splitting it on elevation was
+  # probed and refused — do not re-propose it.** The story was that a Hong Kong
+  # hillside is green because it is too steep to build on, so high ground wants a
+  # vegetated material. In *this* region the opposite holds where it matters:
+  # terrain above 10 m is 9.77% of the surface, renders **0.000%** of all six
+  # fixed viewpoints, and the one road that climbs it looks out over ground that
+  # is **97.5% flat** — a paved terrace with towers on it, which is what this
+  # material already says. Slope-only fails too, on interleaved speckle that
+  # `collapse` preserves because it takes a representative colour rather than an
+  # average. Vegetation, if wanted, is a vector land-use join. `Q36`.
+  #
+  # ⚠️ **The knee is measured for *ground* and must not be assumed for the
+  # facades.** Ground is up-facing and renders bright, which is what eats chroma;
+  # a facade is vertical, darker, and takes facade_hue's strength on top. Most of
+  # this palette does sit under C* 11, which is worth someone's attention, but it
+  # is not evidence until it is measured on the surface in question.
+  concrete_paving:
+    colour: "#817b6f"
+    reflectance: 20.0
+    source: "weathered concrete, grubby end of 20-30%; paving is walked, driven and stained"
+    bounds: [20, 30]
+
+  # ⚠️ **These two are the colours the palette rule was written for.** They used
+  # to live in `RoadSurface` where the rest of the palette lived in
+  # `BuildingStyle`, and that is the whole reason `235aa4f` re-exposed every other
+  # colour in this file and left these behind — the section was not in the diff.
+  # The kerb then became the brightest surface in the city *by not moving* while
+  # everything around it dropped 19 L*, and nothing flagged it, because the commit
+  # reasoned *from* the kerb as a fixed landmark. They are in this table now, so
+  # there is no longer a second place to forget.
+  #
+  # The rule reversed the obvious diagnosis. Against its neighbours the asphalt
+  # looked like the outlier at 24.5 L*, 24 below the pack; against published
+  # albedo it was the one colour already right, and it moved 2.7 L*. The kerb
+  # moved 19.4 and the ratio between them lands at 2.5:1, which is what concrete
+  # against asphalt actually is — it was 6.6:1. That leaves 15.6 L* of separation,
+  # so the 0.15 m riser still reads as an edge rather than dissolving into the
+  # carriageway, which is the job kerb contrast has here.
+  asphalt_aged:
+    colour: "#5b5854"
+    reflectance: 10.0
+    source: "aged urban asphalt, mid-range of 7-12%; fresh-laid is ~4% and weathers up"
+    bounds: [7, 12]
+  # Distinct from concrete_sooty at 22.0, and deliberately so: a cast kerb is not
+  # a viaduct soffit. Kerbs are cast rough, kept wet in summer and stained at the
+  # channel, so the clean end does not apply to them either.
+  concrete_kerb:
+    colour: "#8d897d"
+    reflectance: 25.0
+    source: "weathered concrete, mid-range of 20-30%"
+    bounds: [20, 30]
+
+  # HKCEC's repaint surfaces (`P3-6`): the four colours `source_paint` puts on
+  # the extracted Phase 2 source mesh, read off the Expo Drive East street
+  # views (2024) — the elevation is *pale* panels carrying thin dark ribbon
+  # glazing, under a roof *darker* than the wall. `tools/make_landmark.py`
+  # keeps its own Central Plaza palette; these entered this table when the
+  # HKCEC generator retired, because a colour a *pipeline* stage ships must
+  # live where `_check_reflectance` can see it.
+  panel_pale:
+    colour: "#b4aca1"
+    reflectance: 42.0
+    source: "pale precast and granite curtain panels, 35-45%"
+    bounds: [35, 45]
+  roof_grey:
+    colour: "#7b8286"
+    reflectance: 22.0
+    source: "pearl-grey coated aluminium re-roof, 18-28%"
+    bounds: [18, 28]
+  curtain_glass:
+    colour: "#546371"
+    reflectance: 12.0
+    source: "curtain-wall glass, 8-15% diffuse — the trap Q34 records: never lighter"
+    bounds: [8, 15]
+  concrete_pale:
+    colour: "#9a958a"
+    reflectance: 30.0
+    source: "clean concrete and granite podium cladding, 20-35%"
+    bounds: [20, 35]
+
+  # The tram rail (`P3-14`, `Q58`). The brightest thing this city puts on a road
+  # surface, and that is the material rather than a preference: what the player
+  # sees of a rail set flush in the carriageway is the *head*, kept polished by
+  # the traffic running on it. The body is dark and oxidised, and is not drawn.
+  #
+  # ⚠️ **It sits above the road palette's band on purpose, and that is the one
+  # thing to look at if the tramway reads wrong.** `Q31`'s ratio argument places
+  # kerb against asphalt at 2.5:1; steel against asphalt here is 3.5:1. A rail
+  # that reads as a bright line at a low sun is correct; a rail that reads as
+  # emissive is `road_markings.gdshader`'s clipped-white failure in a new place,
+  # and the dial for it is `tuning/tramway.tres`, not this number.
+  steel_rail:
+    colour: "#9aa1a6"
+    reflectance: 35.0
+    source: "steel rail head polished by use; bare and weathered steel is 30-50%"
+    bounds: [30, 50]
+
+  # A lamp column (`P3-26`). Hot-dip galvanised steel that has been weathering in
+  # a marine atmosphere for years: fresh galvanising is bright, 50-60%, and dulls
+  # hard as the spangle goes matt grey.
+  #
+  # ⚠️ **Below `steel_rail`'s 35 on purpose, and the ordering is the argument.**
+  # That one is a rail *head*, kept polished by the traffic running over it — the
+  # brightest steel in the city. A column is the dullest. Getting these two the
+  # same way round matters more than either absolute value, because it is the
+  # part a reviewer can check by looking.
+  #
+  # 🔴 **Dead neutral, and that is `Q61` rather than taste.** The railings shipped
+  # an authored *green* bias read off nothing and read white and strange; the
+  # correction was to a neutral albedo, because the sky supplies the cool cast on
+  # its own — measured on the `street` frame at B-R **+11.5** once blue is
+  # authored in against **+5.7** from a neutral. Do not tint this toward zinc.
+  galvanised_steel:
+    colour: "#919191"
+    reflectance: 28.0
+    source: "weathered hot-dip galvanised steel; fresh is 50-60% and dulls to 25-35%"
+    bounds: [25, 35]
+
+  # The harbour (2026-09-25, the user's call): the water plane `basemap.py`
+  # draws where the sea is. ⚠️ **This is the DIFFUSE albedo of the water body,
+  # and it is dark** — open ocean reflects ~6% diffusely, turbid coastal water
+  # 8-12%. What makes the harbour read blue on screen is the sky reflected off a
+  # low-roughness surface, which is `tuning/water.tres`'s dial and not a colour:
+  # `tramway.md` records the same split for the rail head. Do not lighten this
+  # to make the water bluer; that is the roughness.
+  #
+  # Blue-green rather than blue: Victoria Harbour is a turbid estuary, and its
+  # own colour is the greener half of the sky's.
+  sea_water:
+    colour: "#205672"
+    reflectance: 8.2
+    source: "turbid coastal sea water, diffuse; open ocean ~6%, coastal 8-12%"
+    bounds: [5, 12]
+
+  # The parks (2026-09-25, the user's call): the ground the tile stage paints
+  # inside the basemap's open space, the minimap's green in the world. ⚠️ **This
+  # is the LUMINOUS reflectance of turf, and it is dark**: a leaf absorbs most
+  # visible light, so mown grass reflects ~5-15% of it; the 20-26% broadband
+  # albedo usually quoted for grass is carried by the near-infrared, which no
+  # eye sees. Do not lighten it to read greener — ART_DESIGN's vegetation row is
+  # "deep saturated green".
+  #
+  # ⚠️ Every open-space code is painted, the user's call over the paved ones: a
+  # sitting-out area and the promenade are paving on the street, grass here.
+  park_grass:
+    colour: "#416227"
+    reflectance: 10.0
+    source: "mown turf, luminous reflectance; green leaves 5-15% in the visible"
+    bounds: [5, 15]
+
+  # The trees (`P3-77`, `Q171`). Canopies at the top of the leaf range, the
+  # user's pick from four renders (2026-10-28) for a fresher green by day: the
+  # authored 6.6% dark end read near-black in shade. Palm fronds the yellower
+  # green; a conifer stays the darkest.
+  tree_foliage:
+    colour: "#3b7612"
+    reflectance: 13.93
+    source: "broadleaf evergreen canopy, luminous; green leaves 5-15% in the visible"
+    bounds: [5, 15]
+  palm_frond:
+    colour: "#517612"
+    reflectance: 14.75
+    source: "palm fronds, luminous; green leaves 5-15% in the visible"
+    bounds: [5, 15]
+  conifer_foliage:
+    colour: "#254728"
+    reflectance: 5.0
+    source: "conifer needles, luminous; dark needle foliage 4-10% in the visible"
+    bounds: [4, 10]
+  tree_bark:
+    colour: "#725d4b"
+    reflectance: 11.9
+    source: "tree bark, luminous; 5-20% in the visible across species"
+    bounds: [5, 20]
+
+  # The roadside planters (`P3-98`, `Q247`). The shrub mass a shade under the
+  # broadleaf canopy so a hedge reads beneath a crown, not as one; the wall
+  # the paler, cleaner concrete of a cast kerb unit.
+  shrub_foliage:
+    colour: "#2f6417"
+    reflectance: 9.7
+    source: "clipped evergreen shrub, luminous; green leaves 5-15% in the visible"
+    bounds: [5, 15]
+  planter_wall:
+    colour: "#959087"
+    reflectance: 28.0
+    source: "cast concrete planter wall, clean end of 20-30%"
+    bounds: [20, 30]
+
+  # The pedestrian lines (`P3-101`, `Q250`): a pavement's margin is its edging
+  # unit, and what is drawn is that unit's top. The clean end of concrete so a
+  # line reads on `concrete_paving` (20.0%) as well as on `park_grass`: at
+  # `concrete_kerb`'s 25.0% the trial's lines were lost on paving from the air.
+  path_edging:
+    colour: "#a59f96"
+    reflectance: 35.0
+    source: "new grey-cement concrete, 35-40%; weathers to 20-30%"
+    bounds: [30, 40]

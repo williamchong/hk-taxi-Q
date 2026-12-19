@@ -13,9 +13,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 import shapely
-import yaml
 
-from pipeline.config import CONFIG_PATH, _materials, _MaterialTable
+from pipeline.config import _materials, _MaterialTable, read_document
 from pipeline.config_blocks.planters import _planters
 from pipeline.gltf import is_collider
 from pipeline.planters import PLANTERS_MATERIAL, PlanterReport, Walls, build_planters
@@ -84,7 +83,7 @@ def spec(hong_kong):
     ],
 )
 def test_block_refuses(mutate, message: str) -> None:
-    document = yaml.safe_load(CONFIG_PATH.read_text())
+    document = read_document()
     table = _MaterialTable(_materials(document["materials"], "materials"))
     body = copy.deepcopy(document["planters"])
     mutate(body)

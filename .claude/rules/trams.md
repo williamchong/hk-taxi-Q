@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/tramway.yaml"
   - "etl/pipeline/tramlines.py"
   - "etl/tests/test_tramlines.py"
   - "game/scripts/traffic/tram_lines.gd"

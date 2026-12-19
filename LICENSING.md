@@ -42,7 +42,7 @@ way to obtain the right retroactively if a contributor declines.
 ### Corresponding source
 
 For a distributed build, the source corresponding to the generated city assets is the ETL, the
-region config (`etl/config/hong_kong.yaml`), and the public government sources — all either in this
+region config (`etl/config/hong_kong/`), and the public government sources — all either in this
 repository or freely downloadable. The build is reproducible from them by two documented commands
 (the pipeline, then `tools/sync_generated.sh`).
 

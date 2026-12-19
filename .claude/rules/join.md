@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/city.yaml"
   - "etl/pipeline/join.py"
   - "tools/join_seam.py"
   - "etl/tests/test_join*.py"

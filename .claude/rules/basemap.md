@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/basemap.yaml"
   - "etl/pipeline/basemap.py"
   - "etl/pipeline/shore.py"
   - "etl/tests/test_shore.py"

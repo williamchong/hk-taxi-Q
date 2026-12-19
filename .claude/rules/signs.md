@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/signs.yaml"
   - "etl/pipeline/config_blocks/signs.py"
   - "etl/pipeline/signs.py"
   - "etl/pipeline/sign_glyphs.py"

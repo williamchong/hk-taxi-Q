@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/road_marks.yaml"
   - "etl/pipeline/config_blocks/roadmarks.py"
   - "etl/pipeline/drawnsurface.py"
   - "etl/pipeline/roadmarks.py"

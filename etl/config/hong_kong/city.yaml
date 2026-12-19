@@ -1,0 +1,128 @@
+# Hong Kong — every tuning value and publisher vocabulary the pipeline reads.
+#
+# This directory and `pipeline/hongkong.py` are the two homes a Hong Kong fact
+# may have, and a value lives in exactly one of them (CLAUDE.md hard rule 3,
+# `Q100`). A top-level block is a file here; `config.read_document` merges them
+# and refuses a block two files declare (`Q319`).
+# what could be tuned or is a publisher's vocabulary is here; what *is* the city
+# — the CRS pair, which side it drives on, the branch sign codes — is there.
+# Facts here are verified in docs/DATA_SOURCES.md; correct them there first if
+# one turns out to be wrong.
+schema_version: 5
+
+# Road Network v2 carries no Z ordinate. Its ELEVATION attribute is an ordinal
+# grade-separation level — the GIS equivalent of OSM's `layer` tag — so deck
+# heights are ours to author.
+#
+# Measured across the Wan Chai region by P1-3: 0 (736 edges), 1 (45), -1 (15).
+# Level -1 is the Cross-Harbour Tunnel and the Central-Wan Chai Bypass, and it
+# confirms the defensive mapping that was added before any negative was seen.
+#
+# These are offsets from ground level, not absolute heights — see `roads.ground`
+# and Q11. Level 0 is 0.0 by definition: the ground *is* the ground.
+elevation_levels:
+  -1: -8.0
+  0: 0.0
+  1: 6.0
+  2: 12.0
+
+# Whole-territory extent, and the anchor for the shared city-space frame that
+# regions are positioned in (Q10). Regions keep their own local origins so the
+# geometry the player drives through stays near zero; `city_offset` is what
+# places one region relative to another.
+#
+# ⚠️ THESE FOUR NUMBERS MUST NOT CHANGE once a city.json has shipped. Every
+# region's offset is measured from them, so moving them silently relocates every
+# region that was published against the old value. They are deliberately
+# generous — Hong Kong spans roughly 113.835-114.441 E, 22.153-22.562 N, and the
+# padding here is free — precisely so a later region never forces a change.
+#
+# Declared, not derived from the regions below, for the same reason: a frame
+# computed from "the regions that exist so far" moves every time one is added.
+bounds:
+  west: 113.80
+  east: 114.45
+  south: 22.13
+  north: 22.58
+
+regions:
+  wan_chai:
+    name: Wan Chai to Causeway Bay
+    # North-shore corridor. Natural map edges on all four sides: Victoria
+    # Harbour north, the Mid-Levels escarpment south, Admiralty west,
+    # Victoria Park east. Roughly 1.65 km x 0.9 km.
+    bounds:
+      west: 114.172
+      east: 114.188
+      south: 22.276
+      north: 22.284
+    tile_size_m: 150.0
+
+  causeway_bay:
+    name: Causeway Bay to North Point
+    # Adjacent to `wan_chai`, sharing its east edge at 114.188 exactly, so the
+    # pair is also the fixture `P5-7`'s graph cut needs: today `roads.py` clips
+    # to the rectangle, and two regions built that way meet at a hard edge with
+    # no continuing graph (`Q116`). Same 0.016 x 0.008 box as `wan_chai`, so
+    # bytes per square kilometre compare without normalising.
+    bounds:
+      west: 114.188
+      east: 114.204
+      south: 22.276
+      north: 22.284
+    tile_size_m: 150.0
+
+  sha_tin:
+    name: Sha Tin
+    # A New Territories new town: towers and podium malls, but also the Shing
+    # Mun River, open space and hillside. Chosen as the density CONTRAST to
+    # `wan_chai`, and it is the sparse end as expected — 10.7 MB/km2 against
+    # 27.4. Same 0.016 x 0.008 box, so bytes compare without normalising.
+    bounds:
+      west: 114.180
+      east: 114.196
+      south: 22.377
+      north: 22.385
+    tile_size_m: 150.0
+
+  mong_kok:
+    name: Mong Kok
+    # Dense Kowloon: a tight pre-war grid of mid-rise over shophouse podiums.
+    # Built to test whether "dense" is one number, and it is NOT: this region is
+    # 35% denser than `wan_chai` (37.0 MB/km2 against 27.4, 2,061 buildings
+    # against 1,419) and is the reason every scaling figure anchored on Wan Chai
+    # was low rather than conservative (`Q120`). Same 0.016 x 0.008 box.
+    bounds:
+      west: 114.162
+      east: 114.178
+      south: 22.312
+      north: 22.320
+    tile_size_m: 150.0
+
+  tsim_sha_tsui:
+    name: Tsim Sha Tsui
+    # West Kowloon to Hung Hom, from the Tsim Sha Tsui sea wall to about 1.8 km
+    # inland: the skyline across the harbour from Wan Chai (`Q249`). Seen and
+    # never driven yet, so it ships its far version alone; ~1.2 GB of sheets at
+    # build time (the user's standing rule: a download is never the reason to
+    # go without). Stops short of `mong_kok`'s box.
+    far_only: true
+    bounds:
+      west: 114.152
+      east: 114.198
+      south: 22.2915
+      north: 22.308
+
+# How far past its own bounds a region READS, on the sides where a declared
+# neighbour shares a whole edge (`Q116`, `P5-7c`). A road crossing the shared
+# line is owned whole by one region, which then measures its far half over
+# sources the region's own rectangle never selected: Wan Chai's sheets reach
+# about 85 m past the line it shares with `causeway_bay`, and the longest far
+# half to its next junction is `e496`'s 133 m — so 133 is the measured reach,
+# not a margin. It widens sheet selection, the road and survey source reads
+# and the height fields, and nothing else; `bounds` and the tile grid do not
+# move (Q10), and a region with no neighbour reads exactly what it read before.
+# Whether anything found in the margin is PUBLISHED is `roads.py`'s ownership
+# rule, which is `P5-7e`.
+join:
+  reach_m: 133.0

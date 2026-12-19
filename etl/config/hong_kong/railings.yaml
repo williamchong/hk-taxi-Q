@@ -1,0 +1,208 @@
+# Pedestrian railings, drawn as their own geometry (P3-19, Q60).
+#
+# ⚠️ THIS IS THE ONE BLOCK IN THIS FILE WHOSE VOCABULARY THE PUBLISHER DOES NOT
+# DEFINE. Every other coded field here is transcribed from a published sheet:
+# the RM marking codes from TD's index plan CT174/51-5(1)F, the TS sign classes
+# from the TS sheets, the iB1000 feature codes from LandsD's dictionary. For
+# DTAD_RAILING_LINE there is nothing. The fgdb data specification gives LINETYPE
+# the description "Line Type" and stops; the index-plan bundle's two
+# "Miscellaneous Details" sheets — CT174/51-6(1)E and 6(2)F — are sign
+# pictograms and lettering, checked by eye, with no railing row on either. So
+# the list below is a whitelist read off the code strings themselves, which is
+# the weakest claim anywhere in this file, and it is recorded as such rather
+# than dressed up. See DATA_SOURCES.md and DECISIONS.md Q60.
+#
+# In region, 1,753 features / 1,763 parts / 20,273 m over NINETEEN LINETYPE
+# values — DATA_SOURCES.md listed four until Q60:
+#
+#   CRAIL1  10,499 m   CRAIL2  2,921 m   HCAIL2  2,073 m   CBARRIER 1,369 m
+#   SOLID      511 m   AMT1      502 m   RAIL1     472 m   AMT        457 m
+#   CRASHGATE  301 m   bollard0  285 m   RAILING1  283 m   bollard2   235 m
+#   bollard3   153 m   AMT2_1.5  118 m   EAG 3      46 m   MSB 5       23 m
+#   AMT1.5_1.0  17 m   AMT-1.5     4 m   bollard1    3 m
+railings:
+  source: traffic_aids_drawings_gdb
+  layer: DTAD_RAILING_LINE
+  fields:
+    line_type: LINETYPE
+    # The same structure column arrows: and boxjunctions: read, with the same
+    # reading: a code names a structure and null is the ground. 1,737 of the
+    # region's 1,753 features are null and 16 carry A01.
+    level: ELEVATION
+
+  # ---- the join, kerbside.py's parameters and its reasons ----
+  # Shared by every class below, because it is one join onto one set of kerbs.
+  # Pitch the source lines are sampled at, and the cell two overlapping features
+  # collapse into. Finer than kerbside's because this layer is finely chopped:
+  # 1,763 parts, median 4.6 m, tenth percentile 1.0 m.
+  sample_m: 1.0
+  # Furthest a sample may sit from a level-0 centreline and still belong to it.
+  # A railing round a plaza or up a footbridge belongs to no kerb; beyond this
+  # it is counted unassigned rather than dragged onto the nearest street.
+  max_offset_m: 12.0
+  # ⚠️ THE BAR ON THE REGISTRATION. A run whose move onto the drawn kerb exceeds
+  # this is refused rather than drawn. Chosen against the measured distribution
+  # of that move over the whole region, before the stage shipped:
+  #
+  #   0.0-0.5 m   9.4%      3.0-5.0 m  15.9%
+  #   0.5-1.0 m  13.5%      5.0-10  m  10.6%
+  #   1.0-2.0 m  27.0%      over 10 m   7.5%
+  #   2.0-3.0 m  16.1%
+  #
+  # 3.0 keeps two-thirds of the metres. Above it the "railing" is not a kerb
+  # railing at all — it is a plaza edge, a footbridge balustrade or a stair
+  # rail — and moving one of those onto a carriageway edge would be inventing a
+  # fence rather than relocating one. railings.json publishes the whole
+  # distribution, over refusals as well as keeps, so this stays checkable.
+  max_shift_m: 3.0
+
+  # ---- Q112's two bars, both on the offset ribbon rather than on a class ----
+  # 🔴 Two stations closer together than this are ONE PLACE, not a panel.
+  # _station interpolates in the centreline's parameter, so a duplicated ribbon
+  # vertex puts two stations at one point carrying two different facings; drawn
+  # as a sheet the quad had no area and the collapse bar deleted it silently,
+  # drawn as a slab the two facings pull its far rail apart and it becomes a
+  # 50 mm panel standing ACROSS the fence. Measured over the region: 19 steps at
+  # exactly zero, 27 under a millimetre and the SAME 27 under a centimetre, then
+  # 28 at 5 cm and 35 at 10 cm. So this sits on a plateau, not on a slope.
+  min_station_gap_m: 0.01
+  # 🔴 Where the offset rail has doubled back on its own centreline, as the
+  # angle between a step along the fence and the centreline chord over the same
+  # parameter span. On the inside of a tight bend the two part company: e530's
+  # CRAIL2 steps 0.44 m along the rail while spanning 1.97 m of centreline at
+  # 78 deg to it, and there "the direction to the centreline" runs ALONG the
+  # fence rather than across it — the state Q112 recorded and could not name.
+  #
+  # ⚠️ NOT a squareness bar, deliberately. Squareness is facing_away's own
+  # predicate, and a repair keyed on it makes that counter read 0 by
+  # construction — Q58's trap, and the reason Q112 refused two cheaper fixes.
+  # This is a property of the two published lines instead, and the two orderings
+  # genuinely differ: e434 and e439 fold at 0.00 deg while sitting at 0.84
+  # squareness, and e357 is the other way round.
+  #
+  # Measured over the region: p50 0.00, p99 2.65, max 78.19 deg; 4 steps of
+  # 5,532 over 30 deg and 3 over 45-60. 45 sits in the middle of that plateau.
+  fold_tolerance_deg: 45.0
+
+  # A joint between two tiled panels whose axes differ by more than this is a
+  # BEND (P5-5): the far faces open a wedge of 2 x thickness x tan(angle / 2)
+  # and that wedge is a gap rather than a seam. Reported per class as `bends`,
+  # never closed — no panel is stretched or turned to hide it. Ten degrees on a
+  # 50 mm fence is a 9 mm opening, about a baluster's quarter; below it the
+  # wedge is under the post that stands on every joint.
+  bend_report_deg: 10.0
+
+  # ---- the classes, and every figure in them authored ----
+  #
+  # ⚠️ THIS TABLE SPLITS THE LAYER BY CLASS OF OBJECT AND NEVER WITHIN ONE.
+  # LINETYPE has no published domain (Q60) and the layer's other 40 columns are
+  # cartography, not description — SYMBOL_SIZE_* is the spec's own "symbol size
+  # of marker symbol", in inches on paper; COLOR is an undomained pen index;
+  # LINE_WIDTH_* is null throughout. So a class is admitted on the strength of
+  # its code strings, exactly as the old single whitelist was, and no class
+  # claims an internal difference: all five fence codes draw ONE fence, because
+  # nothing published says CRAIL1 differs from HCAIL2 and Q54 debits that
+  # invention.
+  #
+  # ⚠️ Everything the layer refuses is still counted and reported per code, which
+  # is what keeps this table an argument rather than an assumption. What is left
+  # out and why:
+  #   AMT, AMT1, AMT-1.5, AMT1.5_1.0, AMT2_1.5   1,099 m — the numeric suffixes
+  #     LOOK like dimensions and that is a guess, which is the one thing Q60
+  #     refused to do. Out until something published says otherwise.
+  #   SOLID                                        511 m — undomained, and the
+  #     one code whose name describes the shape the fence used to be drawn as.
+  #   EAG 3, MSB 5                                  69 m — undomained, and
+  #     between them a third of a percent of the layer.
+  #
+  # ⚠️ The flyover parapet is NOT here and is not a class: 1,579 m of on-structure
+  # CRAIL1 is refused by ELEVATION before the join, because ribbons() builds
+  # level-0 edges only (Q15). Drawing it needs level-aware assignment, which is
+  # its own task.
+  classes:
+    # Hong Kong's signature street railing. Unchanged from P3-19 in every
+    # figure — this class IS the old block, and its id is still `railings` so
+    # the mesh name, the material name and tuning/railings.tres all hold.
+    - id: railings
+      line_types: [CRAIL1, CRAIL2, HCAIL2, RAIL1, RAILING1]
+      # A break shorter than a car is not a break in a fence, and a run shorter
+      # than a car is a post rather than a fence.
+      bridge_gap_m: 4.0
+      min_run_m: 4.0
+      # Pitch the drawn fence is stationed at. Each station takes its height
+      # from the ribbon, so this is what lets it follow the camber of a street.
+      # ⚠️ NOT the baluster or post pitch — those are the shader's, in
+      # tuning/railings.tres, because that is where they are expressed.
+      station_m: 2.0
+      # 🔴 The unit panel this fence is TILED from (P5-5, Q115), and it is the
+      # post pitch in tuning/railings.tres: a joint falls under a post. Bound by
+      # test_railings.py, so the two cannot drift.
+      panel_m: 2.0
+      # ⚠️ AUTHORED, not read. Hong Kong's pedestrian railings stand about chest
+      # height on the footway.
+      height_m: 1.1
+      # The foot sinks this far below the ribbon it stands on. The kerb is
+      # flattened for mountability and the ground is a separately decimated
+      # surface, so anything planted exactly at road height shows daylight under
+      # it wherever the two disagree.
+      base_sink_m: 0.25
+      # Just past the 0.5 m kerb strip roads.surface draws, so the fence is
+      # behind the kerb rather than on the lane the player drives in.
+      outset_m: 0.6
+      # ⚠️ AUTHORED. A Hong Kong pedestrian railing is a tube-and-baluster panel
+      # a couple of inches through. Q112: the sheet had no thickness at all and
+      # vanished edge-on, which is what this exists to stop. Extruded OUTWARD
+      # only, so outset_m still means what it says.
+      thickness_m: 0.05
+
+    # Posts, not fences — which is why they were refused outright until Q61
+    # gave them somewhere to go rather than a fence to be drawn as.
+    #
+    # ⚠️ min_run_m 1.0 IS THE WHOLE REASON THE RUN PARAMETERS ARE PER CLASS.
+    # Bollard features have a median published length of 1.00 m and 84% are
+    # under 4 m, so the fence's min_run_m of 4.0 refuses all but a handful and
+    # reports it as a clean tally of short-run refusals. One sample cell is a
+    # bollard; a 4 m bar would have been a silent decision to draw none.
+    - id: bollards
+      line_types: [bollard0, bollard1, bollard2, bollard3]
+      # Shorter than the fence's, because a gap between two rows of bollards is
+      # a real gap — a crossing, a vehicle entrance — far more often than a gap
+      # in a railing is. What this bridges is still published as metres_bridged.
+      bridge_gap_m: 2.0
+      min_run_m: 1.0
+      # Finer than the fence's so a 1 m run still takes its height from the
+      # ribbon at both ends rather than chording.
+      station_m: 1.0
+      # One bollard per panel: the post pitch in tuning/bollards.tres (P5-5).
+      panel_m: 1.5
+      # ⚠️ AUTHORED. A Hong Kong footway bollard stands about hip height. Note
+      # that this is the one dimension a source COULD have carried and does not:
+      # SYMBOL_SIZE_1 is null on 0 of 196 bollard features here, and is a plot
+      # size in inches where it is populated at all.
+      height_m: 0.85
+      base_sink_m: 0.25
+      outset_m: 0.6
+      # ⚠️ AUTHORED, and the thickest of the three: a bollard is a post seen
+      # from every side, so its depth is its own width rather than a panel's.
+      thickness_m: 0.14
+
+    # Vehicle restraint. CBARRIER (1,369 m) and CRASHGATE (301 m) read as
+    # restraint rather than pedestrian railing, and P3-19 refused them rather
+    # than draw them as the same fence — Q54's debit. They are in now as their
+    # OWN class, which is the form of the claim the code strings support: not
+    # "these are railings" but "these are a different thing".
+    - id: barriers
+      line_types: [CBARRIER, CRASHGATE]
+      bridge_gap_m: 4.0
+      min_run_m: 4.0
+      station_m: 2.0
+      # One post bay per panel: the post pitch in tuning/barriers.tres (P5-5).
+      panel_m: 3.0
+      # ⚠️ AUTHORED. Lower than a pedestrian railing and heavier: a barrier is
+      # built to stop a vehicle, not to keep a person off the carriageway.
+      height_m: 0.9
+      base_sink_m: 0.25
+      outset_m: 0.6
+      # ⚠️ AUTHORED. A vehicle restraint is heavier through than a pedestrian
+      # railing and shallower than a bollard.
+      thickness_m: 0.10

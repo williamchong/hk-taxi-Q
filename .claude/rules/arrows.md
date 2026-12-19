@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/config/hong_kong/arrows.yaml"
   - "etl/pipeline/config_blocks/arrows.py"
   - "etl/pipeline/arrows.py"
   - "etl/tests/test_arrows.py"
