@@ -4767,6 +4767,31 @@ are. It replaces the plan's "greens by an approach's lanes", whose premise was w
   Causeway Bay's 21 junctions have one stage, and e196 has the two lanes its rivals have.
 - Staged through `_give_way_gap` (`_check_tail_in`), three mutations caught.
 
+## `Q316` — The largest files split by verbatim moves; what was left whole and why
+
+**Status.** Closed 2026-12-19, on the user's instruction. `P3-35f`'s pattern: no logic edit, no
+rename, the old module still offers every name it had.
+
+- Stages: `signs.py` 2,494 → 2,037 lines (`sign_glyphs.py`); `roads.py` 3,176 → 1,878
+  (`road_model.py`, `road_heights.py`); `buildings.py` 2,168 → 1,565 (`facade.py`);
+  `roadmarks.py` 2,122 → 542 (`roadmark_bands.py`, `roadmark_joins.py`, `roadmark_decks.py`).
+- Graders: `carriageway_occupancy.py` 2,559 → 664 (`tools/_lib/occupancy.py`,
+  `occupancy_report.py`); `carriageway_margin.py` 2,638 → 403 (`tools/_lib/margin.py`,
+  `margin_report.py`, both under the grader's import ban in `test_grader_copies.py`).
+- Tests: `test_config.py`, `test_surface.py`, `test_signs.py` and `test_buildings.py` split by
+  class; a fixture two files need is not imported across test modules (ruff reads the argument
+  as a redefinition), so a cut falls where no fixture is shared.
+- Proof: the whole pipeline on Wan Chai writes every file byte-identical but `city.json`'s
+  `generated_utc`; `roadgraph.json` and the road marks also on Mong Kok, the tiles on Causeway
+  Bay; each grader's output and its importers' identical on Wan Chai.
+- `_NO_ENTRY_BAR_THICKNESS` and `_SLASH_THICKNESS` moved to `sign_glyphs.py` with the geometry
+  that reads them; staying in `signs.py` would be an import cycle.
+- Left whole: `surface.py` (`build_region` reaches 104 of its names; about ten tools use its
+  private functions); `traffic_system.gd` (160 functions over 116 members); `carriageway.py`'s
+  lane rows (one side of a grader pair); `start_menu.gd`'s widgets (11 members, 16 of 20
+  functions called from outside the section) and `hud.gd`'s fares (37 members) — GDScript has
+  no way to move a section of a node's script without a redesign.
+
 ## `Q315` — Mong Kok and Sha Tin graded with the road tools: what holds and what does not
 
 **Status.** Measured 2026-12-19 on bundles rebuilt that day; nothing tuned. Each failure is its

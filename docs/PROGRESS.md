@@ -280,6 +280,9 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q316` the largest stage, grader and test files split by verbatim moves (2026-12-19): eleven new
+  modules, every output byte-identical. Left whole: `surface.py`, `traffic_system.gd`,
+  `start_menu.gd`, `hud.gd`.
 - `Q311`–`Q314` the road handling made ready for a third region (2026-12-19): the graph merge
   is a fold that carries a copy whose owner has not arrived (6 nodes → 4 at the fixture's seam),
   an owned run past the read box stops the build, TD's `A02` is off-grade and an unmeasured
