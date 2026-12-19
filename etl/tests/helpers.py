@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import struct
+import subprocess
 import textwrap
 from collections.abc import Callable
 from pathlib import Path
@@ -608,3 +609,12 @@ def three_glyph_face(path: Path) -> Face:
     builder.setupPost()
     builder.save(str(path))
     return Face(path, 700.0, 0.02)
+
+
+def tracked_files(suffixes: tuple[str, ...]) -> list[Path]:
+    """Every file git tracks under the repo root with one of `suffixes`."""
+    root = Path(__file__).resolve().parents[2]
+    listed = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True, text=True
+    ).stdout
+    return [root / name for name in listed.split("\0") if name.endswith(suffixes)]

@@ -9,7 +9,7 @@ game-space metres. Each reader holds a `SCHEMA_VERSION` constant matching the wr
 | `city.json` | 54 | `export.py` `CITY_SCHEMA` | `scripts/city/city_manifest.gd` |
 | `roadgraph.json` | 15 | `roads.py` | `generated_road_graph.gd`, `road_graph.gd` |
 | `fares.json` | 1 | `fares.py` | `generated_fares.gd` |
-| `landmarks.json` | 2 | `export.py` | `generated_landmarks.gd` |
+| `landmarks.json` | 2 | `export.py` (`export_shipped.py` `LANDMARKS_SCHEMA`) | `generated_landmarks.gd` |
 | `fence.json` | 3 | `fence.py` | `generated_fence.gd` |
 | `basemap.json` | 3 | `basemap.py` | `generated_basemap.gd`; `shore.py` and `buildings.py` in the ETL |
 | `*_placements.json` | 1 | `placements.py` | `generated_placements.gd` |

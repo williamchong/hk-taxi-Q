@@ -137,7 +137,9 @@ one (`Q263`). A new check that replaces a warning shrinks the warning to a point
 | Library meshes wind clockwise | `verify_mesh_contract.gd` `_check_winding` |
 | A grader never imports what it grades | `test_grader_copies.py` |
 | A battery row reads its own side | `test_battery.py` `test_every_tool_is_pointed_at_its_own_side` |
-| A cited `Qnnn` exists | `test_decision_citations.py` |
+| A cited `Qnnn` exists, its record's file is named by its IDs, the index is current | `test_decision_citations.py` |
+| No source or doc file over 60 kB but the listed ones, each under its own ceiling (`Q319`) | `test_file_sizes.py` |
+| A config block has one file | `config.read_document` |
 | A sync never drops a region by omission | `sync_generated.sh` (`--drop`) |
 | An export names missing templates | `export.sh` |
 | Text only: bundle size from a PCK, schema bumps, "Crazy Taxi", the hand-read trigger table in `docs/RULES.md` | — |

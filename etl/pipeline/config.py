@@ -845,7 +845,7 @@ class Config:
         return self.elevation_levels[elevation_level]
 
 
-def read_document(path: Path | None = None) -> Any:
+def read_document(path: Path | None = None) -> dict[str, Any]:
     """The config as YAML holds it, unvalidated: one file, or a directory of them.
 
     The city's is a directory, a top-level block a file (`Q319`): the one file
@@ -855,17 +855,15 @@ def read_document(path: Path | None = None) -> Any:
     file win would make the second copy silent.
     """
     path = path or CONFIG_PATH
-    if not path.is_dir():
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
     document: dict[str, Any] = {}
     owner: dict[str, Path] = {}
-    for part in sorted(path.glob("*.yaml")):
+    for part in sorted(path.glob("*.yaml")) if path.is_dir() else [path]:
         body = yaml.safe_load(part.read_text(encoding="utf-8"))
         if not isinstance(body, dict):
             raise ValueError(f"{part} is not a YAML mapping")
         for key in body:
             if key in owner:
-                raise ValueError(f"{part} declares `{key}`, which {owner[key].name} already does")
+                raise ValueError(f"{part} declares `{key}`, which {owner[key]} already does")
             owner[key] = part
         document.update(body)
     return document
@@ -875,8 +873,6 @@ def load_config(path: Path | None = None) -> Config:
     """Read and validate the config, `etl/config/hong_kong/` by default."""
     path = path or CONFIG_PATH
     document = read_document(path)
-    if not isinstance(document, dict):
-        raise ValueError(f"{path} is not a YAML mapping")
     reads: list[_Read] = []
     document = _tracked(document, str(path), reads)
 

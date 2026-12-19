@@ -861,12 +861,22 @@ def test_a_block_two_files_declare_is_refused(tmp_path) -> None:
     """The later file winning would make the second copy silent (hard rule 3)."""
     (tmp_path / "a.yaml").write_text("lamps: {height_m: 8}\n")
     (tmp_path / "b.yaml").write_text("lamps: {height_m: 9}\n")
-    with pytest.raises(ValueError, match=r"b\.yaml declares `lamps`, which a\.yaml already does"):
+    with pytest.raises(ValueError, match=r"b\.yaml declares `lamps`, which .*a\.yaml already does"):
         read_document(tmp_path)
 
 
+def test_a_file_that_is_not_a_mapping_is_refused(tmp_path) -> None:
+    (tmp_path / "a.yaml").write_text("- lamps\n")
+    for path in (tmp_path, tmp_path / "a.yaml"):
+        with pytest.raises(ValueError, match=r"a\.yaml is not a YAML mapping"):
+            read_document(path)
+
+
 def test_the_city_keeps_one_block_a_file_but_the_two_that_gather() -> None:
-    """A file is opened for its block, so a block is found by its file's name."""
+    """A file is opened for its block, so a block is found by its file's name.
+
+    `city.yaml` and `sources.yaml` gather the blocks too small to open alone.
+    """
     gathered = {"city", "sources"}
     for part in sorted(CONFIG_PATH.glob("*.yaml")):
         keys = list(read_document(part))

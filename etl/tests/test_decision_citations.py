@@ -13,10 +13,11 @@ them, so a record added without it is one no reader searching the index finds.
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
 import decisions_index
+
+from tests.helpers import tracked_files
 
 ROOT = Path(__file__).resolve().parents[2]
 CITATION = re.compile(r"`(Q\d+)`")
@@ -26,21 +27,14 @@ TEXT = (".py", ".gd", ".md", ".gdshader", ".gdshaderinc", ".sh", ".yaml", ".toml
 def _decided() -> set[str]:
     """The ids a record's heading carries; one heading can carry several."""
     headings = [decisions_index.heading(path) for path in decisions_index.records()]
-    return {q for heading in headings for q in CITATION.findall(heading.split(" — ")[0])}
-
-
-def _tracked() -> list[Path]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True, text=True
-    ).stdout
-    return [ROOT / name for name in listed.split("\0") if name.endswith(TEXT)]
+    return {key for heading in headings for key in decisions_index.ids(heading)}
 
 
 def test_every_cited_decision_exists() -> None:
     decided = _decided()
     assert len(decided) > 200, f"read only {len(decided)} decisions"
     dangling = []
-    for path in _tracked():
+    for path in tracked_files(TEXT):
         text = path.read_text(errors="replace")
         for match in CITATION.finditer(text):
             if match.group(1) not in decided:
