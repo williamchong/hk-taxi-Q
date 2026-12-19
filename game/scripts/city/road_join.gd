@@ -1,4 +1,4 @@
-## Two regions' road graphs as one, in the first region's frame (`P5-9d`).
+## Regions' road graphs as one, in the first region's frame (`P5-9d`).
 ##
 ## A rule-for-rule mirror of `etl/pipeline/join.py`, which is the reference:
 ## `verify_join.gd` diffs this against the Python merge field by field, so a rule
@@ -6,7 +6,7 @@
 ##
 ## * each region publishes the runs it owns under `edges` and the neighbour's runs
 ##   that reach into it under `foreign_edges` (`P5-7e`); the owner's copy is kept
-##   and the foreign one dropped;
+##   and the foreign one dropped, where its owner is in the merge;
 ## * a run both regions own is refused, because a merge cannot pick;
 ## * the seam nodes are named by **identity** — a foreign copy's `from` and `to`
 ##   are the owner's ends — keyed on `(source_id, run)`, never by a distance;
@@ -15,7 +15,11 @@
 ## * the second region's positions move by `delta`, at millimetre precision;
 ## * `kind` is recomputed, because a seam node has arms from both regions now;
 ## * turns are remapped through the renumbering, the foreign-arm alias and the
-##   node map, and a turn naming an arm neither map knows is dropped and counted.
+##   node map, and a turn naming an arm neither map knows is dropped and counted;
+## * a foreign copy whose owner is none of the regions merged so far is CARRIED
+##   under `foreign_edges`, in merged ids and the frame's metres, and matched
+##   when its owner is folded in (`Q311`) — dropped, the owner's run lands on a
+##   second node where the copy's end stood.
 ##
 ## 🔴 **The id maps are the point, not a by-product.** `clearance`, `city.json`'s
 ## `carriageway[]`, `fence.json` and `fares.json` all key on per-region integer
@@ -27,11 +31,16 @@ extends RefCounted
 
 const JUNCTION: String = "junction"
 const ENDPOINT: String = "endpoint"
+## `join.py`'s `_SUMMED`: the counters that are per fold.
+const SUMMED: PackedStringArray = [
+	"foreign_matched", "foreign_unmatched", "nodes_unified", "turns_dropped"
+]
 
 
-## The merge of `a` and `b`, or `{"error": message}`. On success:
-## `graph` — the merged document, `roadgraph.json`'s shape with `foreign_edges`
-## empty; `edge_of` — two `Dictionary[int, int]`, `a`'s ids and `b`'s ids to
+## The merge of `a` and `b`, or `{"error": message}`. `regions` is every region
+## of `a` — one, or the members of an earlier merge — and then `b`. On success:
+## `graph` — the merged document, `roadgraph.json`'s shape, its `foreign_edges`
+## the carried copies; `edge_of` — two `Dictionary[int, int]`, `a`'s ids and `b`'s ids to
 ## merged ids; `node_of_b` — `b`'s node ids to merged ones; `report` — `join.json`'s
 ## counters.
 static func merge(
@@ -39,18 +48,25 @@ static func merge(
 ) -> Dictionary:
 	var a_owned: Dictionary = _by_identity(a.get("edges", []))
 	var b_owned: Dictionary = _by_identity(b.get("edges", []))
-	var a_foreign: Dictionary = _by_identity(a.get("foreign_edges", []))
-	var b_foreign: Dictionary = _by_identity(b.get("foreign_edges", []))
+	var a_split: Array[Dictionary] = _split(a.get("foreign_edges", []), regions)
+	var b_split: Array[Dictionary] = _split(b.get("foreign_edges", []), regions)
+	var a_foreign: Dictionary = a_split[0]
+	var b_foreign: Dictionary = b_split[0]
+	var a_outside: Dictionary = a_split[1]
+	var b_outside: Dictionary = b_split[1]
+	var last: int = regions.size() - 1
+	var before: String = "+".join(regions.slice(0, last))
 	for key: Vector2i in a_owned:
 		if b_owned.has(key):
-			return {"error": "run %s is owned by both %s and %s" % [key, regions[0], regions[1]]}
+			return {"error": "run %s is owned by both %s and %s" % [key, before, regions[last]]}
 	var report: Dictionary = {
 		"frame": regions[0],
-		"regions": [regions[0], regions[1]],
+		"regions": Array(regions),
 		"owned_a": a_owned.size(),
 		"owned_b": b_owned.size(),
 		"foreign_matched": 0,
 		"foreign_unmatched": 0,
+		"foreign_kept": 0,
 		"nodes": 0,
 		"nodes_unified": 0,
 		"edges": 0,
@@ -68,9 +84,23 @@ static func merge(
 		var id: int = int(edge["id"])
 		edge_of_a[id] = id
 		next_id = maxi(next_id, id + 1)
+	for key: Vector2i in a_outside:
+		var id: int = int(a_outside[key]["id"])
+		edge_of_a[id] = id
+		next_id = maxi(next_id, id + 1)
 	for edge: Dictionary in b.get("edges", []):
 		edge_of_b[int(edge["id"])] = next_id
 		next_id += 1
+	var carried_b: Array[Dictionary] = []
+	for key: Vector2i in b_outside:
+		var copy: Dictionary = b_outside[key]
+		if a_outside.has(key):
+			# One outside run reaching into both: the two copies name a seam.
+			edge_of_b[int(copy["id"])] = int(a_outside[key]["id"])
+		else:
+			edge_of_b[int(copy["id"])] = next_id
+			next_id += 1
+			carried_b.append(copy)
 
 	for key: Vector2i in a_foreign:
 		var copy: Dictionary = a_foreign[key]
@@ -96,6 +126,15 @@ static func merge(
 		if not clash.is_empty():
 			return {"error": clash}
 		alias_b[int(copy["id"])] = int(owner["id"])
+	for key: Vector2i in b_outside:
+		if not a_outside.has(key):
+			continue
+		var copy: Dictionary = b_outside[key]
+		var twin: Dictionary = a_outside[key]
+		var clash: String = _unify(node_of_b, int(copy["from"]), int(twin["from"]), regions)
+		clash += _unify(node_of_b, int(copy["to"]), int(twin["to"]), regions)
+		if not clash.is_empty():
+			return {"error": clash}
 	report["nodes_unified"] = node_of_b.size()
 
 	var nodes: Array = []
@@ -112,16 +151,14 @@ static func merge(
 	for edge: Dictionary in a.get("edges", []):
 		edges.append(edge.duplicate())
 	for edge: Dictionary in b.get("edges", []):
-		var shifted: Dictionary = edge.duplicate()
-		shifted["id"] = edge_of_b[int(edge["id"])]
-		shifted["from"] = node_of_b[int(edge["from"])]
-		shifted["to"] = node_of_b[int(edge["to"])]
-		var polyline: Array = []
-		for point: Variant in edge.get("polyline", []):
-			polyline.append(moved(point, delta))
-		shifted["polyline"] = polyline
-		edges.append(shifted)
-	_rekind(nodes, edges)
+		edges.append(_moved_edge(edge, edge_of_b, node_of_b, delta))
+	var carried: Array = []
+	for key: Vector2i in a_outside:
+		carried.append((a_outside[key] as Dictionary).duplicate())
+	for copy: Dictionary in carried_b:
+		carried.append(_moved_edge(copy, edge_of_b, node_of_b, delta))
+	report["foreign_kept"] = carried.size()
+	_rekind(nodes, edges + carried)
 
 	var no_nodes: Dictionary[int, int] = {}
 	var turns: Array = _remap_turns(
@@ -138,15 +175,16 @@ static func merge(
 		"frame": regions[0],
 		"nodes": nodes,
 		"edges": edges,
-		"foreign_edges": [],
+		"foreign_edges": carried,
 		"turn_restrictions": turns,
 	}
 	report["nodes"] = nodes.size()
 	report["edges"] = edges.size()
 	report["turns"] = turns.size()
 
-	# Every id a region's documents may name: its owned edges, and its foreign
-	# copies through the alias. A foreign copy with no owner has no merged id.
+	# Every id a region's documents may name: its owned edges, a carried copy's
+	# own merged id, and a matched copy's alias of its owner. A copy whose owner
+	# is in the merge and does not publish the run has no merged id.
 	for foreign: int in alias_a:
 		edge_of_a[foreign] = alias_a[foreign]
 	for foreign: int in alias_b:
@@ -154,6 +192,38 @@ static func merge(
 	return {
 		"graph": graph, "edge_of": [edge_of_a, edge_of_b], "node_of_b": node_of_b, "report": report
 	}
+
+
+## `edge` of `b` in merged ids and the frame's metres.
+static func _moved_edge(
+	edge: Dictionary,
+	edge_of_b: Dictionary[int, int],
+	node_of_b: Dictionary[int, int],
+	delta: Vector3
+) -> Dictionary:
+	var shifted: Dictionary = edge.duplicate()
+	shifted["id"] = edge_of_b[int(edge["id"])]
+	shifted["from"] = node_of_b[int(edge["from"])]
+	shifted["to"] = node_of_b[int(edge["to"])]
+	var polyline: Array = []
+	for point: Variant in edge.get("polyline", []):
+		polyline.append(moved(point, delta))
+	shifted["polyline"] = polyline
+	return shifted
+
+
+## Foreign copies by identity: `[inside, outside]` — those a region of this
+## merge owns, and those owned outside it, which are carried rather than matched.
+static func _split(copies: Array, regions: PackedStringArray) -> Array[Dictionary]:
+	var inside: Dictionary = {}
+	var outside: Dictionary = {}
+	for copy: Dictionary in copies:
+		var key := Vector2i(int(copy["source_id"]), int(copy["run"]))
+		if regions.has(str(copy.get("foreign", ""))):
+			inside[key] = copy
+		else:
+			outside[key] = copy
+	return [inside, outside]
 
 
 ## A position moved by `delta`, at millimetre precision — `round_position`.
@@ -180,7 +250,13 @@ static func _unify(
 	if node_of_b.has(b_node) and node_of_b[b_node] != a_node:
 		return (
 			"node %d of %s is named as two nodes of %s: %d and %d"
-			% [b_node, regions[1], regions[0], node_of_b[b_node], a_node]
+			% [
+				b_node,
+				regions[regions.size() - 1],
+				"+".join(regions.slice(0, regions.size() - 1)),
+				node_of_b[b_node],
+				a_node
+			]
 		)
 	node_of_b[b_node] = a_node
 	return ""

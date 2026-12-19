@@ -6,6 +6,10 @@ paths:
 
 # The carve — before marking work done
 
+- `carve.edges` names each road by the `[source_id, run]` its edge publishes, never by edge id
+  (`Q314`): an id is a read ordinal, and a region clipped to a wider box by a new neighbour
+  renumbers. A run the region no longer owns stops the stage. A new region's list starts from
+  `tools/carriageway_occupancy.py --generated etl/out/<r>`; each entry is still the user's call.
 - **`pipeline/carve.py`, the `carve` block, or which edges are carved**: `tools/battery.py carve
   --region <r> --before <root>` (the `Q19` battery). From `carve.json` compare per-edge
   `carved_area_m2`, `carved_volume_m3`, `wall_m`, `soffit_bounded`, `triangles_removed`,

@@ -2291,7 +2291,8 @@ class TestCarriagewaySurvey:
         kept exactly the wrong 57% of the layer."""
         drawings, topographic, maintained = hong_kong.carriageway_survey.edges
 
-        assert drawings.off_grade_codes == ("A01", "A03")
+        # `A02` is Mong Kok's and Sha Tin's, measured the same way (`Q313`).
+        assert drawings.off_grade_codes == ("A01", "A02", "A03")
         assert drawings.elevation_field == "ELEVATION"
         # iB1000 has no level column at all, so its under-deck margin is
         # excluded by carrying a code (`RMU`) that `codes` does not list —
@@ -2306,6 +2307,24 @@ class TestCarriagewaySurvey:
         assert maintained.elevation_field == "LVL"
         assert maintained.off_grade_codes == ("1", "2", "3", "-1", "-2", "-3")
         assert "0" not in maintained.off_grade_codes
+        assert maintained.at_grade_codes == ("0",)
+
+    def test_a_level_nobody_measured_is_refused_and_named(self, hong_kong) -> None:
+        """`Q313`. An exclusion read `A02` as the street's kerb for as long as
+        the only region built had none: 83 flyover edge lines in Mong Kok."""
+        drawings, _, maintained = hong_kong.carriageway_survey.edges
+
+        assert [drawings.at_grade(level) for level in (None, "", "A01", "A02")] == [
+            True,
+            True,
+            False,
+            False,
+        ]
+        with pytest.raises(ValueError, match="level 'A04' is in neither"):
+            drawings.at_grade("A04")
+        assert maintained.at_grade("0") and not maintained.at_grade("-1")
+        with pytest.raises(ValueError, match="level '4' is in neither"):
+            maintained.at_grade("4")
 
     def test_every_named_source_can_be_fetched(self, hong_kong) -> None:
         """A typo would surface as a missing file after a build's worth of work."""
@@ -2609,14 +2628,26 @@ class TestCarriagewaySurvey:
 
 
 class TestCarve:
-    """🔴 An edge id is a per-region ORDINAL, so the list is keyed by region."""
+    """🔴 An edge id is a read ORDINAL, so the list names each road by the
+    `(source_id, run)` its edge publishes (`Q314`) and is keyed by region."""
 
     def test_the_shipped_list_belongs_to_wan_chai_alone(self, hong_kong) -> None:
         """`Q19`'s population came from running `carriageway_occupancy` over
         `wan_chai`. Nobody has run it on the other three regions, so they have no
         list — which is a measurement not yet taken, never an omission."""
         assert hong_kong.carve is not None
-        assert hong_kong.carve.edges_for("wan_chai") == (233, 55, 485, 788, 398, 256, 327, 99, 207)
+        # e233, e55, e485, e788, e398, e256, e327, e99 and e207 as built today.
+        assert hong_kong.carve.edges_for("wan_chai") == (
+            (2783, 0),
+            (614, 0),
+            (21182, 0),
+            (35582, 0),
+            (15827, 0),
+            (3142, 0),
+            (12873, 0),
+            (1134, 0),
+            (2198, 0),
+        )
         for region_id in ("causeway_bay", "sha_tin", "mong_kok"):
             assert hong_kong.carve.edges_for(region_id) == ()
 
@@ -2676,7 +2707,7 @@ class TestCarve:
         8. A region *name* is checkable here, with nothing built."""
 
         def stray(doc: dict[str, Any]) -> None:
-            doc["carve"]["edges"]["kowloon_tong"] = [1, 2, 3]
+            doc["carve"]["edges"]["kowloon_tong"] = [[1, 0], [2, 0]]
 
         with pytest.raises(ValueError, match="not a declared region"):
             load_config(rewrite(stray))
@@ -2691,7 +2722,7 @@ class TestCarve:
         goes looking for the wrong thing."""
 
         def flatten(doc: dict[str, Any]) -> None:
-            doc["carve"]["edges"] = [233, 55]
+            doc["carve"]["edges"] = [[2783, 0], [614, 0]]
 
         with pytest.raises(ValueError, match="must be a mapping of region id"):
             load_config(rewrite(flatten))
@@ -2707,29 +2738,34 @@ class TestCarve:
         with pytest.raises(ValueError, match="causeway_bay is empty"):
             load_config(rewrite(empty))
 
-    def test_a_repeated_id_within_one_region_is_refused(self, rewrite) -> None:
-        """Two prisms over one edge would double every metre it reports. The
-        keying must not have loosened this — the ids are unique per region, and
-        the same id under two regions is correct rather than a repeat."""
+    def test_a_repeated_run_within_one_region_is_refused(self, rewrite) -> None:
+        """Two prisms over one edge would double every metre it reports."""
 
         def twice(doc: dict[str, Any]) -> None:
-            doc["carve"]["edges"]["wan_chai"] = [233, 233]
+            doc["carve"]["edges"]["wan_chai"] = [[2783, 0], [2783, 0]]
 
-        with pytest.raises(ValueError, match="repeats an id"):
+        with pytest.raises(ValueError, match="repeats a run"):
             load_config(rewrite(twice))
 
-    def test_the_same_id_under_two_regions_is_accepted(self, rewrite) -> None:
-        """The other half of the rule above, and the point of the whole change:
-        `55` and `99` exist in three of the four built regions and mean a
-        different road in each."""
+    def test_an_edge_id_is_refused_and_told_what_to_write(self, rewrite) -> None:
+        """The shape the list had while it held ids (`Q314`): a stale branch
+        carries nine bare integers, and read as source ids they would name nine
+        other centrelines."""
 
+        def ids(doc: dict[str, Any]) -> None:
+            doc["carve"]["edges"]["wan_chai"] = [233, 55]
+
+        with pytest.raises(ValueError, match=r"is 233, expected \[source_id, run\]"):
+            load_config(rewrite(ids))
+
+    def test_a_second_region_takes_its_own_runs(self, rewrite) -> None:
         def shared(doc: dict[str, Any]) -> None:
-            doc["carve"]["edges"]["causeway_bay"] = [55, 99]
+            doc["carve"]["edges"]["causeway_bay"] = [[41, 0], [41, 1]]
 
         city = load_config(rewrite(shared))
         assert city.carve is not None
-        assert city.carve.edges_for("causeway_bay") == (55, 99)
-        assert 55 in city.carve.edges_for("wan_chai")
+        assert city.carve.edges_for("causeway_bay") == ((41, 0), (41, 1))
+        assert (614, 0) in city.carve.edges_for("wan_chai")
 
     def test_the_measures_stay_city_wide(self, hong_kong) -> None:
         """🔴 Only the population is per-region; the bars are Hong Kong's.
@@ -2737,7 +2773,7 @@ class TestCarve:
         per-region copy would be the duplication hard rule 3 forbids."""
         assert hong_kong.carve is not None
         assert hong_kong.carve.headroom_m == 5.1
-        # A region maps to edge ids and nothing else. Were it a mapping, a bar
+        # A region maps to runs and nothing else. Were it a mapping, a bar
         # could be set per region and `headroom_m` would stop being one number.
         assert all(isinstance(ids, tuple) for ids in hong_kong.carve.edges.values())
 

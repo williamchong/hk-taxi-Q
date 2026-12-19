@@ -147,7 +147,7 @@ the cache the import writes.
 | `shaders` | `compile_shaders.gd`, windowed, once on `mobile` and once on `gl_compatibility`: every `.gdshader` under `res://`. `--headless` compiles no shader. No display: SKIP, said so | no |
 | Region tools | Once per region in `regions.json` (`--region=`): `verify_city`, `verify_tiles`, `verify_road_surface`, `verify_road_graph`, `verify_city_streamer`, `verify_spawn`, `verify_landmarks`, `verify_fence`, `verify_tramway`, `verify_arrows`, `verify_boxjunctions`, `verify_crossings`, `verify_stopmarks`, `verify_roadtext`, `verify_stops`, `verify_railings`, `verify_signs`, `verify_roadmarks`, `verify_lamps`, `verify_fares`, `verify_water`, `verify_parked`, `verify_trees`, `verify_planters`, `verify_paths`, `verify_backdrop`, `verify_signals`, `verify_traffic`, `verify_trams` | no |
 | `verify_traffic [joined]` | Each `--part=` once more with every listed region resident, no `--region=` (`Q289`); only with two or more regions | no |
-| `verify_join` | The runtime merge of the first two synced regions against `pipeline/join.py`; SKIPs on one region | no |
+| `verify_join` | The runtime merge of every synced region, folded in `regions.json`'s order, against `pipeline/join.py`; a three-graph fold first (`Q311`), then SKIPs on one region | no |
 
 - `VERIFY_GENERATED=0` skips the last two rows and says so (CI sets it).
 - `CHECK_JOBS` (default: cores, capped at 8) pools the sweep and the region tools; `CHECK_JOBS=1` is
@@ -431,7 +431,7 @@ with no error; measure with `tools/frame_stats.py`. A layer is a parameterisatio
 | `road_name` | `STREET_ENAME` / `STREET_CNAME`; either may be null |
 | `street_class` | `main`, `minor` or null, from iB1000 `StreetCentreLines`; the minimap's main roads |
 | `kerbside` | No-stopping runs per kerb (`Q54`): `side` `near` (`U = 0`) or `off`; `from_m` / `to_m` along this polyline, so a consumer on the trimmed ribbon subtracts the start trim; `kind` `double` (24 h) or `single`. Ordered and disjoint per side |
-| `foreign_edges` | Neighbour-owned runs with `foreign: <owner>` and the authored width; drawn by nothing. A crossing feature is owned by the region whose `bounds` contain its travel-start vertex. `nodes` includes their far ends |
+| `foreign_edges` | Neighbour-owned runs with `foreign: <owner>` and the authored width; drawn by nothing. A crossing feature is owned by the region whose `bounds` contain its travel-start vertex. `nodes` includes their far ends. A merged graph carries the copies whose owner is not yet in the merge (`Q311`) |
 
 - Nodes form where centrelines share an endpoint, never where they cross in plan. `kind` is
   `junction` at degree ≥ 3, else `endpoint`.

@@ -153,7 +153,7 @@ def testville_pair(tmp_path):
             "    bounds: {west: 114.180, east: 114.190, south: 22.276, north: 22.282}\n"
             "    tile_size_m: 150.0\n",
         ),
-        ("sources:\n", "join:\n  reach_m: 150.0\nsources:\n"),
+        ("sources:\n", "join:\n  reach_m: 350.0\nsources:\n"),
         ("    3: forward\n", "    3: forward\n    2: backward\n"),
     ):
         assert yaml.count(old) == 1, old

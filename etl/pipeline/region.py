@@ -244,7 +244,7 @@ def read_publishers(
     kerbs: list[LineString] = []
     bbox = city.read_box(region_id).bbox
     for spec in specs:
-        wanted, off_grade = set(spec.codes), set(spec.off_grade_codes)
+        wanted = set(spec.codes)
         for path, member in source_reads(
             city, spec, region_id, root=sources_root, bounds=city.read_bounds(region_id)
         ):
@@ -259,10 +259,10 @@ def read_publishers(
             codes = layer.column(spec.layer.field("edge_type"))
             levels = layer.column(spec.elevation_field) if spec.elevation_field else None
 
-            def kept(owner: int, codes=codes, levels=levels, wanted=wanted, off=off_grade) -> bool:
+            def kept(owner: int, codes=codes, levels=levels, wanted=wanted, spec=spec) -> bool:
                 if str(codes[owner]) not in wanted:
                     return False
-                return levels is None or str(levels[owner]) not in off
+                return levels is None or spec.at_grade(levels[owner])
 
             if spec.geometry == CARRIAGEWAY_AREA:
                 owners, parts = gdb.polygons(layer)

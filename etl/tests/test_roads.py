@@ -25,6 +25,7 @@ from pipeline.config import (
     GroundProfile,
     SourceLayer,
     StreetClass,
+    load_config,
 )
 from pipeline.gltf import MeshData
 from pipeline.roads import (
@@ -229,6 +230,21 @@ class TestJoin:
     coincide, and a turn resolved against the wrong edge once the id sequence
     has a gap in it — every one of those builds, writes and reads back.
     """
+
+    def test_an_owned_run_past_the_reach_stops_the_build_and_names_the_reach(
+        self, testville_pair
+    ) -> None:
+        """`Q312`. LONG is east's by its start and runs 329 m into middle: at the
+        150 m the fixture once declared, 179 m of it stood where east had read no
+        source, counted on one log line and published as if measured."""
+        _, tmp_path = testville_pair
+        path = tmp_path / "testville_pair.yaml"
+        path.write_text(path.read_text().replace("reach_m: 350.0", "reach_m: 150.0"))
+        short = load_config(path)
+        with pytest.raises(ValueError, match=r"LONG runs 1\d\d\.\d m past .* to 3\d\d or more"):
+            build_pair_graphs(short, tmp_path, regions=("east",))
+        # The region that owns no long crossing run builds at the same reach.
+        build_pair_graphs(short, tmp_path, regions=("middle",))
 
     def test_a_crossing_run_is_owned_by_its_travel_start_and_foreign_opposite(
         self, testville_pair

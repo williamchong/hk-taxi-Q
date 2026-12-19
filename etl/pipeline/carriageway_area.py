@@ -232,7 +232,7 @@ def read_rings(
     """
     if spec.geometry != CARRIAGEWAY_AREA:
         return []
-    wanted, off_grade = set(spec.codes), set(spec.off_grade_codes)
+    wanted = set(spec.codes)
     elevation_field = spec.elevation_field
     bbox = city.read_box(region_id).bbox
     out: list[np.ndarray] = []
@@ -253,7 +253,7 @@ def read_rings(
         for owner, part in zip(owners, parts, strict=True):
             if str(codes[owner]) not in wanted:
                 continue
-            if levels is not None and str(levels[owner]) in off_grade:
+            if levels is not None and not spec.at_grade(levels[owner]):
                 continue
             if not len(part):
                 continue

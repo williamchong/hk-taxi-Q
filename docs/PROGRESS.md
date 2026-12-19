@@ -254,8 +254,11 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   block join, accept.
 - `Q62` Sign facing is derived and ungraded.
 - `Q115`, `Q116` Props and the two-region seam: built; a stub across the seam joins nothing.
-- `Q120` Scaling numbers extrapolated from Wan Chai (`P4-5`); `sha_tin` / `mong_kok` are ungraded
-  by the batteries.
+- `Q120` Scaling numbers extrapolated from Wan Chai (`P4-5`).
+- `Q315` `sha_tin` / `mong_kok` graded by the road tools (2026-12-19). Open, each its own task:
+  off-grade (`overhang` 80.0 % and 54.4 % against 11 %, 12 and 9 edges with no structure under
+  the centreline, level 2 unmeasured), Sha Tin's `ground_clearance` (6.66 % against 3.5 %) and
+  `node_step` (3 of 18), and 7 and 22 level-0 edges under the lane bar with no carve licence.
 - `Q121` Mesh contract vs a DCC workflow: `P5-14` left.
 - `Q122` Two one-line calls for the user: the far-tier occluder (culls nothing, 4.63 MB) and a
   web bundle without occluders.
@@ -277,6 +280,12 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q311`–`Q314` the road handling made ready for a third region (2026-12-19): the graph merge
+  is a fold that carries a copy whose owner has not arrived (6 nodes → 4 at the fixture's seam),
+  an owned run past the read box stops the build, TD's `A02` is off-grade and an unmeasured
+  level is refused, and `carve.edges` names roads by `[source_id, run]`. Wan Chai and Causeway
+  Bay byte-identical. Open: no three regions are resident, so the fold is proved on fixtures; a
+  2×2 block is refused at the roads stage.
 - `Q310` an offside lane that is a road's coming the other way is not driven (2026-12-19): Hysan
   Avenue's e556 / e618 met mid-road 4 times in the joined drive's 18 seeds, now 0. Six one-way
   roads drive one lane; Causeway Bay drives 2.8 % fewer metres and joined 2.3 %. Open: the load on

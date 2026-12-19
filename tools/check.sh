@@ -622,7 +622,7 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 	fi
 	# The work list, in print order: `<tool> <region> <part>` a line, `-` for no
 	# region, `+` for every listed region joined. Once, not per region, and last:
-	# verify_join, the runtime merge of the first two listed regions against
+	# verify_join, the runtime merge of every listed region against
 	# pipeline/join.py's (P5-9d). It passes with SKIP on one region.
 	if [[ -z "$shard_parts" ]]; then
 		echo "  FAIL  $SHARDED_TOOL — read no PARTS out of game/tools/$SHARDED_TOOL.gd," >&2

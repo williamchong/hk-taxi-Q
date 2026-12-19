@@ -95,11 +95,20 @@ class CarriagewayEdge(LayerSpec):
     therefore `()` for a publisher that separates grade by code, and requires
     an `elevation` field role when it is not — checked, because a config that
     listed codes against no column would filter nothing and say nothing.
+
+    🔴 **An exclusion reads a code nobody measured as at grade, and says
+    nothing** (`Q313`). The list was measured on Wan Chai, where TD's `A02`
+    does not occur; Mong Kok carries 83 `A02` edge lines and Sha Tin 23, and
+    83% and 74% of them lie nearer an off-grade centreline than a level-0 one
+    — flyover kerbs, cast at as the street's. So the at-grade side is closed
+    too: null in any spelling, and `at_grade_codes` for a publisher whose
+    ground has a value. `at_grade` refuses a level in neither list, naming it.
     """
 
     name: str
     codes: tuple[str, ...]
     off_grade_codes: tuple[str, ...]
+    at_grade_codes: tuple[str, ...] = ()
     # `line` for a published carriageway EDGE, `area` for a published carriageway
     # SURFACE (`Q94`). 🔴 **Not a detail of the reader — a different measurement.**
     # An edge layer is cast at directly; an area layer's own internal seams are
@@ -112,6 +121,20 @@ class CarriagewayEdge(LayerSpec):
     def elevation_field(self) -> str | None:
         """The publisher's grade column, where it publishes one."""
         return self.layer.fields.get("elevation")
+
+    def at_grade(self, level: object) -> bool:
+        """Whether a feature at `level` is the street's, for a publisher with
+        a grade column. A level nobody has measured is refused, never guessed."""
+        code = str(level)
+        if code in self.off_grade_codes:
+            return False
+        if code.strip().lower() in _NULL_LEVELS or code in self.at_grade_codes:
+            return True
+        raise ValueError(
+            f"carriageway_survey source {self.name!r}: level {code!r} is in neither "
+            "off_grade_codes nor at_grade_codes. Measure which side it is — how far its "
+            "features lie from the nearest level-0 and off-grade centreline — and list it"
+        )
 
 
 @dataclass(frozen=True)
@@ -1331,8 +1354,15 @@ class Carve:
     # the bundle is byte-identical to the carriageway carve alone.
     parapets: Parapets | None = None
 
-    def edges_for(self, region_id: str) -> tuple[int, ...]:
-        """The edges carved in one region, empty where the region declares none.
+    def edges_for(self, region_id: str) -> tuple[tuple[int, int], ...]:
+        """The runs carved in one region, each the `(source_id, run)` its edge
+        publishes, empty where the region declares none.
+
+        An identity and not an edge id (`Q314`): the id is a read ordinal, and a
+        region that gains a neighbour is clipped to a wider box, so the same
+        integers can come to name other roads of the SAME region — every one
+        resolving, every counter closing. The identity is what `join.py` already
+        names a road by across two builds.
 
         ⚠️ **Empty is the answer for an undeclared region, never a lookup
         failure.** A region nobody has measured is not a misconfiguration — it
@@ -1379,29 +1409,38 @@ def _carve(body: Any, where: str) -> Carve | None:
         # older local config carries. A migration that reads "is empty" about
         # eight ids sends the reader looking for the wrong thing.
         raise ValueError(
-            f"{where}:edges must be a mapping of region id to edge ids, got "
-            f"{by_region!r} — an edge id is a per-region ordinal, so a bare list "
+            f"{where}:edges must be a mapping of region id to [source_id, run] pairs, got "
+            f"{by_region!r} — a population is one region's measurement, so a bare list "
             f"names nothing without the region it was written for"
         )
     if not by_region:
         raise ValueError(f"{where}:edges is empty; leave the block out instead")
 
-    edges: dict[str, tuple[int, ...]] = {}
+    edges: dict[str, tuple[tuple[int, int], ...]] = {}
     for region_id, entries in by_region.items():
         at = f"{where}:edges:{region_id}"
         if not isinstance(entries, list):
-            raise ValueError(f"{at} must be a list of edge ids, got {entries!r}")
+            raise ValueError(f"{at} must be a list of [source_id, run] pairs, got {entries!r}")
         if not entries:
             raise ValueError(f"{at} is empty; leave the region out instead")
-        ids = []
+        runs = []
         for index, entry in enumerate(entries):
-            if not isinstance(entry, int) or isinstance(entry, bool):
-                raise ValueError(f"{at}[{index}] is {entry!r}, expected an edge id")
-            ids.append(int(entry))
-        if len(set(ids)) != len(ids):
+            if (
+                not isinstance(entry, list)
+                or len(entry) != 2
+                or any(not isinstance(part, int) or isinstance(part, bool) for part in entry)
+            ):
+                # A bare integer is the shape this list had while it held edge
+                # ids, so it is named: a stale branch carries nine of them.
+                raise ValueError(
+                    f"{at}[{index}] is {entry!r}, expected [source_id, run] — the pair "
+                    f"roadgraph.json publishes on the edge, not its id"
+                )
+            runs.append((int(entry[0]), int(entry[1])))
+        if len(set(runs)) != len(runs):
             # Two prisms over one edge would double every metre it reports.
-            raise ValueError(f"{at} repeats an id")
-        edges[region_id] = tuple(ids)
+            raise ValueError(f"{at} repeats a run")
+        edges[region_id] = tuple(runs)
 
     measures = _measures(
         body,
@@ -1906,6 +1945,11 @@ def _width_bounds(body: Any, where: str) -> WidthBounds | None:
     )
 
 
+# A publisher's null level, as the readers meet it once a column is text —
+# `railings.AT_GRADE`'s spellings, which this module cannot import.
+_NULL_LEVELS = ("", "none", "null", "<na>")
+
+
 def _carriageway_edge(body: Any, where: str) -> CarriagewayEdge:
     if not isinstance(body, dict):
         raise ValueError(f"{where} must be a mapping, got {body!r}")
@@ -1935,5 +1979,6 @@ def _carriageway_edge(body: Any, where: str) -> CarriagewayEdge:
         **header,
         codes=codes,
         off_grade_codes=off_grade,
+        at_grade_codes=tuple(str(code) for code in (body.get("at_grade_codes") or ())),
         geometry=geometry,
     )

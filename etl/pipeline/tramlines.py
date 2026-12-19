@@ -184,7 +184,12 @@ def other_track_votes(beds: list[np.ndarray], spec: TramLines) -> list[tuple[int
     abeam on the left, how many on the right, and how many there were.
 
     Every metre, not the beds' own stations: `_follow` leaves a flat span its two
-    ends, so abeam would otherwise read how the ground lay."""
+    ends, so abeam would otherwise read how the ground lay.
+
+    A region the tramway does not reach has no beds, and no votes: Sha Tin and
+    Mong Kok stopped the build here."""
+    if not beds:
+        return []
     plans = [resample(bed[:, [0, 2]], _VOTE_STEP_M) for bed in beds]
     everything = np.concatenate(plans)
     owners = np.concatenate([np.full(len(plan), row) for row, plan in enumerate(plans)])

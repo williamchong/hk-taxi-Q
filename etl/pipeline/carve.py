@@ -1239,9 +1239,9 @@ def build_region(
     # `Q19`'s population is a measurement run over `wan_chai`, so a region nobody
     # has measured has nothing to carve rather than a list gone missing. Both
     # arrive here as "no-op, and the bundle is byte-identical" (`Q95`).
-    carved_edges = () if spec is None else spec.edges_for(region_id)
+    carved_runs = () if spec is None else spec.edges_for(region_id)
     banded = spec is not None and spec.parapets is not None
-    if not carved_edges and not banded:
+    if not carved_runs and not banded:
         log.info("  no carve configured for %s; the bundle is unchanged", region_id)
         write_document(out_dir / CARVE_NAME, _document(city, region_id, report))
         return report
@@ -1271,26 +1271,28 @@ def build_region(
         )
 
     graph = read_graph(out_dir / ROADGRAPH_NAME, city.id, region_id)
-    by_id = {edge["id"]: edge for edge in graph["edges"]}
+    by_run = {(int(edge["source_id"]), int(edge["run"])): edge for edge in graph["edges"]}
     tiles = {tile["id"]: tile for tile in manifest["tiles"]}
     overhead = _structure_field(out_dir, manifest)
 
     plans: dict[str, list[EdgePlan]] = {}
-    for edge_id in carved_edges:
-        edge = by_id.get(edge_id)
+    carved_edges: list[int] = []
+    for run in carved_runs:
+        edge = by_run.get(run)
         if edge is None:
-            # 🔴 **Refused, never skipped.** An edge id is a per-region ordinal,
-            # so skipping the ones a graph does not carry would let a list
-            # written for one region cut prisms out of whatever the same
-            # integers happen to name in another — 7 of `wan_chai`'s 8 resolve
-            # in `mong_kok`, naming six roads including ARGYLE STREET and
-            # WATERLOO ROAD. That is `Q54` inverted, and it renders as a
-            # perfectly carved city.
+            # 🔴 **Refused, never skipped.** The list names each road by the
+            # `(source_id, run)` its edge publishes (`Q314`), which a wider
+            # clip box or a neighbour does not renumber the way it does an edge
+            # id — as ids, 7 of `wan_chai`'s 8 resolved in `mong_kok`, naming
+            # six roads including ARGYLE STREET and WATERLOO ROAD. A run this
+            # region no longer owns is a road that moved, and carving the rest
+            # would ship a city with one ramp walled in and every counter closed.
             raise ValueError(
-                f"carve names edge {edge_id} for region {region_id}, which is not in "
-                f"{ROADGRAPH_NAME} — a list written for another region, or a stale id "
-                f"after a source refresh?"
+                f"carve names run {list(run)} for region {region_id}, which no edge "
+                f"{region_id} owns in {ROADGRAPH_NAME} — a list written for another "
+                f"region, a run a neighbour now owns, or a source refresh?"
             )
+        carved_edges.append(int(edge["id"]))
         plan = _plan_edge(edge, spec, overhead)
         report.edges.append(plan.row)
         _register(plan, tiles, plans)
@@ -1301,7 +1303,7 @@ def build_region(
     # follow theirs.
     if banded:
         for edge in graph["edges"]:
-            band = _band_plans(edge, spec, overhead, carved_edges)
+            band = _band_plans(edge, spec, overhead, tuple(carved_edges))
             if not band:
                 continue
             report.edges.append(band[0].row)

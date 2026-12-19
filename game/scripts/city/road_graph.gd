@@ -371,9 +371,7 @@ static func merged_inputs(regions: PackedStringArray) -> Dictionary:
 			inputs["error"] = "region %s has no usable graph" % region
 			break
 		var delta: Vector3 = other.city_offset - manifest.city_offset
-		var result: Dictionary = RoadJoin.merge(
-			merged, graph, delta, PackedStringArray([regions[0], region])
-		)
+		var result: Dictionary = RoadJoin.merge(merged, graph, delta, regions.slice(0, index + 1))
 		if result.has("error"):
 			inputs["error"] = result["error"]
 			break
@@ -404,7 +402,12 @@ static func merged_inputs(regions: PackedStringArray) -> Dictionary:
 				if (pair[1] as Dictionary).has(local):
 					(pair[0] as Dictionary)[id] = (pair[1] as Dictionary)[local]
 		merged = result["graph"]
-		inputs["report"] = result["report"]
+		# Per-fold counters are summed, as `join.py`'s `_SUMMED` are: a clean
+		# last fold must not hide a disagreement in an earlier one.
+		var report: Dictionary = result["report"]
+		for key: String in RoadJoin.SUMMED:
+			report[key] = int(report[key]) + int((inputs["report"] as Dictionary).get(key, 0))
+		inputs["report"] = report
 	if inputs.has("error"):
 		push_error("Road graphs of %s did not merge: %s" % [", ".join(regions), inputs["error"]])
 		return inputs

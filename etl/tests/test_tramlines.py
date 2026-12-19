@@ -309,6 +309,13 @@ class TestTheWhole:
         assert report.kept == 2
         assert report.refused_no_direction == 1
 
+    def test_a_region_with_no_beds_keeps_no_tracks(self) -> None:
+        """Sha Tin and Mong Kok: the tramway is declared and reaches neither."""
+        report = TramLinesReport()
+        edges = [road(1, (0.0, 480.0), (1000.0, 480.0), "both")]
+        assert build_lines([], edges, [], {}, HIGH, SPEC, report) == []
+        assert report.beds == report.kept == 0
+
     def test_what_stands_in_the_path_is_counted(self, tmp_path) -> None:
         tracks = tracked(straight(0.0, 100.0, 100.0, 100.0))
         (tmp_path / "lamps_placements.json").write_text(

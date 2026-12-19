@@ -4767,6 +4767,87 @@ are. It replaces the plan's "greens by an approach's lanes", whose premise was w
   Causeway Bay's 21 junctions have one stage, and e196 has the two lanes its rivals have.
 - Staged through `_give_way_gap` (`_check_tail_in`), three mutations caught.
 
+## `Q315` — Mong Kok and Sha Tin graded with the road tools: what holds and what does not
+
+**Status.** Measured 2026-12-19 on bundles rebuilt that day; nothing tuned. Each failure is its
+own task.
+
+- Neither region built: `tramlines` raised on a region with no tram bed. Fixed
+  (`other_track_votes` returns no votes for no beds); both now run end to end.
+- Hold: `touchdown_error` passes on both (3 and 8 ends refused, none wrongly descended);
+  `node_step` passes Mong Kok (0 of 6); the two-station licence refits itself (p90 2.39 and
+  3.39 m against Wan Chai's 2.81).
+- Do not hold, all off-grade: `overhang` 80.0 % (Mong Kok) and 54.4 % (Sha Tin) against the
+  11 % bar; `deck_error` measures 18.1 % and 36.5 % of what it asks; 12 and 9 off-grade edges
+  have no structure under the centreline and sit on the level's flat offset; level 2 (3 and 2
+  edges, 2,951 and 2,122 m²) hangs 100 %. `node_step` fails Sha Tin, 3 of 18 nodes.
+- `ground_clearance` fails Sha Tin: 6.66 % of carriageway has ground proud against 3.5 %
+  (Mong Kok 3.75 %). Wan Chai's flat-ground tolerance does not carry to a hillside.
+- `carriageway_occupancy`: 7 level-0 edges under the 3.20 m bar in Mong Kok and 22 in Sha Tin.
+  These are the candidates for `carve.edges`; none is licensed.
+- Not built, with what reopens each. `max_offset_m` derived per region: no layer failed on it.
+  One shared level rule for plan-projected sources: only the survey's three readers used an
+  exclusion (`Q313`); the painted layers already include. `roads.tram_streets` derived from the
+  rails: `road_markings.gdshader` does not decode the bit and only `width_evidence.py` reads it.
+  The census per region: when a region off the island is driven. A 2×2 block: `Q311`.
+
+## `Q314` — `carve.edges` names a road by `[source_id, run]`, not by edge id
+
+**Status.** Built 2026-12-19.
+
+- An edge id is the roads stage's read ordinal. The region key (`Q120`) stops one region's list
+  cutting another's roads; it does not stop a region clipped to a wider box by a new neighbour
+  renumbering its own, where every id still resolves.
+- The list holds the pair `roadgraph.json` publishes on the edge and `join.py` already names a
+  road by. `carve.py` resolves it; a run the region does not own stops the stage; a bare
+  integer is refused at load and told what to write.
+- Wan Chai's nine entries resolve to the same nine edges: `carve.json`, `roadgraph.json` and
+  every tile byte-identical.
+
+## `Q313` — TD's level `A02` is off-grade, and a level nobody measured stops the build
+
+**Status.** Built 2026-12-19.
+
+- `carriageway_survey`'s `off_grade_codes` is an exclusion measured on Wan Chai (`Q57`), so a
+  code Wan Chai lacks read as the street's kerb. Mong Kok has 83 `A02` edge lines and Sha Tin
+  23; 83 % and 74 % lie nearer an off-grade centreline than a level-0 one (`A01`: 79 %, 83 %;
+  Mong Kok's nulls: 4 %), and 49 of Mong Kok's 83 are nearest a level-2 edge.
+- `A02` joins the three TD lists. `CarriagewayEdge.at_grade` is the one test the three readers
+  share: off-grade codes out, null and `at_grade_codes` (HyD's `"0"`) in, anything else refused
+  by name.
+- Wan Chai and Causeway Bay hold no `A02`: bundles byte-identical. Mong Kok's stations with a
+  kerb both sides 402 → 356, lines across the road refused 28 → 24; Sha Tin 2,679 → 2,432 and
+  48 → 39.
+- Open: 68 % of Sha Tin's 28 null edge lines are nearer an off-grade centreline. Not acted on.
+
+## `Q312` — An owned run past the read box stops the roads stage
+
+**Status.** Built 2026-12-19.
+
+- `join.reach_m` 133 is `e496`'s far half, measured on one pair (`Q116`). A longer crossing road
+  was counted on one log line (`stations_beyond_reach`) and its widths published as if read.
+- The stage refuses an owned vertex more than `_OUTER_STRIP_M` (1.5 m) past the read box and
+  names the edge and the reach it needs. Not at 0: every region has vertices on the floored
+  strip, worst 0.18 m (Causeway Bay 8, Mong Kok 14, Sha Tin 11 edges).
+- The two-region test city declared 150 m with a road 329 m into its neighbour; it declares 350.
+
+## `Q311` — The graph merge is a fold, and carries a copy whose owner has not arrived
+
+**Status.** Built 2026-12-19. No three regions are resident: proved on fixtures.
+
+- `join.merge` and `RoadJoin.merge` wrote `foreign_edges: []`. The game already folds every
+  resident region through the pair merge, so a third region's road reaching into the second
+  would land on a new node: 6 nodes for 4 places in the fixture, no route across.
+- A copy whose `foreign` is none of the regions merged so far is kept, in merged ids and the
+  frame's metres, and matched when its owner is folded in; two copies of one outside run name a
+  seam. `pipeline.join` takes `--then <region>`; `verify_join` folds three graphs before it
+  reads a bundle and diffs every listed region.
+- The pair is unchanged: merged `roadgraph.json` and `clearance.json` byte-identical,
+  `join.json` gains `foreign_kept: 0`. Mutation (every copy treated as inside) fails three of
+  the fold's four assertions.
+- Not built: a 2×2 block. `clip_extent`'s rectangle covers the diagonal region and `Ownership`
+  refuses a point there, at the roads stage. Reopens when a perpendicular neighbour is declared.
+
 ## `Q310` — An offside lane that is a road's coming the other way is not driven
 
 **Status.** Built 2026-12-19 for `P3-78`, on the user's go.

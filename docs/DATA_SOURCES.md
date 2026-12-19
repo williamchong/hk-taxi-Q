@@ -252,8 +252,10 @@ source. Motorcycle bays are ~1 m apart, car bays ~5 m.
   text layer, so a cell's code is counted from the filename's range and grid position. The TS
   sheets are vector exports; the RM index plans are scans.
 - **`ELEVATION` here is a 3-char text code with no domain**, not Road Network's integer. `A01` is
-  the elevated network (93% within 8 m of a level-1 edge), null is at grade, `A03` is neither:
-  `carriageway_survey.off_grade_codes: [A01, A03]`.
+  the elevated network (93% within 8 m of a level-1 edge), null is at grade, `A03` is neither, and
+  `A02` — absent from Wan Chai — is Mong Kok's and Sha Tin's higher decks (83% and 74% nearer an
+  off-grade centreline): `carriageway_survey.off_grade_codes: [A01, A02, A03]`. A code in neither
+  that list nor the at-grade side stops the build (`Q313`).
 
 | Layer | What it is, and traps |
 |---|---|

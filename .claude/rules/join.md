@@ -27,6 +27,17 @@ paths:
   `join` block (`foreign_ends`, `caps_with_foreign_mouth`, `caps_in_neighbour`) and mutation-check
   it by stripping `foreign_edges`. The far half rides in the last column's chunk; do not build an
   out-of-grid tile id.
+- The merge is a fold (`Q311`): `python -m pipeline.join --region-a <frame> --region-b <b>
+  [--then <c> …]`, each region neighbouring one before it. A foreign copy whose owner is not yet
+  in the merge is carried in `foreign_edges` (`foreign_kept`) and matched when its owner arrives;
+  dropped, the owner's run lands on a second node. No three regions are resident, so the proof is
+  `test_join.py`'s `TestAThirdRegion` and `verify_join`'s `fold of three` line — mutation-check by
+  sending every copy to `_split`'s inside list.
+- An owned run more than 1.5 m past the read box stops the roads stage and names the
+  `join.reach_m` it needs (`Q312`): 133 m is one pair's longest far half, not a margin.
+- A 2×2 block of regions is not supported: `clip_extent` unions both neighbours into a rectangle
+  that covers the diagonal region, and `Ownership` refuses a point there. It fails at the roads
+  stage, by design until a layout needs it (`Q311`).
 - `pipeline/join.py` is the reference merge; grade the pair with `tools/reachability.py
   --graph-dir <joined dir>` (`foreign_matched`, `foreign_unmatched`, `nodes_unified`,
   `turns_dropped`, cross-seam routed pairs). Rebuild `etl/out/wan_chai+causeway_bay`

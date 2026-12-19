@@ -1177,6 +1177,7 @@ def build_region(
     report.stations_beyond_reach = sum(
         _outside(np.asarray(edge.polyline)[:, [0, 2]], read_low, read_high) for edge in report.edges
     )
+    _refuse_past_the_reach(city, region_id, report.edges, read_low, read_high)
 
     heights = _node_heights(len(nodes), every_edge)
     report.nodes = _nodes_with_kind(nodes.positions(heights), every_edge)
@@ -1601,6 +1602,41 @@ def _touches_only(run: np.ndarray, high: tuple[float, float]) -> bool:
 def _outside(plan: np.ndarray, low: tuple[float, float], high: tuple[float, float]) -> int:
     """How many plan points fall outside `low`-`high`."""
     return int((~inside_plan(plan[:, 0], plan[:, 1], low, high)).sum())
+
+
+def _refuse_past_the_reach(
+    city: Config,
+    region_id: str,
+    edges: list[Edge],
+    low: tuple[float, float],
+    high: tuple[float, float],
+) -> None:
+    """Stop where an owned run goes further past the read box than the outer
+    strip (`Q312`).
+
+    `join.reach_m` is one pair's longest far half, measured and not a margin, so
+    the next neighbour's crossing road may be longer — and past the reach every
+    width and height on it is the fallback, published as if read (`Q54`). The
+    count alone said so on a line of the log; this names the road and the reach
+    it needs. Under `_OUTER_STRIP_M` it is the floored edge of the rectangle,
+    which every region has, with or without a neighbour.
+    """
+    worst_m, worst = 0.0, None
+    for edge in edges:
+        plan = np.asarray(edge.polyline)[:, [0, 2]]
+        past = np.maximum.reduce(
+            [low[0] - plan[:, 0], plan[:, 0] - high[0], low[1] - plan[:, 1], plan[:, 1] - high[1]]
+        ).max()
+        if past > worst_m:
+            worst_m, worst = float(past), edge
+    if worst is None or worst_m <= _OUTER_STRIP_M:
+        return
+    reach = 0.0 if city.join is None else city.join.reach_m
+    raise ValueError(
+        f"{region_id}: e{worst.id} {worst.road_name.get('en') or '(unnamed)'} runs "
+        f"{worst_m:.1f} m past what the region read — raise join.reach_m from {reach:g} to "
+        f"{math.ceil(reach + worst_m)} or more and rebuild every region with a neighbour"
+    )
 
 
 # How far outside every region's projected box a point may lie and still be

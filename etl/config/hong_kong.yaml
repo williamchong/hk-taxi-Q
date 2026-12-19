@@ -1310,7 +1310,18 @@ carriageway_survey:
       #
       # Stated as an exclusion because the at-grade value is null, which a list
       # of included codes cannot spell.
-      off_grade_codes: [A01, A03]
+      #
+      # A02 was added off Mong Kok and Sha Tin (Q313), where Wan Chai has none:
+      # the same midpoint measurement, to the nearest level-0 and off-grade edge,
+      #
+      #   mong_kok  A01 224  79% nearer off-grade    A02 83  83%    null 83   4%
+      #   sha_tin   A01  59  83%                     A02 23  74%    null 28  68%
+      #
+      # and 49 of Mong Kok's 83 lie nearest a level-2 edge. A code in neither this
+      # list nor the at-grade side (null) now stops the build, naming itself.
+      # ⚠️ Sha Tin's nulls are not the street's the way Wan Chai's are: recorded,
+      # not acted on.
+      off_grade_codes: [A01, A02, A03]
 
     # iB1000 CartoTransLine, dTransportationLineType. `RM` is "Road margin" in
     # LandsD's data dictionary, verbatim — 56,286 segments over the six sheets
@@ -1374,6 +1385,8 @@ carriageway_survey:
       # this is the one grade filter in the block that could have been written as
       # an inclusion. It is not, so that all three read the same way.
       off_grade_codes: ["1", "2", "3", "-1", "-2", "-3"]
+      # The ground has a value here, where TD's is null (Q313).
+      at_grade_codes: ["0"]
       geometry: area
 
   # 🔴 LANE LINES, read by `tools/width_evidence.py` ONLY (`Q127`) — the build
@@ -1410,7 +1423,7 @@ carriageway_survey:
       codes: [RM1002, RM1003, RM1101, RM1102, RM1103, RM1104]
       # `traffic_aids` above measured A01 and A03 as off-grade on the sister
       # layer; the same relative-level column, so the same exclusion.
-      off_grade_codes: [A01, A03]
+      off_grade_codes: [A01, A02, A03]
     - name: double_white
       source: traffic_aids_drawings_gdb
       layer: DTAD_RD_MARK_LINE
@@ -1418,7 +1431,7 @@ carriageway_survey:
         edge_type: LINETYPE
         elevation: ELEVATION
       codes: [RM1001]
-      off_grade_codes: [A01, A03]
+      off_grade_codes: [A01, A02, A03]
 
 # The tramway, drawn by pipeline/tramway.py as tram.glb (P3-14, Q58).
 #
@@ -4909,22 +4922,32 @@ roads:
 # parapet band takes 0 triangles on it. ⚠️ The edge now clears the 3.20 m lane
 # bar, so traffic routes down it.
 carve:
-  # 🔴 Keyed by REGION because an edge id is a per-region ORDINAL and not an
-  # identity: roads.py assigns `edge_id = len(pending)`, so the same eight
-  # integers name the interchange ramps in wan_chai and six Kowloon roads in
-  # mong_kok — ARGYLE, FERRY, HOI WANG, LIBERTY, PITT and WATERLOO — where 7 of the 8 resolve.
-  # Unkeyed, the only thing between this list and six silently mis-carved roads
-  # was that the largest id is 788, so all eight resolve only in a region of 789
-  # edges or more and mong_kok has 537. wan_chai's own 797 clears that bar, so a
-  # region of its size would have run clean with every counter closing and
-  # check.sh green.
+  # 🔴 Each road is named by the [source_id, run] its edge publishes in
+  # roadgraph.json, never by its edge id (Q314). An id is a read ORDINAL —
+  # roads.py assigns `id = len(pending)` — so as ids the same eight integers
+  # named the interchange ramps in wan_chai and six Kowloon roads in mong_kok
+  # (ARGYLE, FERRY, HOI WANG, LIBERTY, PITT and WATERLOO; 7 of the 8 resolved),
+  # and a wan_chai clipped to a wider box by a new neighbour could renumber
+  # them within the region itself, where the region key is no guard at all.
+  # The identity is the one join.py names a road by across two builds; a run
+  # the region no longer owns stops the carve stage. Still keyed by region: the
+  # population is one region's measurement.
   #
   # ⚠️ A region absent here carves NOTHING, and that is the correct default
   # rather than an omission: Q19's population came from running
   # carriageway_occupancy on wan_chai, and that measurement has never been run
   # on the other three regions. An empty list is refused — say nothing instead.
   edges:
-    wan_chai: [233, 55, 485, 788, 398, 256, 327, 99, 207]
+    wan_chai:
+      - [2783, 0] # e233 WAN CHAI INTERCHANGE
+      - [614, 0] # e55 WAN CHAI INTERCHANGE
+      - [21182, 0] # e485 WAN CHAI INTERCHANGE
+      - [35582, 0] # e788 HUNG HING ROAD FLYOVER
+      - [15827, 0] # e398 WAN CHAI INTERCHANGE
+      - [3142, 0] # e256 WAN CHAI INTERCHANGE
+      - [12873, 0] # e327 WAN CHAI INTERCHANGE
+      - [1134, 0] # e99 FLEMING ROAD, on the user's call
+      - [2198, 0] # e207 CANAL ROAD EAST, on the user's call
 
   # How finely the ribbon is walked; the prism is rebuilt per station, so this
   # is how closely the cut follows a ramp's curve. Half `carriageway`'s own 4 m

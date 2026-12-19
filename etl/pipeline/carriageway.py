@@ -512,7 +512,7 @@ def _read_publisher(
     reports a plausible number. `Q57` measured that the drawings' commonest
     relative level is the elevated one.
     """
-    wanted, off_grade = set(spec.codes), set(spec.off_grade_codes)
+    wanted = set(spec.codes)
     elevation_field = spec.elevation_field
     starts: list[np.ndarray] = []
     ends: list[np.ndarray] = []
@@ -546,7 +546,7 @@ def _read_publisher(
         for owner, points in runs:
             if str(codes[owner]) not in wanted:
                 continue
-            if levels is not None and str(levels[owner]) in off_grade:
+            if levels is not None and not spec.at_grade(levels[owner]):
                 continue
             projected = np.asarray(points, dtype=np.float64)
             game_x, _, game_z = transform.to_game(projected[:, 0], projected[:, 1])
