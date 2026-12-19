@@ -8,6 +8,7 @@ paths:
   - "etl/pipeline/sign_sheets.py"
   - "tools/sign_face_survey.py"
   - "etl/tests/test_signs.py"
+  - "etl/tests/test_signs_semantics.py"
   - "etl/tests/test_sign_sheets.py"
   - "game/assets/shaders/signs*.gdshader"
   - "game/tools/verify_signs.gd"

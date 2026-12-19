@@ -4,6 +4,7 @@ paths:
   - "etl/pipeline/gltf.py"
   - "tools/collider_offset.py"
   - "etl/tests/test_buildings.py"
+  - "etl/tests/test_buildings_region.py"
   - "etl/tests/test_gltf.py"
   - "etl/tests/test_collider_name_copies.py"
   - "game/tools/verify_tiles.gd"

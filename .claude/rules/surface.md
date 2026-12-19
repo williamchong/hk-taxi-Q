@@ -3,6 +3,8 @@ paths:
   - "etl/pipeline/surface.py"
   - "etl/pipeline/polyline.py"
   - "etl/tests/test_surface.py"
+  - "etl/tests/test_surface_geometry.py"
+  - "etl/tests/test_surface_deck.py"
   - "tools/cap_pavement.py"
   - "tools/overhang.py"
   - "tools/deck_error.py"
