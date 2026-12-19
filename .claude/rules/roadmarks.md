@@ -3,6 +3,9 @@ paths:
   - "etl/pipeline/config_blocks/roadmarks.py"
   - "etl/pipeline/drawnsurface.py"
   - "etl/pipeline/roadmarks.py"
+  - "etl/pipeline/roadmark_bands.py"
+  - "etl/pipeline/roadmark_joins.py"
+  - "etl/pipeline/roadmark_decks.py"
   - "etl/tests/test_roadmarks.py"
   - "game/assets/shaders/marking_paint.gdshader"
 ---
