@@ -34,7 +34,6 @@ GRANDFATHERED: dict[str, int] = {
     "tools/deck_margin.py": 70_000,
     "etl/tests/test_roadmarks.py": 70_000,
     "etl/pipeline/config.py": 70_000,
-    "game/scripts/ui/start_menu.gd": 70_000,
     "tools/width_evidence.py": 70_000,
     "tools/ground_clearance.py": 70_000,
     "etl/tests/test_make_vehicle.py": 70_000,

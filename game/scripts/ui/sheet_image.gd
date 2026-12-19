@@ -18,7 +18,7 @@ extends RefCounted
 ## web it is a download.
 
 const FILE_STEM: String = "hk-taxi-q-sheet"
-## A sheet's row of buttons (`StartMenu._foot_row`), which the copy leaves out:
+## A sheet's row of buttons (`MenuWidgets._foot_row`), which the copy leaves out:
 ## the buttons are not the sheet.
 const FOOT: String = "Foot"
 
