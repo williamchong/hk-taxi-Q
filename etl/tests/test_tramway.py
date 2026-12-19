@@ -79,7 +79,7 @@ BLOCK: dict[str, Any] = {
 
 def city_with(tmp_path, block: dict[str, Any] | None):
     """`testville` carrying the given tramway block, loaded through the real
-    loader — the same argument `test_config.py`'s `rewrite` makes for mutating
+    loader — the same argument `conftest.py`'s `rewrite` makes for mutating
     the shipped document rather than hand-writing a stub."""
     document = yaml.safe_load(CITY_YAML)
     if block is not None:

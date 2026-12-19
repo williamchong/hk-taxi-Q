@@ -800,7 +800,7 @@ class TestClassTable:
     """What the loader refuses, and why each refusal is not tidiness (`Q61`).
 
     Through the **real loader** on a mutated shipped document, which is
-    `test_tramway.city_with`'s argument and `test_config.py`'s `rewrite`'s before
+    `test_tramway.city_with`'s argument and `conftest.py`'s `rewrite`'s before
     it: *"a stub would drift out of step with the schema and keep passing while
     the real config broke."* A hand-written block dict is that stub.
     """

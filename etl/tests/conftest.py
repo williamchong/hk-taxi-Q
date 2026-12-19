@@ -7,10 +7,14 @@ and the double-import trap above does not apply. Plain helpers go in
 
 from __future__ import annotations
 
+import shutil
+from pathlib import Path
+
 import numpy as np
 import pytest
+import yaml
 
-from pipeline.config import load_config
+from pipeline.config import CONFIG_PATH, load_config
 from tests.helpers import CITY_YAML, NULL_SENTINELS, game_to_source, line_wkb, write_layer
 
 
@@ -236,3 +240,29 @@ def testville_pair(tmp_path):
         },
     )
     return city, tmp_path
+
+
+@pytest.fixture
+def rewrite(tmp_path: Path):
+    """Load the real config, mutate it, and write it somewhere disposable.
+
+    Mutating the real file beats a hand-written fixture: a stub would drift out
+    of step with the schema and keep passing while the real config broke.
+
+    The certs directory is mirrored beside the relocated yaml because the real
+    config spans both: `extra_cas` paths resolve against the yaml's own
+    directory, and a relocation that dropped them would fail the load for
+    every test here, whatever it was actually testing.
+    """
+
+    def _rewrite(mutate) -> Path:
+        document = yaml.safe_load((CONFIG_PATH).read_text(encoding="utf-8"))
+        mutate(document)
+        path = tmp_path / "hong_kong.yaml"
+        path.write_text(yaml.safe_dump(document), encoding="utf-8")
+        certs = CONFIG_PATH.parent / "certs"
+        if certs.is_dir():
+            shutil.copytree(certs, tmp_path / "certs", dirs_exist_ok=True)
+        return path
+
+    return _rewrite
