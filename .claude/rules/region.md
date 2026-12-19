@@ -87,3 +87,10 @@ A territory is a share, never a `width_m`, a corridor or a carriageway (`Q57`). 
     and tool ask it differently; do not align them.
   - Open: single stations where HyD's polygon touches the centreline at a node (`e37`); the
     shader's invented two-way centre line follows the rails and zigzags.
+
+## The level-0 ribbon — what the number is
+
+- **Level-0 ribbon** (`Q129`): not drawn at a width at all — its rails are its territory's
+  extents in `carriageway_region.json`, and `floor_default_m` is 0.0 on the user's call.
+  `drawn = max(width_m, floor)` describes only off-grade edges, a run past its rectangle, and the
+  junction trim radius. The widening is a **floor, never a multiplier** (`Q95`).

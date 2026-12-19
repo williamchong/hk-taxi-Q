@@ -69,3 +69,11 @@ paths:
 - Measured shut (`Q19` candidate 1, refuted): no centreline-shift rule. `tools/centreline_error.py`
   finds 0.02–0.88 m of correction where 1.43–4.49 m is needed; it clears 0 edges. Re-run it if
   the survey, `_stations`, `surface.mitres` or `clearance.py` moves.
+
+## `width_m` — what the number is
+
+- **`width_m`** (`Q95`, `Q128`): measured from TD, iB1000 and HyD, five sources; `width_source`
+  says which, `width_confirmed_by` names the evidence. Two ray stations publish when they agree
+  within the region's leave-one-out scatter; HyD's paint strip publishes only where an
+  independent reading confirms it — alone it is no better than the invented width.
+  ⚠️ `width_m != lanes x lane_width_m`.

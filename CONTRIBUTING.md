@@ -67,7 +67,7 @@ tools/check.sh
 
 - **ETL changes:** the pipeline must run end to end on the Wan Chai config.
 - **Graders:** `tools/check.sh` cannot see a yellow line on the wrong kerb or a fence standing in
-  the road; a measurement does. `CLAUDE.md`'s "Before marking work done" is the index: a table of
+  the road; a measurement does. [`docs/RULES.md`](docs/RULES.md) is the index: a table of
   triggers, each naming the `.claude/rules/<name>.md` that says which tool a change owes.
   `tools/battery.py --list` carries the same triggers with their commands. Its exit code says every
   item ran, not that a number held.

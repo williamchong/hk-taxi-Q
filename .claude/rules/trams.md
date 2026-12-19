@@ -41,4 +41,4 @@ paths:
   silently), side lamps on `foglamp_{side}`; lit by day too, the user's call. A close tram cannot
   be re-shot on demand: placement moves with `--shots`.
 - **At a stop it winks left** (`Q187`): `TramSystem.at_stop`; `stops:` wink line.
-- **The night beam** (`Q213`) goes through `TrafficBeams`; rules in `signals.md`.
+- **The night beam** (`Q213`) goes through `TrafficBeams`; rules in `traffic.md`.

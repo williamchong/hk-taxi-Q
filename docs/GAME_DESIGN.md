@@ -151,7 +151,7 @@ fixes, and the handset round should listen for which.
 
 ## Traffic
 
-Built (`.claude/rules/signals.md`, `busroutes.md`, `trams.md`, `parked.md`; `traffic.tres`).
+Built (`.claude/rules/signals.md`, `traffic.md`, `busroutes.md`, `trams.md`, `parked.md`; `traffic.tres`).
 
 - Vehicles follow road-graph edges, obeying direction, turn bans and signals. Traffic, not
   opponents. Mix and size follow the clock hour off TD's census and detectors (`Q186`, `Q198`).

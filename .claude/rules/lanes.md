@@ -33,3 +33,21 @@ paths:
   `measured` and 85% / 88% against `arrows`, short of the high-80s bar set beforehand. Do not
   sweep its rail clearance to reach the bar (`Q72`). Reading the disagreeing edges one by one is
   what would reopen it.
+
+## `lanes` — what the number is
+
+- **`lanes`** (`Q94`): bracketed off the width against TPDM 4.3.9.8's 3.0–3.65 m lane, **never**
+  divided by `lane_width_m` (the instrument would agree with the constant under test).
+  Ambiguous edges keep the authored count; `lanes_source` says which. ⚠️ A lane count moves no
+  geometry — only the `TEXCOORD_0` lane coordinate and the arrow slots.
+- **`lanes` can be 1** (`Q114`) with no floor under it here; `lanes_source` has `deck_capped`,
+  not `floored`. The floor a one-lane road needs lives in `RoadGraph.lane_offset`.
+- **`arrows_unmeasured`** (`Q130`, schema 15): on an authored width, a row of ≥2 arrows abreast
+  RAISES the count, never lowers it. Kept out of `CarriagewayReport.lanes`;
+  `verify_road_graph.gd` requires the authored width beside it.
+- **`lanes_forward`** (`Q126`, schema 13): a row of turn arrows on a two-way edge is read by
+  direction, and the shader draws the centre line at `U = lanes_forward`. Above the narrowed
+  bracket only — the row is a lower bound. `null` on an odd two-way count nothing split.
+  ⚠️ **The codec is full**: the next field needs another channel. Both row readers
+  (`carriageway._row_reading`, `arrows._row_reading`) restate the rule;
+  `lanes_split_disagreement` is their diff.

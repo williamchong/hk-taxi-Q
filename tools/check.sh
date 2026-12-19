@@ -210,14 +210,15 @@ VERIFY_JOB='
 # The root CLAUDE.md loads into every session whole, and it grew 12k -> 150k
 # chars in a month at a bullet per closed question until the harness refused it.
 # A checklist belongs in .claude/rules/<name>.md, which loads with the files in
-# its `paths:`; the root keeps the trigger table. Counted in characters, as the
+# its `paths:`, and its trigger in docs/RULES.md's table, which the root kept
+# until `Q319` measured it at 9k of the 24k. Counted in characters, as the
 # harness counts, because the file is dense with multi-byte marks.
 echo "==> instructions"
-CLAUDE_MD_MAX_CHARS=40000
+CLAUDE_MD_MAX_CHARS=16000
 claude_md_chars="$(LC_ALL=en_US.UTF-8 wc -m <"$ROOT/CLAUDE.md" | tr -d ' ')"
 if ((claude_md_chars > CLAUDE_MD_MAX_CHARS)); then
 	echo "  FAIL  CLAUDE.md is $claude_md_chars chars, over $CLAUDE_MD_MAX_CHARS —" >&2
-	echo "        move the new checklist into .claude/rules/ and keep its trigger in the table" >&2
+	echo "        move the new checklist into .claude/rules/ and its trigger into docs/RULES.md" >&2
 	failed=1
 else
 	echo "  ok    CLAUDE.md is $claude_md_chars of $CLAUDE_MD_MAX_CHARS chars"

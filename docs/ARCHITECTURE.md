@@ -136,7 +136,7 @@ the cache the import writes.
 
 | Step | Covers | In CI |
 |---|---|---|
-| `instructions` | Root `CLAUDE.md` ≤ 40,000 characters | yes |
+| `instructions` | Root `CLAUDE.md` ≤ 16,000 characters | yes |
 | `gdformat` | `gdformat --check game/`; 0 files checked is a failure | yes |
 | `tuning` | Every `game/tuning/**/*.tres` and `game/scenes/**/*.tscn` has a non-empty sidecar `.md` unless `UNDOCUMENTED_OK` names it; no `;` line in a resource; no orphan sidecar or stale exemption | yes |
 | `import` | `--headless --import`; builds `game/.godot/` | yes |
