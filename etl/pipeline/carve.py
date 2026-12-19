@@ -62,6 +62,7 @@ import logging
 from dataclasses import asdict, dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -1211,6 +1212,32 @@ def _structure(mesh: MeshData) -> np.ndarray:
     return classes[mesh.triangles].min(axis=1) == int(SurfaceClass.STRUCTURE)
 
 
+def resolve_runs(
+    runs: tuple[tuple[int, int], ...], edges: list[dict[str, Any]], region_id: str
+) -> list[dict[str, Any]]:
+    """The owned edge each listed `(source_id, run)` names, in the list's order.
+
+    🔴 **Refused, never skipped.** The list names each road by the identity its
+    edge publishes (`Q314`), which a wider clip box or a neighbour does not
+    renumber the way it does an edge id — as ids, 7 of `wan_chai`'s 8 resolved
+    in `mong_kok`, naming six roads including ARGYLE STREET and WATERLOO ROAD.
+    A run this region no longer owns is a road that moved, and carving the rest
+    would ship a city with one ramp walled in and every counter closed.
+    """
+    by_run = {(int(edge["source_id"]), int(edge["run"])): edge for edge in edges}
+    found = []
+    for run in runs:
+        edge = by_run.get(run)
+        if edge is None:
+            raise ValueError(
+                f"carve names run {list(run)} for region {region_id}, which no edge "
+                f"{region_id} owns in {ROADGRAPH_NAME} — a list written for another "
+                f"region, a run a neighbour now owns, or a source refresh?"
+            )
+        found.append(edge)
+    return found
+
+
 def build_region(
     city: Config,
     region_id: str,
@@ -1271,27 +1298,12 @@ def build_region(
         )
 
     graph = read_graph(out_dir / ROADGRAPH_NAME, city.id, region_id)
-    by_run = {(int(edge["source_id"]), int(edge["run"])): edge for edge in graph["edges"]}
     tiles = {tile["id"]: tile for tile in manifest["tiles"]}
     overhead = _structure_field(out_dir, manifest)
 
     plans: dict[str, list[EdgePlan]] = {}
     carved_edges: list[int] = []
-    for run in carved_runs:
-        edge = by_run.get(run)
-        if edge is None:
-            # 🔴 **Refused, never skipped.** The list names each road by the
-            # `(source_id, run)` its edge publishes (`Q314`), which a wider
-            # clip box or a neighbour does not renumber the way it does an edge
-            # id — as ids, 7 of `wan_chai`'s 8 resolved in `mong_kok`, naming
-            # six roads including ARGYLE STREET and WATERLOO ROAD. A run this
-            # region no longer owns is a road that moved, and carving the rest
-            # would ship a city with one ramp walled in and every counter closed.
-            raise ValueError(
-                f"carve names run {list(run)} for region {region_id}, which no edge "
-                f"{region_id} owns in {ROADGRAPH_NAME} — a list written for another "
-                f"region, a run a neighbour now owns, or a source refresh?"
-            )
+    for edge in resolve_runs(carved_runs, graph["edges"], region_id):
         carved_edges.append(int(edge["id"]))
         plan = _plan_edge(edge, spec, overhead)
         report.edges.append(plan.row)

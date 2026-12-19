@@ -4785,6 +4785,10 @@ own task.
   (Mong Kok 3.75 %). Wan Chai's flat-ground tolerance does not carry to a hillside.
 - `carriageway_occupancy`: 7 level-0 edges under the 3.20 m bar in Mong Kok and 22 in Sha Tin.
   These are the candidates for `carve.edges`; none is licensed.
+- Paint holds: `paint_clearance` passes all six layers on Mong Kok and five on Sha Tin, whose
+  box junctions have road under 88.4 % of their triangles against 90 % (`Q123`'s region).
+  `lane_paint` at the 3.00 m bar: 56 edges and 590 m painted narrower in Mong Kok, 37 and 403 m
+  in Sha Tin; reported, not gated.
 - Not built, with what reopens each. `max_offset_m` derived per region: no layer failed on it.
   One shared level rule for plan-projected sources: only the survey's three readers used an
   exclusion (`Q313`); the painted layers already include. `roads.tram_streets` derived from the
@@ -4802,7 +4806,8 @@ own task.
   road by. `carve.py` resolves it; a run the region does not own stops the stage; a bare
   integer is refused at load and told what to write.
 - Wan Chai's nine entries resolve to the same nine edges: `carve.json`, `roadgraph.json` and
-  every tile byte-identical.
+  every tile byte-identical. `carve.resolve_runs` is tested on a renumbered graph, where the
+  ids would have named another road.
 
 ## `Q313` — TD's level `A02` is off-grade, and a level nobody measured stops the build
 
@@ -4830,6 +4835,9 @@ own task.
   names the edge and the reach it needs. Not at 0: every region has vertices on the floored
   strip, worst 0.18 m (Causeway Bay 8, Mong Kok 14, Sha Tin 11 edges).
 - The two-region test city declared 150 m with a road 329 m into its neighbour; it declares 350.
+- `join_seam.py` on the pair, after: 9 shared edges each with one owner, 0 copies with no run
+  opposite, 0 + 0 nodes on the line, carriageway 64.62 m against 64.62 m. It is not given the
+  over-reach to print: on a pair that built, the count is 0 by construction (`Q58`).
 
 ## `Q311` — The graph merge is a fold, and carries a copy whose owner has not arrived
 

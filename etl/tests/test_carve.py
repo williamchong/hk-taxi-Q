@@ -48,6 +48,7 @@ from pipeline.carve import (
     _structure,
     _structure_runs,
     build_region,
+    resolve_runs,
 )
 from pipeline.config_blocks.roads import Parapets
 from pipeline.documents import write_document
@@ -639,6 +640,35 @@ class TestRegionScope:
 
         with pytest.raises(ValueError, match="for region wan_chai"):
             build_region(hong_kong, "wan_chai", out_root=tmp_path)
+
+
+class TestRunsNotIds:
+    """`Q314`: the list names a road by `(source_id, run)`, so the read ordinal
+    a wider clip box hands the same road does not matter."""
+
+    RUNS = ((2783, 0), (614, 0))
+
+    @staticmethod
+    def _graph(ids: tuple[int, int, int]) -> list[dict]:
+        return [
+            {"id": ids[0], "source_id": 2783, "run": 0, "road_name": {"en": "RAMP"}},
+            {"id": ids[1], "source_id": 614, "run": 0, "road_name": {"en": "LOOP"}},
+            {"id": ids[2], "source_id": 9000, "run": 0, "road_name": {"en": "ARGYLE STREET"}},
+        ]
+
+    def test_a_renumbered_graph_carves_the_same_roads(self) -> None:
+        """What a new neighbour does to a region: every id still names an edge,
+        and as ids the list would now cut ARGYLE STREET instead of the ramp."""
+        as_built = resolve_runs(self.RUNS, self._graph((233, 55, 7)), "wan_chai")
+        renumbered = resolve_runs(self.RUNS, self._graph((7, 233, 55)), "wan_chai")
+
+        assert [e["id"] for e in as_built] == [233, 55]
+        assert [e["id"] for e in renumbered] == [7, 233]
+        assert [e["road_name"]["en"] for e in renumbered] == ["RAMP", "LOOP"]
+
+    def test_a_run_the_region_no_longer_owns_stops_the_stage(self) -> None:
+        with pytest.raises(ValueError, match=r"run \[614, 0\] for region wan_chai"):
+            resolve_runs(self.RUNS, self._graph((233, 55, 7))[::2], "wan_chai")
 
 
 class TestCollider:
