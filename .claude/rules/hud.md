@@ -54,7 +54,7 @@ Owed: a drive that goes the wrong way, and the draw-call delta. Route: `--spawn-
   rings on every legal turn across a one-way street.
 - **A miss CLEARS here; `street_tracker.gd` HOLDS.** Do not align them.
 - `warn_bar_length` / `warn_bar_thickness` are the world sign's (`TS115`,
-  `signs.py::_NO_ENTRY_BAR_THICKNESS`, `Q67`), ratcheted by `verify_hud`. `warn_blink_hz` is capped
+  `sign_glyphs.py::_NO_ENTRY_BAR_THICKNESS`, `Q67`), ratcheted by `verify_hud`. `warn_blink_hz` is capped
   at 3 Hz (WCAG 2.3.1).
 - Do not force the sign visible with `if false:` — the HUD never builds and the run still says
   `DRIVER OK`.

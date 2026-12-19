@@ -26,7 +26,7 @@ extends Control
 ## **0.868** of the diameter and is **0.187** thick, against the 0.66 by 0.22
 ## this project had authored by eye — a quarter short and a sixth too thick, on
 ## the face the player sees most often. The world sign draws them from
-## `hong_kong.yaml` and `signs.py::_NO_ENTRY_BAR_THICKNESS`, which are build-time
+## `hong_kong.yaml` and `sign_glyphs.py::_NO_ENTRY_BAR_THICKNESS`, which are build-time
 ## and not readable from `res://`, so the HUD carries its own copy in
 ## `hud_style.tres`. That is `Q53`'s duplication, knowingly taken — and
 ## `verify_hud.gd` is the ratchet that fails when the two stop agreeing, because

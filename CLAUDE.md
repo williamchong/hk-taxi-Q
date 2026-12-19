@@ -185,7 +185,7 @@ checklist goes in a rule file, never back here: `check.sh` refuses a root `CLAUD
 | `busroutes` | `pipeline/busroutes.py`, the `bus_routes` block, `tools/bus_legs.py`, `bus_routes.gd`, the routed fleet in `traffic_system.gd` (`buses`, `dwell_*`, `*_liveries`), `RoadRouter.goal_tree` |
 | `trams` | `pipeline/tramlines.py`, `tramway.lines`, `tram_lines.gd`, `tram_system.gd`, `trams.tres`, `verify_trams.gd`, the bell (`make_tram_bell.py`) |
 | `railings` | `pipeline/railings.py`, the `railings` block, `railings.gdshader`, a railing class's `.tres` |
-| `signs` | `pipeline/signs.py`, `sign_text.py`, the `signs` block (`outset_m`, `max_shift_m`, `faces`, `faces_against_traffic`, `colours`, `text*`), the signs atlas, and the removed `P3-17` signal layer |
+| `signs` | `pipeline/signs.py`, `sign_glyphs.py`, `sign_text.py`, the `signs` block (`outset_m`, `max_shift_m`, `faces`, `faces_against_traffic`, `colours`, `text*`), the signs atlas, and the removed `P3-17` signal layer |
 | `arrows` | `pipeline/arrows.py`, the `arrows` block, the glyph table, `marking_paint.gdshader` |
 | `roadmarks` | `pipeline/roadmarks.py`, the `road_marks` block (`more_layers`, `marks:`, `broken_line`, `divides_flows`, `axis` — `oblique` included — `chevron_width_m` / `chevron_turn_deg`, `opposed_join_mark`), `draw_lane_lines` / `draw_centre_line` / `draw_pair_join`, `marking_paint.gdshader` |
 | `carve` | `pipeline/carve.py`, the `carve` block, which edges are carved |

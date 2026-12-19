@@ -133,7 +133,7 @@ const PATH: String = "res://tuning/hud_style.tres"
 ##
 ## 🔴 **These are the WORLD sign's numbers, and the duplication is deliberate and
 ## declared.** `hong_kong.yaml` gives `TS115` a red disc at `size: 1.00` with a
-## white bar at `0.87`, and `signs.py::_NO_ENTRY_BAR_THICKNESS` gives the bar
+## white bar at `0.87`, and `sign_glyphs.py::_NO_ENTRY_BAR_THICKNESS` gives the bar
 ## `0.187` — both **measured** off TD's own cell by `sign_face_survey.py`, not
 ## authored, after `Q67` found this project had drawn them 0.66 by 0.22 for a
 ## year. Those files are build-time and are not reachable from `res://`, so the

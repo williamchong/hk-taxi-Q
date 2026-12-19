@@ -90,7 +90,7 @@ const LONG_S: float = 1.0
 
 ## `TS115`'s bar, as fractions of the disc's diameter — **the world sign's own
 ## numbers**, measured off TD's cell by `tools/sign_face_survey.py` and living in
-## `hong_kong.yaml` (`0.87`) and `signs.py::_NO_ENTRY_BAR_THICKNESS` (`0.187`).
+## `hong_kong.yaml` (`0.87`) and `sign_glyphs.py::_NO_ENTRY_BAR_THICKNESS` (`0.187`).
 ##
 ## 🔴 **Restated here on purpose, and this is the one place in this file that
 ## does it.** The rule above is that a check never names its own path, because a
