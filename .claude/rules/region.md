@@ -1,5 +1,8 @@
 ---
 paths:
+  - "etl/pipeline/surface_shape.py"
+  - "etl/pipeline/surface_codec.py"
+  - "etl/pipeline/surface_draw.py"
   - "etl/config/hong_kong/carriageway_region.yaml"
   - "etl/pipeline/config_blocks/carriageway_region.py"
   - "etl/pipeline/region.py"

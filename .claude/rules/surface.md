@@ -1,6 +1,16 @@
 ---
 paths:
   - "etl/pipeline/surface.py"
+  - "etl/pipeline/surface_codec.py"
+  - "etl/pipeline/surface_report.py"
+  - "etl/pipeline/surface_mesh.py"
+  - "etl/pipeline/surface_model.py"
+  - "etl/pipeline/surface_shape.py"
+  - "etl/pipeline/surface_junctions.py"
+  - "etl/pipeline/surface_pairs.py"
+  - "etl/pipeline/surface_kerbs.py"
+  - "etl/pipeline/surface_draw.py"
+  - "etl/pipeline/surface_output.py"
   - "etl/pipeline/polyline.py"
   - "etl/tests/test_surface.py"
   - "etl/tests/test_surface_geometry.py"

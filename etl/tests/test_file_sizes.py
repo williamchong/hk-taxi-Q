@@ -20,7 +20,6 @@ TEXT = (".py", ".gd", ".md", ".gdshader", ".gdshaderinc", ".sh", ".yaml")
 # Each file's own ceiling in bytes, its size rounded up to 10 kB when listed.
 # `Q316` says why the largest stay whole.
 GRANDFATHERED: dict[str, int] = {
-    "etl/pipeline/surface.py": 210_000,
     "game/scripts/traffic/traffic_system.gd": 150_000,
     "etl/pipeline/signs.py": 110_000,
     "etl/pipeline/carriageway.py": 110_000,
