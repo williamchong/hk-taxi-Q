@@ -62,7 +62,7 @@ const PATH: String = "res://tuning/hud_style.tres"
 @export var plate_size_en: int
 @export var plate_size_zh: int
 ## Ink-to-edge padding on the plate, which is cut to its text rather than
-## drawn at a fixed width. See `hud.gd::_fit_plate`.
+## drawn at a fixed width. See `hud_street.gd::_fit_plate`.
 @export var plate_pad: Vector2
 
 # ---- instruments ----

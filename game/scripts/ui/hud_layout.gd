@@ -88,7 +88,7 @@ extends Resource
 ## ⚠️ **Under `--minimap=off` it is the plate's MAXIMUM box, not its drawn size.** A
 ## street sign is cut to its lettering, and a fixed-width one leaves
 ## `SHARP STREET` floating in a slab sized for `CROSS HARBOUR TUNNEL`.
-## `hud.gd::_fit_plate` shrinks it against this rect's pinned edge and clamps to
+## `hud_street.gd::_fit_plate` shrinks it against this rect's pinned edge and clamps to
 ## this width, so the reservation the check grades stays the honest worst case.
 @export var street_plate: Rect2
 
