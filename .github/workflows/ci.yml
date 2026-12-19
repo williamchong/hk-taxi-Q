@@ -73,7 +73,7 @@ jobs:
     env:
       # Pinned, not floating. The engine is a locked decision, and a silent
       # minor bump would change what the warnings sweep and the importer do.
-      GODOT_VERSION: 4.7.1-stable
+      GODOT_VERSION: 4.8-stable
     steps:
       - uses: actions/checkout@v5
         with:

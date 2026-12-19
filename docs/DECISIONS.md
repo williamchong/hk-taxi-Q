@@ -4783,6 +4783,17 @@ are. It replaces the plan's "greens by an approach's lanes", whose premise was w
   failed to compile (`BuildConfig.FLAVOR`). `game/android/` was removed and installed fresh.
 - A Play upload is tagged `play/<version>-<version code>` by hand, as `tools/ios.sh` tags a
   TestFlight one.
+- 2026-12-20, the repo follows: CI pins `4.8-stable` and `config/features` reads `"4.8"`.
+  `tools/check.sh` passes under 4.8 before and after. No entry of the 4.7 to 4.8 migration
+  guide names an API the game calls; Jolt and `VehicleBody3D` are not in it.
+- Web PCK on 4.8: 100,864,544 B (`build/web/index.pck`), against 100,566,464 B recorded on
+  4.7 at 2026-12-08. Not an A/B: 75 commits lie between, and no 4.7 editor is installed.
+- Measured shut: `intersect_ray_into` (4.8's non-allocating ray) in
+  `TrafficSystem._behind_city`. `bench_traffic --view=on`, two runs a side, 80 cars: 2.453 and
+  2.446 ms a tick before, 2.438 and 2.421 after, under 1% and inside the runs' own spread (40
+  cars: 1.167 / 1.092 before, 1.083 / 1.085 after). `verify_traffic` byte-identical on Wan Chai
+  and Causeway Bay. Reverted.
+- Still owed: the handset drive and a handset frame rate on 4.8 (iPhone Air and an Android).
 
 ## `Q317` — The verify tools that ended by hand end through `verify_tool.gd`
 

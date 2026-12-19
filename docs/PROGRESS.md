@@ -281,8 +281,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   revert of `f34b6ec7`.
 
 - `Q318` store builds are made with Godot 4.8 from 1.0.3 (2026-12-19): TestFlight 2612191109
-  and Play internal 29961312 from `d23ea568`. Owed: a handset drive of the 4.8 build, and CI's
-  pin, still `4.7.1-stable`.
+  and Play internal 29961312 from `d23ea568`. CI's pin and `config/features` followed on
+  2026-12-20. Owed: a handset drive of the 4.8 build and its frame rate.
 - `Q317` the thirteen verify tools that ended by hand end through `verify_tool.gd`
   (2026-12-19): one `_report`, no check changed, thirteen of thirteen caught an injected failure.
 - `Q316` the largest stage, grader and test files split by verbatim moves (2026-12-19): eleven new

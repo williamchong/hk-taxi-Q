@@ -7,7 +7,7 @@ per-resource rationale in the sidecar `.md` beside each `.tres` / `.tscn`.
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Engine | Godot 4.7 (CI pins `4.7.1-stable`; store builds are made with 4.8 from 1.0.3, `Q318`) | MIT, no royalties |
+| Engine | Godot 4.8 (CI pins `4.8-stable`; 4.7 until 1.0.2, `Q318`) | MIT, no royalties |
 | Renderer | Mobile; Compatibility on web | Forward+ only if a desktop tier ever justifies it |
 | Physics | Jolt | Trimesh collision; the car is a `VehicleBody3D` whose tyre force is `TyreVehicleController`'s (`Q50`, `Q152`) |
 | Game language | GDScript, statically typed | C# has no web export and experimental mobile export. Escape hatch is GDExtension, never C# |
@@ -219,7 +219,7 @@ static typing); the `unsafe_*` family and `return_value_discarded` (generated JS
 
 `.github/workflows/ci.yml`, on push to `main` and every PR: `ruff check .`, `ruff format --check .`
 (repo root) and `pytest` (in `etl/`) on Python 3.11 and 3.13; and `tools/check.sh` on Godot
-`4.7.1-stable` with `VERIFY_GENERATED=0`. Checkout needs `lfs: true`. CI never runs the ETL (a
+`4.8-stable` with `VERIFY_GENERATED=0`. Checkout needs `lfs: true`. CI never runs the ETL (a
 ~320 MB government download).
 
 ---

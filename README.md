@@ -29,7 +29,7 @@ The design goal is narrow and testable:
 
 | | |
 |---|---|
-| Engine | Godot 4.7, GDScript, Jolt physics, Mobile renderer |
+| Engine | Godot 4.8, GDScript, Jolt physics, Mobile renderer |
 | Pipeline | Python 3.11+ — `pyogrio` (ships its own GDAL), `shapely`, `pyproj`, `numpy` — see `etl/pyproject.toml` |
 | Targets | iOS, Android, desktop; web export for a demo slice |
 | Region | Wan Chai → Causeway Bay, ~1.5 km² |
@@ -50,7 +50,7 @@ The ETL runs **at build time only**. The game ships static assets and makes no n
 
 ## Getting started
 
-You need [Godot 4.7](https://godotengine.org/) (`brew install --cask godot` on macOS), Python 3.11+,
+You need [Godot 4.8](https://godotengine.org/) (`brew install --cask godot` on macOS), Python 3.11+,
 and [Git LFS](https://git-lfs.com/) **before you clone** (`brew install git-lfs && git lfs install`).
 The authored `.glb`, `.png` and `.ttf` files are LFS objects; a clone made without it holds pointer
 files and `tools/check.sh` fails. Repair one with `git lfs install && git lfs pull`.

@@ -16,7 +16,7 @@ per-second telemetry and writes PNGs. Paths below are relative to the repo root.
 
 ## Build
 
-Needs `godot` 4.7 on PATH (`brew install --cask godot`, or set `GODOT=`), Git LFS, and the
+Needs `godot` 4.8 on PATH (`brew install --cask godot`, or set `GODOT=`), Git LFS, and the
 repo-root `.venv` (never one in `etl/`, never `uv run`). The first pipeline run downloads the
 source data into `etl/sources/`.
 
