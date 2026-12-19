@@ -164,7 +164,7 @@ Traps:
 - A verify tool that hangs is usually a parse error: `_init` never runs, `quit()` is never called.
   Give scripted Godot runs a watchdog; `check.sh` limits each of its runs to `GODOT_TIMEOUT`
   (900 s) and FAILs one that reaches it. Tools extend `game/tools/verify_tool.gd` by path (`_expect`,
-  `_fail`, `_finish`, `_start_watchdog`); the per-layer tools run through `verify_layer.gd`.
+  `_fail`, `_report`, `_finish`, `_start_watchdog`); the per-layer tools run through `verify_layer.gd`.
 - Verify tools `preload` every dependency and never name a `class_name` global: on a fresh clone the
   global cache does not exist, the tool fails to parse, and Godot exits 0.
 - Autoloads register on the first frame; a tool that loads a scene awaits `process_frame` first.

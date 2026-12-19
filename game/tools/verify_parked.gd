@@ -18,7 +18,7 @@
 ## game.** The windows are graded here; which hour the rig reads is
 ## `DayClock`'s, and the evidence that a van is gone at night is a frame at
 ## `--time-of-day=0.9` beside one by day.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const CityManifestScript = preload("res://scripts/city/city_manifest.gd")
 const GeneratedPlacements = preload("res://scripts/city/generated_placements.gd")
@@ -83,14 +83,10 @@ func _init() -> void:
 				_check_relief(library)
 				_check_wheels(library)
 			_check_entries(document)
-	for problem: String in _problems:
-		printerr("  FAIL  ", problem)
-	if _problems.is_empty():
-		print("  ok    verify_parked")
-	quit(1 if not _problems.is_empty() else 0)
+	_report(_problems, "verify_parked")
 
 
-func _expect(held: bool, what: String) -> void:
+func _holds(held: bool, what: String) -> void:
 	if not held:
 		_problems.append(what)
 
@@ -110,19 +106,19 @@ func _check_library(path: String) -> Dictionary[String, Mesh]:
 		_problems.append_array(MeshContract.check_surface(mesh, 0, where, true))
 		_problems.append_array(MeshContract.check_shader_material(mesh, 0, where, BODY_MATERIAL))
 		var triangles: int = MeshMeasure.mesh_triangles(mesh)
-		_expect(
+		_holds(
 			triangles <= TRIANGLE_BUDGET,
 			"%s is %d triangles, over the %d budget" % [where, triangles, TRIANGLE_BUDGET]
 		)
 		var box: AABB = mesh.get_aabb()
-		_expect(
+		_holds(
 			absf(box.position.y) <= GROUND_SLACK_M,
 			(
 				"%s stands %.3f m off the ground; the library's ground is y = 0"
 				% [where, box.position.y]
 			)
 		)
-		_expect(
+		_holds(
 			box.position.z < 0.0 and box.end.z > 0.0 and box.position.x < 0.0 and box.end.x > 0.0,
 			"%s is not centred on its origin in plan" % where
 		)
@@ -145,11 +141,11 @@ func _check_library(path: String) -> Dictionary[String, Mesh]:
 ## printed so a reader can see the selection rather than take it.
 func _check_join(document: Dictionary, library: Dictionary[String, Mesh]) -> void:
 	var joined: Dictionary = GeneratedPlacements.group(document, library)
-	_expect(
+	_holds(
 		int(joined["no_mesh"]) == 0,
 		"%d placements name a mesh the library does not carry" % int(joined["no_mesh"])
 	)
-	_expect(
+	_holds(
 		int(joined["no_transform"]) == 0,
 		"%d placements carry no usable transform" % int(joined["no_transform"])
 	)
@@ -168,13 +164,13 @@ func _check_liveries(library: Dictionary[String, Mesh]) -> void:
 		if not library.has(kind):
 			_problems.append("liveries names '%s', which the library does not carry" % kind)
 			continue
-		_expect(not profile.liveries[kind].is_empty(), "liveries '%s' is an empty palette" % kind)
+		_holds(not profile.liveries[kind].is_empty(), "liveries '%s' is an empty palette" % kind)
 		var arrays: Array = library[kind].surface_get_arrays(0)
 		var marked: int = 0
 		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array:
 			if is_equal_approx(floorf(uv.y), LIVERY_MARKER):
 				marked += 1
-		_expect(marked > 0, "liveries '%s' has a palette but the mesh has no livery panel" % kind)
+		_holds(marked > 0, "liveries '%s' has a palette but the mesh has no livery panel" % kind)
 	print("  info  liveried kinds: %s" % ", ".join(PackedStringArray(profile.liveries.keys())))
 
 
@@ -191,7 +187,7 @@ func _check_cabins(library: Dictionary[String, Mesh]) -> void:
 		var wanted: Array[float] = []
 		if LIT_CABINS.has(kind):
 			wanted.append(LIT_CABINS[kind])
-		_expect(
+		_holds(
 			marked.keys() == wanted,
 			"'%s' carries cabin markers %s, and should carry %s" % [kind, marked.keys(), wanted]
 		)
@@ -214,10 +210,10 @@ func _check_relief(library: Dictionary[String, Mesh]) -> void:
 			if not is_equal_approx(code, roundf(code)) or not RELIEF_MARKERS.has(floorf(uv.y)):
 				stray += 1
 			codes[roundi(code)] = true
-		_expect(
+		_holds(
 			stray == 0, "'%s': %d vertices carry a relief that is no code on paint" % [kind, stray]
 		)
-		_expect(
+		_holds(
 			codes.size() == (1 if PRESSED.has(kind) else 0),
 			(
 				"'%s' carries relief codes %s; a pressed kind carries one, and they are %s"
@@ -237,7 +233,7 @@ func _check_wheels(library: Dictionary[String, Mesh]) -> void:
 	var rolled: PackedStringArray = []
 	for kind: String in library:
 		var radius: float = VehicleBodyBatch.wheel_radius_m(library[kind])
-		_expect(
+		_holds(
 			(radius > 0.0) == (kind not in UNROLLED),
 			"'%s' rolls wheels of %.2f m; every kind but %s rolls one" % [kind, radius, UNROLLED]
 		)
@@ -263,8 +259,8 @@ func _check_entries(document: Dictionary) -> void:
 		kinds[kind] = kinds.get(kind, 0) + 1
 		var source: String = String(entry.get("source", ""))
 		sources[source] = sources.get(source, 0) + 1
-	_expect(bad_hours == 0, "%d placements carry hours that are not [from_h, to_h]" % bad_hours)
-	_expect(bad_chance == 0, "%d placements carry a chance outside (0, 1]" % bad_chance)
+	_holds(bad_hours == 0, "%d placements carry hours that are not [from_h, to_h]" % bad_hours)
+	_holds(bad_chance == 0, "%d placements carry a chance outside (0, 1]" % bad_chance)
 	print("  info  parked kinds: %s" % JSON.stringify(kinds))
 	var profile := load(ParkedProfile.PATH) as ParkedProfile
 	if profile != null:
@@ -272,7 +268,7 @@ func _check_entries(document: Dictionary) -> void:
 		for source: String in profile.hazard_sources:
 			lit += sources.get(source, 0)
 		# Both regions stand some; none would be a source renamed under the table.
-		_expect(
+		_holds(
 			lit > 0, "no placement stands on its hazards (%s)" % ", ".join(profile.hazard_sources)
 		)
 		print(
@@ -291,88 +287,88 @@ func _check_entries(document: Dictionary) -> void:
 ## The table and its bars, through `ParkedLayer`'s own refusal.
 func _check_profile() -> void:
 	var profile := load(ParkedProfile.PATH) as ParkedProfile
-	_expect(profile != null, "%s did not load" % ParkedProfile.PATH)
+	_holds(profile != null, "%s did not load" % ParkedProfile.PATH)
 	if profile == null:
 		return
-	_expect(ParkedLayerScript._usable(profile), "%s is refused by ParkedLayer" % ParkedProfile.PATH)
+	_holds(ParkedLayerScript._usable(profile), "%s is refused by ParkedLayer" % ParkedProfile.PATH)
 	var folded: ParkedProfile = profile.duplicate()
 	folded.clock_end_h = folded.clock_start_h
-	_expect(not ParkedLayerScript._usable(folded), "mutation caught: an empty day is refused")
+	_holds(not ParkedLayerScript._usable(folded), "mutation caught: an empty day is refused")
 	var sizeless: ParkedProfile = profile.duplicate()
 	sizeless.cell_m = 0.0
-	_expect(not ParkedLayerScript._usable(sizeless), "mutation caught: a zero cell is refused")
+	_holds(not ParkedLayerScript._usable(sizeless), "mutation caught: a zero cell is refused")
 
 
 ## The roster's arithmetic, from both sides of every bar.
 func _check_roster() -> void:
-	_expect(
+	_holds(
 		is_equal_approx(ParkedRoster.hour_of(0.0, 12.0, 24.0), 12.0),
 		"the clock starts at clock_start_h"
 	)
-	_expect(is_equal_approx(ParkedRoster.hour_of(0.5, 12.0, 24.0), 18.0), "and runs linearly")
-	_expect(
+	_holds(is_equal_approx(ParkedRoster.hour_of(0.5, 12.0, 24.0), 18.0), "and runs linearly")
+	_holds(
 		is_equal_approx(ParkedRoster.hour_of(1.0, 12.0, 24.0), 0.0), "midnight reads as 0, wrapping"
 	)
-	_expect(
+	_holds(
 		is_equal_approx(ParkedRoster.hour_of(1.0, 18.0, 30.0), 6.0), "a day past midnight wraps too"
 	)
-	_expect(
+	_holds(
 		is_equal_approx(ParkedRoster.hour_of(1.5, 7.0, 21.0), 4.0),
 		"a looping day's 1.5 on a 07:00–21:00 clock is 04:00"
 	)
-	_expect(ParkedRoster.in_window(13.0, []), "no window is always")
-	_expect(ParkedRoster.in_window(8.0, [8, 19]), "a window includes its start")
-	_expect(not ParkedRoster.in_window(19.0, [8, 19]), "and excludes its end")
-	_expect(ParkedRoster.in_window(18.99, [8, 19]), "a tick short of the end is in")
-	_expect(not ParkedRoster.in_window(7.99, [8, 19]), "a tick short of the start is out")
-	_expect(ParkedRoster.in_window(23.0, [19, 7]), "a window past midnight holds the evening")
-	_expect(ParkedRoster.in_window(3.0, [19, 7]), "and the small hours")
-	_expect(not ParkedRoster.in_window(12.0, [19, 7]), "and not the day")
-	_expect(ParkedRoster.in_window(0.0, [19, 7]), "midnight itself is in a night window")
-	_expect(ParkedRoster.present(3, [], 1.0, 12.0, 0), "a chance of 1 always stands")
-	_expect(not ParkedRoster.present(3, [19, 7], 1.0, 12.0, 0), "but not outside its window")
-	_expect(
+	_holds(ParkedRoster.in_window(13.0, []), "no window is always")
+	_holds(ParkedRoster.in_window(8.0, [8, 19]), "a window includes its start")
+	_holds(not ParkedRoster.in_window(19.0, [8, 19]), "and excludes its end")
+	_holds(ParkedRoster.in_window(18.99, [8, 19]), "a tick short of the end is in")
+	_holds(not ParkedRoster.in_window(7.99, [8, 19]), "a tick short of the start is out")
+	_holds(ParkedRoster.in_window(23.0, [19, 7]), "a window past midnight holds the evening")
+	_holds(ParkedRoster.in_window(3.0, [19, 7]), "and the small hours")
+	_holds(not ParkedRoster.in_window(12.0, [19, 7]), "and not the day")
+	_holds(ParkedRoster.in_window(0.0, [19, 7]), "midnight itself is in a night window")
+	_holds(ParkedRoster.present(3, [], 1.0, 12.0, 0), "a chance of 1 always stands")
+	_holds(not ParkedRoster.present(3, [19, 7], 1.0, 12.0, 0), "but not outside its window")
+	_holds(
 		ParkedRoster.draw(5, 2) == ParkedRoster.draw(5, 2), "the same roll draws the same number"
 	)
 	var differs: bool = false
 	for roll: int in 8:
 		if ParkedRoster.draw(5, roll) != ParkedRoster.draw(5, roll + 1):
 			differs = true
-	_expect(differs, "and the next roll draws another")
+	_holds(differs, "and the next roll draws another")
 	var stood: int = 0
 	for index: int in 1000:
 		if ParkedRoster.present(index, [], 0.35, 12.0, 0):
 			stood += 1
-	_expect(
+	_holds(
 		stood > 250 and stood < 450,
 		"a chance of 0.35 stands about a third of 1,000 placements, not %d" % stood
 	)
-	_expect(
+	_holds(
 		ParkedRoster.livery(5, PackedColorArray()).a == 0.0,
 		"an empty palette wears the authored colour"
 	)
 	var two := PackedColorArray([Color(1.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 1.0, 0.0)])
-	_expect(ParkedRoster.livery(5, two).a == 1.0, "a drawn livery is applied")
+	_holds(ParkedRoster.livery(5, two).a == 1.0, "a drawn livery is applied")
 	var hazards := PackedStringArray(["layby"])
 	var worn: Color = ParkedRoster.livery(5, two)
-	_expect(
+	_holds(
 		(
 			ParkedLayerScript.datum_of(worn, "layby", hazards)
 			== Color(worn.r, worn.g, worn.b, 1.0 + ParkedLayerScript.HAZARD_BITS)
 		),
 		"a stopping car keeps its livery and lights both indicators (a = 1 + both indicator bits)"
 	)
-	_expect(
+	_holds(
 		(
 			ParkedLayerScript.datum_of(ParkedRoster.NO_LIVERY, "layby", hazards).a
 			== ParkedLayerScript.HAZARD_BITS
 		),
 		"and a kind with no palette lights them over its authored colour"
 	)
-	_expect(
+	_holds(
 		ParkedLayerScript.datum_of(worn, "bay", hazards) == worn, "a parked car stays switched off"
 	)
-	_expect(
+	_holds(
 		ParkedRoster.livery(5, two) == ParkedRoster.livery(5, two),
 		"a placement wears the same colour every time"
 	)
@@ -380,36 +376,36 @@ func _check_roster() -> void:
 	for index: int in 1000:
 		if ParkedRoster.livery(index, two).r > 0.5:
 			reds += 1
-	_expect(
+	_holds(
 		reds > 400 and reds < 600,
 		"two colours share 1,000 placements about evenly, not %d to %d" % [reds, 1000 - reds]
 	)
-	_expect(
+	_holds(
 		ParkedRoster.cell_of(Vector3(301.0, 0.0, -1.0), 300.0) == Vector2i(1, -1),
 		"a point goes to the cell its plan origin is in"
 	)
 	# `Q214`: hidden is measured to the cell's nearest edge. An eye 420 m from
 	# the centre of cell (0, 0) — past 415 m — is 270 m from its edge, in view.
 	var cell := Vector2i(0, 0)
-	_expect(
+	_holds(
 		is_equal_approx(ParkedRoster.cell_distance(Vector3(570.0, 0.0, 150.0), cell, 300.0), 270.0),
 		"a cell is as far as its nearest edge, not its centre (420 m off)"
 	)
-	_expect(
+	_holds(
 		ParkedRoster.cell_distance(Vector3(570.0, 0.0, 150.0), cell, 300.0) <= 415.0,
 		"so a cell whose centre is past the range but whose edge is not stays in view"
 	)
-	_expect(
+	_holds(
 		ParkedRoster.cell_distance(Vector3(716.0, 0.0, 150.0), cell, 300.0) > 415.0,
 		"and one past the range from its nearest edge is hidden"
 	)
-	_expect(
+	_holds(
 		is_equal_approx(
 			ParkedRoster.cell_distance(Vector3(600.0, 50.0, 700.0), cell, 300.0), 500.0
 		),
 		"a corner's distance runs in plan to the corner (300, 400 off)"
 	)
-	_expect(
+	_holds(
 		ParkedRoster.cell_distance(Vector3(10.0, 0.0, 10.0), cell, 300.0) == 0.0,
 		"an eye inside the cell is 0 from it"
 	)

@@ -14,7 +14,7 @@
 ## stopped working could not pass by returning nothing.
 ##
 ## Exits non-zero if the graph is missing or any check fails.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedRoadGraph = preload("res://scripts/city/generated_road_graph.gd")
 const GeneratedFares = preload("res://scripts/city/generated_fares.gd")
@@ -281,11 +281,7 @@ func _init() -> void:
 
 	var graph: RoadGraph = RoadGraph.from_document(document, manifest)
 	var problems: PackedStringArray = _check(graph, document, manifest)
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	if problems.is_empty():
-		print("  ok    ", GeneratedRoadGraph.path())
-	quit(1 if not problems.is_empty() else 0)
+	_report(problems, GeneratedRoadGraph.path())
 
 
 func _check(graph: RoadGraph, document: Dictionary, manifest: CityManifest) -> PackedStringArray:

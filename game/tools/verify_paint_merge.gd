@@ -11,7 +11,7 @@
 ##
 ## Exits non-zero if the merge fails any check. A region shipping fewer than two
 ## merging layers is a pass with nothing to join.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedLayer = preload("res://scripts/city/generated_layer.gd")
 const MeshMeasure = preload("res://scripts/city/mesh_measure.gd")
@@ -56,16 +56,13 @@ func _init() -> void:
 	if layers.size() >= 2 and merged.is_empty():
 		problems.append("%d merging layers shipped and no cell joined" % layers.size())
 	holder.free()
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	if problems.is_empty():
-		print(
-			(
-				"  ok    paint merge: %d layers, %d merged meshes, %d draws a pass fewer"
-				% [layers.size(), merged.size(), result["saved"]]
-			)
+	_report(
+		problems,
+		(
+			"paint merge: %d layers, %d merged meshes, %d draws a pass fewer"
+			% [layers.size(), merged.size(), result["saved"]]
 		)
-	quit(1 if not problems.is_empty() else 0)
+	)
 
 
 ## A merging layer ships merged cell meshes: not a library, which is stood as a

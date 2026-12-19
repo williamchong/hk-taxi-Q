@@ -1,5 +1,6 @@
 ## The base every counting verify tool extends: the failure counter, the two
-## assertion shapes, the finish line and the watchdog, written once.
+## assertion shapes, the list ending, the finish line and the watchdog, written
+## once.
 ##
 ## Eight tools carried `_expect` / `_fail` / the end-of-run block by hand, four
 ## of them byte-identical and the rest drifted in their spacing, their summary
@@ -58,6 +59,15 @@ func _finish(label: String) -> void:
 		return
 	print("  ok    %s" % label)
 	quit(0)
+
+
+## The end of a run that collected its failures as a list: each one counted
+## and printed, then `_finish`. The shape the tools that check a document or a
+## mesh use, whose checks return what they found.
+func _report(problems: PackedStringArray, label: String) -> void:
+	for problem: String in problems:
+		_problem(problem)
+	_finish(label)
 
 
 ## Fail the run if `_finish` is not reached within `seconds`. Armed from

@@ -25,7 +25,7 @@
 ## readable before it is hit, at speed, from every approach — is `Q62`'s class of
 ## question and no counter answers it. The evidence is an A/B render at a fixed
 ## camera plus a drive down each fenced approach.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedFence = preload("res://scripts/city/generated_fence.gd")
 const Manifest = preload("res://scripts/city/city_manifest.gd")
@@ -63,11 +63,7 @@ func _init() -> void:
 		return
 
 	var problems: PackedStringArray = _check(manifest, document)
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	if problems.is_empty():
-		print("  ok    ", GeneratedFence.path())
-	quit(1 if not problems.is_empty() else 0)
+	_report(problems, GeneratedFence.path())
 
 
 func _check(manifest: Manifest, document: Dictionary) -> PackedStringArray:

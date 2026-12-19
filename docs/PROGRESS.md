@@ -280,6 +280,8 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q317` the thirteen verify tools that ended by hand end through `verify_tool.gd`
+  (2026-12-19): one `_report`, no check changed, thirteen of thirteen caught an injected failure.
 - `Q316` the largest stage, grader and test files split by verbatim moves (2026-12-19): eleven new
   modules, every output byte-identical. Left whole: `surface.py`, `traffic_system.gd`,
   `start_menu.gd`, `hud.gd`.

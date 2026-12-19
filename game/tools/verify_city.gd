@@ -14,7 +14,7 @@
 ##
 ## What it cannot check is z-fighting. That is a depth-buffer artefact at a
 ## particular camera distance, so it stays an eyeball criterion.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedLayer = preload("res://scripts/city/generated_layer.gd")
 const GeneratedFares = preload("res://scripts/city/generated_fares.gd")
@@ -93,23 +93,19 @@ func _init() -> void:
 		else:
 			problems.append_array(found)
 
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-
-	print(
+	_report(
+		problems,
 		(
-			"%s/%s: %d tiles and %d road chunks georeferenced, %d files named, %d problem(s)"
+			"%s/%s: %d tiles and %d road chunks georeferenced, %d files named"
 			% [
 				manifest.city_id,
 				manifest.region_id,
 				manifest.tiles.size(),
 				manifest.road_chunks.size(),
 				manifest.shipped().size(),
-				problems.size(),
 			]
 		)
 	)
-	quit(1 if not problems.is_empty() else 0)
 
 
 ## The manifest names four documents (the road is a chunk list since `P5-6` and

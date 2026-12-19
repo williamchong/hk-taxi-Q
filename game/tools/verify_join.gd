@@ -30,7 +30,7 @@
 ## With one region listed there is nothing more to merge and it says so and
 ## passes. With more and no reference it fails and names the command that writes one —
 ## a check that skips when its truth is missing is a check nobody reads.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
 const GeneratedFares = preload("res://scripts/city/generated_fares.gd")
@@ -60,15 +60,13 @@ const REPORT_KEYS: PackedStringArray = [
 	"turns_dropped",
 ]
 
-var _problems: PackedStringArray = []
-
 
 func _init() -> void:
 	var regions: PackedStringArray = GeneratedRegions.listed()
 	_check_fold()
 	if regions.size() < 2:
 		print("  SKIP  one region listed in %s — nothing to merge" % GeneratedRegions.PATH)
-		_finish(regions)
+		_end(regions)
 		return
 	var out: String = (
 		ProjectSettings.globalize_path("res://../etl/out/%s" % "+".join(regions)).simplify_path()
@@ -91,8 +89,8 @@ func _init() -> void:
 
 	var inputs: Dictionary = Graph.merged_inputs(regions)
 	if inputs.has("error"):
-		_fail("the runtime merge refused: %s" % inputs["error"])
-		_finish(regions)
+		_problem("the runtime merge refused: %s" % inputs["error"])
+		_end(regions)
 		return
 	var merged: Dictionary = inputs["document"]
 	_check_report(inputs["report"], report)
@@ -102,7 +100,7 @@ func _init() -> void:
 	_check_clearance(inputs["manifest"], clearance.get("clearance", []))
 	var graph: RoadGraph = Graph.resident(regions)
 	if graph.edge_count() != (reference.get("edges", []) as Array).size():
-		_fail(
+		_problem(
 			(
 				"RoadGraph holds %d edges, the reference %d"
 				% [graph.edge_count(), (reference.get("edges", []) as Array).size()]
@@ -117,13 +115,15 @@ func _init() -> void:
 	var dump: String = CommandLine.value("--dump=")
 	if not dump.is_empty():
 		_dump(dump, merged, inputs["manifest"], clearance)
-	_finish(regions)
+	_end(regions)
 
 
 func _check_report(ours: Dictionary, theirs: Dictionary) -> void:
 	for key: String in REPORT_KEYS:
 		if int(ours.get(key, -1)) != int(theirs.get(key, -2)):
-			_fail("join.json %s: runtime %s, reference %s" % [key, ours.get(key), theirs.get(key)])
+			_problem(
+				"join.json %s: runtime %s, reference %s" % [key, ours.get(key), theirs.get(key)]
+			)
 	print(
 		(
 			"        merge: %d edges over %d nodes, %d unified, %d turns (%d dropped), foreign %d matched / %d unmatched"
@@ -142,24 +142,24 @@ func _check_report(ours: Dictionary, theirs: Dictionary) -> void:
 
 func _check_nodes(ours: Array, theirs: Array) -> void:
 	if ours.size() != theirs.size():
-		_fail("%d nodes, the reference %d" % [ours.size(), theirs.size()])
+		_problem("%d nodes, the reference %d" % [ours.size(), theirs.size()])
 		return
 	var worst: float = 0.0
 	for index: int in ours.size():
 		var a: Dictionary = ours[index]
 		var b: Dictionary = theirs[index]
 		if int(a["id"]) != int(b["id"]) or str(a["kind"]) != str(b["kind"]):
-			_fail("node %d: %s against %s" % [index, a, b])
+			_problem("node %d: %s against %s" % [index, a, b])
 			continue
 		worst = maxf(worst, _gap(a["pos"], b["pos"]))
 	if worst > TOLERANCE_M:
-		_fail("a node position differs by %.4f m" % worst)
+		_problem("a node position differs by %.4f m" % worst)
 	print("        %d nodes, worst position %.4f m" % [ours.size(), worst])
 
 
 func _check_edges(ours: Array, theirs: Array) -> void:
 	if ours.size() != theirs.size():
-		_fail("%d edges, the reference %d" % [ours.size(), theirs.size()])
+		_problem("%d edges, the reference %d" % [ours.size(), theirs.size()])
 		return
 	var identities: Dictionary = {}
 	var worst: float = 0.0
@@ -169,16 +169,16 @@ func _check_edges(ours: Array, theirs: Array) -> void:
 		var b: Dictionary = theirs[index]
 		var key := Vector2i(int(a["source_id"]), int(a["run"]))
 		if identities.has(key):
-			_fail("(source_id, run) %s appears twice" % key)
+			_problem("(source_id, run) %s appears twice" % key)
 		identities[key] = true
 		if a.keys().size() != b.keys().size():
-			_fail("edge %s carries %s, the reference %s" % [a["id"], a.keys(), b.keys()])
+			_problem("edge %s carries %s, the reference %s" % [a["id"], a.keys(), b.keys()])
 		for field: Variant in b:
 			if field == "polyline":
 				var pa: Array = a.get("polyline", [])
 				var pb: Array = b["polyline"]
 				if pa.size() != pb.size():
-					_fail(
+					_problem(
 						(
 							"edge %s polyline %d points, the reference %d"
 							% [a["id"], pa.size(), pb.size()]
@@ -190,13 +190,13 @@ func _check_edges(ours: Array, theirs: Array) -> void:
 			elif a.get(field) != b[field]:
 				fields_differing += 1
 				if fields_differing <= 5:
-					_fail(
+					_problem(
 						"edge %s field %s: %s against %s" % [a["id"], field, a.get(field), b[field]]
 					)
 	if worst > TOLERANCE_M:
-		_fail("a polyline vertex differs by %.4f m" % worst)
+		_problem("a polyline vertex differs by %.4f m" % worst)
 	if fields_differing > 5:
-		_fail("and %d more fields differ" % (fields_differing - 5))
+		_problem("and %d more fields differ" % (fields_differing - 5))
 	print(
 		(
 			"        %d edges field by field, worst vertex %.4f m, %d duplicate identities"
@@ -207,12 +207,12 @@ func _check_edges(ours: Array, theirs: Array) -> void:
 
 func _check_turns(ours: Array, theirs: Array) -> void:
 	if ours.size() != theirs.size():
-		_fail("%d turns, the reference %d" % [ours.size(), theirs.size()])
+		_problem("%d turns, the reference %d" % [ours.size(), theirs.size()])
 		return
 	for index: int in ours.size():
 		for key: String in ["from_edge", "via_node", "to_edge"]:
 			if int(ours[index][key]) != int(theirs[index][key]):
-				_fail("turn %d %s: %s against %s" % [index, key, ours[index], theirs[index]])
+				_problem("turn %d %s: %s against %s" % [index, key, ours[index], theirs[index]])
 				break
 	print("        %d turns in order" % ours.size())
 
@@ -220,17 +220,17 @@ func _check_turns(ours: Array, theirs: Array) -> void:
 func _check_clearance(tables: Manifest, rows: Array) -> void:
 	var table: Dictionary = tables.carriageway_clear_width_m
 	if table.size() != rows.size():
-		_fail("%d clearance rows, the reference %d" % [table.size(), rows.size()])
+		_problem("%d clearance rows, the reference %d" % [table.size(), rows.size()])
 	var worst: float = 0.0
 	for row: Dictionary in rows:
 		var edge: int = int(row["edge"])
 		if not table.has(edge):
-			_fail("the reference has clearance for edge %d, the runtime none" % edge)
+			_problem("the reference has clearance for edge %d, the runtime none" % edge)
 			continue
 		var ours: PackedFloat32Array = table[edge]
 		var theirs: Array = row["clear_width_m"]
 		if ours.size() != theirs.size():
-			_fail(
+			_problem(
 				(
 					"edge %d: %d clearance stations, the reference %d"
 					% [edge, ours.size(), theirs.size()]
@@ -240,7 +240,7 @@ func _check_clearance(tables: Manifest, rows: Array) -> void:
 		for station: int in ours.size():
 			worst = maxf(worst, absf(ours[station] - float(theirs[station])))
 	if worst > TOLERANCE_M:
-		_fail("a clearance width differs by %.4f m" % worst)
+		_problem("a clearance width differs by %.4f m" % worst)
 	print("        %d clearance rows re-keyed, worst %.4f m" % [table.size(), worst])
 
 
@@ -264,7 +264,7 @@ func _check_documents(graph: RoadGraph, regions: PackedStringArray) -> void:
 			if not known.has(graph.edge_id_in(region, local)):
 				unresolved += 1
 		if unresolved > 0:
-			_fail(
+			_problem(
 				(
 					"%s: %d of %d document edge ids resolve to no merged edge"
 					% [region, unresolved, named.size()]
@@ -302,7 +302,7 @@ func _check_fare_points(graph: RoadGraph, regions: PackedStringArray) -> void:
 				worst_m = maxf(worst_m, Graph.plan_distance(kerb, stop.point))
 				count += 1
 		if worst_m > FARE_POINT_MAX_M:
-			_fail(
+			_problem(
 				(
 					"%s: a fare stop resolves %.1f m from its kerb, over %.0f m"
 					% [region, worst_m, FARE_POINT_MAX_M]
@@ -334,7 +334,7 @@ func _check_foreign_aliases(
 			if identity_of.get(id, Vector2i(-1, -1)) != own:
 				wrong += 1
 		if wrong > 0:
-			_fail(
+			_problem(
 				(
 					"%s: %d of %d foreign copies alias no owner of the same run"
 					% [region, wrong, copies.size()]
@@ -360,11 +360,11 @@ func _check_minimap(graph: RoadGraph, regions: PackedStringArray) -> void:
 			drivable[region] = drivable.get(region, 0) + 1
 			total += 1
 	if strokes.size() != total:
-		_fail("the minimap strokes %d edges of %d drivable" % [strokes.size(), total])
+		_problem("the minimap strokes %d edges of %d drivable" % [strokes.size(), total])
 	var counts: PackedStringArray = []
 	for region: String in regions:
 		if drivable.get(region, 0) == 0:
-			_fail("the minimap holds no road of %s" % region)
+			_problem("the minimap holds no road of %s" % region)
 		counts.append("%d of %s" % [drivable.get(region, 0), region])
 	print("        minimap: %d strokes, %s" % [strokes.size(), ", ".join(counts)])
 
@@ -380,19 +380,19 @@ func _check_router(
 	var command: String = RouterDiff.reference_command(regions[0], "etl/out/%s" % "+".join(regions))
 	var table: Dictionary = RouterDiff.read(path)
 	if table.is_empty():
-		_fail("no reachability table at %s. Write it: %s" % [path, command])
+		_problem("no reachability table at %s. Write it: %s" % [path, command])
 		return
 	var stale: String = RouterDiff.staleness(table, graph, tables.lane_width_m)
 	if not stale.is_empty():
-		_fail("%s is stale: %s. Re-run: %s" % [path, stale, command])
+		_problem("%s is stale: %s. Re-run: %s" % [path, stale, command])
 		return
 	for problem: String in RouterDiff.check_surveys(graph, table.get("populations", {})):
-		_fail(problem)
+		_problem(problem)
 
 
 func _dump(dir: String, merged: Dictionary, tables: Manifest, clearance: Dictionary) -> void:
 	if DirAccess.make_dir_recursive_absolute(dir) != OK:
-		_fail("could not create %s" % dir)
+		_problem("could not create %s" % dir)
 		return
 	var rows: Array = []
 	var ids: Array = tables.carriageway_clear_width_m.keys()
@@ -405,7 +405,7 @@ func _dump(dir: String, merged: Dictionary, tables: Manifest, clearance: Diction
 	for pair: Array in [["roadgraph.json", merged], ["clearance.json", out]]:
 		var file := FileAccess.open(dir.path_join(pair[0]), FileAccess.WRITE)
 		if file == null:
-			_fail("could not write %s" % dir.path_join(pair[0]))
+			_problem("could not write %s" % dir.path_join(pair[0]))
 			return
 		file.store_string(JSON.stringify(pair[1]))
 	print("  dump  %s" % dir)
@@ -420,20 +420,8 @@ static func _gap(a: Variant, b: Variant) -> float:
 	)
 
 
-func _fail(message: String) -> void:
-	_problems.append(message)
-
-
-func _finish(regions: PackedStringArray) -> void:
-	for problem: String in _problems:
-		printerr("  FAIL  ", problem)
-	print(
-		(
-			"%s: runtime merge against pipeline/join.py, %d problem(s)"
-			% [" + ".join(regions), _problems.size()]
-		)
-	)
-	quit(1 if not _problems.is_empty() else 0)
+func _end(regions: PackedStringArray) -> void:
+	_finish("%s: runtime merge against pipeline/join.py" % " + ".join(regions))
 
 
 ## ` --then <region>` for each region past the second, as `pipeline.join` takes them.
@@ -471,14 +459,14 @@ func _check_fold() -> void:
 		west, mid, Vector3(1000.0, 0.0, 0.0), PackedStringArray(["west", "mid"])
 	)
 	if first.has("error"):
-		_fail("fold: %s" % first["error"])
+		_problem("fold: %s" % first["error"])
 		return
 	var kept: int = int(first["report"]["foreign_kept"])
 	var second: Dictionary = RoadJoin.merge(
 		first["graph"], far, Vector3(2000.0, 0.0, 0.0), PackedStringArray(["west", "mid", "far"])
 	)
 	if second.has("error"):
-		_fail("fold: %s" % second["error"])
+		_problem("fold: %s" % second["error"])
 		return
 	var graph: Dictionary = second["graph"]
 	var by_source: Dictionary = {}
@@ -487,13 +475,13 @@ func _check_fold() -> void:
 	var nodes: int = (graph["nodes"] as Array).size()
 	var turns: Array = graph["turn_restrictions"]
 	if kept != 1:
-		_fail("fold: %d copies carried through the first fold, not far's 1" % kept)
+		_problem("fold: %d copies carried through the first fold, not far's 1" % kept)
 	if nodes != 4 or int(by_source[2]["to"]) != int(by_source[3]["to"]):
-		_fail("fold: far's road ends on its own node — %d nodes for 4 places" % nodes)
+		_problem("fold: far's road ends on its own node — %d nodes for 4 places" % nodes)
 	if not (graph["foreign_edges"] as Array).is_empty():
-		_fail("fold: a copy is still carried with every owner merged")
+		_problem("fold: a copy is still carried with every owner merged")
 	if turns.size() != 1 or int(turns[0]["to_edge"]) != int(by_source[3]["id"]):
-		_fail("fold: mid's turn into far's road did not survive as a turn into the owner's run")
+		_problem("fold: mid's turn into far's road did not survive as a turn into the owner's run")
 	print(
 		(
 			"        fold of three: %d carried, then %d nodes for 4 places, %d turn"

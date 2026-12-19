@@ -24,7 +24,7 @@
 ## blocked edge.
 ##
 ## Exits non-zero if the spawn cannot be resolved or any check fails.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedFares = preload("res://scripts/city/generated_fares.gd")
 const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
@@ -195,11 +195,7 @@ func _init() -> void:
 	# most needs to know its checks still work.
 	var problems: PackedStringArray = _check(graph, fares, car)
 	problems.append_array(_check_the_guard_can_fire(car.ray_length_m()))
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	if problems.is_empty():
-		print("  ok    ", GeneratedFares.path())
-	quit(1 if not problems.is_empty() else 0)
+	_report(problems, GeneratedFares.path())
 
 
 func _check(graph: RoadGraph, fares: Dictionary, car: CarSpec) -> PackedStringArray:

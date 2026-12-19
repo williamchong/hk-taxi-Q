@@ -18,7 +18,7 @@
 ## legitimately remains — terrain, footbridges — fills its bottom band. Half
 ## the plan extents about the centre, floored above that streetscape, is space
 ## only the excluded building itself occupied.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedBasemap = preload("res://scripts/city/generated_basemap.gd")
 const GeneratedLandmarks = preload("res://scripts/city/generated_landmarks.gd")
@@ -89,15 +89,10 @@ func _init() -> void:
 		else:
 			problems.append_array(found)
 
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	print(
-		(
-			"%s/%s: %d landmarks checked, %d problem(s)"
-			% [manifest.city_id, manifest.region_id, entries.size(), problems.size()]
-		)
+	_report(
+		problems,
+		"%s/%s: %d landmarks checked" % [manifest.city_id, manifest.region_id, entries.size()]
 	)
-	quit(1 if not problems.is_empty() else 0)
 
 
 func _check_landmark(manifest: Manifest, entry: Dictionary) -> PackedStringArray:

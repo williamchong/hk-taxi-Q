@@ -22,7 +22,7 @@
 ## are checked the same way here.
 ##
 ## Needs no built region. Exits non-zero on any mismatch.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 ## The 21 warnings docs/ARCHITECTURE.md "GDScript warnings" promotes. Named here
 ## rather than counted, so a promotion swapped for a different one fails.
@@ -106,31 +106,31 @@ const IMPORTER_DEFAULTS: Dictionary = {
 	},
 }
 
-var _failed: int = 0
-
 
 func _init() -> void:
 	for warning: String in PROMOTED:
 		var key: String = "debug/gdscript/warnings/%s" % warning
 		var level: int = int(ProjectSettings.get_setting(key, -1))
 		if level != 2:
-			_fail("%s is %d, want 2 (error)" % [key, level])
+			_problem("%s is %d, want 2 (error)" % [key, level])
 
 	for key: String in PINNED:
 		var got: Variant = ProjectSettings.get_setting(key, null)
 		if got != PINNED[key]:
-			_fail("%s is %s, want %s" % [key, got, PINNED[key]])
+			_problem("%s is %s, want %s" % [key, got, PINNED[key]])
 
 	for name: String in SHADER_GLOBALS:
 		var declared: Variant = ProjectSettings.get_setting("shader_globals/%s" % name, null)
 		if declared == null:
-			_fail("shader_globals/%s is not declared" % name)
+			_problem("shader_globals/%s is not declared" % name)
 			continue
 		var want: Dictionary = SHADER_GLOBALS[name]
 		var got: Dictionary = declared as Dictionary
 		for key: String in want:
 			if not got.has(key) or got[key] != want[key]:
-				_fail("shader_globals/%s.%s is %s, want %s" % [name, key, got.get(key), want[key]])
+				_problem(
+					"shader_globals/%s.%s is %s, want %s" % [name, key, got.get(key), want[key]]
+				)
 
 	var importer_keys: int = 0
 	for importer: String in IMPORTER_DEFAULTS:
@@ -139,25 +139,14 @@ func _init() -> void:
 		importer_keys += want.size()
 		for key: String in want:
 			if not got.has(key) or got[key] != want[key]:
-				_fail("importer_defaults/%s lacks %s = %s" % [importer, key, want[key]])
+				_problem("importer_defaults/%s lacks %s = %s" % [importer, key, want[key]])
 
 	if _failed > 0:
-		printerr("  FAIL  verify_settings: %d setting(s) off — see docs/ARCHITECTURE.md" % _failed)
-		printerr('        "Project settings". Restore the value; do NOT edit this list to match.')
-		quit(1)
-		return
-	print(
+		printerr('        See docs/ARCHITECTURE.md "Project settings". Restore the value;')
+		printerr("        do NOT edit this list to match.")
+	_finish(
 		(
-			(
-				"  ok    verify_settings — %d warnings promoted, %d values pinned, "
-				+ "%d importer defaults, %d shader globals"
-			)
+			"verify_settings — %d warnings promoted, %d values pinned, %d importer defaults, %d shader globals"
 			% [PROMOTED.size(), PINNED.size(), importer_keys, SHADER_GLOBALS.size()]
 		)
 	)
-	quit(0)
-
-
-func _fail(message: String) -> void:
-	_failed += 1
-	printerr("  FAIL  ", message)

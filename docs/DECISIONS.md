@@ -4767,6 +4767,24 @@ are. It replaces the plan's "greens by an approach's lanes", whose premise was w
   Causeway Bay's 21 junctions have one stage, and e196 has the two lanes its rivals have.
 - Staged through `_give_way_gap` (`_check_tail_in`), three mutations caught.
 
+## `Q317` — The verify tools that ended by hand end through `verify_tool.gd`
+
+**Status.** Closed 2026-12-19, on the user's instruction.
+
+- Thirteen tools extended `SceneTree` and wrote their own FAIL loop, ending line and `quit`:
+  `verify_authored`, `city`, `city_streamer`, `fence`, `join`, `landmarks`, `paint_merge`,
+  `parked`, `road_graph`, `road_surface`, `settings`, `spawn`, `tiles`. All thirteen now extend
+  the base; it gains `_report(problems, label)` for a tool that collects a list.
+- No check added, removed or reworded. A failing run now ends in `_finish`'s count line.
+- Left alone: the eighteen per-layer tools, which already end in `VerifyLayer.run`; each
+  tool's early `quit(1)` after a loader that has printed its own reason; the watchdog, since
+  all thirteen run whole in `_init`.
+- Renamed where the base's name was taken with another signature: `verify_parked`'s
+  `_expect(held, what)` to `_holds`, `verify_join`'s `_fail` to the base's `_problem`.
+- Proof on Wan Chai: each tool's stdout, stderr and exit code before and after differ only in
+  the ending line (and `verify_road_graph`'s timings); one injected failure a tool, thirteen
+  of thirteen exit 1.
+
 ## `Q316` — The largest files split by verbatim moves; what was left whole and why
 
 **Status.** Closed 2026-12-19, on the user's instruction. `P3-35f`'s pattern: no logic edit, no

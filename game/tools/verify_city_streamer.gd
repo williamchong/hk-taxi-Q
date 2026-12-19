@@ -15,7 +15,7 @@
 ##
 ## Exits non-zero if the manifest is missing, the profile is unusable, or any
 ## check fails.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const MeshMeasure = preload("res://scripts/city/mesh_measure.gd")
 const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
@@ -60,11 +60,7 @@ func _init() -> void:
 		return
 
 	var problems: PackedStringArray = _check(manifest, profile)
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	if problems.is_empty():
-		print("  ok    ", PROFILE_PATH)
-	quit(1 if not problems.is_empty() else 0)
+	_report(problems, PROFILE_PATH)
 
 
 func _check(manifest: CityManifest, profile: StreamingProfile) -> PackedStringArray:

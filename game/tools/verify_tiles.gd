@@ -8,7 +8,7 @@
 ##     godot --headless --path game --script res://tools/verify_tiles.gd
 ##
 ## Exits non-zero on the first tile that fails.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const BuildingIndex = preload("res://scripts/city/building_index.gd")
 const Manifest = preload("res://scripts/city/city_manifest.gd")
@@ -66,7 +66,6 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var failures: int = 0
 	var checked: int = 0
 
 	for tile: Manifest.Tile in manifest.tiles:
@@ -77,17 +76,15 @@ func _init() -> void:
 			if problems.is_empty():
 				print("  ok    ", file.get_file())
 			else:
-				failures += 1
 				for problem: String in problems:
-					printerr("  FAIL  ", file.get_file(), ": ", problem)
+					_problem("%s: %s" % [file.get_file(), problem])
 
 	if checked == 0:
 		printerr("  FAIL  %s names no tiles" % Manifest.path())
 		quit(1)
 		return
 
-	print("%d tiles checked, %d failed" % [checked, failures])
-	quit(1 if failures > 0 else 0)
+	_finish("%d tiles checked" % checked)
 
 
 func _check(path: String, tier: int, tile: Manifest.Tile) -> PackedStringArray:

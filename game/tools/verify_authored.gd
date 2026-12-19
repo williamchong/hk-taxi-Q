@@ -10,7 +10,7 @@
 ## grows its collider and its sibling does not, and the landmark placement
 ## convention stands the model where the document says. Needs no built
 ## region, so `check.sh` runs it always.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const GeneratedLandmarks = preload("res://scripts/city/generated_landmarks.gd")
 const MeshContract = preload("res://tools/mesh_contract.gd")
@@ -81,10 +81,7 @@ func _init() -> void:
 	node.free()
 	problems.append_array(_check_vehicle_door())
 
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	print("authored door: %s, %d problem(s)" % [FIXTURE, problems.size()])
-	quit(1 if not problems.is_empty() else 0)
+	_report(problems, "authored door: %s" % FIXTURE)
 
 
 ## The artist's names and parent-child structure are what the placement code

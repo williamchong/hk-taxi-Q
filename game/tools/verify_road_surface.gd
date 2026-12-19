@@ -15,7 +15,7 @@
 ## carry restriction on every kerb in it or on none.
 ##
 ## Exits non-zero if no chunk is named, or any chunk is missing or fails.
-extends SceneTree
+extends "res://tools/verify_tool.gd"
 
 const Manifest = preload("res://scripts/city/city_manifest.gd")
 const MeshContract = preload("res://tools/mesh_contract.gd")
@@ -123,11 +123,7 @@ func _init() -> void:
 			"  kerbside extent: %d carriageway vertices restricted, %d clear" % [restricted, clear]
 		)
 
-	for problem: String in problems:
-		printerr("  FAIL  ", problem)
-	if problems.is_empty():
-		print("  ok    %d road chunks, %d triangles" % [manifest.road_chunks.size(), triangles])
-	quit(1 if not problems.is_empty() else 0)
+	_report(problems, "%d road chunks, %d triangles" % [manifest.road_chunks.size(), triangles])
 
 
 ## One chunk against the contract: `problems`, plus the chunk's `restricted`
