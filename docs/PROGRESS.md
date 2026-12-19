@@ -277,6 +277,10 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q310` an offside lane that is a road's coming the other way is not driven (2026-12-19): Hysan
+  Avenue's e556 / e618 met mid-road 4 times in the joined drive's 18 seeds, now 0. Six one-way
+  roads drive one lane; Causeway Bay drives 2.8 % fewer metres and joined 2.3 %. Open: the load on
+  a handset (0.11 s on the desk), the merge it uncovers at node 491.
 - `Q309` 10 or 20 s more green on Causeway Bay's e196, trialled and not kept (2026-12-19): metres
   +8.6 % and +13 %, cars inside parked vehicles on 7 and 6 seeds against 2.
 - `Q308` steering a car by its axles through a turn, built and withdrawn (2026-12-19): meetings
@@ -395,16 +399,16 @@ change. Closed questions are not listed here: see the headings in `DECISIONS.md`
 - Speed-limit signs (73) on hold (`Q65`); deviation boards ship on an ungraded assumption (`Q66`);
   the sign survey's plate box and `_plate_box` disagree on 10 of 21 faces (`Q68`).
 
-### Traffic beside parking and at junctions: residue and the plan (`Q296`–`Q309`)
+### Traffic beside parking and at junctions: residue and the plan (`Q296`–`Q310`)
 
-As of 2026-12-19, on 18 routed seeds (`parked.md`), with `Q307`. The user's five go items are
+As of 2026-12-19, on 18 routed seeds (`parked.md`), with `Q310`. The user's five go items are
 done: `Q305` and `Q306` and `Q307` built, `Q308` and `Q309` measured and not kept.
 
 | | metres driven | stops served | stood 30 s | signalled / unsignalled / mid-road meetings |
 |---|---|---|---|---|
 | Wan Chai | 1,338,903 | 117 | 0 | 2 / 0 / 4 |
-| Causeway Bay | 876,182 | 67 | 0 | 0 / 5 / 1 |
-| joined | 1,051,208 | 171 | 0 | 2 / 1 / 4 |
+| Causeway Bay | 851,990 | 61 | 0 | 1 / 1 / 0 |
+| joined | 1,026,970 | 168 | 0 | 2 / 1 / 2 |
 
 Residue:
 
@@ -414,9 +418,12 @@ Residue:
   serves 4 more stops, and puts cars inside parked vehicles on 7 seeds against 2 (`Q309`).
 - **A long vehicle's turn sweeps a parked vehicle**: 23 car-ticks on 2 of 18 Causeway Bay
   seeds on e128 and e179, more and on more roads with more traffic moving. Axle steering did not
-  help (`Q308`).
-- **Cars meeting**: 19 over 54 drives in about 15 places; the worst is Wan Chai's e556/e618, two
-  opposed roads at grade, 4.
+  help (`Q308`), and every vehicle swept is a published bay, which the stage does not refuse
+  (`parked.md`): no refusal there.
+- **Cars meeting**: 13 over 54 drives. Mid-road, each printed by `meeting:`: Wan Chai's 4 are
+  e682 / e195, Wan Chai Road and Canal Road West closing on node 86 (seeds 3, 11, 13, 15); the
+  joined drive's 2 are e556 / e555, Hysan Avenue and Lee Garden Road closing on node 491 (seeds
+  12, 15), uncovered by `Q310`. Both are two roads into one at a node with no signal.
 - **A car turns in behind one still under way and stands in the box when that one stops**. The
   box rule was built twice and withdrawn on its cost (`Q303`).
 - **A 12 m bus enters a short link only when no car waits on it**: the 32–42 m links from e7 to
@@ -428,11 +435,9 @@ Residue:
 
 Plan, in order, each graded on the 18-seed table before and after:
 
-1. The parked vehicles a long vehicle's turn sweeps: whether the stage should refuse them at
-   those mouths.
-2. Wan Chai's e556/e618.
-3. `Q182`'s merges into one lane at a signal.
-4. Trace the 5 % `junction:` cannot follow.
+1. Two roads closing on one node with no signal: Wan Chai's node 86 and node 491.
+2. `Q182`'s merges into one lane at a signal.
+3. Trace the 5 % `junction:` cannot follow.
 
 ---
 

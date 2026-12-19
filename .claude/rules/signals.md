@@ -95,8 +95,14 @@ measurement, not a gate).
 By `verify_traffic` line:
 
 - `lights:` — amber is judged at `brake_max_mps2`, TO THE LINE (`to_stop + STOP_SHORT_M`).
-- `crossing: mid-road` is two cars overlapping on two roads, neither turning: the roads are drawn over
-  each other, so the fix is in the ETL (`deck`, `Q306`). Gated at `MID_ROAD_MEETINGS` a drive.
+- `crossing: mid-road` is two cars overlapping on two roads, neither turning. Two decks drawn over
+  each other are the ETL's (`deck`, `Q306`). Two one-way roads at grade with no kerb between are
+  `TrafficLanes` (`Q310`): the offside lane of each is not driven, `lanes_on` is the count every
+  rule reads and the spawn's weight keeps `graph.lanes_each_way` (one roll). Its bar is two of the
+  commonest kind abreast, on a plateau (1.8–2.4 m): do not move it to the fleet's widest (12 roads
+  for 6, Causeway Bay's cars inside parked vehicles 23 → 297). `lanes:` names the roads and gates
+  a car making for a shut lane; `meeting:` names each meeting's roads, lanes and kinds. A change
+  owes the 18-seed table and the `setup` time. Gated at `MID_ROAD_MEETINGS` a drive.
 - `crossing:`, `give way:` (`_give_way_gap`, `Q173`) — keep clear, then a car in the junction, then
   a free car coming that ranks first. A car in the junction never gives way, and a wait on a coming
   car is only on one held by nothing: keep both (the deadlock argument). A car turning into

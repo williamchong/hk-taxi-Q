@@ -1703,6 +1703,8 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 	var held_wink: int = 0
 	var bad_hold: int = 0
 	var over_centre: int = 0
+	var shut_lane: int = 0
+	var shut: Dictionary[int, int] = system.lanes_shut()
 	var longest_wait: Array[int] = []
 	var waited: Array[int] = []
 	longest_wait.resize(system.cars.size())
@@ -1842,6 +1844,14 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 				else 0
 			)
 			longest_wait[index] = maxi(longest_wait[index], waited[index])
+			# A whole lane: a join beside a parked row lands between two (`Q298`).
+			# Off the table, never `lanes_on`: that is the rule under test.
+			if (
+				shut.has(car.edge)
+				and not car.turning
+				and car.lane_out > float(shut[car.edge]) - 0.5
+			):
+				shut_lane += 1
 			var inside: Node = _inside_parked(system, car)
 			if inside != null:
 				inside_parked += 1
@@ -2091,6 +2101,18 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 			"no two roads are drawn over each other: %d meetings mid-road, at most %d"
 			% [crossings["mid-road"].y, MID_ROAD_MEETINGS]
 		)
+	)
+	var shut_names: PackedStringArray = []
+	for edge: int in shut:
+		shut_names.append("e%d %d of %d" % [edge, shut[edge], system.graph.lanes_each_way(edge)])
+	print(
+		(
+			"  lanes: %d one-way roads drive fewer lanes beside a road coming the other way (%s)"
+			% [shut.size(), ", ".join(shut_names)]
+		)
+	)
+	_expect(
+		shut_lane == 0, "lanes", "no car made for a lane that is shut (%d car-ticks)" % shut_lane
 	)
 	# Gated where the lights and the give-way both hold; without a light one pair
 	# in seed 4 meets where two roads cross with no junction between them.
@@ -2757,6 +2779,21 @@ static func _count_crossings(
 					where = "signalled"
 			var key: int = a * cars.size() + b
 			now[key] = true
+			if not overlapping.has(key):
+				for car: TrafficSystem.Car in [one, two]:
+					print(
+						(
+							"  meeting: %s e%d at %.1f of %.1f m, lane %.2f, %s"
+							% [
+								where,
+								car.edge,
+								car.s,
+								car.length_m,
+								car.lane,
+								system.kind_name(car)
+							]
+						)
+					)
 			found[where] += Vector2i(1, 0 if overlapping.has(key) else 1)
 	overlapping.assign(now)
 

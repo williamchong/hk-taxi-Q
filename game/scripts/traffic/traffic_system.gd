@@ -478,6 +478,9 @@ var _shown: Array[Array] = []
 ## The fleet's kinds by the hour and its taxis' licences (`Q183`, `Q186`).
 var fleet_mix := TrafficFleetMix.new()
 var _admitted: PackedInt32Array = []
+## The one-way roads driven in fewer lanes than they publish, and how many
+## (`TrafficLanes`, `Q310`): the offside lane beside a road coming the other way.
+var _lanes_driven: Dictionary[int, int] = {}
 ## Each admitted edge's `_spawn_weight` summed up to and with it: the spawn
 ## picks by where one roll falls among them.
 var _admitted_reach: PackedFloat64Array = []
@@ -655,6 +658,13 @@ func setup(with_graph: RoadGraph, table: TrafficProfile, seed: int) -> bool:
 	for extent: AABB in _extents:
 		widest_half_m = maxf(widest_half_m, extent.size.x * 0.5)
 		_longest_half_m = maxf(_longest_half_m, extent.size.z * 0.5)
+	# Two of the commonest kind abreast, for its length: the same roads from
+	# 1.8 to 2.4 m apart and 4.6 to 12 m on end, so the fleet's widest does not
+	# move them. The spawn's weight stays on the published count: one roll more
+	# or less moves every car.
+	_lanes_driven = TrafficLanes.driven(
+		graph, router, _admitted, _extents[0].size.x + profile.side_clear_m, _extents[0].size.z
+	)
 	beams = TrafficBeams.create(cars.size(), widest_half_m)
 	if beams != null:
 		add_child(beams)
@@ -947,7 +957,7 @@ func _read_one_parked(layer: ParkedLayer, index: int) -> void:
 	for along: bool in [true, false]:
 		if not router.admits_way(edge, along):
 			continue
-		var lanes: int = graph.lanes_each_way(edge)
+		var lanes: int = lanes_on(edge)
 		for lane: int in lanes:
 			if parked.in_lane(along, lane, typical, profile.side_clear_m):
 				near = near or lane == 0
@@ -1510,6 +1520,17 @@ func _spawn_weight(edge: int) -> float:
 	return lane_m * (profile.spawn_main_weight if graph.is_main(edge) else 1.0)
 
 
+## The lanes `edge` is driven in each way: the graph's, less an offside lane
+## that is a road's coming the other way (`TrafficLanes`).
+func lanes_on(edge: int) -> int:
+	return _lanes_driven[edge] if _lanes_driven.has(edge) else graph.lanes_each_way(edge)
+
+
+## The roads `lanes_on` takes a lane from, by edge id, and the lanes left.
+func lanes_shut() -> Dictionary[int, int]:
+	return _lanes_driven
+
+
 ## The road a spawn is tried on: one roll, as the even pick was, and the first
 ## edge whose reach is past it.
 func _pick_spawn_edge() -> int:
@@ -1535,7 +1556,7 @@ func _try_spawn(car: Car, here: Vector3) -> void:
 	var cruise: float = _cruise_of(edge)
 	if stop >= 0.0 and stop - s < (cruise * 0.5) ** 2 / profile.brake_mps2 + profile.look_m * 0.25:
 		return
-	var lane: float = float(_rng.randi_range(0, graph.lanes_each_way(edge) - 1))
+	var lane: float = float(_rng.randi_range(0, lanes_on(edge) - 1))
 	if car.lives > 0:
 		_redraw(car, car.lives + 1)
 	var half_length: float = car.half_length
@@ -1683,8 +1704,8 @@ func _pick_lanes(car: Car) -> void:
 	var into: Vector3 = _travel_dir(car.edge, car.leave_m, car.length_m, car.along)
 	var next_length: float = graph.plan_length_of(car.next_edge)
 	var out: Vector3 = _travel_dir(car.next_edge, car.join_m, next_length, car.next_along)
-	var here: int = graph.lanes_each_way(car.edge)
-	var there: int = graph.lanes_each_way(car.next_edge)
+	var here: int = lanes_on(car.edge)
+	var there: int = lanes_on(car.next_edge)
 	var mouth: Vector3 = graph.lane_at(
 		car.edge, _edge_m(car.leave_m, car.length_m, car.along), car.along
 	)
@@ -1781,7 +1802,7 @@ func _join_out(car: Car) -> float:
 	if lane_m <= 0.0:
 		return -1.0
 	var low: float = -0.5 + car.half_width / lane_m
-	var high: float = float(graph.lanes_each_way(car.next_edge)) - 0.5 - car.half_width / lane_m
+	var high: float = float(lanes_on(car.next_edge)) - 0.5 - car.half_width / lane_m
 	return _clear_position(blocks, lane_m, low, high, car.next_lane)
 
 
@@ -1876,8 +1897,7 @@ func _change_lane(car: Car, metres: float) -> void:
 	car.passing = goal != car.lane_out
 	car.shift = 0 if is_equal_approx(car.lane, goal) else (1 if goal < car.lane else -1)
 	car.over_centre = (
-		not graph.is_one_way(car.edge)
-		and car.lane > float(graph.lanes_each_way(car.edge) - 1) + 0.01
+		not graph.is_one_way(car.edge) and car.lane > float(lanes_on(car.edge) - 1) + 0.01
 	)
 	if is_equal_approx(car.lane, goal):
 		return
@@ -1902,7 +1922,7 @@ func _lane_goal(car: Car) -> float:
 		return car.lane_out
 	var best: float = -1.0
 	var nearest: float = INF
-	for lane: int in graph.lanes_each_way(car.edge):
+	for lane: int in lanes_on(car.edge):
 		var off: float = absf(float(lane) - car.lane_out)
 		if off < nearest and not _parked_ahead(car, float(lane)):
 			nearest = off
@@ -1945,7 +1965,7 @@ func _edge_out(car: Car) -> float:
 	var out: float = _clear_position(blocks, lane_m, low, high, car.lane_out)
 	if out < 0.0:
 		return -1.0
-	var lanes: int = graph.lanes_each_way(car.edge)
+	var lanes: int = lanes_on(car.edge)
 	var crosses: bool = not graph.is_one_way(car.edge) and out > float(lanes - 1)
 	if crosses and not car.over_centre and not _oncoming_clear(car, until_m, out, lane_m):
 		return -1.0
