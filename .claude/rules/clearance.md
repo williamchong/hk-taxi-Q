@@ -2,6 +2,8 @@
 paths:
   - "etl/pipeline/clearance.py"
   - "tools/carriageway_occupancy.py"
+  - "tools/_lib/occupancy.py"
+  - "tools/_lib/occupancy_report.py"
   - "tools/clearance_reconcile.py"
   - "tools/narrowing.py"
   - "tools/corridor_truth.py"
