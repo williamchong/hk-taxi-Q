@@ -1,7 +1,11 @@
 ---
 paths:
   - "etl/config/hong_kong/clearance.yaml"
+  - "etl/pipeline/config_blocks/clearance.py"
+  - "etl/tests/test_config_clearance.py"
   - "etl/pipeline/clearance.py"
+  - "etl/pipeline/clearance_corridor.py"
+  - "etl/pipeline/clearance_occupiers.py"
   - "tools/carriageway_occupancy.py"
   - "tools/_lib/occupancy.py"
   - "tools/_lib/occupancy_report.py"

@@ -2,6 +2,8 @@
 paths:
   - "etl/config/hong_kong/clearance.yaml"
   - "etl/config/hong_kong/fence.yaml"
+  - "etl/pipeline/config_blocks/clearance.py"
+  - "etl/pipeline/config_blocks/fence.py"
   - "etl/pipeline/fence.py"
   - "etl/tests/test_fence.py"
   - "etl/tests/test_make_barrier.py"
@@ -10,7 +12,7 @@ paths:
   - "game/scripts/city/fence.gd"
   - "game/scripts/city/generated_fence.gd"
   - "game/tools/verify_fence.gd"
-  - "game/tools/verify_road_graph.gd"
+  - "game/tools/verify_road_graph*.gd"
   - "game/tuning/barrier_vertex.{tres,md}"
 ---
 

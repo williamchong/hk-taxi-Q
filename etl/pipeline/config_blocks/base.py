@@ -373,3 +373,42 @@ def _bounds(body: dict[str, Any], where: str) -> GeodeticBounds:
         south=float(_require(body, "south", where)),
         north=float(_require(body, "north", where)),
     )
+
+
+def _thresholds(
+    body: dict[str, Any], where: str, *, positive: tuple[str, ...], signed: tuple[str, ...]
+) -> dict[str, float]:
+    """Every measurement of one threshold block, and nothing else.
+
+    `positive` names the values zero is degenerate for and `signed` the ones it
+    is merely strict for — a split by what zero *means*, not by tidiness.
+
+    The closed-key-set check is the reason this is shared rather than written
+    per block. Misspelling one of the names is already caught by its absence;
+    adding a spare on top of them is not, and would parse, load and tune
+    nothing. Refused for the reason `class_materials` refuses the same thing, with
+    more grounds: these key sets are closed and known, and they are the blocks
+    whose whole point is not to be silently inert.
+    """
+    values = _measures(body, where, positive, positive=True)
+    values |= _measures(body, where, signed)
+
+    unknown = set(body) - set(values)
+    if unknown:
+        raise ValueError(f"{where} does not use {', '.join(sorted(unknown))}")
+    return values
+
+
+def _elevation_level_int(value: Any, where: str, index: int) -> int:
+    """One entry of a levels list, with the trap that makes the guard necessary.
+
+    🔴 **Not pedantry — it is `_elevation_levels`' YAML 1.1 trap at the two
+    keys that name levels in a list.** PyYAML resolves bare `on`/`yes` to
+    `True`, and `bool` subclasses `int`, so `[on]` passes a plain
+    `isinstance(value, int)` and silently names level **1**, a real level in
+    this city. ⚠️ Not `_measures`' trap: that one calls `float()`, which takes a
+    bool without complaint, so it is no precedent for this.
+    """
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ValueError(f"{where}[{index}] is not an integer, got {value!r}")
+    return value

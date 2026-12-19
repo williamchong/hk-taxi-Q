@@ -38,10 +38,9 @@ from __future__ import annotations
 
 import argparse
 import logging
-from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from pipeline import __version__
 from pipeline.arrows import ARROWS_MANIFEST_NAME, ARROWS_MANIFEST_SCHEMA
@@ -50,25 +49,49 @@ from pipeline.basemap import BASEMAP_NAME, BASEMAP_SCHEMA
 from pipeline.boxjunctions import BOXJUNCTIONS_MANIFEST_NAME, BOXJUNCTIONS_MANIFEST_SCHEMA
 from pipeline.buildings import BUILDINGS_MANIFEST_NAME, BUILDINGS_MANIFEST_SCHEMA
 from pipeline.busroutes import BUSROUTES_MANIFEST_NAME, BUSROUTES_MANIFEST_SCHEMA
-from pipeline.clearance import CLEARANCE_NAME, CLEARANCE_SCHEMA, NOT_MEASURED
+from pipeline.clearance import CLEARANCE_NAME, CLEARANCE_SCHEMA
 from pipeline.config import (
-    LANDMARK_ASSET_ROOT,
-    LANDMARK_GENERATED_ROOT,
     Config,
     load_config,
 )
 from pipeline.crossings import CROSSINGS_MANIFEST_NAME, CROSSINGS_MANIFEST_SCHEMA
-from pipeline.crs import GameTransform
 from pipeline.direction_signs import (
     DIRECTION_SIGNS_MANIFEST_NAME,
     DIRECTION_SIGNS_MANIFEST_SCHEMA,
 )
 from pipeline.documents import read_document, round_position, write_document
+from pipeline.export_checks import (  # noqa: F401
+    _TOLERANCE_M,
+    _check_bounds,
+    _check_fares,
+    _check_files,
+    _check_graph,
+    _check_identity,
+    _check_landmarks,
+    _check_tiles,
+    _outside,
+)
+from pipeline.export_documents import (  # noqa: F401
+    Box,
+    _carriageway,
+    _is_stub,
+    _landmarks_document,
+)
+from pipeline.export_shipped import (  # noqa: F401
+    CITY_NAME,
+    DOCUMENT_KEYS,
+    LANDMARKS_NAME,
+    LANDMARKS_SCHEMA,
+    OPTIONAL_ASSET_KEYS,
+    REQUIRED_KEYS,
+    _graph_points,
+    shipped,
+)
 from pipeline.fares import FARES_NAME, FARES_SCHEMA
 from pipeline.fence import FENCE_NAME, FENCE_SCHEMA
 from pipeline.gltf import Bounds
 from pipeline.lamps import LAMPS_MANIFEST_NAME, LAMPS_MANIFEST_SCHEMA
-from pipeline.landmarks import ASSETS_NAME, ASSETS_SCHEMA, landmark_in_region
+from pipeline.landmarks import ASSETS_NAME, ASSETS_SCHEMA
 from pipeline.parked import PARKED_MANIFEST_NAME, PARKED_MANIFEST_SCHEMA
 from pipeline.paths import PATHS_MANIFEST_NAME, PATHS_MANIFEST_SCHEMA
 from pipeline.planters import PLANTERS_MANIFEST_NAME, PLANTERS_MANIFEST_SCHEMA
@@ -87,8 +110,6 @@ from pipeline.tramway import TRAMWAY_MANIFEST_NAME, TRAMWAY_MANIFEST_SCHEMA
 from pipeline.trees import TREES_MANIFEST_NAME, TREES_MANIFEST_SCHEMA
 
 log = logging.getLogger(__name__)
-
-CITY_NAME = "city.json"
 # 3: the finest tier of every tile ships a `-col` collider. The document's own
 # keys did not change, and the bump is deliberate anyway — a build reading v2
 # would load v3 tiles happily and put a car through a wall, which is a silent
@@ -343,84 +364,6 @@ CITY_NAME = "city.json"
 # ships a region without them.
 CITY_SCHEMA = 56
 
-# The hero-building placement document (`P3-6`), written by this stage from the
-# city config — ~2 entries derived from `landmarks:` plus one CRS conversion,
-# which is why it is assembled here rather than by a stage of its own. The
-# contract is in `docs/ARCHITECTURE.md`. The `.glb`s it points at are either
-# committed under `res://assets/authored/landmarks/` and deliberately outside
-# `shipped()` (they are not build output), or — for mesh-sourced heroes —
-# built by `pipeline/landmarks.py` into the out tree, named in the manifest
-# under `landmark_assets`, and shipped like any tile.
-# Schema 2 with the HKCEC repaint: entries carry `triangle_budget`, and the
-# asset set a v1 document describes (all-authored, all-committed) is gone —
-# same argument as `CITY_SCHEMA` 8.
-# Still 2 with `afloat` (`Q254`): a reader that ignores it stands the hull still
-# at its water level, which is placed right, only not rocked.
-LANDMARKS_NAME = "landmarks.json"
-LANDMARKS_SCHEMA = 2
-
-# Manifest keys naming a document that ships. One tuple rather than a literal
-# at each use, because `shipped` reads them and `REQUIRED_KEYS` guards them:
-# a fourth document added to one and not the other is a `KeyError` raised from
-# inside the validator instead of a finding reported by it.
-#
-# ⚠️ `road_surface` left this tuple at `P5-6`: it is a LIST of chunk entries
-# now, on `tiles`' pattern, and `shipped()` walks it the way it walks the tiles.
-DOCUMENT_KEYS = ("road_graph", "fares", "landmarks", "fence", "basemap")
-
-# Manifest keys naming an asset that ships **when the region has one**, in the
-# order `shipped()` lists them. Optional and nullable every one: a city whose
-# estate publishes no tramway, no marking symbols, no box polygons, no lamp
-# posts, no railing layer, no sign layer, no transverse markings or no sign
-# lettering ships none.
-#
-# ⚠️ **A tuple because this was seven hand-written copies of one `if`**, and the
-# repo's own trigger — `mesh_contract.gd`'s "a third copy should force it"
-# (`Q58`) — had been quoted in the commit that added the seventh. A new asset is
-# now one row here and one in `game/scripts/city/city_manifest.gd`'s
-# `OPTIONAL_ASSET_KEYS`, which `test_export.py` holds to the same names in the
-# same order.
-OPTIONAL_ASSET_KEYS = (
-    "tramway",
-    "arrows",
-    "arrows_placements",
-    "boxjunctions",
-    "crossings",
-    "stopmarks",
-    "roadtext",
-    "stops",
-    "stops_placements",
-    "planters",
-    "paths",
-    "signboards",
-    "signboards_text_atlas",
-    "direction_signs",
-    "direction_signs_text_atlas",
-    "backdrop",
-    "lamps",
-    "lamps_placements",
-    "railings",
-    "railings_placements",
-    "signs",
-    "signs_text_atlas",
-    "signs_placements",
-    "roadmarks",
-    "water",
-    "parked_placements",
-    "trees",
-    "trees_placements",
-    "signals_plan",
-    "signal_heads_placements",
-    "tram_lines",
-    "bus_routes",
-)
-REQUIRED_KEYS = (*DOCUMENT_KEYS, "tiles", "road_surface", "landmark_assets", "bounds_game")
-
-# Positions are written at millimetre precision, and `bounds_game` is rounded
-# from the same values. Rounding both can push a coordinate a hair outside its
-# own bounding box, so the containment checks allow exactly that much.
-_TOLERANCE_M = 0.001
-
 
 @dataclass(frozen=True)
 class Input:
@@ -480,38 +423,6 @@ class ExportReport:
     # documents it names, and every tile GLB. The bundle budget is 200 MB.
     shipped_bytes: int = 0
     shipped_files: int = 0
-
-
-class Box:
-    """A growing axis-aligned bounding box.
-
-    Starts empty rather than at the origin: a box seeded with `Vector3.ZERO`
-    would report a region reaching back to (0, 0, 0) whatever its contents do,
-    which is the same trap `road_preview.gd` sidesteps with its `measured` flag.
-    """
-
-    def __init__(self) -> None:
-        self.low: list[float] | None = None
-        self.high: list[float] | None = None
-
-    def add(self, point: Sequence[float]) -> None:
-        if self.low is None or self.high is None:
-            self.low = [float(value) for value in point]
-            self.high = list(self.low)
-            return
-        for axis in range(3):
-            self.low[axis] = min(self.low[axis], float(point[axis]))
-            self.high[axis] = max(self.high[axis], float(point[axis]))
-
-    def add_box(self, aabb: Sequence[Sequence[float]]) -> None:
-        self.add(aabb[0])
-        self.add(aabb[1])
-
-    def corners(self) -> Bounds:
-        if self.low is None or self.high is None:
-            raise ValueError("nothing was added to this box")
-        low, high = self.low, self.high
-        return ((low[0], low[1], low[2]), (high[0], high[1], high[2]))
 
 
 # --------------------------------------------------------------------------
@@ -805,165 +716,6 @@ def _size(path: Path) -> int:
         return 0
 
 
-def _carriageway(surface: dict, clearance: dict, graph: dict) -> list[dict]:
-    """The per-station carriageway table the game reads.
-
-    Two stages measured this and neither could have measured both — `surface.py`
-    knows how wide it drew the ribbon, `clearance.py` knows what stands in it —
-    so the join happens here, where every other reconciliation of the stage
-    outputs already does.
-
-    `trim_m` travels since `P3-3c` (city schema 41): where each end's ribbon met
-    its junction cap, which is where a moving car's turn begins and ends — the
-    traffic asked it after the user watched cars drive into a crossroad's middle
-    before turning (2026-10-29). And `stub`, true on an edge whose two ends lie
-    in one of `surface.py`'s junction clusters: road INSIDE a junction, which a
-    turn crosses rather than a car drives along. The cluster is the surface's
-    measurement (`junctions`); nothing here decides one.
-
-    Refused rather than padded when the two disagree about an edge. `P2-2` warns
-    and falls back on a short half-width array because a lane centre off the
-    tarmac is survivable; a short *clearance* array is not the same kind of
-    mistake, because the station it fails to describe is the one a router would
-    then believe is clear.
-    """
-    measured = {int(entry["edge"]): entry["clear_width_m"] for entry in clearance["clearance"]}
-    cluster_of = {
-        int(node): index
-        for index, junction in enumerate(surface["junctions"])
-        for node in junction["nodes"]
-    }
-    ends = {int(edge["id"]): (int(edge["from"]), int(edge["to"])) for edge in graph["edges"]}
-    table = []
-    for entry in surface["carriageway"]:
-        edge_id = int(entry["edge"])
-        halves = entry["half_width_m"]
-        clear = measured.get(edge_id)
-        if clear is None or len(clear) != len(halves):
-            raise ValueError(
-                f"edge {edge_id} has {len(halves)} drawn half-widths and "
-                f"{'no' if clear is None else len(clear)} clearances; "
-                f"{SURFACE_MANIFEST_NAME} and {CLEARANCE_NAME} are from different runs"
-            )
-        if any(width < 0.0 and width != NOT_MEASURED for width in clear):
-            raise ValueError(f"edge {edge_id} publishes a negative clearance that is not a refusal")
-        table.append(
-            {
-                "edge": edge_id,
-                "half_width_m": halves,
-                # 🔴 **Where each station's ribbon is CENTRED (`Q107`).** The
-                # two rails are cut to their deck independently, so the ribbon
-                # is not symmetric about the published centreline and a
-                # half-width alone does not say where it is. `Q106` is what
-                # dropping it costs: four instruments rebuilt the road from
-                # `half_width_m` about a centreline the paint had left, and all
-                # four were wrong about the whole off-grade network.
-                "offset_m": entry["offset_m"],
-                "clear_width_m": clear,
-                "trim_m": entry["trim_m"],
-                "stub": _is_stub(ends.get(edge_id), cluster_of),
-                # Present on a level-0 territory edge only (`Q129`, `P3-33c`): the
-                # lane count the ribbon is PAINTED with, which a share narrower
-                # than its graph count cuts. Additive — `RoadGraph`'s driving line
-                # and the arrow slots read the graph's `lanes` and are not wrong to.
-                # And the corridor `clear_width_m` was measured across — kerb to
-                # kerb, through every share. Absent off-grade and wherever no
-                # region is built, where the corridor IS the ribbon. One guard: the
-                # surface publishes the pair together or not at all.
-                # 🔴 **`corridor_offset_m` travels with it (`P3-33e`)**, for the
-                # reason `offset_m` does above: the corridor is not centred on the
-                # centreline — 0.91 m off at p50 on Wan Chai, 7.71 m at worst — and
-                # a grader handed the half-width alone walks the wrong window.
-                # Additive: the game compares widths and never places the corridor.
-                **(
-                    {
-                        "lanes_painted": entry["lanes_painted"],
-                        "corridor_half_width_m": entry["corridor_half_width_m"],
-                        "corridor_offset_m": entry["corridor_offset_m"],
-                    }
-                    if "corridor_half_width_m" in entry
-                    else {}
-                ),
-            }
-        )
-    return table
-
-
-def _is_stub(ends: tuple[int, int] | None, cluster_of: dict[int, int]) -> bool:
-    """Whether both ends of an edge lie in one junction cluster."""
-    if ends is None:
-        return False
-    start, end = (cluster_of.get(node) for node in ends)
-    return start is not None and start == end
-
-
-def _landmarks_document(
-    city: Config, region_id: str, buildings: dict, transform: GameTransform
-) -> dict:
-    """The hero-placement document (`P3-6`), from config plus what the
-    building stage actually dropped.
-
-    Only landmarks inside this region's rectangle ship with it — `config.py`
-    guarantees each lies in *some* region, and a hero belongs to the region
-    that contains it. Positions arrive in the projected CRS and leave in game
-    space; this is the one conversion, so nothing downstream ever sees an
-    easting.
-
-    `excluded_bounds` is the game-space union, over the entry's stems, of the
-    AABBs `buildings.json` recorded at exclusion time — the geometry the
-    in-engine verifier probes the tiles against. `None` when no stem matched
-    anything; written rather than omitted so `validate` reports the mismatch
-    instead of this function hiding it — and honestly `None` for an authored
-    asset that claims no stems (`P5-10`), which `validate` lets stand.
-    """
-    high_x, high_z = city.region_high(region_id)
-    excluded = buildings.get("excluded", {})
-    entries = []
-    for landmark in city.landmarks:
-        # The shared predicate, deliberately: the landmarks stage builds the
-        # models this document places, and two spellings of "in this region"
-        # is how a model ends up built with no entry, or placed with no model.
-        if not landmark_in_region(landmark, transform, high_x, high_z):
-            continue
-        x, y, z = transform.to_game(landmark.easting, landmark.northing, landmark.elevation)
-        bounds = None
-        recorded = [excluded[stem] for stem in landmark.replaces_source_ids if stem in excluded]
-        if recorded:
-            union = Box()
-            for aabb in recorded:
-                union.add_box(aabb)
-            low, high = union.corners()
-            bounds = [round_position(low), round_position(high)]
-        entries.append(
-            {
-                "id": landmark.id,
-                "asset": landmark.asset,
-                "transform": {
-                    "pos": round_position((x, y, z)),
-                    # A compass bearing — 0 at north, rising eastward, the
-                    # `CityManifest.bearing_deg` convention. The game converts.
-                    "rot_y_deg": landmark.rot_y_deg,
-                },
-                "name": {"en": landmark.name_en, "zh": landmark.name_zh},
-                "replaces_source_ids": list(landmark.replaces_source_ids),
-                "excluded_bounds": bounds,
-                # What `verify_landmarks.gd` holds the placed model to —
-                # config data, carried so the ceiling lives with the entry it
-                # grades rather than as an in-engine constant.
-                "triangle_budget": landmark.triangle_budget,
-                # Rocked by the runtime on `tuning/moored.tres` (`Q254`);
-                # `pos.y` is then the basemap's water level, the hull at rest.
-                "afloat": landmark.afloat,
-            }
-        )
-    return {
-        "schema_version": LANDMARKS_SCHEMA,
-        "city_id": city.id,
-        "region_id": region_id,
-        "landmarks": entries,
-    }
-
-
 # The manifest read back as an `Input`, which is what it is once written — same
 # version refusal, same rebuild hint, no second copy of the command string. It
 # stays out of `INPUTS` because that tuple is what this stage *reads to write
@@ -977,37 +729,6 @@ _LANDMARKS = Input(LANDMARKS_NAME, LANDMARKS_SCHEMA, "export")
 def read_manifest(city: Config, region_id: str, *, out_root: Path | None = None) -> dict:
     """The region's `city.json`, refusing a stale one by schema version."""
     return _MANIFEST.read(city.out_dir(region_id, out_root), region_id)
-
-
-def shipped(manifest: dict) -> list[str]:
-    """Every file `city.json` names, relative to the region's out directory.
-
-    `city.json` itself is not in the list — it names the others, not itself —
-    so a caller copying a region wants this plus the manifest.
-
-    The definition of "what a build copies into the game", and the reason the
-    intermediates can sit in the same directory without being shipped by
-    accident: this list is derived from the manifest, never from a directory
-    listing.
-    """
-    paths = [str(manifest[key]) for key in DOCUMENT_KEYS]
-    paths.extend(str(chunk["file"]) for chunk in manifest.get("road_surface", []))
-    for tile in manifest.get("tiles", []):
-        paths.extend(str(lod) for lod in tile.get("lods", []))
-    paths.extend(str(path) for path in manifest.get("landmark_assets", []))
-    # ⚠️ **Key by key, and `signs_text_atlas` independently of `signs`.** The two
-    # are written together and a bundle with one and not the other is broken, but
-    # this list is the definition of what a build copies — treating the pair as
-    # one would hide the asymmetric case from the only thing that could show it.
-    paths.extend(str(manifest[key]) for key in OPTIONAL_ASSET_KEYS if manifest.get(key))
-    return paths
-
-
-def _graph_points(graph: dict) -> Iterable[Sequence[float]]:
-    for node in graph.get("nodes", []):
-        yield node["pos"]
-    for edge in graph.get("edges", []):
-        yield from edge["polyline"]
 
 
 # --------------------------------------------------------------------------
@@ -1053,305 +774,6 @@ def validate(city: Config, region_id: str, *, out_root: Path | None = None) -> l
         *_check_landmarks(manifest, landmarks, buildings, documents[ASSETS_NAME]),
         *_check_bounds(manifest, documents),
     ]
-
-
-def _check_identity(manifest: dict, documents: dict[str, dict]) -> list[str]:
-    """Every document names the same city and region.
-
-    The cheapest detector of a half-rebuilt directory: run the road stage
-    against a second region without clearing the first, and the graph disagrees
-    with everything around it while remaining perfectly valid on its own.
-    """
-    expected = (manifest.get("city_id"), manifest.get("region_id"))
-    return [
-        f"{name} is for {document.get('city_id')}/{document.get('region_id')}, "
-        f"{CITY_NAME} for {expected[0]}/{expected[1]}"
-        for name, document in documents.items()
-        if (document.get("city_id"), document.get("region_id")) != expected
-    ]
-
-
-def _check_files(out_dir: Path, manifest: dict) -> list[str]:
-    problems: list[str] = []
-    for relative in shipped(manifest):
-        try:
-            size = (out_dir / relative).stat().st_size
-        except FileNotFoundError:
-            problems.append(f"{CITY_NAME} names {relative}, which does not exist")
-            continue
-        if size == 0:
-            problems.append(f"{relative} is empty")
-    return problems
-
-
-def _check_tiles(manifest: dict, buildings: dict) -> list[str]:
-    """The manifest lists exactly the tiles the building stage built.
-
-    Compared against `buildings.json` rather than checked for internal
-    consistency, because a manifest left over from a previous run is perfectly
-    consistent with itself — it simply describes a region that no longer
-    exists, and its tile list is the part of it a rebuild is most likely to
-    change.
-    """
-    problems: list[str] = []
-    listed: set[str] = set()
-    for tile in manifest["tiles"]:
-        tile_id = str(tile.get("id"))
-        if tile_id in listed:
-            problems.append(f"two tiles share the id {tile_id}")
-        listed.add(tile_id)
-        if not tile.get("lods"):
-            problems.append(f"tile {tile_id} has no LOD files")
-        low, high = tile["aabb"]
-        if any(high[axis] < low[axis] for axis in range(3)):
-            problems.append(f"tile {tile_id} has an inverted aabb")
-
-    built = {str(tile.get("id")) for tile in buildings.get("tiles", [])}
-    if missing := sorted(built - listed):
-        problems.append(
-            f"{len(missing)} tiles in {BUILDINGS_MANIFEST_NAME} are not in {CITY_NAME}: "
-            f"{missing[:5]}"
-        )
-    if extra := sorted(listed - built):
-        problems.append(
-            f"{len(extra)} tiles in {CITY_NAME} were not built by "
-            f"{BUILDINGS_MANIFEST_NAME}: {extra[:5]}"
-        )
-    return problems
-
-
-def _check_landmarks(manifest: dict, landmarks: dict, buildings: dict, assets: dict) -> list[str]:
-    """The heroes and the exclusions agree, in both directions (`P3-6`).
-
-    One direction catches a typo'd stem — a landmark claiming a building the
-    stage never saw, which would z-fight the moment the model lands on the
-    still-present source. The other catches an orphaned exclusion — a hole in
-    the city with no hero over it. Neither side can see the mismatch alone:
-    the config is internally fine, and so is `buildings.json`.
-
-    The *authored* `.glb` assets are `res://` paths into the committed game
-    tree, so they are deliberately **not** checked as files here — `shipped()`
-    never lists them, and this stage's out-tree does not contain them. The
-    *mesh-sourced* ones are build output like any tile: `landmark_assets.json`
-    names them, the manifest carries them under `landmark_assets`, and
-    `_check_files` stats them; this check holds the three spellings of each
-    path — config asset, built path, manifest list — to one another.
-    """
-    problems: list[str] = []
-    entries = landmarks.get("landmarks", [])
-    built = {str(asset.get("id")): str(asset.get("path")) for asset in assets.get("assets", [])}
-    listed = {str(path) for path in manifest.get("landmark_assets", [])}
-    if stale := sorted(set(built.values()) - listed):
-        problems.append(
-            f"{len(stale)} built landmark assets are not in {CITY_NAME}'s "
-            f"landmark_assets: {stale[:5]}"
-        )
-    if unbuilt := sorted(listed - set(built.values())):
-        problems.append(
-            f"{len(unbuilt)} manifest landmark_assets were not built by "
-            f"{ASSETS_NAME}: {unbuilt[:5]}"
-        )
-
-    claimed = {stem for entry in entries for stem in entry.get("replaces_source_ids", [])}
-    dropped = set(buildings.get("excluded", {}))
-    if missing := sorted(claimed - dropped):
-        problems.append(
-            f"{len(missing)} landmark stems were never excluded by the building stage "
-            f"(typo'd id? wrong variant suffix?): {missing[:5]}"
-        )
-    if stray := sorted(dropped - claimed):
-        problems.append(
-            f"{len(stray)} excluded stems belong to no landmark in {LANDMARKS_NAME}: {stray[:5]}"
-        )
-
-    bounds = manifest["bounds_game"]
-    low, high = bounds["min"], bounds["max"]
-    for entry in entries:
-        landmark_id = str(entry.get("id"))
-        pos = entry.get("transform", {}).get("pos", [])
-        if len(pos) != 3:
-            problems.append(f"landmark {landmark_id} has no usable position")
-            continue
-        outside, _ = _outside([pos], low, high)
-        if outside:
-            problems.append(f"landmark {landmark_id} sits outside bounds_game: {pos}")
-        footprint = entry.get("excluded_bounds")
-        if footprint is None:
-            # An authored asset that claims no stems replaces nothing and has
-            # no footprint to stand on (`P5-10`); one that claims stems and
-            # excluded nothing is the mismatch this exists to report.
-            if entry.get("replaces_source_ids"):
-                problems.append(
-                    f"landmark {landmark_id} has no excluded_bounds — none of its stems "
-                    "matched a source mesh"
-                )
-        else:
-            # The authored position should stand on the footprint it replaced.
-            # One metre of slack: a centroid is not a centre, not misregistration.
-            (flow, fhigh) = footprint
-            if not (
-                flow[0] - 1.0 <= pos[0] <= fhigh[0] + 1.0
-                and flow[2] - 1.0 <= pos[2] <= fhigh[2] + 1.0
-            ):
-                problems.append(
-                    f"landmark {landmark_id} at {pos} stands off the footprint it "
-                    f"replaced: {footprint}"
-                )
-        asset = str(entry.get("asset", ""))
-        if landmark_id in built:
-            # `sync_generated.sh` mirrors the out tree under
-            # `res://assets/generated/<region>/`, and the game reads this prefix
-            # as that directory (`CityManifest.resolve_asset`, `P5-9b`), which is
-            # what makes this equality the statement "the config's asset path is
-            # the built file".
-            expected = f"{LANDMARK_GENERATED_ROOT}{PurePosixPath(built[landmark_id]).name}"
-            if asset != expected:
-                problems.append(
-                    f"landmark {landmark_id} asset {asset!r} does not match its built "
-                    f"model at {built[landmark_id]!r}"
-                )
-        elif not asset.startswith(LANDMARK_ASSET_ROOT):
-            problems.append(
-                f"landmark {landmark_id} asset {asset!r} is outside {LANDMARK_ASSET_ROOT}"
-            )
-    return problems
-
-
-def _check_fares(fares: dict, graph: dict) -> list[str]:
-    """Fare nodes point at edges that exist, at a position along them, at grade.
-
-    The check the fare stage cannot do for itself once its output is on disk:
-    re-running the road stage renumbers edges, and every `nearest_edge` written
-    before that quietly names a different street.
-
-    ⚠️ **The level check is about a stale artefact, not about a stale graph.**
-    `fares.py` has restricted its snap to `elevation_level == 0` since `Q15`, so
-    nothing it writes today can fail this — what fails it is a `fares.json`
-    written *before* that, still sitting in the output directory when
-    `sync_generated.sh` runs. `__main__.py` takes `--from`, so a partial rebuild
-    is an ordinary thing to do, and this is the only guard that sees the result:
-    the unit tests grade the code and `FareReport.off_grade_nearer` is a
-    stage-time log that a skipped stage never prints. It refuses the sync before
-    a byte is copied, which is where a bundle 8.6 m in the air should stop.
-    """
-    # ⚠️ **Subscripted rather than defaulted, unlike `clearance.py`'s read of the
-    # same field.** A default would make a roadgraph missing `elevation_level`
-    # pass this check rather than fail it, and a validator that silently agrees
-    # with a document it cannot read is worse than one that crashes on it — the
-    # whole job here is refusing a bundle nothing else would catch. `roads.py`
-    # writes the field on every edge and `read_document` refuses any roadgraph at
-    # another `schema_version`, so the strict read is also the accurate one.
-    levels = {int(edge["id"]): int(edge["elevation_level"]) for edge in graph.get("edges", [])}
-    # The street spots (`StreetSpots`) name edges the same way and go stale the
-    # same way, so they are held to the same three checks.
-    nodes = fares.get("nodes", []) + fares.get("street", [])
-    # Counted, like every other check here. This is the one failure that fires
-    # on every node at once — renumber the edges and none of them resolve — so
-    # listing them would bury the other findings under the region's node count.
-    lost = [node["id"] for node in nodes if int(node["nearest_edge"]) not in levels]
-    adrift = [node["id"] for node in nodes if not 0.0 <= float(node["edge_t"]) <= 1.0]
-    # `None` for an unknown id rather than a level, so `lost` and `aloft` cannot
-    # both name a node: an edge that resolves to nothing has no level to be wrong
-    # about, and `lost` above already says so. ⚠️ `adrift` is orthogonal to both
-    # and may fire alongside either — which edge and where along it are separate
-    # faults, and a node carrying both should be told about both.
-    aloft = [
-        node["id"]
-        for node in nodes
-        if (level := levels.get(int(node["nearest_edge"]))) is not None and level != 0
-    ]
-
-    problems: list[str] = []
-    if lost:
-        problems.append(
-            f"{len(lost)} fare nodes name an edge {ROADGRAPH_NAME} does not have: {lost[:5]}"
-        )
-    if adrift:
-        problems.append(f"{len(adrift)} fare nodes have an edge_t outside [0, 1]: {adrift[:5]}")
-    if aloft:
-        problems.append(
-            f"{len(aloft)} fare nodes name an off-grade edge, so their height came off a deck "
-            f"or a tunnel rather than the street (`Q15`): {aloft[:5]}"
-        )
-    return problems
-
-
-def _check_graph(graph: dict) -> list[str]:
-    nodes = {int(node["id"]) for node in graph.get("nodes", [])}
-    # A turn may name a foreign arm (`P5-7e`): the region owning the pivot
-    # publishes the movement, and the crossing road is the neighbour's.
-    every_edge = graph.get("edges", []) + graph.get("foreign_edges", [])
-    edges = {int(edge["id"]) for edge in every_edge}
-
-    dangling = [
-        edge["id"]
-        for edge in every_edge
-        if int(edge["from"]) not in nodes or int(edge["to"]) not in nodes
-    ]
-    broken = [
-        turn
-        for turn in graph.get("turn_restrictions", [])
-        if int(turn["from_edge"]) not in edges
-        or int(turn["to_edge"]) not in edges
-        or int(turn["via_node"]) not in nodes
-    ]
-
-    problems: list[str] = []
-    if dangling:
-        problems.append(
-            f"{len(dangling)} edges reference a node that does not exist: {dangling[:5]}"
-        )
-    if broken:
-        problems.append(f"{len(broken)} turn restrictions reference something that does not exist")
-    return problems
-
-
-def _check_bounds(manifest: dict, documents: dict[str, dict]) -> list[str]:
-    """Nothing sits outside the bounds the manifest declares.
-
-    Counted rather than listed. Bounds are wrong in bulk or not at all — a
-    manifest carried over from a previous run puts every position outside it,
-    and 600 identical lines say nothing 1 line does not.
-    """
-    low = manifest["bounds_game"]["min"]
-    high = manifest["bounds_game"]["max"]
-
-    # Tile corners come from `buildings.json`, not from the manifest's own copy
-    # of them: `bounds_game` is derived from those corners, so checking it
-    # against itself can only ever pass.
-    buildings = documents[BUILDINGS_MANIFEST_NAME]
-    groups: list[tuple[str, Iterable[Sequence[float]]]] = [
-        (
-            "tile corners",
-            (corner for tile in buildings.get("tiles", []) for corner in tile["aabb"]),
-        ),
-        ("road graph positions", _graph_points(documents[ROADGRAPH_NAME])),
-        ("fare node positions", (node["pos"] for node in documents[FARES_NAME].get("nodes", []))),
-        ("road surface corners", documents[SURFACE_MANIFEST_NAME]["aabb"]),
-    ]
-
-    problems: list[str] = []
-    for label, points in groups:
-        outside, worst = _outside(points, low, high)
-        if outside:
-            problems.append(f"{outside} {label} lie outside bounds_game, by up to {worst:.3f} m")
-    return problems
-
-
-def _outside(
-    points: Iterable[Sequence[float]], low: Sequence[float], high: Sequence[float]
-) -> tuple[int, float]:
-    count = 0
-    worst = 0.0
-    for point in points:
-        overshoot = max(
-            max(low[axis] - float(point[axis]), float(point[axis]) - high[axis])
-            for axis in range(3)
-        )
-        if overshoot > _TOLERANCE_M:
-            count += 1
-            worst = max(worst, overshoot)
-    return (count, worst)
 
 
 # --------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 ---
 paths:
+  - "etl/pipeline/config_blocks/kerbside.py"
   - "etl/pipeline/kerbside.py"
   - "tools/kerbside_error.py"
   - "tools/kerbside_source_audit.py"

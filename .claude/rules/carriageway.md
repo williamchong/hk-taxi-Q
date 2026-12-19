@@ -1,6 +1,8 @@
 ---
 paths:
   - "etl/config/hong_kong/carriageway_survey.yaml"
+  - "etl/pipeline/config_blocks/carriageway_survey.py"
+  - "etl/tests/test_config_carriageway_survey.py"
   - "etl/pipeline/carriageway.py"
   - "etl/pipeline/carriageway_area.py"
   - "tools/carriageway_margin.py"

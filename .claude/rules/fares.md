@@ -6,7 +6,7 @@ paths:
   - "game/tuning/tariff.md"
   - "game/tuning/fares.tres"
   - "game/tuning/fares.md"
-  - "game/tools/verify_fares.gd"
+  - "game/tools/verify_fares*.gd"
 ---
 
 # The fare loop — before marking work done

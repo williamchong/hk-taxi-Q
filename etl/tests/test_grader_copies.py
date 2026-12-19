@@ -11,7 +11,8 @@ is the check on the pair. This holds each grader to that by reading its source.
   implementations on the user's instruction).
 - `tools/carriageway_region.py` rebuilds the level-0 territory `pipeline/region.py`
   ships and diffs it per territory (`against_stage`, `Q129`).
-- `pipeline/arrows.py` reads a row of arrows into a lane count the way
+- `pipeline/arrows.py` (with `pipeline/arrow_rows.py`, where the row reading
+  lives) reads a row of arrows into a lane count the way
   `pipeline/carriageway.py` does, and `lanes_row_disagreement` /
   `lanes_split_disagreement` are their diff (`Q126`). The other direction is an
   import cycle already (carriageway ← roads ← arrows).
@@ -39,6 +40,9 @@ PYTHON_BANS: dict[str, frozenset[str]] = {
         {"pipeline.region", "pipeline.carriageway", "pipeline.carriageway_area"}
     ),
     "etl/pipeline/arrows.py": frozenset({"pipeline.carriageway"}),
+    "etl/pipeline/arrow_rows.py": frozenset({"pipeline.carriageway"}),
+    "etl/pipeline/arrow_glyphs.py": frozenset({"pipeline.carriageway"}),
+    "etl/pipeline/arrow_report.py": frozenset({"pipeline.carriageway"}),
     "tools/parked_room.py": frozenset({"pipeline.parked"}),
 }
 GDSCRIPT_BANS: dict[str, tuple[str, ...]] = {

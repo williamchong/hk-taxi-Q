@@ -2,7 +2,7 @@
 paths:
   - "game/scripts/traffic/traffic_system.gd"
   - "game/scripts/traffic/traffic_profile.gd"
-  - "game/tools/verify_traffic.gd"
+  - "game/tools/verify_traffic*.gd"
   - "game/tuning/traffic.tres"
 ---
 

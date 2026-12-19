@@ -1,7 +1,11 @@
 ---
 paths:
   - "etl/config/hong_kong/carve.yaml"
+  - "etl/pipeline/config_blocks/carve.py"
+  - "etl/tests/test_config_carve.py"
   - "etl/pipeline/carve.py"
+  - "etl/pipeline/carve_prisms.py"
+  - "etl/pipeline/carve_tiles.py"
   - "etl/tests/test_carve.py"
 ---
 
