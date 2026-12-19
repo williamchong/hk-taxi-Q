@@ -1,8 +1,8 @@
 class_name FareFace
 extends RefCounted
-## What the fare HUD says (`P3-5a`), decided here and only painted by `hud.gd`.
+## What the fare HUD says (`P3-5a`), decided here and only painted by `hud_fares.gd`.
 ##
-## A model with no node in it, on `street_tracker.gd`'s pattern: `hud.gd` feeds
+## A model with no node in it, on `street_tracker.gd`'s pattern: `hud_fares.gd` feeds
 ## it the loop's state on every `FareSystem.sampled` and reads back the strings,
 ## and `tools/verify_hud.gd` feeds it synthetic fares and reads the same strings
 ## — so "the callout names the pickup while idle and the destination while

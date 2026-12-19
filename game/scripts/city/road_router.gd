@@ -23,7 +23,7 @@ extends RefCounted
 ## an unreachable query exhausts its component whatever the heuristic, 463–641
 ## states, which GDScript settles at 3–5 ms. Prepared, a route reads in tens
 ## of microseconds, which is the 1 ms the plan budgets. Call `prepare` at the
-## hail and `route` off the `Hit` `hud.gd` already fetches at 5 Hz, or on
+## hail and `route` off the `Hit` `hud_street.gd` already fetches at 5 Hz, or on
 ## leaving the path. Never per frame.
 ##
 ## 🔴 **`tools/reachability.py` is the second implementation, and the truth this

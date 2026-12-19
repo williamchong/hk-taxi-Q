@@ -24,7 +24,7 @@ const NEEDLE_LEN: float = 0.34
 
 ## The reading at the end of the scale, and the two tick spacings, in kph.
 ## ⚠️ All six are read when the dial is built, which is on entering the tree
-## and on a resize: set them BEFORE `add_child`, as `hud.gd` does.
+## and on a resize: set them BEFORE `add_child`, as `hud_drive.gd` does.
 @export var full_scale_kph: float
 @export var major_kph: float
 @export var minor_kph: float

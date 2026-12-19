@@ -66,7 +66,7 @@ extends Resource
 ## proportional to how wrong it currently is.
 ##
 ## ⚠️ **`hud_style.gd` parameterises the same filter the other way up** —
-## `accel_smoothing_s` is a time constant in seconds and `hud.gd` divides by it,
+## `accel_smoothing_s` is a time constant in seconds and `hud_drive.gd` divides by it,
 ## where these are rates and `chase_camera.gd` multiplies. Deliberate: the pair
 ## here has to agree with each other before it agrees with another subsystem, and
 ## a rate is the natural reading of "how hard the camera chases". Check the sign

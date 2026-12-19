@@ -80,7 +80,7 @@ Owed: three frames at `--debug-view=off` — boarding at the boot stand, carryin
 `--spawn-fare=wan_chai/f_025`; confirm it still boots idle) — and the draw delta against
 `--hud=off`.
 
-- **Every string is `FareFace`'s**; one decided in `hud.gd` is invisible to the check.
+- **Every string is `FareFace`'s**; one decided in `hud_fares.gd` is invisible to the check.
   **Signal-driven, never polled** (`fares.md`).
 - **No goal until someone is aboard** (`Q142`): idle, the arrow points at the closest pending
   customer and every pending pickup has a pin, a road ring and a pointer over it (`Q261`); all hidden while a fare runs. No

@@ -45,7 +45,7 @@ extends Node
 ## clip's west edge and Causeway Bay's far-side stands, where forward leaves
 ## the clip and the one-way network never comes back.
 ##
-## **Its own `nearest_edge`, at its own rate.** `hud.gd` samples the graph at
+## **Its own `nearest_edge`, at its own rate.** `hud_street.gd` samples the graph at
 ## 5 Hz too, but its `Hit` is a local and the HUD can be off (`--hud=off`), so
 ## this node asks for itself: one query per sample, p99 45 µs (`P2-2`).
 ##

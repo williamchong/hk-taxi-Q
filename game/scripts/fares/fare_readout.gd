@@ -8,7 +8,7 @@ extends Node
 ## and the system must not, because `tools/verify_fares.gd` loads the system
 ## before any autoload is registered, and a script naming one fails to compile
 ## there. Rebuilt on the system's `sampled` signal — 5 Hz — and never per
-## frame: `Label.text` is a TextServer reshape, the cost `hud.gd` guards.
+## frame: `Label.text` is a TextServer reshape, the cost `hud_fares.gd` guards.
 
 ## The system this reads. Set by the scene.
 @export var fares: FareSystem

@@ -15,7 +15,7 @@ extends Node3D
 ## drive with it off — `--fares=off` takes it with the loop.
 ##
 ## Turned and sized every frame off the car's transform alone; the target is
-## read from the loop at its own 5 Hz, inside its `sampled` signal (`hud.gd`
+## read from the loop at its own 5 Hz, inside its `sampled` signal (`hud_fares.gd`
 ## says why nothing here may poll the system).
 
 const PropBatch = preload("res://scripts/city/prop_batch.gd")

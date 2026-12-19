@@ -197,7 +197,7 @@ func _physics_process(delta: float) -> void:
 ## Fraction of a remaining gap a first-order filter closes over `delta` at rate
 ## `per_second`.
 ##
-## ⚠️ **`1 - exp(-k·dt)`, not `k·dt`.** hud.gd argues this at length for the
+## ⚠️ **`1 - exp(-k·dt)`, not `k·dt`.** hud_drive.gd argues this at length for the
 ## acceleration bar: the linear form is only that curve's first-order
 ## approximation, it needs a clamp to stay under 1, and its effective time
 ## constant shortens as frames are dropped. Here delta is a fixed 1/60 so nothing
