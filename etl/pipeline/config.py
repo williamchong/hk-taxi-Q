@@ -845,6 +845,13 @@ class Config:
         return self.elevation_levels[elevation_level]
 
 
+# libyaml's loader where the wheel carries it: 0.01 s for the city against the
+# pure-Python loader's 0.11 s, paid by every stage's process and every test that
+# loads the config. `test_both_yaml_loaders_read_the_city_alike` holds the two
+# to one reading.
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 def read_document(path: Path | None = None) -> dict[str, Any]:
     """The config as YAML holds it, unvalidated: one file, or a directory of them.
 
@@ -858,7 +865,7 @@ def read_document(path: Path | None = None) -> dict[str, Any]:
     document: dict[str, Any] = {}
     owner: dict[str, Path] = {}
     for part in sorted(path.glob("*.yaml")) if path.is_dir() else [path]:
-        body = yaml.safe_load(part.read_text(encoding="utf-8"))
+        body = yaml.load(part.read_text(encoding="utf-8"), Loader=_YAML_LOADER)
         if not isinstance(body, dict):
             raise ValueError(f"{part} is not a YAML mapping")
         for key in body:

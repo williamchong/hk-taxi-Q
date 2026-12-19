@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+import yaml
 
 from pipeline.config import (
     CONFIG_PATH,
@@ -881,3 +882,16 @@ def test_the_city_keeps_one_block_a_file_but_the_two_that_gather() -> None:
     for part in sorted(CONFIG_PATH.glob("*.yaml")):
         keys = list(read_document(part))
         assert part.stem in gathered or keys == [part.stem], f"{part.name} declares {keys}"
+
+
+def test_both_yaml_loaders_read_the_city_alike() -> None:
+    """`read_document` takes libyaml's loader for its speed; a value the two
+    loaders read differently would change with the machine the build ran on."""
+    c_loader = getattr(yaml, "CSafeLoader", None)
+    if c_loader is None:
+        pytest.skip("this PyYAML carries no libyaml loader")
+    for part in sorted(CONFIG_PATH.glob("*.yaml")):
+        text = part.read_text(encoding="utf-8")
+        slow = yaml.load(text, Loader=yaml.SafeLoader)
+        fast = yaml.load(text, Loader=c_loader)
+        assert repr(fast) == repr(slow), part.name
