@@ -87,7 +87,7 @@ frame does not depend on this machine's saved options.
 | `--seconds=6` | how long to simulate |
 | `--shots=0.5,3,6` | sim times to capture; times within 0.01 s merge |
 | `--out=dir` | default `build/driver/`; relative paths anchor to the repo root |
-| `--hold=action@start+duration` | press an action; repeatable. Actions are `[input]` in `game/project.godot`: `accelerate`, `brake_reverse`, `steer_left`, `steer_right`, `handbrake`, `horn`, `look_back` |
+| `--hold=action@start+duration` | press an action; repeatable. Actions are `[input]` in `game/project.godot`: `accelerate`, `brake_reverse`, `steer_left`, `steer_right`, `handbrake`, `horn`, `look_back`, `look_left`, `look_right` |
 | `--camera=x,y,z` / `--look=x,y,z` | place the camera — preview scenes only; the chase camera overwrites it in a drive |
 | `--camera-view=far\|near\|hood\|bumper` | the drive's camera view (OPTIONS → DISPLAY → CAMERA), beating the saved pick; `drive.sh` pins `near` |
 | `--spawn-fare=<region>/<id>` | start the drive on that fare node, no setback (`wan_chai/f_004` is the start line itself). |
@@ -112,6 +112,7 @@ frame does not depend on this machine's saved options.
 | `--menu-sample=on` | fill the report sheet with a made-up result; saves no record |
 | `--touch=mouse\|on\|off` | `on` lays out for touch; `mouse` also drives the touch scheme with the mouse as one finger |
 | `--touch-steer=gentle\|normal\|sharp`, `--touch-side=left\|right`, `--touch-anchor=relative\|fixed`, `--touch-wheel=spin\|slide`, `--touch-size=small\|normal\|large`, `--touch-handbrake=left\|right\|auto` | touch steering curve, steering thumb's side, whether the controls follow the thumbs, whether the wheel is spun or slid, the wheel and pedals' size (a desk never grows them for its screen, `Q276`), the handbrake's side of the pedals (`auto` is `touch.tres`', `Q293`) |
+| `--gyro-steer=on\|off`, `--gyro-look=on\|off` | whether the handset's motion steers or looks (`Q321`); `on` holds at a desk, where no sensor answers, so the steering control is blank and the CONTROLS page shows both switches |
 | `--finger=fx,fy>gx,gy@start+dur` | a scripted touch in shares of the window; repeatable, so two are both thumbs |
 | `--window=WxH` | window size from boot; `1368x630` is an iPhone Air at half size |
 | `--safe-area=l,t,r,b` | handset insets in window pixels; `102,0,102,30` for the size above |

@@ -48,7 +48,7 @@ the cache the import writes.
 | `settings` | `verify_settings.gd`: the 21 warning promotions, pinned values, shader globals, the six `[importer_defaults]` keys | yes |
 | `sidecars` | Every `*.glb.import` under `assets/generated/` and `assets/authored/` carries the pinned `meshes/*` keys. 0 sidecars passes (a clone has no city) | yes |
 | `warnings` | `--check-only` per script, grepping `treated as error\|Parse Error`; the swept count must equal the script count | yes |
-| Always tools | `verify_beam_budget`, `verify_vehicle`, `verify_mesh_contract`, `verify_hud`, `verify_input`, `verify_authored`, `verify_menu`, `verify_day_cycle`, `verify_perf_recorder`. No built region needed | yes |
+| Always tools | `verify_beam_budget`, `verify_vehicle`, `verify_mesh_contract`, `verify_hud`, `verify_input`, `verify_look`, `verify_authored`, `verify_menu`, `verify_day_cycle`, `verify_perf_recorder`. No built region needed | yes |
 | `shaders` | `compile_shaders.gd`, windowed, once on `mobile` and once on `gl_compatibility`: every `.gdshader` under `res://`. `--headless` compiles no shader. No display: SKIP, said so | no |
 | Region tools | Once per region in `regions.json` (`--region=`): `verify_city`, `verify_tiles`, `verify_road_surface`, `verify_road_graph`, `verify_city_streamer`, `verify_spawn`, `verify_landmarks`, `verify_fence`, `verify_tramway`, `verify_arrows`, `verify_boxjunctions`, `verify_crossings`, `verify_stopmarks`, `verify_roadtext`, `verify_stops`, `verify_railings`, `verify_signs`, `verify_roadmarks`, `verify_lamps`, `verify_fares`, `verify_water`, `verify_parked`, `verify_trees`, `verify_planters`, `verify_paths`, `verify_backdrop`, `verify_signals`, `verify_traffic`, `verify_trams` | no |
 | `verify_traffic [joined]` | Each `--part=` once more with every listed region resident, no `--region=` (`Q289`); only with two or more regions | no |
@@ -249,8 +249,10 @@ One action set; no gameplay script knows which scheme is live.
 | `steer` | `float` −1…1 | `A`/`D`, ←/→ | Left stick X | steering thumb, horizontal from where it landed |
 | `accelerate` | `float` 0…1 | `W`, ↑ | RT | drive thumb, above origin |
 | `brake_reverse` | `float` 0…1 | `S`, ↓ | LT | drive thumb, below origin |
-| `handbrake` | `bool` | `Space` | A / Cross | none yet |
-| `look_back` | `bool` | `C` | B / Circle | none yet |
+| `handbrake` | `bool` | `Space` | A / Cross | the pad beside the pedals (`Q291`) |
+| `look_back` | `bool` | `C`, or `Q` + `E` | B / Circle, right stick down | a look drag pulled down (`Q320`) |
+| `look_yaw_deg` | `float`, degrees right | `Q` / `E` | Right stick X | a drag from the column between the zones; a desk's left mouse button; the handset's turn (`Q321`) |
+| `look_pitch_deg` | `float`, degrees up | — | — | the handset's tip alone (`Q321`) |
 | `horn` | `bool` | `H` | X / Square | none yet (`Q178`) |
 
 - Touch values are merged in `InputRouter`, never fed through the action map, whose 0.2 deadzone

@@ -74,6 +74,9 @@ Phase 0–2
   (the 4.7.2 template's simulator slice is x86_64 only).
 - `P2-4` 🟡 `InputRouter` — touch drives four of six actions (`Q97`), the handbrake a pad beside the
   pedals (`Q291`), drawn as a bar (`Q292`); every `touch.tres` value is a desk pick; needs `P0-3b`.
+  A look on every device (`Q320`) and the handset's motion as steering and as a look (`Q321`),
+  built 2026-12-20: owed a handset drive of all four switch combinations, the sensor signs on a
+  device, the flat-handset notice on the HUD, and a web build's sensors (the engine reads none).
 - `P2-6` 🟡 Performance pass — `--perf-log=<s>` built; the phone's app at 0.75 scale and MSAA 2x
   (`Q236`); the tramway in plan cells (`Q284`); the paint's shared-material cells merged at load
   (`Q285`); the traffic batches drawn only where the camera sees a car or its shadow (`Q286`);

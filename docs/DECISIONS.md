@@ -324,6 +324,8 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q317`](decisions/Q317.md) — The verify tools that ended by hand end through `verify_tool.gd`
 - [`Q318`](decisions/Q318.md) — Store builds are made with Godot 4.8 from 1.0.3; CI stays on 4.7.1
 - [`Q319`](decisions/Q319.md) — The docs and the largest files are cut to what one reader can hold
+- [`Q320`](decisions/Q320.md) — The driver looks round: one look axis on every device, a drag from the taxi on touch and mouse
+- [`Q321`](decisions/Q321.md) — The handset's motion steers and looks, on two switches that do not share an axis
 
 ## Tasks
 

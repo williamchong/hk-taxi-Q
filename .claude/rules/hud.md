@@ -40,6 +40,9 @@ Owed: an A/B render at one camera, HUD off and on, and the draw-call delta (both
 - A pedal shows its push as a level, never opacity (`Q228`). The wheel draws
   `InputRouter.wheel_position()` (before the curve, `Q251`) at `wheel_centre()`, never the thumb's
   offset (`Q238`).
+- The steering control is not drawn while the handset steers (`InputRouter.gyro_steers()`,
+  `Q321`): its zone takes no thumb. `verify_look` cannot see it; a `--touch=on --gyro-steer=on`
+  frame does. The look drag draws nothing (`Q320`).
 - No screen blur in the drive: `backdrop_blur.gdshader` is the menu's.
 
 ## Wrong way — `wrong_way_monitor.gd`, `no_entry_icon.gd`, `wrong_way.tres`, `warn_*` keys

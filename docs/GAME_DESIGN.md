@@ -126,8 +126,18 @@ isotropic and cannot break lateral grip while keeping traction.
 - **Touch carries steer, accelerate, brake/reverse and the handbrake** (`Q97`, `Q291`), drawn as
   the taxi's wheel and pedals (`Q204`, `touch.tres`); the driving thumb slid sideways onto a pad
   beside the pedals pulls the handbrake while the throttle keeps reading. CONTROLS → HANDBRAKE
-  puts the pad left or right of the pedals (`Q293`). `look_back` and the horn
-  are keyboard/gamepad only until a handset prices the gesture (`P0-3b`).
+  puts the pad left or right of the pedals (`Q293`). The horn
+  is keyboard/gamepad only until a handset prices the gesture (`P0-3b`).
+- **The driver looks round on every device** (`Q320`, `look.tres`): a drag from the taxi, in the
+  column between the thumb zones, turns the view and springs back on lift, and dragged down looks
+  behind; a desk's left mouse button is the same drag. `Q` / `E` snap to a side, eased, and both
+  together or `C` look behind; the right stick looks. The chase views orbit the car, HOOD and
+  BUMPER turn the lens to their own limit, and steering stays the car's.
+- **The handset's motion, on two switches** (`Q321`, `gyro.tres`; CONTROLS → TILT TO STEER,
+  TILT TO LOOK; a phone's own build only): rolled like a steering wheel it steers, and the steering
+  zone goes blank; turned about the screen's upright it glances left or right, and tipped it looks
+  up 20° or down 10°. The three axes are at right angles, so both switches on is not two controls
+  on one motion.
 - `auto_accelerate` (one-handed play) is designed, not built.
 - Driving against a one-way raises a blinking NO ENTRY disc (`Q81`, `wrong_way.tres`). It informs;
   it does not penalise.
