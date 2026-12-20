@@ -118,7 +118,7 @@ frame does not depend on this machine's saved options.
 | `--safe-area=l,t,r,b` | handset insets in window pixels; `102,0,102,30` for the size above |
 | `--asset=res://…`, `--lineup=<gap m>` | `asset_viewer.tscn` only: the `.glb` it stands (default the DCC fixture), and its top-level nodes in a row that gap apart |
 | `--perf-log=<s>` / `--perf-skip=<s>` | frame recorder: rows to `user://perf.csv` and a p50/p95/p99 summary, skipping the first `--perf-skip` seconds (default 10) |
-| `--autopilot=lap` | a scripted driver laps the Convention Centre and Times Square through `InputRouter` (`Q328`); it prints each lap's time, metres and resets. Reads no signal; add `--traffic=off --trams=off` for the same drive every run |
+| `--autopilot=lap\|fares` | a scripted driver through `InputRouter` (`Q328`): `lap` laps the Convention Centre and Times Square and prints each lap's time, metres and resets; `fares` picks up the nearest customer and delivers them, a line a fare. Reads no signal; add `--traffic=off --trams=off` for the same drive every run |
 
 ## Screenshots
 

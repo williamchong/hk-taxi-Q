@@ -2,7 +2,8 @@
 
 The scripted driver's numbers (`Q328`, `Autopilot`): a test driver for a repeatable lap, never the
 traffic's and never a player's aid. Nothing reads this file unless `--autopilot=` is on the
-command line.
+command line. `--autopilot=fares` drives on the same numbers, and ends a route at `min_kph`
+where a lap passes its stop at `arrive_kph`.
 
 Every key is required: `autopilot_profile.gd` declares no defaults and `usable()` refuses a zero.
 The values were set on the desk lap `verify_autopilot` drives — 3,218 m in 359 s with the traffic

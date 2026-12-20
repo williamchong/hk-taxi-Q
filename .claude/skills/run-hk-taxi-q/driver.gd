@@ -951,8 +951,10 @@ func _parse_args() -> bool:
 			"--autopilot":
 				# `autopilot.gd` reads this one itself (`Q328`) and drives nothing
 				# on a word it does not know.
-				if value.to_lower() != Autopilot.LAP:
-					_fail("--autopilot=%s is not %s" % [value, Autopilot.LAP])
+				if not [Autopilot.LAP, Autopilot.FARES].has(value.to_lower()):
+					_fail(
+						"--autopilot=%s is not %s or %s" % [value, Autopilot.LAP, Autopilot.FARES]
+					)
 					return false
 			"--perf-log", "--perf-skip":
 				# `perf_recorder.gd` reads these itself (`P2-6`), the phone's

@@ -243,7 +243,7 @@ Each `game/tools/verify_*.gd` states what it checks in its header. `verify_vehic
 so cannot tell a shader compiled. `bench_traffic.gd` measures a traffic tick and is not run by
 `check.sh`. `--perf-log=<s>` writes a row per frame to `user://perf.csv` in any build.
 `--autopilot=lap` has `Autopilot` drive a fixed lap through `InputRouter` (`Q328`), so two frame
-logs are of one drive; `tools/ios.sh perf` runs both on a handset. A test driver, never the traffic's.
+logs are of one drive, and `--autopilot=fares` has it work the fare loop; `tools/ios.sh perf` runs both on a handset. A test driver, never the traffic's.
 
 ---
 

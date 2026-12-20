@@ -32,6 +32,10 @@ const ParkedLayer = preload("res://scripts/city/parked_layer.gd")
 const ARG: String = "--autopilot="
 ## The one route: `AutopilotProfile.lap`, round and round.
 const LAP: String = "lap"
+## The other route: whoever is waiting nearest, then where they are going,
+## stopping for each as a player must, for as long as the run lasts.
+const FARES: String = "fares"
+const STUCK_TRIES: int = 3
 const INPUT: NodePath = ^"/root/InputRouter"
 const GRAVITY_MPS2: float = 9.81
 const KPH: float = 3.6
@@ -64,6 +68,16 @@ var unlawful_plans: int = 0
 var _stop_edges: PackedInt32Array = PackedInt32Array()
 var _stop_ts: PackedFloat32Array = PackedFloat32Array()
 var _next_stop: int = 0
+## On `FARES`: the stop made for, whether the car is stood at it, for how long,
+## and the pickups no route reached or no hail answered.
+var _on_fares: bool = false
+var _goal: Fare.Stop = null
+var _holding: bool = false
+var _held_s: float = 0.0
+var _refused: Array[Fare.Stop] = []
+## Times the car has stuck on the way to `_goal`: at `STUCK_TRIES` a customer
+## is left for another, since the same route would be planned again.
+var _stuck_tries: int = 0
 ## The route to the next stop and the speed each point of it is passed at.
 var _path: PackedVector3Array = PackedVector3Array()
 var _limit_mps: PackedFloat32Array = PackedFloat32Array()
@@ -108,12 +122,21 @@ func _ready() -> void:
 	if level == null or level.vehicle == null or _input == null:
 		_give_up("no level, car or InputRouter; nothing is driven")
 		return
-	if route_name != LAP:
-		_give_up("%s%s is not a route; '%s' is the one there is" % [ARG, route_name, LAP])
+	_on_fares = route_name == FARES
+	if route_name != LAP and not _on_fares:
+		_give_up("%s%s is not a route; %s and %s are" % [ARG, route_name, LAP, FARES])
 		return
 	_graph = RoadGraph.shared()
 	_router = RoadRouter.new(_graph, RoadRouter.Profile.legal())
 	_player_router = RoadRouter.new(_graph, RoadRouter.Profile.player())
+	if _on_fares:
+		if not is_instance_valid(level.fares) or not level.fares.usable():
+			_give_up("no fare loop to drive for; --fares=off leaves none")
+			return
+		level.fares.delivered.connect(_on_fare_ended.bind("delivered"))
+		level.fares.bailed.connect(_on_fare_ended.bind("bailed"))
+		print("autopilot: fares")
+		return
 	_read_stops()
 	if _stop_edges.size() < 2:
 		_give_up("fewer than two of the lap's stops are in the resident regions")
@@ -175,10 +198,18 @@ func _physics_process(delta: float) -> void:
 	_was_at = here
 	_lap_s += delta
 	_replan_in_s -= delta
+	if _on_fares and not _aim_at_fare(car, here, delta):
+		return
 	if _path.is_empty() and not _plan(here, forward):
 		_input.call(&"drive_by_script", 0.0, 0.0, 0.0)
 		return
 	_track(here)
+	if _reached() and _on_fares:
+		stops_reached += 1
+		_waited_out.clear()
+		_holding = true
+		_path.clear()
+		return
 	if _reached():
 		_arrive()
 		_plan(here, forward)
@@ -197,6 +228,9 @@ func _physics_process(delta: float) -> void:
 		_lead_mps = _lead_speed(here, forward)
 	if _stuck(here, delta):
 		_path.clear()
+		_stuck_tries += 1
+		if _leaves_customer():
+			_refused.append(_goal)
 		if not _backed:
 			_backed = true
 			_backing_s = _profile.back_up_s
@@ -276,6 +310,87 @@ func _arrive() -> void:
 	_lap_s = 0.0
 
 
+## On `FARES`: choose the stop to make for, and stand where there is none, the
+## passenger is boarding or the car is at it. False where the car stands.
+func _aim_at_fare(car: VehicleController, here: Vector3, delta: float) -> bool:
+	var fares: FareSystem = level.fares
+	var want: Fare.Stop = _fare_goal(fares, here)
+	if want != _goal:
+		_goal = want
+		_stuck_tries = 0
+		_holding = false
+		_held_s = 0.0
+		_path.clear()
+	if _goal != null and not _holding:
+		_holding = RoadGraph.plan_distance(here, _goal.point) <= _profile.arrive_m
+	if _goal != null and not _holding and fares.state != FareSystem.State.BOARDING:
+		return true
+	# The brake is also reverse: off it once the car is still.
+	var rolling: bool = car.forward_speed_kph() > 1.0
+	_input.call(&"drive_by_script", 0.0, 0.0, 1.0 if rolling else 0.0)
+	_stuck_from = here
+	_stuck_for_s = 0.0
+	_held_s += delta
+	# No customer left that was not given up: the car is wedged where every
+	# route out sticks. Back on the road, and all of them are asked again.
+	if _goal == null and not _refused.is_empty() and _held_s > _profile.stuck_s:
+		_refused.clear()
+		_held_s = 0.0
+		recoveries += 1
+		level.recover()
+	if not _holding:
+		return false
+	# Stood at a pickup that never hails: it is not one, on to another.
+	if fares.state == FareSystem.State.IDLE and _held_s > _profile.stuck_s:
+		_refused.append(_goal)
+	return false
+
+
+## Whether the customer made for is given up: the car has stuck `STUCK_TRIES`
+## times on the way. A passenger's destination is never given up.
+func _leaves_customer() -> bool:
+	return (
+		_on_fares
+		and _goal != null
+		and _stuck_tries >= STUCK_TRIES
+		and level.fares.state == FareSystem.State.IDLE
+		and not _refused.has(_goal)
+	)
+
+
+## The destination while carrying, the stop already made for while boarding,
+## and else the nearest customer the loop would take and a route has reached.
+func _fare_goal(fares: FareSystem, here: Vector3) -> Fare.Stop:
+	if fares.state == FareSystem.State.CARRYING:
+		return null if _refused.has(fares.fare.destination) else fares.fare.destination
+	if fares.state == FareSystem.State.BOARDING:
+		return _goal
+	var waiting: Array[Fare.Stop] = fares.pickups()
+	var withheld: PackedInt32Array = fares.withheld_pickups(here)
+	var nearest: Fare.Stop = null
+	var nearest_m: float = INF
+	for index: int in waiting.size():
+		var stop: Fare.Stop = waiting[index]
+		if stop.edge < 0 or withheld.has(index) or _refused.has(stop):
+			continue
+		var far_m: float = RoadGraph.plan_distance(here, stop.point)
+		if far_m < nearest_m:
+			nearest_m = far_m
+			nearest = stop
+	return nearest
+
+
+func _on_fare_ended(fare: Fare, how: String) -> void:
+	_refused.clear()
+	print(
+		(
+			"autopilot: fare %s after %.1f s, %.0f m, HK$%.1f banked, %d resets so far"
+			% [how, _lap_s, driven_m, fare.banked_hkd, recoveries]
+		)
+	)
+	_lap_s = 0.0
+
+
 ## Whether the car has stopped making ground.
 func _stuck(here: Vector3, delta: float) -> bool:
 	if RoadGraph.plan_distance(here, _stuck_from) > _profile.stuck_move_m:
@@ -345,27 +460,37 @@ func _plan(here: Vector3, forward: Vector3) -> bool:
 	var facing: RoadRouter.Facing = (
 		RoadRouter.Facing.ALONG if hit.along else RoadRouter.Facing.AGAINST
 	)
+	if _on_fares:
+		if _plan_to(hit, facing, _goal.edge, _goal.t):
+			return true
+		_refused.append(_goal)
+		return false
 	while _unrouted < _stop_edges.size():
-		var route: RoadRouter.Route = _router.route(
-			hit.edge_id, hit.t, _stop_edges[_next_stop], _stop_ts[_next_stop], facing
-		)
-		if not route.found:
-			route = _player_router.route(
-				hit.edge_id, hit.t, _stop_edges[_next_stop], _stop_ts[_next_stop], facing
-			)
-			unlawful_plans += 1 if route.found else 0
-		if route.found and not route.edges.is_empty():
-			_path.clear()
-			_lay(route, hit.t, _stop_ts[_next_stop])
-			if _path.size() >= 2:
-				_unrouted = 0
-				_set_speeds()
-				return true
+		if _plan_to(hit, facing, _stop_edges[_next_stop], _stop_ts[_next_stop]):
+			_unrouted = 0
+			return true
 		# No way there from here, or already on it: on to the stop after.
 		_unrouted += 1
 		_next_stop = (_next_stop + 1) % _stop_edges.size()
 	_give_up("no stop of the lap can be reached from edge %d" % hit.edge_id)
 	return false
+
+
+## The route to one place, legal where there is one and the player's where
+## there is not. False with no way there, or the car already on it.
+func _plan_to(hit: RoadGraph.Hit, facing: RoadRouter.Facing, edge: int, t: float) -> bool:
+	var route: RoadRouter.Route = _router.route(hit.edge_id, hit.t, edge, t, facing)
+	if not route.found:
+		route = _player_router.route(hit.edge_id, hit.t, edge, t, facing)
+		unlawful_plans += 1 if route.found else 0
+	if not route.found or route.edges.is_empty():
+		return false
+	_path.clear()
+	_lay(route, hit.t, t)
+	if _path.size() < 2:
+		return false
+	_set_speeds()
+	return true
 
 
 ## The route as points in the nearside lane, `sample_m` apart, a lane further
@@ -428,7 +553,9 @@ func _set_speeds() -> void:
 			sqrt(_profile.lateral_g * GRAVITY_MPS2 / bend) if bend > 0.0 else top_mps
 		)
 		_limit_mps[index] = clampf(allowed, floor_mps, top_mps)
-	_limit_mps[count - 1] = minf(_limit_mps[count - 1], _profile.arrive_kph / KPH)
+	# A lap's stop is passed; a fare's is stopped at.
+	var arrive_kph: float = _profile.min_kph if _on_fares else _profile.arrive_kph
+	_limit_mps[count - 1] = minf(_limit_mps[count - 1], arrive_kph / KPH)
 	var slowing: float = 2.0 * _profile.brake_g * GRAVITY_MPS2 * _profile.sample_m
 	for index: int in range(count - 2, -1, -1):
 		var next: float = _limit_mps[index + 1]
