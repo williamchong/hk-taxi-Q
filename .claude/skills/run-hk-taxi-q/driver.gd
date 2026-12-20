@@ -789,12 +789,13 @@ func _parse_args() -> bool:
 					"controls",
 					"display",
 					"language",
-					"privacy"
+					"privacy",
+					"setup"
 				]
 				if not pages.has(value):
 					_fail(
 						(
-							"--menu-page=%s is not home, play, free, guide, options, credits, notices, report, record, pause, sound, controls, display, language or privacy"
+							"--menu-page=%s is not home, play, free, guide, options, credits, notices, report, record, pause, sound, controls, display, language, privacy or setup"
 							% value
 						)
 					)

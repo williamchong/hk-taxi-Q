@@ -37,7 +37,7 @@ extends CanvasLayer
 ##
 ## ⚠️ **`--menu=off` boots straight into the drive**, and `drive.sh` passes it
 ## unless a run names the flag, so every scripted drive is what it was.
-## `--menu-page=<home|play|free|guide|options|credits|notices|report|record|pause|sound|controls|display|language|privacy>`
+## `--menu-page=<home|play|free|guide|options|credits|notices|report|record|pause|sound|controls|display|language|privacy|setup>`
 ## opens on that page, so a frame of any sheet is one `drive.sh` run and never a click; the
 ## report so opened is an empty shift's, and the pause `Main`'s over the car on
 ## the start line. `--menu-sample=on` fills the 成績表 on any of them for a frame,
@@ -54,7 +54,8 @@ extends CanvasLayer
 ## by the scripts `_ready` makes, each a `MenuWidgets` handed this menu and
 ## building under `_root`: `MenuHome` (HOME, PLAY, FREE), `MenuOptions`
 ## (OPTIONS and its groups), `MenuSheets` (GUIDE, CREDITS, NOTICES),
-## `MenuReport` (REPORT, RECORD, the 成績表) and `MenuPause` (PAUSE, END).
+## `MenuReport` (REPORT, RECORD, the 成績表), `MenuPause` (PAUSE, END) and
+## `MenuSetup` (SETUP, the first PLAY's three picks, `Q322`).
 
 ## The player picked a mode. `Main` starts the level in it and frees this.
 signal started(mode: DayClock.Mode)
@@ -120,7 +121,8 @@ enum Page {
 	LANGUAGE,
 	PRIVACY,
 	FREE,
-	END
+	END,
+	SETUP
 }
 
 ## OPTIONS' groups in the order listed, each with the key of its name.
@@ -209,6 +211,7 @@ var _option_pages: MenuOptions = null
 var _sheet_pages: MenuSheets = null
 var _report_pages: MenuReport = null
 var _pause_pages: MenuPause = null
+var _setup_pages: MenuSetup = null
 
 
 ## `--menu=off` turns it off; anything else, including nothing, leaves it on.
@@ -231,6 +234,7 @@ func _ready() -> void:
 	_sheet_pages = MenuSheets.new(self)
 	_report_pages = MenuReport.new(self)
 	_pause_pages = MenuPause.new(self)
+	_setup_pages = MenuSetup.new(self)
 	var wanted_page: String = Cmdline.value(PAGE_ARG).to_upper()
 	if Page.has(wanted_page):
 		_page = Page[wanted_page] as Page
@@ -299,6 +303,7 @@ func _build() -> void:
 		_pages[Page.NOTICES] = _sheet_pages._notices()
 		_pages[Page.REPORT] = _report_pages._report()
 		_pages[Page.RECORD] = _report_pages._record()
+		_pages[Page.SETUP] = _setup_pages._setup()
 	# The HUD's glass (`Q163`): the drive's brackets, so the menu and the drive
 	# are one display. Last, over the pages' backdrops, and unshaded — the
 	# backdrops shade the text.
@@ -353,7 +358,7 @@ func shot() -> MenuShot:
 			return _profile.shot_play
 		Page.OPTIONS, Page.SOUND, Page.CONTROLS, Page.DISPLAY, Page.LANGUAGE, Page.PRIVACY:
 			return _profile.shot_options
-		Page.CREDITS, Page.GUIDE, Page.NOTICES, Page.RECORD:
+		Page.CREDITS, Page.GUIDE, Page.NOTICES, Page.RECORD, Page.SETUP:
 			return _profile.shot_sheet
 		Page.REPORT:
 			return _profile.shot_report
@@ -499,6 +504,28 @@ static func duration_text(seconds: float) -> String:
 ## What a 成績表 shows: `tally`, or a filled sheet under `SAMPLE_ARG`.
 func _shown_tally(tally: SessionTally) -> SessionTally:
 	return SessionTally.sample() if Cmdline.value(SAMPLE_ARG) == "on" else tally
+
+
+## HOME's PLAY: the two modes, by way of the setup page until its DONE has
+## been pressed once (`Q322`). Read at the press, so the same button leads
+## straight to PLAY from then on.
+func _on_play() -> void:
+	_show(Page.PLAY if Settings.setup_seen() else Page.SETUP)
+
+
+## The setup page's DONE: never shown again, the picks counted — each is saved
+## already, by the pick — and on to the modes.
+func _on_setup_done() -> void:
+	Settings.set_setup_seen(true)
+	var picks: Dictionary = {
+		"wheel": ControlOptions.wheel(),
+		"gyro_steer": ControlOptions.gyro_steer(),
+		"steer_on_right": ControlOptions.steer_on_right(),
+		"camera": ControlOptions.camera(),
+		"touch": stacked,
+	}
+	Analytics.track("setup_done", picks)
+	_show(Page.PLAY)
 
 
 func _on_start(mode: DayClock.Mode) -> void:

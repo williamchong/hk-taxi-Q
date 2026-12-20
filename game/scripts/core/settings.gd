@@ -31,6 +31,7 @@ const KEY_CAMERA: String = "camera"
 const KEY_GYRO_STEER: String = "gyro_steer"
 const KEY_GYRO_LOOK: String = "gyro_look"
 const KEY_ANALYTICS: String = "analytics"
+const KEY_SETUP_SEEN: String = "setup_seen"
 ## The frame caps a phone is offered (`Q223`): the project's own 60
 ## (`application/run/max_fps.mobile`) and half of it, which is a whole number
 ## of a 60 Hz panel's refreshes and so paces evenly where 40 or 45 would not.
@@ -264,6 +265,16 @@ static func analytics_on() -> bool:
 
 static func set_analytics_on(on: bool) -> void:
 	_write(KEY_ANALYTICS, on)
+
+
+## Whether the player has been through the first drive's setup page (`Q322`):
+## false until its DONE, and the first PLAY leads there until then.
+static func setup_seen() -> bool:
+	return bool(_read().get_value(SECTION, KEY_SETUP_SEEN, false))
+
+
+static func set_setup_seen(seen: bool) -> void:
+	_write(KEY_SETUP_SEEN, seen)
 
 
 ## The best shift's total in HK$ (`Q162`), 0 before the first.

@@ -38,7 +38,7 @@ func _home() -> Control:
 		column.add_child(_gap("Gap", _profile.button_gap_px * 2))
 	else:
 		_saved_choices(column, _menu._saved)
-	var play: Button = _button(column, "Play", "start", _menu._show.bind(StartMenu.Page.PLAY))
+	var play: Button = _button(column, "Play", "start", _menu._on_play)
 	# CONTINUE took the focus where there is a run to continue.
 	_menu._first[StartMenu.Page.HOME] = _menu._first.get(StartMenu.Page.HOME, play)
 	_button(column, "Record", "record", _menu._show.bind(StartMenu.Page.RECORD))

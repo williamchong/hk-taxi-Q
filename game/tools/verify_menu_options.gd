@@ -7,6 +7,10 @@ const SettingsScript = preload("res://scripts/core/settings.gd")
 const StartMenuScript = preload("res://scripts/ui/start_menu.gd")
 const DayClockScript = preload("res://scripts/world/day_clock.gd")
 const ControlOptionsScript = preload("res://scripts/input/control_options.gd")
+const SetupCardScript = preload("res://scripts/ui/setup_card.gd")
+const MenuSetupScript = preload("res://scripts/ui/menu_setup.gd")
+## Where a sheet's rows stand under its page.
+const SHEET_COLUMN: String = "Centre/Pad/Column/"
 ## The file the settings round trip writes, never the player's own.
 const SETTINGS_PATH: String = "user://verify_menu_settings.cfg"
 
@@ -111,6 +115,7 @@ func _check_options() -> void:
 	await _check_groups()
 	await _check_free_page()
 	await _check_go_back()
+	await _check_setup()
 	_forget_settings_file()
 	SettingsScript.use_file(SettingsScript.PATH)
 	for bus: int in [master, AudioServer.get_bus_index(SettingsScript.MUSIC_BUS)]:
@@ -643,4 +648,144 @@ func _check_camera(menu: StartMenuScript) -> void:
 		"camera",
 		"--camera-view= beats the save, and nothing or an old code is NEAR"
 	)
+	await process_frame
+
+
+## The first drive's setup page (`Q322`): HOME's PLAY leads to it until its
+## DONE has been tapped once, a tile saves its pick through OPTIONS' own
+## handlers and is told on the menu's signals, a wheel tile turns the
+## handset's roll off, and neither a pause nor a second PLAY shows it. Taps,
+## not presses (`Q241`). On the check's own file.
+func _check_setup() -> void:
+	_forget_settings_file()
+	SettingsScript.use_file(SETTINGS_PATH)
+	var pages: Dictionary = StartMenuScript.Page
+	var menu: StartMenuScript = await _menu_for(true, true, false)
+	var told: Dictionary[String, int] = {"steering": 0, "side": 0, "camera": 0}
+	menu.steering_changed.connect(func() -> void: told["steering"] += 1)
+	menu.side_changed.connect(func() -> void: told["side"] += 1)
+	menu.camera_changed.connect(func() -> void: told["camera"] += 1)
+	await _tap(menu._pages[pages.HOME].get_node("Play/Button"))
+	_expect(
+		menu._page == pages.SETUP and not SettingsScript.setup_seen(),
+		"setup",
+		"the first PLAY opens the setup page"
+	)
+	var column: Node = menu._pages[pages.SETUP].get_node(SHEET_COLUMN)
+	var kinds: Array[String] = []
+	for card: Node in column.find_children("Picture", "Control", true, false):
+		kinds.append(str(card.get("kind")))
+	_expect(
+		(
+			column.get_node("SteersLine/Steers").get_child_count() == 2
+			and column.get_node("SidesLine/Sides").get_child_count() == 2
+			and (
+				column.get_node("CamerasLine/Cameras").get_child_count()
+				== ControlOptionsScript.CAMERAS.size()
+			)
+			and kinds.all(func(kind: String) -> bool: return SetupCardScript.KINDS.has(kind))
+		),
+		"setup",
+		"a touch screen is asked the wheel, the thumb and the camera, each tile drawn: %s" % [kinds]
+	)
+	_expect(
+		not (column.get_node("Note") as Label).text.is_empty(),
+		"setup",
+		"the page says the rest is in OPTIONS"
+	)
+	var wheel: String = ControlOptionsScript.wheel()
+	var other: String = (
+		ControlOptionsScript.SLIDE
+		if wheel == ControlOptionsScript.SPIN
+		else ControlOptionsScript.SPIN
+	)
+	_expect(
+		(column.get_node("SteersLine/Steers/" + wheel.capitalize()) as Button).disabled,
+		"setup",
+		"the wheel in force is the marker, not a choice"
+	)
+	# The handset's roll saved on: a wheel tile turns it off.
+	SettingsScript.set_gyro_steer(true)
+	await _tap(column.get_node("SteersLine/Steers/" + other.capitalize()))
+	await process_frame
+	column = menu._pages[pages.SETUP].get_node(SHEET_COLUMN)
+	_expect(
+		(
+			SettingsScript.wheel() == other
+			and not SettingsScript.gyro_steer()
+			and menu._page == pages.SETUP
+			and (column.get_node("SteersLine/Steers/" + other.capitalize()) as Button).disabled
+			and told["steering"] == 1
+		),
+		"setup",
+		"a tapped wheel tile is saved, told and marked, and turns the handset's roll off"
+	)
+	await _tap(column.get_node("SidesLine/Sides/Right"))
+	await process_frame
+	column = menu._pages[pages.SETUP].get_node(SHEET_COLUMN)
+	_expect(
+		SettingsScript.steer_on_right() and told["side"] == 1,
+		"setup",
+		"a tapped RIGHT puts the wheel under the right thumb and says so"
+	)
+	await _tap(column.get_node("CamerasLine/Cameras/Bumper"))
+	await process_frame
+	column = menu._pages[pages.SETUP].get_node(SHEET_COLUMN)
+	_expect(
+		(
+			SettingsScript.camera() == ControlOptionsScript.CAMERA_BUMPER
+			and told["camera"] == 1
+			and (column.get_node("CamerasLine/Cameras/Bumper") as Button).disabled
+		),
+		"setup",
+		"a tapped BUMPER is the saved camera, told and marked"
+	)
+	# The tilt tile where it is offered: its press saves the roll on.
+	var steers: Array = menu._setup_pages._steers(true)
+	_expect(
+		steers.size() == 3 and SetupCardScript.KINDS.has(steers[2][MenuSetupScript.KIND]),
+		"setup",
+		"with a sensor to read, HOW TO STEER offers the tilt third"
+	)
+	(steers[2][MenuSetupScript.PRESSED] as Callable).call()
+	_expect(SettingsScript.gyro_steer(), "setup", "the tilt tile saves the handset's roll on")
+	SettingsScript.set_gyro_steer(false)
+	await process_frame
+	await process_frame
+	# BACK leaves it unseen; DONE is the one way past it.
+	column = menu._pages[pages.SETUP].get_node(SHEET_COLUMN)
+	await _tap(column.get_node("Foot/Back/Button"))
+	_expect(
+		menu._page == pages.HOME and not SettingsScript.setup_seen(),
+		"setup",
+		"BACK is HOME, and the page is still owed"
+	)
+	await _tap(menu._pages[pages.HOME].get_node("Play/Button"))
+	_expect(menu._page == pages.SETUP, "setup", "PLAY opens it again until DONE")
+	await _tap(menu._pages[pages.SETUP].get_node(SHEET_COLUMN + "Foot/Done/Button"))
+	_expect(
+		menu._page == pages.PLAY and SettingsScript.setup_seen(),
+		"setup",
+		"DONE is saved and leads on to the two modes"
+	)
+	menu.go_back()
+	await _tap(menu._pages[pages.HOME].get_node("Play/Button"))
+	_expect(menu._page == pages.PLAY, "setup", "the next PLAY goes straight to the modes")
+	menu.queue_free()
+	await process_frame
+	var desk: StartMenuScript = await _menu_for(false, false, false)
+	column = desk._pages[pages.SETUP].get_node(SHEET_COLUMN)
+	_expect(
+		(
+			column.get_node_or_null("SteersLine") == null
+			and column.get_node_or_null("SidesLine") == null
+			and column.get_node_or_null("CamerasLine/Cameras") != null
+		),
+		"setup",
+		"a desk is asked the camera alone"
+	)
+	desk.queue_free()
+	var held: StartMenuScript = await _menu_for(true, true, true)
+	_expect(not held._pages.has(pages.SETUP), "setup", "a pause has no setup page")
+	held.queue_free()
 	await process_frame

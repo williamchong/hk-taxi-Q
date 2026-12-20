@@ -86,6 +86,7 @@ const POSITIVE: PackedStringArray = [
 	"card_feather_px",
 	"volume_step",
 	"volume_track_px",
+	"setup_tile_foot_px",
 	"credits_pad_px",
 	"ledger_row_px",
 	"ledger_rule_px",
@@ -126,7 +127,14 @@ const POSITIVE: PackedStringArray = [
 	"warm_size_m",
 ]
 const POSITIVE_VECTORS: PackedStringArray = [
-	"margin_px", "button_px", "credits_px", "guide_px", "guide_picture_px", "ledger_px"
+	"margin_px",
+	"button_px",
+	"credits_px",
+	"guide_px",
+	"guide_picture_px",
+	"setup_px",
+	"setup_tile_px",
+	"ledger_px"
 ]
 ## A camera shot per page (`MenuShot`), and its keys that may not be zero. The
 ## yaw is left out: 0 is behind the car, a value.

@@ -48,6 +48,11 @@ const PATH: String = "res://tuning/menu.tres"
 ## The guide sheet, centred, and each step's drawn picture.
 @export var guide_px: Vector2
 @export var guide_picture_px: Vector2
+## The first drive's setup sheet (`Q322`), centred, a pick's tile — its
+## picture over its name — and the strip at the tile's foot the name stands in.
+@export var setup_px: Vector2
+@export var setup_tile_px: Vector2
+@export var setup_tile_foot_px: int
 ## The 成績表 (`LedgerCard`): the sheet beside a column, a row's height and a
 ## ruled line's, the two number columns, the gutter between tables and the gap
 ## between the tables and the books under them.

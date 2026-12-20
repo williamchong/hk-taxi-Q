@@ -47,6 +47,10 @@ start line, which is under a podium; `resume` returns it.
   English at `body_size`.
 - `guide_px`, `guide_picture_px`: the guide sheet, five steps abreast. The pictures are drawn
   (`guide_card.gd`); the bundle ships no UI textures.
+- `setup_px`, `setup_tile_px` 220 x 168, `setup_tile_foot_px` 52 (`Q322`): the first drive's
+  setup sheet. Three rows of tiles under the heading, with the note and the foot, stand inside a
+  1368x630 handset's safe area at this tile, four cameras abreast beside the label column; the
+  foot is the strip a tile's name stands in at `heading_size`. Desk picks, read off frames.
 - `backdrop_lod` 3.5 (`Q163`): the blur behind the text (`backdrop_blur.gdshader`), read from the
   screen's mips and pulled toward `HudStyle.scrim`. A sheet takes the whole screen.
 - `card_pad_px` 64, `card_feather_px` 64 (`Q282`): a column takes a card, its lines grown by 64 px

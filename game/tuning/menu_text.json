@@ -254,6 +254,34 @@
       "en": "BUMPER",
       "zh": "泵把"
     },
+    "setup": {
+      "en": "BEFORE YOU DRIVE",
+      "zh": "開車之前"
+    },
+    "setup_steer": {
+      "en": "HOW TO STEER",
+      "zh": "轉向方式"
+    },
+    "setup_spin": {
+      "en": "WHEEL",
+      "zh": "轉動"
+    },
+    "setup_slide": {
+      "en": "SLIDE",
+      "zh": "滑動"
+    },
+    "setup_tilt": {
+      "en": "TILT",
+      "zh": "體感"
+    },
+    "setup_note": {
+      "en": "You can change these, and more, in OPTIONS at any time.",
+      "zh": "以上設定及更多選項，可隨時在「選項」更改。"
+    },
+    "setup_done": {
+      "en": "DONE",
+      "zh": "完成"
+    },
     "guide": {
       "en": "HOW TO PLAY",
       "zh": "玩法"
