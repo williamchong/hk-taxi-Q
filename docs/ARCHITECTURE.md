@@ -342,6 +342,10 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
   the commit the export began from, and pushed; `fastlane tag_released` tags each version live on
   the App Store `v<version>` on its build's commit. Builds before the script tagged were tagged by
   hand, each message saying how its commit was picked.
+- Both store scripts fill a signing variable the environment has not set from `fastlane/.env`
+  (ignored by git; `tools/local_env.sh`), so `IOS_TEAM_ID` and the keystore's path and alias can
+  live there. The keystore password need not: with `ANDROID_KEYSTORE_KEYCHAIN_ITEM` naming a
+  macOS Keychain generic password's service, `tools/android.sh` reads it from there.
 - `fastlane/` is the App Store listing: `fastlane metadata` uploads the per-locale text and the
   screenshots `tools/store_screenshots.sh` takes; `fastlane submit` sends the version to review.
   Both want an App Store Connect API key in the environment (the `Fastfile`'s header). The

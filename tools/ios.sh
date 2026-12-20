@@ -7,7 +7,8 @@
 # Both export an Xcode project into build/ios/app/ and let xcodebuild sign it.
 # The Team ID comes from the environment and never lives in export_presets.cfg
 # (docs/ARCHITECTURE.md): the preset is edited for the length of the export and
-# put back, whatever happens.
+# put back, whatever happens. It can live in fastlane/.env, which git ignores
+# (tools/local_env.sh).
 #
 # The export opens a window. A --headless one has no GPU, skips the shader
 # baker without a word, and ships a PCK the phone spends minutes compiling
@@ -42,6 +43,8 @@ case "$MODE" in
 	device | testflight) ;;
 	*) usage ;;
 esac
+# shellcheck source=tools/local_env.sh
+source "$ROOT/tools/local_env.sh"
 if [[ -z "${IOS_TEAM_ID:-}" ]]; then
 	echo "IOS_TEAM_ID is not set: the Apple Developer Team ID that signs the build" >&2
 	exit 1

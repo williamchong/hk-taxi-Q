@@ -8,7 +8,8 @@
 #
 # Writes build/android/hk-taxi-Q.aab, signed with the upload key; Play App
 # Signing re-signs it for players. The three variables are Godot's own and
-# never live in export_presets.cfg (docs/ARCHITECTURE.md). The version name is
+# never live in export_presets.cfg (docs/ARCHITECTURE.md); they can live in
+# fastlane/.env, which git ignores (tools/local_env.sh). The version name is
 # the project's config/version; the version code defaults to minutes since the
 # Unix epoch, which only ever rises and stays under Play's 2,100,000,000 for
 # millennia. The preset is edited for the length of the export and put back.
@@ -24,8 +25,10 @@ PRESETS="$ROOT/game/export_presets.cfg"
 OUT="$ROOT/build/android"
 AAB="$OUT/hk-taxi-Q.aab"
 
-for var in GODOT_ANDROID_KEYSTORE_RELEASE_PATH GODOT_ANDROID_KEYSTORE_RELEASE_USER \
-	GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD; do
+# shellcheck source=tools/local_env.sh
+source "$ROOT/tools/local_env.sh"
+
+for var in GODOT_ANDROID_KEYSTORE_RELEASE_PATH GODOT_ANDROID_KEYSTORE_RELEASE_USER; do
 	if [[ -z "${!var:-}" ]]; then
 		echo "$var is not set: see the head of $0" >&2
 		exit 1
@@ -44,6 +47,22 @@ fi
 VERSION="$(sed -n 's|^config/version="\(.*\)"|\1|p' "$ROOT/game/project.godot")"
 if [[ -z "$VERSION" ]]; then
 	echo "game/project.godot names no config/version" >&2
+	exit 1
+fi
+
+# The password may stay in the macOS Keychain: the generic password whose
+# service is $ANDROID_KEYSTORE_KEYCHAIN_ITEM, read when none is given. Asked for
+# last, so a refused argument never raises a Keychain prompt.
+if [[ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:-}" && -n "${ANDROID_KEYSTORE_KEYCHAIN_ITEM:-}" ]]; then
+	if ! GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(security find-generic-password \
+		-s "$ANDROID_KEYSTORE_KEYCHAIN_ITEM" -w)"; then
+		echo "no Keychain password under $ANDROID_KEYSTORE_KEYCHAIN_ITEM" >&2
+		exit 1
+	fi
+	export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
+fi
+if [[ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:-}" ]]; then
+	echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD is not set: see the head of $0" >&2
 	exit 1
 fi
 
