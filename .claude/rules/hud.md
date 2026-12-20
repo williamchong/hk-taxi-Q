@@ -22,6 +22,9 @@ paths:
 
 Every block: `tools/check.sh` is the reading (it runs `verify_hud` and `verify_menu`); a verify
 tool prints `ok` having checked NOTHING when a `preload`ed script fails to compile. `verify_hud`
+builds the `Hud` itself (`verify_hud_built.gd`, `Q319`) on two made streets, on the desk's table
+and in this machine's language: a widget, a rate or a signal the HUD gains owes an assertion
+there, and the touch table's HUD, `--hud=off` and `--minimap=off` are not held. It
 sees no frame, so each block also owes frames. A clean art frame needs BOTH `--debug-view=off` and
 `--hud=off`. `drive.sh` appends `--menu=off` and `--lang=zh`. Looks cited to a `Q` are the user's
 calls: do not reverse them.

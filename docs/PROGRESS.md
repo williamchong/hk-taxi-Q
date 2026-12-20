@@ -297,8 +297,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   whole are split too, on the user's instruction: `surface.py` 203 → 26 kB, `traffic_system.gd`
   140 → 48 kB, `start_menu.gd` 67 → 22 kB, `hud.gd` 59 → 13 kB. Owed: the user's read of
   `docs/RULES.md`; a handset look at the HUD and the menu in both languages; his call on the
-  traffic tick's 4.6–4.9 % cost and on whether `verify_hud` should build a `Hud` (two painter
-  mutations pass it).
+  traffic tick's 4.6–4.9 % cost. `verify_hud` builds a `Hud` now: 14 of 14 mutations of its
+  painters fail it where 4 of 4 passed; the touch table's HUD and `--hud=off` are not held.
 - `Q317` the thirteen verify tools that ended by hand end through `verify_tool.gd`
   (2026-12-19): one `_report`, no check changed, thirteen of thirteen caught an injected failure.
 - `Q316` the largest stage, grader and test files split by verbatim moves (2026-12-19): eleven new
@@ -412,8 +412,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 - `Q282` OPTIONS pages one line an option, the cameras one row, CONTROLS from the wheel down, and
   PAUSE's END asking again so BACK tapped down from a group never ends the run (2026-12-09). Owed:
   the user's hand on a handset.
-- `Q281` the menu's highlight is the finger's on a touch screen (2026-12-09). Owed: a tap test in
-  `verify_menu.gd` and handset frames in both languages.
+- `Q281` the menu's highlight is the finger's on a touch screen (2026-12-09), held by a finger
+  test in `verify_menu` since 2026-12-20. Owed: handset frames in both languages.
 - `Q280` headlamp beams on the lenses (2026-12-09): 9° half-angle cones 9.5° down, 4° out. Owed:
   a night drive in each view, and a handset frame.
 - `Q274` camera views: FAR, NEAR, HOOD and BUMPER on OPTIONS → DISPLAY (2026-12-09, after GT7 and
