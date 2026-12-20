@@ -41,9 +41,9 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   (`Q258`); its wheels turn as it rolls (`Q279`).
 - `P0-3b`: FPS on an A13, an Android build, then `P2-6` and the handset re-take of `traffic.tres`
   `cars`.
-- The Phase 3 gate: `P3-9` is marked passed (2026-12-20); 60 fps on the device floor and the
-  user's verdict on fun are still owed.
-- Not started: `P3-1b`, the one-handed layout (`P3-5b`), `P4-5`, `P5-8`, `P5-14`.
+- The Phase 3 gate: `P3-9` is marked passed and the user calls the driving fun (both
+  2026-12-20); 60 fps on the device floor is still owed.
+- Not started: `P3-1b` (with the new regions), `P4-5`, `P5-8`, `P5-14`.
 - Known gaps: signal heads at 16 of Wan Chai's 72 staged junctions and 7 of Causeway Bay's 21 do
   not show every stage (`P3-3e`); a new driver cut (below).
 
@@ -213,9 +213,8 @@ Phase 3 — `B1`, `B3`, `B4`
 - `P3-74` 🟡 Two modes — owed: a full shift. `P3-76` 🟡 成績表 and record — no red-light row.
 - `P3-81` 🟡 A free drive's REPORT.
 - `P3-2b` 🟡 Style combo — `combo_gap_s` 2.5 is a guess; the fare combo is unbuilt.
-- `P3-5b` 🟡 Safe areas and touch layout — owed: the one-handed layout.
-- `P3-1b` ⬜ Cross-harbour and long haul. `P3-9` 🟢 Authenticity round 1 — marked
-  passed on the user's call, 2026-12-20.
+- `P3-5b` 🟡 Safe areas and touch layout — the one-handed layout dropped (2026-12-20).
+- `P3-9` 🟢 Authenticity round 1 — marked passed on the user's call, 2026-12-20.
 
 Phase 4–6
 
@@ -224,7 +223,8 @@ Phase 4–6
   `e425` closed — owed: the user's drive over nodes 269 and 369. `P4-4` ✅ (`Q267`): every routed
   arc read off the graph alone, 60 of 1,077 off grade in Wan Chai and 9 of 314 in Causeway Bay;
   the seeded drives take 12–41 level moves each. `P4-5` ⬜ — streaming distances and LOD0's cell.
-- `P5-8` ⬜ Content — behind `Q6`. `P5-14` ⬜ Textures as an option on tiles.
+- `P5-8` ⬜ Content — behind `Q6`. `P3-1b` ⬜ Cross-harbour and long haul — out of Phase 3, with
+  the new regions. `P5-14` ⬜ Textures as an option on tiles.
 - `P6-1` 🟡 Start menu, options, credits, pause; free mode's hour picked at FREE and on its pause (`Q266`); Android's back pauses, steps back, and leaves from HOME or a REPORT (`Q294`) — owed: that back on a handset (`P0-3b`).
 - `P6-2` 🟡 Saved run and CONTINUE (`Q253`) — owed: a handset kill mid-fare and its resume.
 - `P6-3` 🟡 Anonymous usage events to PostHog (`Q256`) — owed: a played run's `run_started` /

@@ -350,6 +350,8 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`P2-3`](decisions/P2-3.md) — The start line is queried, not written down
 - [`P2-5`](decisions/P2-5.md) — Buildings get collision from a mesh name
 - [`P2-7`](decisions/P2-7.md) — The off-grade carriageway lies on its structure
+- [`P3-1b`](decisions/P3-1b.md) — Cross-harbour and long-haul fares wait for the new regions
+- [`P3-5b`](decisions/P3-5b.md) — No one-handed touch layout
 - [`P3-6`](decisions/P3-6.md) — Two heroes replace their source meshes, and the contract is the deliverable
 - [`P3-7`](decisions/P3-7.md) — Window bands are procedural, and the storey height was measured
 - [`P3-7a`](decisions/P3-7a.md) — The task closes at what was judged, and the riders are gated on the look

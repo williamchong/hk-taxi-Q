@@ -62,7 +62,7 @@ spots, each already knowing where they are going; a new one appears as a fare en
 - Destinations are announced by name, bilingually — `Times Square / 時代廣場` — never by street
   address. A guide assists, but the acceptance test is run with it off.
 
-**Designed, not built (`P3-1b`):** long-haul fares across districts, and the **cross-harbour** fare
+**Designed, not built (`P3-1b`, which waits for the new regions):** long-haul fares across districts, and the **cross-harbour** fare
 — the signature mechanic. The source data distinguishes `cross_harbour` stands; the fare pays the
 meter plus the HK$25 toll and return toll and terminates at the tunnel approach, which is in the
 region at street level. The cross-harbour stands sit 191–1,044 m from the portal, so the near ones
@@ -141,7 +141,7 @@ isotropic and cannot break lateral grip while keeping traction.
 - **The first PLAY asks before it drives** (`Q322`): one page of pictured tiles, once — how to
   steer (wheel, slide or tilt), which thumb steers, and the camera on a touch screen; the camera
   alone on a desk — and a line saying the rest is in OPTIONS.
-- `auto_accelerate` (one-handed play) is designed, not built.
+- One-handed play (`auto_accelerate`) is dropped (`P3-5b`): touch is two thumbs.
 - Driving against a one-way raises a blinking NO ENTRY disc (`Q81`, `wrong_way.tres`). It informs;
   it does not penalise.
 - Owed: the handset drive of the tyre model and of the reset.

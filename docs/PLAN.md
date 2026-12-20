@@ -225,7 +225,7 @@ Built, something owed (🟡):
 |---|---|---|
 | `P3-2b` | The style combo — a count, never money (`Q205`) | The user's drive and gap; **the fare combo is not built** |
 | `P3-74` | Two modes behind PLAY — 特更 / THE SHIFT 07:00 → 21:00 and 兜風 / FREE MODE (`Q162`, `Q233`) | A full shift and the click-through by the user |
-| `P3-5b` | Full HUD — safe areas and the touch layout built (`Q204`, `Q206`, `Q228`). **Accept:** readable one-handed in daylight | The handset drive; the sheet's thumb scroll; the one-handed layout |
+| `P3-5b` | Full HUD — safe areas and the touch layout built (`Q204`, `Q206`, `Q228`). **Accept:** readable one-handed in daylight | The handset drive; the sheet's thumb scroll. The one-handed layout is dropped (`decisions/P3-5b.md`) |
 | `P3-48` | The fare on the car — roof sign and kerbside door | The user's drive |
 | `P3-49` | The skills and the receipt (`Q145`) | The user's drive |
 | `P3-50` | Penalties — the tip docked on one impact number (`Q148`) | The user's drive |
@@ -244,11 +244,6 @@ Built, something owed (🟡):
 | `P3-69` | The day runs to night as game time (`Q160`) | The user's night drive; the handset's frame time |
 | `P3-70` | The light tail (`Q158`) | The user's look call from the variant sheet; the drive |
 
-Not started:
-
-- `P3-1b` ⬜ Remaining fare types — cross-harbour and long haul. **Accept:** a cross-harbour fare
-  works.
-
 ### `P3-9` Authenticity test round 1 🟢
 
 Marked passed on the user's call, 2026-12-20 (`decisions/P3-9.md`). The round's particulars —
@@ -263,7 +258,8 @@ drivers, handset, cut — are not recorded.
 - **Deps:** all four builds, and `P0-3b` for the handset.
 
 > **Phase 3 gate — go/no-go on full production.** Required: `P3-9` passes (passed 2026-12-20);
-> 60fps held on the device floor; the user judges the game fun.
+> 60fps held on the device floor; the user judges the game fun (his call, 2026-12-20: "game
+> driving is fun").
 
 ---
 
@@ -289,7 +285,7 @@ drivers, handset, cut — are not recorded.
 
 ### Phase 5 — Content, and the modularisation that precedes it
 
-Everything but `P5-8` is built. Refused, with numbers in `Q115`: a road kit, runtime extrusion,
+Everything but `P5-8` and `P3-1b` is built. Refused, with numbers in `Q115`: a road kit, runtime extrusion,
 decals, the conformed paint layers as props, reuse across the ETL registrations; a whole-city
 mesh (`Q116`).
 
@@ -298,6 +294,7 @@ mesh (`Q116`).
 | `P5-9e` | 🚫 Libraries shared across regions — built, measured, reverted: +3 to +11 draw calls on the seam drive. Re-measure if a region list gives a long sightline onto a neighbour's props |
 | `P5-9f` | 🟡 The drive across the join — scripted pass; the user's verdict owed |
 | `P5-8` | ⬜ **Content** — Causeway Bay, then Central (`Q6`); outline only, after `P3-9`. `Q120`: 200 MB buys 5–15 km² at current fidelity, so which regions ship is a fidelity question first |
+| `P3-1b` | ⬜ Remaining fare types — cross-harbour and long haul, moved here from Phase 3 on the user's call (2026-12-20): they wait for the new regions. **Accept:** a cross-harbour fare works |
 
 ### Phase 5b — The asset seam (`Q121`)
 
