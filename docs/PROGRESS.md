@@ -532,9 +532,9 @@ Budget
 
 | Metric | Target | Latest |
 |---|---|---|
-| FPS on device floor | 60 | — (`P0-3b`); iPhone Air ~96 fps under `--max-fps 120` (`Q222`) |
-| Video memory, iPhone Air | — | 235.9 MB at 0.75 scale, MSAA 2x (`Q236`) |
-| Draw calls | < 150 | throttle route 116–122 with traffic, HUD off (`Q214`); `P2-6` measures properly |
+| FPS on device floor | 60 | — (`P0-3b`); iPhone Air, the user's 100 s drive under `--max-fps 120` (2026-12-20, `build/perf/`): 110.5 fps, p50 9.8 / p95 14.9 / p99 20.7 ms, worst 28.4; 2.4% of frames over 16.7 ms (270, 12 with a tile), none over 33.3; ten-second fps fell 119 → 97 across the run |
+| Video memory, iPhone Air | — | 411 MB median on the 2026-12-20 drive, 0.75 scale, MSAA 2x; 235.9 MB when `Q236` measured it — the rise is unexplained |
+| Draw calls | < 150 | iPhone Air drive, HUD and traffic on: median 208, 106–268 (2026-12-20); throttle route 116–122 with traffic, HUD off (`Q214`) |
 | Resident triangles, worst camera | < 300k | 128% / 82%; with paint 178% / 108% (the pedestrian lines are 5 and 14 points of it, `Q250`); buildings alone 110% / 73% (`tools/resident_budget.py`, 2026-11-18). `mong_kok` 184%, `sha_tin` 47% (2026-09) |
 | Texture memory | < 128 MB | one 1536 x 256 atlas, 119,611 B (`signs_text.png`) |
 | Bundle size (PCK) | < 200 MB | web 100,260,504 B (`build/web/index.pck`, 2026-11-22), from 110,760,456 B before the 2026-11-22 size pass: shadow meshes dropped on non-casting layers −5.73 MB (`Q271`), synced JSON compacted −4.70 MB (`Q272`), the road, lettering and stop furniture welded −0.32 MB, planters cut into cells, the glyph atlases lossless +0.25 MB (`Q273`); the app icon (`Q277`) +305,960 B, by `--export-pack` A/B, 2026-12-08; iOS app 116,032,712 B (`build/ios/app`, 2026-11-17). Re-export before quoting |
