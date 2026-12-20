@@ -10,6 +10,7 @@ pitch_deg = -4.0
 forward_m = 0.95
 mounted = true
 look_back_m = 2.6
+look_max_deg = 60.0
 follow_response = 40.0
 yaw_response = 30.0
 fov_base = 58.0

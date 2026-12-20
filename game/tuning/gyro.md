@@ -1,0 +1,36 @@
+# gyro.tres — the handset's motion as steering and as a look
+
+Rationale for `game/tuning/gyro.tres` (`Q321`). `GyroProfile`, read by `InputRouter` where the
+player switches on TILT TO STEER or TILT TO LOOK (OPTIONS → CONTROLS; `--gyro-steer=`,
+`--gyro-look=`). Three motions on three axes of the screen, at right angles, so with both switches
+on none moves another: the roll steers, the turn about the screen's upright looks left and right,
+and the tip of the top edge looks up and down.
+
+Steer, from gravity (absolute, no drift):
+
+- `steer_lock_deg` 35.0: the roll that is full lock. Past about 45° the picture is hard to read;
+  under about 25° a hand's tremor is a tenth of the lock.
+- `steer_dead_deg` 2.0: hands are never level.
+- `steer_curve` 1.0: linear, as a stick is; the car's assists are tuned against a linear input.
+- `flat_deg` 15.0, `flat_fade_deg` 10.0: a screen within 15° of lying flat has no roll to read, so
+  the steering and the left-right look are nothing there and come in over the next 10°.
+
+Look left and right, from the gyroscope's rate about the screen's upright:
+
+- `look_gain` 3.0: 30° of handset is 90° of view, so the screen stays in front of the eyes.
+- `look_dead_dps` 4.0: a slower turn is a hand's shake, and the view comes back while it lasts.
+- `look_return_s` 0.5: a still handset's view is back ahead in about a second and a half. The sum
+  of a rate drifts; this is what removes the drift, and it is why the handset gives a glance and
+  never a held look to a side.
+- `look_max_deg` 120.0: the handset alone stops short of the rear; behind is a press.
+
+Look up and down, from gravity against a resting tip:
+
+- `pitch_gain` 1.0, `pitch_dead_deg` 4.0.
+- `pitch_up_max_deg` 20.0, `pitch_down_max_deg` 10.0 (the user's call, 2026-12-20): up to the
+  towers, a little down to the road.
+- `pitch_rest_s` 6.0: the resting tip follows the handset over six seconds, so a look up holds for
+  a few seconds and however the handset is held becomes level.
+
+Every number is a desk pick, and the signs are read off the engine's documented frame, not a
+device: a handset grades both (`P0-3b`).

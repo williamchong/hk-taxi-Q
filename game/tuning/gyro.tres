@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GyroProfile" format=3 uid="uid://7085uh3ok24x"]
+
+[ext_resource type="Script" uid="uid://clg5r35poq7l4" path="res://scripts/input/gyro_profile.gd" id="1_gyro"]
+
+[resource]
+script = ExtResource("1_gyro")
+steer_lock_deg = 35.0
+steer_dead_deg = 2.0
+steer_curve = 1.0
+flat_deg = 15.0
+flat_fade_deg = 10.0
+look_gain = 3.0
+look_dead_dps = 4.0
+look_return_s = 0.5
+look_max_deg = 120.0
+pitch_gain = 1.0
+pitch_dead_deg = 4.0
+pitch_up_max_deg = 20.0
+pitch_down_max_deg = 10.0
+pitch_rest_s = 6.0

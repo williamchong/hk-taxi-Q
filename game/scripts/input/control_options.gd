@@ -3,8 +3,9 @@ extends RefCounted
 ## The player's picks that change how a drive handles or runs (`Q223`): the
 ## touch steering's response, whether the thumbs' controls stand still (`Q239`),
 ## whether the wheel is spun or slid (`Q251`), which thumb steers, how large
-## the thumbs' controls are (`Q276`), and a phone's frame cap — and the
-## drive's camera, though it is no control.
+## the thumbs' controls are (`Q276`), whether the handset's motion steers or
+## looks (`Q321`), and a phone's frame cap — and the drive's camera, though it
+## is no control.
 ##
 ## ⚠️ **A dev flag beats a saved option**, as `Locale.language()` reads
 ## `--lang=` first: a scripted touch run must steer the same on every machine
@@ -30,6 +31,13 @@ const SIZE_ARG: String = "--touch-size="
 ## scripted run reads the same on every machine.
 const HANDBRAKE_ARG: String = "--touch-handbrake="
 const HANDBRAKE_AUTO: String = "auto"
+## `--gyro-steer=on|off` and `--gyro-look=on|off`: whether the handset's own
+## motion steers, and whether it looks round (`Q321`). `on` holds where no
+## sensor is too, so a desk frame and a check can ask for either.
+const GYRO_STEER_ARG: String = "--gyro-steer="
+const GYRO_LOOK_ARG: String = "--gyro-look="
+const ON: String = "on"
+const OFF: String = "off"
 
 const GENTLE: String = "gentle"
 const NORMAL: String = "normal"
@@ -163,6 +171,34 @@ static func resolve_handbrake_on_right(
 		if asked == SIDE_LEFT:
 			return false
 	return steer_right == inward
+
+
+## Whether this device has the sensors the gyro options read: a phone's own
+## build. The engine reads none in a browser (4.8's web export has no sensor
+## code), so the web build never offers them (`Q321`).
+static func has_motion_sensors() -> bool:
+	return OS.has_feature("android") or OS.has_feature("ios")
+
+
+## Whether the handset's roll steers this run (`Q321`).
+static func gyro_steer() -> bool:
+	return resolve_gyro(Cmdline.value(GYRO_STEER_ARG), Settings.gyro_steer(), has_motion_sensors())
+
+
+## Whether the handset's turn and tip look round this run (`Q321`).
+static func gyro_look() -> bool:
+	return resolve_gyro(Cmdline.value(GYRO_LOOK_ARG), Settings.gyro_look(), has_motion_sensors())
+
+
+## `flag` where it says on or off, else `saved` where there is a sensor to
+## read: a pick carried to a device without one is off, never a dead control.
+static func resolve_gyro(flag: String, saved: bool, sensors: bool) -> bool:
+	match flag.to_lower():
+		ON:
+			return true
+		OFF:
+			return false
+	return saved and sensors
 
 
 ## `flag` where it names a side, else `saved`.

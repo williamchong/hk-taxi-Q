@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LookProfile" format=3 uid="uid://cqm3xcfs42svi"]
+
+[ext_resource type="Script" uid="uid://h6j7t08wqqxx" path="res://scripts/input/look_profile.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+key_deg = 90.0
+drag_deg = 150.0
+drag_travel_px = 240.0
+back_enter_px = 140.0
+back_leave_px = 100.0
+max_deg = 150.0
+response = 10.0

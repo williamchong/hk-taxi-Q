@@ -87,7 +87,7 @@ VERIFY_TOOLS=(
 # and its files (Q246). What it holds is what no frame shows — the beds'
 # shares round the day, and the combo's layers at each count.
 ALWAYS_TOOLS=(
-	verify_beam_budget verify_vehicle verify_mesh_contract verify_hud verify_input
+	verify_beam_budget verify_vehicle verify_mesh_contract verify_hud verify_input verify_look
 	verify_authored verify_menu verify_day_cycle verify_perf_recorder verify_music
 )
 

@@ -8,8 +8,8 @@ extends SpringArm3D
 ## `P2-5` ran. But `P2-5`'s deliverable is *"speed-based FOV and look-back, on
 ## real geometry"*, and `git show 3aca85a` has both already in this file, so the
 ## task closed review-passed against code it never modified and the note was
-## never revisited. What `P2-5` does still leave open is a touch home for the
-## look-back, which `Q97` records as never having been placed on a thumb.
+## never revisited. The look-back's touch home is `Q320`'s: a drag from the
+## taxi pulled down, with a look to either side on the same drag.
 ##
 ## Tuning is `ChaseProfile`, in game/tuning/camera.tres. It lived on @export
 ## defaults here until `Q98`; chase_profile.gd says why that was hard rule 4 in
@@ -43,10 +43,17 @@ var _yaw: float = 0.0
 var _fov_full_kph: float = 0.0
 ## The framing in force: `profile`, or the one `use_view` picked.
 var _view: ChaseProfile = null
+## How the driver's look is followed (`Q320`), or null where the table did
+## not load: then the rig looks ahead and behind, as before it.
+var _look: LookProfile = null
+## Where the rig is looking off straight ahead, in degrees: `x` to the right,
+## `y` up. Eased onto the router's `look_yaw_deg` and `look_pitch_deg`.
+var _looked: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	_input = get_node_or_null(input_path)
+	_look = load(LookProfile.PATH) as LookProfile
 	if target == null or camera == null or profile == null:
 		push_error("ChaseCamera needs target, camera and profile assigned.")
 		set_physics_process(false)
@@ -101,7 +108,8 @@ func _profile_of(code: String) -> ChaseProfile:
 ## then draws where the tick put it. Turned on, this must move to `_process`
 ## and read `get_global_transform_interpolated()`.
 func _mounted(look_back: bool) -> Transform3D:
-	var turn := Basis(Vector3.UP, PI if look_back else 0.0)
+	# To a side the lens turns where it stands (`Q320`); behind is still the cut.
+	var turn := Basis(Vector3.UP, PI if look_back else -_look_yaw())
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(_view.pitch_deg))
 	var along: float = _view.look_back_m if look_back else -_view.forward_m
 	var mount := Transform3D(turn * tilt, Vector3(0.0, _view.height, along))
@@ -116,6 +124,11 @@ func _anchor() -> Vector3:
 	if ahead.length_squared() > 0.0:
 		ahead = ahead.normalized()
 	return target.global_position + Vector3.UP * _view.height + ahead * _view.forward_m
+
+
+## The look to a side this view allows, in radians, to the right positive.
+func _look_yaw() -> float:
+	return deg_to_rad(clampf(_looked.x, -_view.look_max_deg, _view.look_max_deg))
 
 
 func _hide_target(hidden: bool) -> void:
@@ -145,6 +158,8 @@ func _hide_target(hidden: bool) -> void:
 ## jolt on screen for a lift of centimetres.
 func snap_to_target() -> void:
 	_yaw = target.global_rotation.y
+	_looked = Vector2.ZERO
+	camera.rotation.x = 0.0
 	# The whole pose the tick below settles on, not the car's origin alone: that
 	# was `profile.height` under the anchor, so every snap eased up for a few
 	# ticks, and the streamer measures from this camera.
@@ -175,6 +190,15 @@ func _physics_process(delta: float) -> void:
 	var yaw_error: float = angle_difference(_yaw, desired_yaw)
 	_yaw = wrapf(_yaw + yaw_error * _closed(_view.yaw_response, delta), -PI, PI)
 
+	# The driver's look (`Q320`), on a filter of its own: the one above is tuned
+	# for the lag of a chase through a corner, and would make a look feel late.
+	if _input != null and _look != null:
+		var asked := Vector2(_input.look_yaw_deg, _input.look_pitch_deg)
+		_looked = _looked.lerp(asked, _closed(_look.response, delta))
+	# Up and down tilts the lens where it is and never the arm, which would
+	# swing a chase view down into the road.
+	camera.rotation.x = deg_to_rad(_looked.y)
+
 	# Written every tick rather than at _ready, so a live edit to any dial takes
 	# effect on the next frame — vehicle_controller.gd states that house rule.
 	spring_length = _view.distance
@@ -184,7 +208,9 @@ func _physics_process(delta: float) -> void:
 		global_transform = _mounted(look_back)
 	else:
 		global_position = global_position.lerp(_anchor(), _closed(_view.follow_response, delta))
-		global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw, 0.0)
+		# A chase view orbits the car on the look: the arm still casts, so a
+		# wall beside the car pulls the lens in as one behind it does.
+		global_rotation = Vector3(deg_to_rad(_view.pitch_deg), _yaw - _look_yaw(), 0.0)
 
 	var kph: float = 0.0
 	if target is VehicleController:

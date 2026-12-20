@@ -59,6 +59,12 @@ extends Resource
 ## tail (z 2.49 in `make_vehicle.py`), so no bodywork is in the frame.
 @export_range(0.0, 5.0, 0.1, "suffix:m") var look_back_m: float
 
+## The furthest the view turns to a side as the driver looks round (`Q320`):
+## a chase view orbits the car on it, a mounted one turns its lens where it
+## stands, so its limit is where the car's own bodywork would fill the frame.
+## Behind is `look_back`'s on every view.
+@export_range(0.0, 170.0, 1.0, "suffix:°") var look_max_deg: float
+
 @export_group("Follow")
 
 ## Both dials below are first-order response coefficients in 1/s: the rig closes

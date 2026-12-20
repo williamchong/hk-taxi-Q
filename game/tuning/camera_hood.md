@@ -14,6 +14,9 @@
 - `look_back_m` 2.6 m: looking back cuts to a lens 0.11 m past the tail (z 2.49) at the same
   height, facing the road behind. Turned round on the hood instead, the frame was the inside of the
   windscreen and roof.
+- `look_max_deg` 60.0 (`Q320`): the lens turns where it stands as the driver looks to a side. At
+  90 the windscreen and its pillar were half the frame, at 70 a corner of it; at 60 only the
+  mirror's edge is in, and at 45 nothing was (frames at each, 2026-12-20).
 - `hide_target` false: the bonnet is the point of the view.
 - `fov_base` 58.0 with `fov_boost` 6.0, between the chase's and the bumper's: the bonnet in frame
   already says speed.

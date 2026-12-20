@@ -84,6 +84,9 @@ var _size_drawn: Vector3 = Vector3.ZERO
 var _pad_drawn := Rect2()
 var _pad_side_drawn: float = 0.0
 var _handbrake_drawn: bool = false
+## Whether the handset's roll steers (`Q321`): the steering control is then
+## not drawn, since its zone takes no thumb.
+var _gyro_drawn: bool = false
 var _mesh: ArrayMesh = null
 
 
@@ -138,6 +141,7 @@ func _process(_delta: float) -> void:
 	var pad_side: float = _router.handbrake_side()
 	# Only where it is drawn: a key's press with no pad would rebuild the same mesh.
 	var pulled: bool = _router.handbrake and pad.has_area()
+	var gyro: bool = _router.gyro_steers()
 	if (
 		steer != _steer_drawn
 		or drive != _drive_drawn
@@ -148,6 +152,7 @@ func _process(_delta: float) -> void:
 		or pad != _pad_drawn
 		or pad_side != _pad_side_drawn
 		or pulled != _handbrake_drawn
+		or gyro != _gyro_drawn
 	):
 		_steer_drawn = steer
 		_drive_drawn = drive
@@ -158,6 +163,7 @@ func _process(_delta: float) -> void:
 		_pad_drawn = pad
 		_pad_side_drawn = pad_side
 		_handbrake_drawn = pulled
+		_gyro_drawn = gyro
 		queue_redraw()
 
 
@@ -176,14 +182,16 @@ func _draw() -> void:
 		LOOK_WHEEL_PEDALS, LOOK_WHEEL_LEVER:
 			if steer.size() == 2:
 				steer_at = to_local * _router.wheel_centre()
-			_wheel(points, colours, steer_at, _values_drawn.x, steer.size() == 2)
+			if not _gyro_drawn:
+				_wheel(points, colours, steer_at, _values_drawn.x, steer.size() == 2)
 			var push: float = _values_drawn.y
 			if style.touch_look == LOOK_WHEEL_PEDALS:
 				_pedals(points, colours, drive_at, travel.y, push, drive.size() == 2)
 			else:
 				_lever(points, colours, drive_at, travel.y, push, drive.size() == 2)
 		_:
-			_stick(points, colours, Vector2.RIGHT, travel.x, steer, steer_at, to_local)
+			if not _gyro_drawn:
+				_stick(points, colours, Vector2.RIGHT, travel.x, steer, steer_at, to_local)
 			_stick(points, colours, Vector2.UP, travel.y, drive, drive_at, to_local)
 	if _pad_drawn.has_area():
 		var pad: Rect2 = to_local * _pad_drawn

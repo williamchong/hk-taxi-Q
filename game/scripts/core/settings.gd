@@ -28,6 +28,8 @@ const KEY_WHEEL: String = "wheel"
 const KEY_TOUCH_SIZE: String = "touch_size"
 const KEY_FRAME_CAP: String = "frame_cap"
 const KEY_CAMERA: String = "camera"
+const KEY_GYRO_STEER: String = "gyro_steer"
+const KEY_GYRO_LOOK: String = "gyro_look"
 const KEY_ANALYTICS: String = "analytics"
 ## The frame caps a phone is offered (`Q223`): the project's own 60
 ## (`application/run/max_fps.mobile`) and half of it, which is a whole number
@@ -220,6 +222,26 @@ static func camera() -> String:
 
 static func set_camera(choice: String) -> void:
 	_write(KEY_CAMERA, choice)
+
+
+## Whether the handset's roll steers, as saved (`Q321`); off until picked.
+## `ControlOptions.gyro_steer` reads this after its flag.
+static func gyro_steer() -> bool:
+	return bool(_read().get_value(SECTION, KEY_GYRO_STEER, false))
+
+
+static func set_gyro_steer(on: bool) -> void:
+	_write(KEY_GYRO_STEER, on)
+
+
+## Whether the handset's turn and tip look round, as saved (`Q321`); off until
+## picked. `ControlOptions.gyro_look` reads this after its flag.
+static func gyro_look() -> bool:
+	return bool(_read().get_value(SECTION, KEY_GYRO_LOOK, false))
+
+
+static func set_gyro_look(on: bool) -> void:
+	_write(KEY_GYRO_LOOK, on)
 
 
 ## A phone's frame cap (`Q223`): one of `offered` — what this screen can show,

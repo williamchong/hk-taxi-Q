@@ -198,6 +198,14 @@
       "en": "RIGHT",
       "zh": "右"
     },
+    "gyro_steer": {
+      "en": "TILT TO STEER",
+      "zh": "體感轉向"
+    },
+    "gyro_look": {
+      "en": "TILT TO LOOK",
+      "zh": "體感視角"
+    },
     "side": {
       "en": "STEERING THUMB",
       "zh": "軚盤位置"
@@ -460,8 +468,8 @@
         "zh": "駕駛"
       },
       "body": {
-        "en": "Left thumb steers; right thumb up to go, down to brake or reverse, sideways onto the bar for the handbrake. Keys: A D and W S, Space for the handbrake.",
-        "zh": "左手拇指轉向；右手拇指向上前進，向下煞車或倒車，滑向手掣位拉手掣。鍵盤：A D 及 W S，空白鍵拉手掣。"
+        "en": "Left thumb steers; right thumb up to go, down to brake or reverse, sideways onto the bar for the handbrake. Drag from the taxi to look round, down to look behind. Keys: A D and W S, Space for the handbrake, Q E to look.",
+        "zh": "左手拇指轉向；右手拇指向上前進，向下煞車或倒車，滑向手掣位拉手掣。由的士拖動可環顧四周，向下拖望後方。鍵盤：A D 及 W S，空白鍵拉手掣，Q E 望左右。"
       }
     },
     {

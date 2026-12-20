@@ -197,6 +197,17 @@ func _controls(column: VBoxContainer) -> void:
 		],
 		1 if ControlOptions.handbrake_on_right() else 0
 	)
+	# The handset's own motion (`Q321`), each on its own switch and only where
+	# there is a sensor to read. The pause's too: the router reads both on the
+	# one signal and the sticks draw what it says.
+	if ControlOptions.has_motion_sensors() or ControlOptions.gyro_steer():
+		_gyro_switch(
+			column, "GyroSteers", "gyro_steer", ControlOptions.gyro_steer, Settings.set_gyro_steer
+		)
+	if ControlOptions.has_motion_sensors() or ControlOptions.gyro_look():
+		_gyro_switch(
+			column, "GyroLooks", "gyro_look", ControlOptions.gyro_look, Settings.set_gyro_look
+		)
 	if not _menu.pausing:
 		_choices(
 			column,
@@ -352,6 +363,33 @@ func _pick_time(time: DayClock.FreeTime) -> void:
 		return
 	_menu._save_time(time)
 	_menu._tell_free_time()
+	_menu._relabel.call_deferred()
+
+
+## One of the handset's motion switches: `shown` is the run's own reading
+## (`ControlOptions`), which a flag pins, and `save` the pick's.
+func _gyro_switch(
+	column: VBoxContainer, node_name: String, label_key: String, shown: Callable, save: Callable
+) -> void:
+	_choices(
+		column,
+		node_name,
+		label_key,
+		[
+			["On", "sound_on", _pick_gyro.bind(true, shown, save)],
+			["Off", "sound_off", _pick_gyro.bind(false, shown, save)],
+		],
+		0 if shown.call() else 1
+	)
+
+
+## Save a motion switch and say so, as the anchor is said.
+func _pick_gyro(on: bool, shown: Callable, save: Callable) -> void:
+	save.call(on)
+	if shown.call() != on:
+		push_warning("menu: a --gyro- flag pins the handset's motion this run; the choice is saved")
+		return
+	_menu._tell_steering()
 	_menu._relabel.call_deferred()
 
 

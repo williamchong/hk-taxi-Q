@@ -17,8 +17,14 @@ extends Node
 ## **Touch is two relative thumbs, and four of six actions** (`Q83`, `Q97`).
 ## The left zone steers; the right zone is one bipolar longitudinal axis,
 ## `accelerate` above the touch origin and `brake_reverse` below, and a pad
-## beside it is the `handbrake` (`Q291`). `look_back` has no touch home yet;
-## nor has `horn` (`Q178`): the handset prices the gesture.
+## beside it is the `handbrake` (`Q291`). A drag from the taxi, in the column
+## between the zones, looks round, and down for `look_back` (`Q320`). `horn`
+## has no touch home yet (`Q178`): the handset prices the gesture.
+##
+## **And the handset's own motion, where the player asks** (`Q321`): its roll
+## steers and its turn and tip look, each switched on its own
+## (`ControlOptions.gyro_steer`, `gyro_look`). The sensors are read here, as
+## every raw input is.
 
 ## Steering, -1.0 (full left) to 1.0 (full right), as the device reads it: a key
 ## is 0 or 1 here. The car asks `steer_for()`, which shapes a key into a linear
@@ -43,6 +49,13 @@ var accelerate: float = 0.0
 var brake_reverse: float = 0.0
 var handbrake: bool = false
 var look_back: bool = false
+## Where the driver looks, in degrees off straight ahead (`Q320`): to the
+## RIGHT positive, and UP positive. A held key, a stick, a drag and the
+## handset's motion summed, and held to `look.tres`'s `max_deg`; the camera
+## eases onto it (`ChaseCamera`). Behind is `look_back`, never an angle here,
+## and the up-down look is the handset's alone (`Q321`).
+var look_yaw_deg: float = 0.0
+var look_pitch_deg: float = 0.0
 ## The taxi's horn (`Q178`): held, so `TaxiHorn` sounds it on the press.
 var horn: bool = false
 
@@ -59,8 +72,8 @@ var auto_accelerate: bool = false
 # onto the pad beside the pedals it pulls it, with a larger distance to enter
 # than to leave (`TouchProfile.handbrake_*`), and nothing else may be put on
 # that axis — the one part of the scheme a player learns by muscle memory.
-# `look_back` has never been placed; the steering thumb's vertical axis is
-# READ AND DISCARDED until it is.
+# `look_back` is a drag down in the column between the zones (`Q320`); the
+# steering thumb's vertical axis is still READ AND DISCARDED.
 
 ## Turns the mouse into a single synthetic finger. `--touch=mouse`; anything
 ## else, including nothing, leaves it off.
@@ -218,6 +231,26 @@ var _mouse_is_down: bool = false
 ## Whether `--touch=mouse` was passed. Resolved once: a command line does not
 ## change while the game runs.
 var _mouse_is_a_finger: bool = false
+## The look tables (`Q320`, `Q321`), or null where one did not load: then
+## nothing looks, or no motion is read, and the rest drives on.
+var _look: LookProfile = null
+var _gyro: GyroProfile = null
+## The finger dragging the view, or -1; where it landed and where it is; and
+## whether it is far enough down to look behind (two bars, `back_enter_px`).
+var _look_finger: int = -1
+var _look_origin: Vector2 = Vector2.ZERO
+var _look_current: Vector2 = Vector2.ZERO
+var _look_behind: bool = false
+## The pause button's place, which takes no look drag: a tap there is a pause.
+var _pause_spot: Control = null
+## The player's two motion picks, read on `refresh_options`.
+var _gyro_steers: bool = false
+var _gyro_looks: bool = false
+## The handset's left-right look, summed from its turning; and the resting
+## tip its up-down look is read against, unknown until a first sample.
+var _gyro_yaw_deg: float = 0.0
+var _gyro_rest_deg: float = 0.0
+var _gyro_rest_known: bool = false
 
 
 func _ready() -> void:
@@ -225,6 +258,14 @@ func _ready() -> void:
 	if _keys == null or not _keys.usable():
 		push_error("input: %s did not load or has a zero ramp" % KeyboardSteerProfile.PATH)
 		_keys = null
+	_look = load(LookProfile.PATH) as LookProfile
+	if _look == null or not _look.usable():
+		push_error("input: %s did not load or has a zero key" % LookProfile.PATH)
+		_look = null
+	_gyro = load(GyroProfile.PATH) as GyroProfile
+	if _gyro == null or not _gyro.usable():
+		push_error("input: %s did not load or has a zero key" % GyroProfile.PATH)
+		_gyro = null
 	_build_zones()
 	_mouse_is_a_finger = Cmdline.value(TOUCH_ARG).to_lower() == "mouse"
 
@@ -239,10 +280,14 @@ func _notification(what: int) -> void:
 	_steer_thumb.release(_steer_thumb.index)
 	_drive_thumb.release(_drive_thumb.index)
 	_release_pad()
+	_release_look()
 	_mouse_is_down = false
 	# And a held key ramps afresh after it, never from where the pause found it.
 	_key_steer = 0.0
 	_wheel = 0.0
+	# The handset was moved to read the menu: the drive resumes looking ahead,
+	# level at however it is held then.
+	_forget_handset_look()
 
 
 ## Resolve the two touch zones onto the real screen, as Controls.
@@ -299,6 +344,9 @@ func _build_zones() -> void:
 	_drive_thumb.zone = _zone(layout, root, "DriveZone", layout.drive_zone())
 	_steer_thumb.home = _rest(layout, root, "SteerRest", layout.steer_rest())
 	_drive_thumb.home = _rest(layout, root, "DriveRest", layout.drive_rest())
+	_pause_spot = (
+		_rest(layout, root, "PauseSpot", layout.pause) if layout.pause.has_area() else null
+	)
 	_place_pad()
 
 
@@ -319,6 +367,7 @@ func refresh_options() -> void:
 		_touch = _touch_table if is_equal_approx(size, 1.0) else _touch_table.scaled(size)
 		_steer_curve = _touch.curve_for(ControlOptions.steering(), _spin)
 	_place_pad()
+	use_gyro(ControlOptions.gyro_steer(), ControlOptions.gyro_look())
 
 
 ## The handbrake pad's side, the player's pick or `touch.tres`' (`Q293`). A
@@ -337,6 +386,7 @@ func rebuild_zones() -> void:
 	_steer_thumb.release(_steer_thumb.index)
 	_drive_thumb.release(_drive_thumb.index)
 	_release_pad()
+	_release_look()
 	_mouse_is_down = false
 	if is_instance_valid(_zones):
 		_zones.free()
@@ -345,6 +395,7 @@ func rebuild_zones() -> void:
 	_drive_thumb.zone = null
 	_steer_thumb.home = null
 	_drive_thumb.home = null
+	_pause_spot = null
 	_wheel = 0.0
 	_build_zones()
 
@@ -410,6 +461,72 @@ func handbrake_side() -> float:
 func _release_pad() -> void:
 	_pad_by_thumb = false
 	_pad_finger = -1
+
+
+func _release_look() -> void:
+	_look_finger = -1
+	_look_behind = false
+
+
+## Whether the handset's roll steers and whether its turn and tip look
+## (`Q321`), the player's two picks as `refresh_options` reads them. Neither
+## without the table.
+func use_gyro(steers: bool, looks: bool) -> void:
+	steers = steers and _gyro != null
+	looks = looks and _gyro != null
+	if steers and not _gyro_steers:
+		# The steering zone takes no touch from here: a thumb on it lets go,
+		# and its wheel with it.
+		_steer_thumb.release(_steer_thumb.index)
+		_wheel = 0.0
+	if looks != _gyro_looks:
+		_forget_handset_look()
+	_gyro_steers = steers
+	_gyro_looks = looks
+
+
+## Straight ahead and level, at however the handset is held at its next sample.
+func _forget_handset_look() -> void:
+	_gyro_yaw_deg = 0.0
+	_gyro_rest_known = false
+	look_pitch_deg = 0.0
+
+
+## Whether the handset's roll is steering (`Q321`): the sticks then draw no
+## steering control, since the zone takes no thumb.
+func gyro_steers() -> bool:
+	return _gyro_steers
+
+
+## Where a finger may land to drag the view (`Q320`): the column between the
+## two thumb zones, top to bottom, the taxi in the middle of it — and not the
+## pause button. Empty where the zones are not built.
+func look_column() -> Rect2:
+	if _steer_thumb.zone == null or _drive_thumb.zone == null:
+		return Rect2()
+	var one: Rect2 = _steer_thumb.zone.get_global_rect()
+	var other: Rect2 = _drive_thumb.zone.get_global_rect()
+	var left: float = minf(one.end.x, other.end.x)
+	var right: float = maxf(one.position.x, other.position.x)
+	var screen: Rect2 = get_viewport().get_visible_rect()
+	return Rect2(left, screen.position.y, right - left, screen.size.y)
+
+
+## Takes `finger` for the view where it may land (`anywhere` for a desk's
+## mouse), and reports whether it did. One finger at a time, like a thumb.
+func _claim_look(finger: int, at: Vector2, anywhere: bool) -> bool:
+	if _look == null or _look_finger != -1:
+		return false
+	if not anywhere:
+		if not look_column().has_point(at):
+			return false
+		if _pause_spot != null and _pause_spot.get_global_rect().has_point(at):
+			return false
+	_look_finger = finger
+	_look_origin = at
+	_look_current = at
+	_look_behind = false
+	return true
 
 
 ## The steering the touch wheel gives, -1.0 to 1.0, under a thumb or left by
@@ -656,6 +773,7 @@ func touch_profile() -> TouchProfile:
 ## branch is not even for.
 func _mouse(event: InputEvent) -> void:
 	if not _mouse_is_a_finger:
+		_mouse_looks(event)
 		return
 
 	var button := event as InputEventMouseButton
@@ -667,6 +785,24 @@ func _mouse(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null and _mouse_is_down:
 		_drag(_MOUSE_INDEX, motion.position)
+
+
+## A desk's mouse drags the view as a finger does, from anywhere, on the left
+## button (`Q320`): one gesture on both. ⚠️ Never the mouse a touch screen
+## invents for each finger (`DEVICE_ID_EMULATION`): every thumb would look.
+func _mouse_looks(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		if button.pressed:
+			_claim_look(_MOUSE_INDEX, button.position, true)
+		elif _look_finger == _MOUSE_INDEX:
+			_release_look()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and _look_finger == _MOUSE_INDEX:
+		_look_current = motion.position
 
 
 ## A finger arriving or leaving.
@@ -685,8 +821,11 @@ func _finger(index: int, at: Vector2, pressed: bool) -> void:
 			_release_pad()
 		elif index == _pad_finger:
 			_pad_finger = -1
+		if index == _look_finger:
+			_release_look()
 		return
-	if _steer_thumb.claim(index, at):
+	# No steering thumb while the handset steers: its zone is blank (`Q321`).
+	if not _gyro_steers and _steer_thumb.claim(index, at):
 		# A slid fixed wheel is where the thumb is on it, whatever it was left
 		# at; every other, a fixed spun one included, takes the wheel up from
 		# where it is (`Q251`).
@@ -705,6 +844,9 @@ func _finger(index: int, at: Vector2, pressed: bool) -> void:
 	# other thumb is a pedal thumb landing, which the zone has just refused.
 	if _pad_finger == -1 and handbrake_pad().has_point(at):
 		_pad_finger = index
+		return
+	# Last: a zone or the pad has refused it, so this is no driving finger.
+	_claim_look(index, at, false)
 
 
 func _drag(index: int, at: Vector2) -> void:
@@ -712,10 +854,13 @@ func _drag(index: int, at: Vector2) -> void:
 	if _steer_thumb.drag(index, at):
 		_go_round(was, at)
 		return
-	_drive_thumb.drag(index, at)
+	if _drive_thumb.drag(index, at):
+		return
+	if index == _look_finger:
+		_look_current = at
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	steer = Input.get_axis(&"steer_left", &"steer_right")
 	accelerate = Input.get_action_strength(&"accelerate")
 	brake_reverse = Input.get_action_strength(&"brake_reverse")
@@ -763,8 +908,55 @@ func _physics_process(_delta: float) -> void:
 	if auto_accelerate and is_zero_approx(brake_reverse):
 		accelerate = 1.0
 
+	var moved := Vector4.ZERO
+	if _gyro_steers or _gyro_looks:
+		moved = _gyro.motion(Input.get_gravity(), Input.get_gyroscope())
+	# The handset steers where nothing else is: a held key or a stick pushed
+	# over still has the wheel (`Q321`). As it reads, like a stick: `steer_for`
+	# shapes a key and slews a thumb, and this is neither.
+	if _gyro_steers and is_zero_approx(steer):
+		steer = _gyro.steer_from(moved.x, moved.w)
+		steer_from_keys = false
+		steer_from_thumb = false
+
 	# Held state, not `is_action_just_pressed`, which the engine documents as
 	# unreliable in `_physics_process`; the controller ramps from the bool (Q83).
 	handbrake = Input.is_action_pressed(&"handbrake") or _pad_by_thumb or _pad_finger != -1
-	look_back = Input.is_action_pressed(&"look_back")
+	_sample_look(moved, delta)
 	horn = Input.is_action_pressed(&"horn")
+
+
+## Where the driver looks this tick (`Q320`): the two look keys or the stick,
+## a drag, and the handset's turn, summed; and behind on the button, both keys
+## together, or a drag pulled down. `moved` is the handset's motion this tick
+## (`GyroProfile.motion`), zeros where it is not read.
+func _sample_look(moved: Vector4, delta: float) -> void:
+	var left: bool = Input.is_action_pressed(&"look_left")
+	var right: bool = Input.is_action_pressed(&"look_right")
+	look_back = Input.is_action_pressed(&"look_back") or (left and right)
+	var yaw: float = 0.0
+	if _look != null:
+		yaw = Input.get_axis(&"look_left", &"look_right") * _look.key_deg
+		if _look_finger != -1:
+			var dragged: Vector2 = _look_current - _look_origin
+			yaw += clampf(dragged.x / _look.drag_travel_px, -1.0, 1.0) * _look.drag_deg
+			var bar: float = _look.back_leave_px if _look_behind else _look.back_enter_px
+			_look_behind = dragged.y >= bar
+			look_back = look_back or _look_behind
+	if not _gyro_looks:
+		look_pitch_deg = 0.0
+	elif moved != Vector4.ZERO:
+		# All zeros is a tick with no gravity read (`GyroProfile.motion`): the
+		# look stays where the last sample left it, and no rest is learned from it.
+		# The turn is summed and the tip is read against a rest: `motion` has
+		# both square to the roll, so the wheel turns neither (`Q321`).
+		_gyro_yaw_deg = _gyro.yaw_after(_gyro_yaw_deg, moved.y, moved.w, delta)
+		if not _gyro_rest_known:
+			_gyro_rest_deg = moved.z
+			_gyro_rest_known = true
+		_gyro_rest_deg = _gyro.rest_after(_gyro_rest_deg, moved.z, delta)
+		look_pitch_deg = _gyro.pitch_from(moved.z, _gyro_rest_deg)
+	if _gyro_looks:
+		yaw += _gyro_yaw_deg
+	var most: float = _look.max_deg if _look != null else 0.0
+	look_yaw_deg = clampf(yaw, -most, most)

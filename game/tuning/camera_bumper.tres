@@ -11,6 +11,7 @@ forward_m = 2.15
 hide_target = true
 mounted = true
 look_back_m = 2.6
+look_max_deg = 90.0
 follow_response = 40.0
 yaw_response = 30.0
 fov_base = 60.0

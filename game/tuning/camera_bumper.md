@@ -11,6 +11,8 @@ the frame.
   0.31 m wheel and 0.39 m of suspension.
 - `look_back_m` 2.6 m: looking back cuts to the same lens on the rear bumper, 0.11 m past the tail
   (z 2.49).
+- `look_max_deg` 90.0 (`Q320`): the lens turns square to a side where it stands; with the car
+  out of the frame nothing of it comes in.
 - `hide_target` true: `ChaseCamera` puts the car's meshes on `TARGET_LAYER` and leaves that layer
   out of the camera's cull mask, so no lamp or bumper edge pokes into the frame when the body pitches.
   The car still casts its shadow and its lamps still light the road; skid marks, smoke, sparks and

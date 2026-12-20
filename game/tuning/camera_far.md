@@ -8,6 +8,8 @@ default.
   road ahead shows over its roof.
 - `pitch_deg` -12.0 against -6.0, so the car stays at about the same height in the frame from the
   higher anchor.
+- `look_max_deg` 150.0 (`Q320`), as near's: a chase view orbits the car as the driver looks to a
+  side, up to the rear quarter, the spring arm still casting; behind is `look_back`'s.
 - Everything else is `camera.tres`'s, so the two differ only in where the rig hangs: the same
   follow and yaw response, the same FOV and its boost.
 

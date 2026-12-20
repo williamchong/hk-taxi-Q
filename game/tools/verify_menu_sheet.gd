@@ -105,6 +105,8 @@ const KEYS: PackedStringArray = [
 	"handbrake",
 	"handbrake_left",
 	"handbrake_right",
+	"gyro_steer",
+	"gyro_look",
 	"side",
 	"side_left",
 	"side_right",
