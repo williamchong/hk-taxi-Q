@@ -30,6 +30,11 @@ braking must not brake the rest.
   windows, times the rig's `night_lights`. 0.25 is the bus and the tram, 0.12 the minibus (the
   user's call). Well under the glow threshold: a lit room, not a lamp. 0.9 and 0.4 were too
   bright.
+- `plate_glow = 0.6` (`Q327`): the rear plate under its lamp, as a share of the plate's own
+  amber, so the characters stay dark on it. Lit with the car's lamps: the player's side lamps, a
+  batched car's running bit at night; a parked car's stays dark. Under the glow threshold: a lit
+  plate, not a lamp. Ungraded by the user; on Compatibility it reads orange-red (202, 35, 0), as
+  that renderer's whole night frame is crushed.
 - `ink_width_m = 0.02`, `ink_max_px = 4.0`, `ink_darkness = 0.0`, `ink_speed_thin = 0.33`,
   `ink_speed_fade = 0.2` (`P3-84`, `Q196`): detail lines on the edges `tools/vehicle_ink.py`
   marks, since the city's depth outline draws only silhouettes and folds. Width is in metres on

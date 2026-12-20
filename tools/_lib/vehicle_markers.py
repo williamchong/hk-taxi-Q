@@ -32,7 +32,9 @@ from _lib.vehicle_model import (
     MARKER_LAMP,
     MARKER_LIVERY,
     MARKER_PAINT,
+    MARKER_PLATE,
     MARKER_TRIM,
+    PLATE_PARTS,
     WHEEL,
     WHEEL_PARTS,
 )
@@ -106,6 +108,8 @@ def _marked(part: MeshData) -> MeshData:
         markers[np.all(rgb == np.array(colour, dtype=np.uint8), axis=1)] = marker
     if part.name.startswith(LAMP_PARTS):
         markers[:] = MARKER_LAMP
+    if part.name in PLATE_PARTS:
+        markers[:] = MARKER_PLATE
 
     uvs = np.zeros((len(part.colours), 2), dtype=np.float32)
     uvs[:, 0] = LAMP_CIRCUITS.get(part.name, CIRCUIT_NONE)
@@ -189,6 +193,7 @@ MATERIAL_OF_PAYLOAD: dict[tuple[float, float], str] = {
     (CIRCUIT_NONE, MARKER_LIVERY): "vehicle_livery",
     (CIRCUIT_NONE, MARKER_CABIN): "vehicle_cabin",
     (CIRCUIT_NONE, MARKER_CABIN_DIM): "vehicle_cabin_dim",
+    (CIRCUIT_NONE, MARKER_PLATE): "vehicle_plate",
     (CIRCUIT_BRAKE, MARKER_LAMP): "vehicle_lamp_brake",
     (CIRCUIT_REVERSE, MARKER_LAMP): "vehicle_lamp_reverse",
     (CIRCUIT_INDICATOR_L, MARKER_LAMP): "vehicle_lamp_indicator_left",

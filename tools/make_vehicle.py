@@ -118,6 +118,7 @@ from _lib.vehicle_model import (  # noqa: E402, F401
     MARKER_LAMP,
     MARKER_LIVERY,
     MARKER_PAINT,
+    MARKER_PLATE,
     MARKER_TRIM,
     RED,
     SILVER,

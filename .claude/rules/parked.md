@@ -113,6 +113,8 @@ a forced reimport first) and the throttle route's `prims`.
   kind. No beam on the road (`Q213`).
 - A new cabin marker is four places: `make_vehicle.py`, the importer's `VEHICLE`, the shader,
   `verify_parked`'s `LIT_CABINS`. The sky's streak (`GLINT`) is on glass only.
+- The rear plate alone is `MARKER_PLATE` (`Q327`, `PLATE_PARTS`, by whole name): lit at night on
+  a running car, dark on a parked one. Not the front plate, the frame or the characters.
 - **A colour that means something is never a livery** (`Q167`): the taxi, bus and tram carry none;
   the minibus's palette is green and red only. Keep private cars off saturated red.
 

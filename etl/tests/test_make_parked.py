@@ -60,6 +60,7 @@ from make_parked import (  # noqa: E402
     write_roster,
 )
 from make_vehicle import (  # noqa: E402
+    AMBER,
     CIRCUIT_HEADLAMP,
     CIRCUIT_SIDELAMP,
     GLASS,
@@ -72,6 +73,7 @@ from make_vehicle import (  # noqa: E402
     MARKER_LAMP,
     MARKER_LIVERY,
     MARKER_PAINT,
+    MARKER_PLATE,
     MARKER_TRIM,
     MATERIAL_OF_PAYLOAD,
     RED,
@@ -292,6 +294,16 @@ class TestCabins:
             lit = {tuple(int(v) for v in row) for row in mesh.colours[marked, :3]}
             assert lit <= {GLASS, GLINT}, kind
             assert GLASS in lit, kind
+
+
+def test_every_plated_kind_lights_its_rear_plate_alone(by_name: dict[str, MeshData]) -> None:
+    """`Q327`: the amber plate at the tail is `MARKER_PLATE` on every kind that
+    carries plates, and the white one at the nose stays paint."""
+    for kind, mesh in by_name.items():
+        lit = mesh.uvs[:, 1] == MARKER_PLATE
+        assert lit.any() == (kind != "tram"), kind
+        assert np.all(mesh.positions[lit, 2] > 0.0), kind
+        assert {tuple(int(v) for v in row) for row in mesh.colours[lit, :3]} <= {AMBER}, kind
 
 
 def test_the_trams_one_head_lamp_is_on_the_circuit(by_name: dict[str, MeshData]) -> None:

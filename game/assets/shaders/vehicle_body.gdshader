@@ -56,6 +56,9 @@ const float MARKER_LIVERY = 4.0;
 const float MARKER_CABIN = 5.0;
 // The same at `cabin_glow_dim`: a minibus's saloon is dimmer than a bus's.
 const float MARKER_CABIN_DIM = 6.0;
+// The rear registration plate (`Q327`): paint, and lit at `plate_glow` while
+// the car's lamps are on.
+const float MARKER_PLATE = 7.0;
 // Must match `CIRCUIT_*` in `tools/make_vehicle.py`. Only `NONE` is named here:
 // the rest are the channels of `lamp_lit` then `lamp_front` in order, and
 // enumerating them again as constants would be a second copy of the ordering
@@ -268,6 +271,9 @@ group_uniforms cabin;
 uniform vec3 cabin_light : source_color = vec3(1.0, 0.84, 0.56);
 uniform float cabin_glow : hint_range(0.0, 4.0) = 0.25;
 uniform float cabin_glow_dim : hint_range(0.0, 4.0) = 0.12;
+// The rear plate under its lamp (`Q327`), as a share of the plate's own colour.
+// Under the 1.0 glow threshold, as the cabin is: a lit plate, not a lamp.
+uniform float plate_glow : hint_range(0.0, 4.0) = 0.6;
 
 group_uniforms paint;
 
@@ -640,6 +646,13 @@ void fragment() {
 		// glint, and both take `paint_reflect` of the painted sky by their own
 		// glance (`Q248`) — which costs chroma, on the user's pick.
 		coat = clearcoat;
+		if (abs(marker - MARKER_PLATE) < 0.5) {
+			// The plate's lamp burns with the car's own: the player's side lamps
+			// (`lamp_front.x`, `VehicleLamps`), or a batch's running bit at night,
+			// as its tails. A parked car writes neither and its plate stays dark.
+			// The plate's own colour, taken before the sky is mixed in.
+			EMISSION = albedo * plate_glow * max(lamp_front.x, running * night_lights);
+		}
 		if (is_trim) {
 			albedo += sky_horizon * sky_light * glint * trim_glint;
 		}

@@ -195,6 +195,8 @@ Phase 3 — `B1`, `B3`, `B4`
   on the far kerb.
   A vehicle stopped on its hazards runs its head lamps and tails as a moving car does (`Q325`,
   2026-12-20); night frames before and after on Wan Chai's e584 lay-by, no handset frame.
+  The rear plate is lit with a car's lamps (`Q327`, 2026-12-20); owed: the user's eye on
+  `plate_glow`, a handset frame, a Compatibility frame of a batched vehicle.
 - `P3-4` 🟡 Trams — owed: the handset's cost. Push on impact (`Q180`) 🟡.
 - `P3-8` 🟡 Taxis in the traffic — owed: minibus behaviour.
 - `P3-78` 🟡 Routed buses and green minibuses — owed: the frame cost.

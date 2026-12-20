@@ -132,6 +132,9 @@ MARKER_LIVERY = 4.0
 MARKER_CABIN = 5.0
 # The same at a lower level: a minibus's saloon is dimmer than a bus's.
 MARKER_CABIN_DIM = 6.0
+# The rear registration plate (`Q327`): paint by day, and lit by its lamp while
+# the car's lamps are on — at night on a running car, dark on a parked one.
+MARKER_PLATE = 7.0
 
 # Which marker each authored colour earns — per *vertex*, because the greenhouse
 # is one lofted part carrying both `GLASS` and `SILVER` and no per-part rule
@@ -165,6 +168,10 @@ COLOUR_MARKERS: dict[Colour, float] = {
 # part name rather than a side prefix, and that is safe only while nothing else
 # the body builds starts with `sign`.
 LAMP_PARTS = ("headlamp_", "indicator_", "foglamp_", "taillamp_", "sign")
+# Parts that are a lit plate, by whole name: the rear plate alone. The front
+# plate carries no lamp, and the frame and the characters stay as they are, so
+# the lettering reads dark on the lit plate.
+PLATE_PARTS = ("plate_rear",)
 
 # Which switched circuit a lens is wired to, shipped in `UV.x` and read by
 # `vehicle_body.gdshader`. `MARKER_LAMP` says a surface is a lens; this says

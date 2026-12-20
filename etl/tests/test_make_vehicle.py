@@ -57,6 +57,7 @@ from make_vehicle import (
     MARKER_GLASS,
     MARKER_LAMP,
     MARKER_PAINT,
+    MARKER_PLATE,
     MARKER_TRIM,
     RED,
     SILVER,
@@ -927,7 +928,13 @@ class TestSurfaceMarkers:
         is stamped whole before the merge — and this is what proves it."""
         markers = self._markers(meshes[0])
         assert np.array_equal(markers, np.floor(markers))
-        assert set(markers.tolist()) <= {MARKER_PAINT, MARKER_GLASS, MARKER_LAMP, MARKER_TRIM}
+        assert set(markers.tolist()) <= {
+            MARKER_PAINT,
+            MARKER_GLASS,
+            MARKER_LAMP,
+            MARKER_TRIM,
+            MARKER_PLATE,
+        }
 
     def test_the_glazing_is_exactly_the_glass_coloured_vertices(
         self, meshes: list[MeshData]
@@ -981,6 +988,18 @@ class TestSurfaceMarkers:
             "the red tail lens is being marked as bodywork"
         )
 
+    def test_the_rear_plate_alone_takes_the_plate_marker(self, meshes: list[MeshData]) -> None:
+        """`Q327`: the plate's lamp is a rear fitting, so the amber plate at the
+        tail is `MARKER_PLATE` and nothing else is — not the white front plate,
+        not the frame, not the characters, which must read dark on a lit plate."""
+        body = meshes[0]
+        assert body.colours is not None
+        lit = self._markers(body) == MARKER_PLATE
+        assert lit.any(), "the rear plate is no longer marked"
+        assert np.all(body.colours[lit, :3] == np.array(AMBER, dtype=np.uint8))
+        assert np.all(body.positions[lit, 2] > 0.0), "a plate at the nose is lit"
+        assert np.all(body.uvs[lit, 0] == CIRCUIT_NONE)
+
     def test_the_plates_are_not_lenses(self, meshes: list[MeshData]) -> None:
         """⚠️ **The regression this design was corrected for.** The first pass
         marked by colour alone, and `LAMP` and `AMBER` are also the front and
@@ -998,7 +1017,9 @@ class TestSurfaceMarkers:
         markers = self._markers(body)
         for colour, name in ((LAMP, "LAMP"), (AMBER, "AMBER")):
             worn = np.all(body.colours[:, :3] == np.array(colour, dtype=np.uint8), axis=1)
-            assert (markers[worn] == MARKER_PAINT).any(), (
+            # Matte either way: the front plate is paint, the rear one the plate
+            # marker (`Q327`), which shades as paint.
+            assert np.isin(markers[worn], (MARKER_PAINT, MARKER_PLATE)).any(), (
                 f"every {name} vertex is marked as a lens — the plates are being over-marked"
             )
 

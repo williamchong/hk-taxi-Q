@@ -382,7 +382,7 @@ grades it against `assets/authored/fixtures/dcc_roundtrip.glb` (`tools/make_dcc_
 **The vehicle door** (`Q124`). A car's shader payload is carried as material names, stamped at
 import (`generated_scene_import.gd::vehicle_body`); `tools/make_vehicle.py` emits the same names.
 
-- Slots: `vehicle_paint`, `_glass`, `_trim`, `_cabin`, `_cabin_dim`, `_lamp`, and
+- Slots: `vehicle_paint`, `_glass`, `_trim`, `_cabin`, `_cabin_dim`, `_plate` (`Q327`), `_lamp`, and
   `vehicle_lamp_{brake,reverse,indicator_left,indicator_right,sidelamp,headlamp,roofsign}`. The
   importer stamps `UV = (circuit, marker)` and merges all slots into one `vehicle_body` surface on
   `tuning/vehicle_body.tres`. An unknown `vehicle_…` slot is refused.
