@@ -41,7 +41,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   (`Q258`); its wheels turn as it rolls (`Q279`).
 - `P0-3b`: FPS on an A13, an Android build, then `P2-6` and the handset re-take of `traffic.tres`
   `cars`.
-- `P3-9` (authenticity round 1, the Phase 3 gate): different drivers from `P3-9a`, on a handset.
+- The Phase 3 gate: `P3-9` is marked passed (2026-12-20); 60 fps on the device floor and the
+  user's verdict on fun are still owed.
 - Not started: `P3-1b`, the one-handed layout (`P3-5b`), `P4-5`, `P5-8`, `P5-14`.
 - Known gaps: signal heads at 16 of Wan Chai's 72 staged junctions and 7 of Causeway Bay's 21 do
   not show every stage (`P3-3e`); a new driver cut (below).
@@ -213,7 +214,8 @@ Phase 3 — `B1`, `B3`, `B4`
 - `P3-81` 🟡 A free drive's REPORT.
 - `P3-2b` 🟡 Style combo — `combo_gap_s` 2.5 is a guess; the fare combo is unbuilt.
 - `P3-5b` 🟡 Safe areas and touch layout — owed: the one-handed layout.
-- `P3-1b` ⬜ Cross-harbour and long haul. `P3-9` ⬜ Authenticity round 1.
+- `P3-1b` ⬜ Cross-harbour and long haul. `P3-9` 🟢 Authenticity round 1 — marked
+  passed on the user's call, 2026-12-20.
 
 Phase 4–6
 
@@ -222,7 +224,7 @@ Phase 4–6
   `e425` closed — owed: the user's drive over nodes 269 and 369. `P4-4` ✅ (`Q267`): every routed
   arc read off the graph alone, 60 of 1,077 off grade in Wan Chai and 9 of 314 in Causeway Bay;
   the seeded drives take 12–41 level moves each. `P4-5` ⬜ — streaming distances and LOD0's cell.
-- `P5-8` ⬜ Content — behind `P3-9`, `Q6`. `P5-14` ⬜ Textures as an option on tiles.
+- `P5-8` ⬜ Content — behind `Q6`. `P5-14` ⬜ Textures as an option on tiles.
 - `P6-1` 🟡 Start menu, options, credits, pause; free mode's hour picked at FREE and on its pause (`Q266`); Android's back pauses, steps back, and leaves from HOME or a REPORT (`Q294`) — owed: that back on a handset (`P0-3b`).
 - `P6-2` 🟡 Saved run and CONTINUE (`Q253`) — owed: a handset kill mid-fare and its resume.
 - `P6-3` 🟡 Anonymous usage events to PostHog (`Q256`) — owed: a played run's `run_started` /
@@ -240,7 +242,7 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 
 ### Open
 
-- `Q6` Does the region need Central? Deferred to after `P3-9`.
+- `Q6` Does the region need Central? `P3-9` is passed, so it is no longer deferred.
 - `Q13` Nothing ramps between levels in the source. Left: the 15 bores — needs a vertical
   instrument, not a wider `levels`.
 - `Q14` Stands carry operating hours `P1-5` discards. Deferred.
@@ -485,7 +487,8 @@ Plan, in order, each graded on the 18-seed table before and after:
 
 ## Risk register
 
-- **Doesn't read as HK to locals** — High until `P3-9`: different drivers, handset, arrow off.
+- **Doesn't read as HK to locals** — Low: `P3-9a` recognised it and `P3-9` is marked passed
+  (2026-12-20).
 - **Building meshes blow the triangle budget** — High. `wan_chai` 128%, `mong_kok` 184% of 300k;
   LOD0 carries 84–91%. The lever is LOD0's cell and radius (`P4-5`), not the LOD1 ratio.
 - **Perf misses 60 fps on the device floor** — Medium. Only an iPhone Air has run it (`P2-6`).
@@ -493,8 +496,8 @@ Plan, in order, each graded on the 18-seed table before and after:
   substeps a wheel; the lever is `substeps`; there is no other car to fall back to (`Q152`).
 - **Web artefact and product render differently** — Medium. The web runs Compatibility and crushes
   shadows, cause undiagnosed (`Q76`). Name the renderer in any write-up.
-- **Novelty does not survive the first session** — Medium. Unmeasured; record how long each
-  `P3-9` driver keeps going.
+- **Novelty does not survive the first session** — Medium. Unmeasured; `P3-9` left no record
+  of how long each driver kept going.
 - **Carriageway occupied by solid geometry** — Medium. Carved and fenced (`Q19`); the building half
   is left.
 - **Occluder is dead weight on the web cut** — Medium. Stock web templates omit the raycast

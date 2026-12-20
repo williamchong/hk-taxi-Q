@@ -353,6 +353,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`P3-6`](decisions/P3-6.md) — Two heroes replace their source meshes, and the contract is the deliverable
 - [`P3-7`](decisions/P3-7.md) — Window bands are procedural, and the storey height was measured
 - [`P3-7a`](decisions/P3-7a.md) — The task closes at what was judged, and the riders are gated on the look
+- [`P3-9`](decisions/P3-9.md) — Authenticity round 1 is marked passed
 - [`P3-9a`](decisions/P3-9a.md) — The build is threaded, so the host is not a free choice
 - [`P3-9a′`](decisions/P3-9ap.md) — Round 0: the city is recognised, and it was not drivable far
 - [`P3-10`](decisions/P3-10.md) — The ground is a mesh class, and it collides

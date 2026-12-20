@@ -121,7 +121,7 @@ Awaiting the user's review:
 
 Three HK drivers recognised Wan Chai unaided over the web link; the blocked bridges named `Q19`
 next. The web build runs Compatibility and crushes the dark band (`Q76`), so a web round may not
-reopen `Q26` or re-price `Q30`/`Q31`. `P3-9` remains the handset test.
+reopen `Q26` or re-price `Q30`/`Q31`. `P3-9` was the handset test.
 
 ### The road after `P3-9a`
 
@@ -249,7 +249,10 @@ Not started:
 - `P3-1b` ⬜ Remaining fare types — cross-harbour and long haul. **Accept:** a cross-harbour fare
   works.
 
-### `P3-9` Authenticity test round 1 ⬜
+### `P3-9` Authenticity test round 1 🟢
+
+Marked passed on the user's call, 2026-12-20 (`decisions/P3-9.md`). The round's particulars —
+drivers, handset, cut — are not recorded.
 
 - **Deliverable:** the test run with HK drivers who have not seen the game before — not the
   `P3-9a` cohort, who have learnt the map.
@@ -259,8 +262,8 @@ Not started:
   not the user.
 - **Deps:** all four builds, and `P0-3b` for the handset.
 
-> **Phase 3 gate — go/no-go on full production.** Required: `P3-9` passes; 60fps held on the device
-> floor; the user judges the game fun.
+> **Phase 3 gate — go/no-go on full production.** Required: `P3-9` passes (passed 2026-12-20);
+> 60fps held on the device floor; the user judges the game fun.
 
 ---
 

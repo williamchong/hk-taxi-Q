@@ -209,8 +209,8 @@ using the correct one-way streets, the city reads as Hong Kong. If they need the
 pillar has failed — and the test shows where.
 
 Run it at the end of every phase, with at least three drivers. Round 0 (`P3-9a`, web, no HUD): three
-HK drivers recognised Wan Chai from geometry alone. `P3-9`, the handset round, is owed and needs
-different drivers — that cohort has learnt the map.
+HK drivers recognised Wan Chai from geometry alone. `P3-9`, the handset round, is marked passed
+(2026-12-20).
 
 ## Anti-goals
 

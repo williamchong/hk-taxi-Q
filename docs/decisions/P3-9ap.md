@@ -7,4 +7,4 @@
   licensed ramps, fence and dress the rest.
 - "Some buildings read as unfinished" was volunteered. `Q26`'s gate needs rejection of the city
   and attribution to flat surface; half was met, so it stays shut.
-- Open: `P3-9` proper — different drivers, on a handset.
+- `P3-9` proper is marked passed (2026-12-20, `P3-9`).
