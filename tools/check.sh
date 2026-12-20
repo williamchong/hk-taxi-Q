@@ -49,8 +49,8 @@ VERIFY_GENERATED="${VERIFY_GENERATED:-1}"
 # runs every other tool. Its drives are most of this script's length (measured:
 # 144 s of a 183 s run), and a change nowhere near the traffic need not wait on
 # them while it is being worked on. It is for iterating, never for marking work
-# done: the skip is announced where the tool would have reported, and the last
-# line of the run says so again. Only an exact 0 skips, as above.
+# done: the skip is announced after the other tools' results, and the last line
+# of the run says so again. Only an exact 0 skips, as above.
 VERIFY_TRAFFIC="${VERIFY_TRAFFIC:-1}"
 VERIFY_TOOLS=(
 	verify_city verify_tiles verify_road_surface verify_road_graph verify_city_streamer
@@ -124,7 +124,6 @@ UNDOCUMENTED_OK=(
 FATAL='Parse Error|SCRIPT ERROR|Failed to load script|Failed to compile|SHADER ERROR'
 
 failed=0
-traffic_skipped=0
 
 # How many Godot processes the warnings sweep and the per-region verify tools
 # run at once. CHECK_JOBS=1 is the serial run this script always was, and the
@@ -211,7 +210,9 @@ VERIFY_JOB='
 	if ((${#user_args[@]})); then
 		user_args=(-- "${user_args[@]}")
 	fi
-	"$0" --headless --path "$1" --script "res://tools/$4.gd" \
+	fixed=()
+	case " $FIXED_STEP_TOOLS " in *" $4 "*) fixed=(--fixed-fps 60) ;; esac
+	"$0" --headless ${fixed[@]+"${fixed[@]}"} --path "$1" --script "res://tools/$4.gd" \
 		${user_args[@]+"${user_args[@]}"} >"$2/$3.out" 2>&1
 	echo $? >"$2/$3.status"
 '
@@ -621,6 +622,13 @@ fi
 # joining them makes: a held stop in Hennessy Road's flow (`Q287`) and two
 # turns meeting on Hysan Avenue (`Q289`) failed only joined.
 CLOCKED_TOOLS=(verify_road_graph)
+# Run on a fixed 60 Hz step and not the wall clock's: verify_boot's 270 driven
+# ticks are 4.5 s of waiting otherwise, 6.7 s a run against 2.2 s, the distance
+# covered the same. Never verify_traffic without its own decision: a fixed step
+# changes what its drives compute.
+# Exported: xargs appends the job's own fields, so the pooled job reads it
+# from the environment.
+export FIXED_STEP_TOOLS="verify_boot"
 SHARDED_TOOL=verify_traffic
 shard_parts="$(awk '/^const PARTS/{on=1} on{print} on&&/\]$/{exit}' "$ROOT/game/tools/$SHARDED_TOOL.gd" |
 	grep -o '"[a-z0-9_]*"' | tr -d '"')"
@@ -640,12 +648,15 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 		echo "        so its parts would not run. Restore the list or check.sh's reader." >&2
 		failed=1
 	fi
+	# After the guard above, so a PARTS list that cannot be read still fails:
+	# with no parts the sharded tool has no job, alone or joined.
+	if [[ "$VERIFY_TRAFFIC" == 0 ]]; then
+		shard_parts=""
+	fi
 	jobs="$(
 		while IFS= read -r region; do
 			for tool in "${VERIFY_TOOLS[@]}"; do
-				if [[ "$tool" == "$SHARDED_TOOL" && "$VERIFY_TRAFFIC" == 0 ]]; then
-					continue
-				elif [[ "$tool" == "$SHARDED_TOOL" ]]; then
+				if [[ "$tool" == "$SHARDED_TOOL" ]]; then
 					while IFS= read -r part; do
 						if [[ -n "$part" ]]; then
 							echo "$tool $region $part"
@@ -656,7 +667,7 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 				fi
 			done
 		done <<<"$regions"
-		if [[ "$VERIFY_TRAFFIC" != 0 ]] && (($(grep -c . <<<"$regions") > 1)); then
+		if (($(grep -c . <<<"$regions") > 1)); then
 			while IFS= read -r part; do
 				if [[ -n "$part" ]]; then
 					echo "$SHARDED_TOOL + $part"
@@ -706,7 +717,6 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 		judge_godot "$label" "$(cat "$POOL/verify/$n.out")" "$(cat "$POOL/verify/$n.status")"
 	done <<<"$numbered"
 	if [[ "$VERIFY_TRAFFIC" == 0 ]]; then
-		traffic_skipped=1
 		echo "==> $SHARDED_TOOL"
 		echo "  SKIP  $SHARDED_TOOL, each region and joined — VERIFY_TRAFFIC=0."
 		echo "        The traffic was NOT driven."
@@ -723,7 +733,7 @@ if ((failed)); then
 	exit 1
 fi
 echo
-if ((traffic_skipped)); then
+if [[ "$VERIFY_GENERATED" != 0 && "$VERIFY_TRAFFIC" == 0 ]]; then
 	echo "All checks passed, $SHARDED_TOOL NOT run (VERIFY_TRAFFIC=0)."
 else
 	echo "All checks passed."

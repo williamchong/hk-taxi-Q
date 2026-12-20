@@ -48,10 +48,12 @@ func _run() -> void:
 	_forget_files()
 	SettingsScript.use_file(SETTINGS_PATH)
 	RunSaveScript.use_file(RUN_PATH)
-	_expect(not AnalyticsScript.allowed(), "boot", "this run may send no usage event")
-	var scene := load(MAIN_SCENE) as PackedScene
-	if scene == null or AnalyticsScript.allowed():
-		_fail("boot", "%s did not load, or the run could send events" % MAIN_SCENE)
+	var silent: bool = not AnalyticsScript.allowed()
+	_expect(silent, "boot", "this run may send no usage event")
+	var scene := load(MAIN_SCENE) as PackedScene if silent else null
+	if scene == null:
+		if silent:
+			_fail("boot", "%s did not load" % MAIN_SCENE)
 		_finish("verify_boot")
 		return
 	var main: Node = scene.instantiate()
@@ -59,12 +61,9 @@ func _run() -> void:
 	var menu := main.get("menu") as StartMenuScript
 	var level := main.get("level") as Node3D
 	var car := level.get("vehicle") as RigidBody3D if level != null else null
-	_expect(
-		menu != null and level != null and car != null,
-		"boot",
-		"Main holds a menu, a level and its car"
-	)
-	if menu == null or car == null:
+	var whole: bool = menu != null and car != null
+	_expect(whole, "boot", "Main holds a menu, a level and its car")
+	if not whole:
 		_finish("verify_boot")
 		return
 	_expect(bool(car.get("parked")), "boot", "the car stands parked under the menu")
@@ -134,7 +133,7 @@ func _drive(car: RigidBody3D) -> void:
 	)
 
 
+## A missing file is the state wanted, so the error is not read.
 func _forget_files() -> void:
 	for path: String in [SETTINGS_PATH, RUN_PATH]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
