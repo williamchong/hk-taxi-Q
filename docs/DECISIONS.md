@@ -327,7 +327,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q320`](decisions/Q320.md) — The driver looks round: one look axis on every device, a drag from the taxi on touch and mouse
 - [`Q321`](decisions/Q321.md) — The handset's motion steers and looks, on two switches that do not share an axis
 - [`Q322`](decisions/Q322.md) — The first PLAY asks one to three picks on a pictured setup page
-- [`Q323`](decisions/Q323.md) — The meetings at node 86 and node 491 are not a missing merge rule: traced, nothing built
+- [`Q323`](decisions/Q323.md) — The meetings at node 86 and node 491 are not a missing merge rule: traced, a lane rule built and withdrawn
 
 ## Tasks
 
