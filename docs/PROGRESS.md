@@ -232,6 +232,8 @@ Phase 4–6
 - `P6-3` 🟡 Anonymous usage events to PostHog (`Q256`) — owed: a played run's `run_started` /
   `fare_*` / `run_ended` seen in PostHog, a device run on iOS, Android and the itch.io build, the
   App Store privacy label and Play's Data Safety form, a privacy policy URL, and the PCK delta.
+  `Q326` adds `fps_p50` / `fps_p05` to `run_ended` and Performance Data to the privacy manifest;
+  owed: that row on both store forms, by hand.
   `Q278` adds `run_id`, run and fare lengths, options, `menu_ready` and `$app_build`; owed: those
   properties seen in PostHog from a played run and a stamped build.
 

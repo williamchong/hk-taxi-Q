@@ -67,6 +67,8 @@ var _autosave: Timer = null
 var _run_id: String = ""
 var _pauses: int = 0
 var _resets: int = 0
+## The run in play's frame rate, for `run_ended` (`Q326`).
+var _frames: FrameTally = null
 ## `Time.get_ticks_msec` as the boot's cover went up, for `menu_ready`.
 var _cover_from_ms: int = 0
 
@@ -97,6 +99,9 @@ func _ready() -> void:
 	# Only a player's run sends anything (`Q256`); a scripted one never starts it.
 	if _records_run():
 		Analytics.start()
+	_frames = FrameTally.new()
+	_frames.name = "FrameTally"
+	add_child(_frames)
 	_follow_run()
 	if Cmdline.value(StartMenu.PAGE_ARG).to_lower() == "pause":
 		# A frame of the pause is one `drive.sh` run: the drive starts as
@@ -265,6 +270,8 @@ func _track_run_ended(report: StartMenu.Report, mode: DayClock.Mode, finished: b
 		"pauses": _pauses,
 		"resets": _resets,
 	}
+	_frames.end()
+	properties.merge(_frames.properties())
 	Analytics.track("run_ended", properties)
 
 
@@ -401,6 +408,7 @@ func _on_started(mode: DayClock.Mode) -> void:
 	level.play(mode)
 	if is_instance_valid(hud):
 		hud.visible = true
+	_frames.begin()
 	Analytics.track("run_started", _run_properties(mode, false))
 
 
@@ -414,6 +422,7 @@ func _on_continued(run: RunSave) -> void:
 	level.continue_run(run)
 	if is_instance_valid(hud):
 		hud.visible = true
+	_frames.begin()
 	Analytics.track("run_started", _run_properties(run.mode, true))
 
 

@@ -15,6 +15,7 @@ extends "res://tools/verify_tool.gd"
 
 const RECORDER_SCRIPT := "res://scripts/ui/perf_recorder.gd"
 const STREAMER_SCRIPT := "res://scripts/city/city_streamer.gd"
+const FRAME_TALLY_SCRIPT := "res://scripts/core/frame_tally.gd"
 const OUT_PATH := "user://verify_perf_recorder.csv"
 const RUN_S := 1.0
 const COLUMNS := 15
@@ -38,6 +39,7 @@ func _run() -> void:
 
 	_check_summary(recorder_script)
 	_check_parse(recorder_script)
+	_check_frame_tally()
 	await _check_run(recorder_script, streamer_script)
 	_finish("verify_perf_recorder")
 
@@ -75,6 +77,41 @@ func _check_summary(recorder_script: GDScript) -> void:
 		"summary",
 		"an empty run reads zeros"
 	)
+
+
+## `run_ended`'s frame rate (`Q326`): one frame in ten at 30 fps and the rest
+## at 60, so the median is 60 and the slowest twentieth ran at 30.
+func _check_frame_tally() -> void:
+	var tally_script := load(FRAME_TALLY_SCRIPT) as GDScript
+	if tally_script == null:
+		_problem("frame_tally.gd did not load")
+		return
+	var tally: Variant = tally_script.new()
+	for frame: int in 299:
+		tally.add(1000.0 / 30.0 if frame % 10 == 0 else 1000.0 / 60.0)
+	_expect(
+		(tally.properties() as Dictionary).is_empty() and tally.fps_at(0.5) == -1,
+		"frame tally",
+		"299 frames are too few to say: no fps on the event"
+	)
+	tally.add(1000.0 / 60.0)
+	var said: Dictionary = tally.properties()
+	_expect(
+		int(said.get("fps_p50", 0)) == 60 and int(said.get("fps_p05", 0)) == 30,
+		"frame tally",
+		"median 60 fps, slowest twentieth 30 (got %s)" % said
+	)
+	tally.begin()
+	for frame: int in 300:
+		tally.add(1000.0 / 120.0)
+	_expect(tally.fps_at(0.5) == 120, "frame tally", "begin() counts from nothing: 120 fps")
+	# The frame after a hold is measured from nothing, never across it.
+	tally._last_us = 1
+	tally.notification(Node.NOTIFICATION_UNPAUSED)
+	_expect(tally._last_us == -1, "frame tally", "the gap across a pause is dropped")
+	tally.add(5000.0)
+	_expect(tally.fps_at(0.0) == 10, "frame tally", "a frame past the last bin is counted in it")
+	tally.free()
 
 
 func _check_parse(recorder_script: GDScript) -> void:

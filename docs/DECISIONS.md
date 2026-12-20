@@ -330,6 +330,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q323`](decisions/Q323.md) — The meetings at node 86 and node 491 are not a missing merge rule: traced, a lane rule built and withdrawn
 - [`Q324`](decisions/Q324.md) — `check.sh` can leave the traffic out while iterating, and boots the game itself
 - [`Q325`](decisions/Q325.md) — A vehicle stopped on its hazards runs its head lamps and tails
+- [`Q326`](decisions/Q326.md) — `run_ended` carries the run's frame rate, and the privacy manifest says so
 
 ## Tasks
 

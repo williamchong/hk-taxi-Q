@@ -85,6 +85,7 @@ passwords, provisioning profiles, signing identities or the App Store Team ID in
 | `variant/thread_support` (web) | `true` | The host must serve cross-origin isolation headers |
 | `include_filter` (all four) | `addons/posthog/LICENSE` | A file with no resource type; `EngineNotices` reads it into ENGINE NOTICES (`Q256`) |
 | `permissions/internet` (Android) | `true` | `Analytics` (`Q256`). An install-time permission: no dialog |
+| `privacy/collected_data/performance_data` (macOS, iOS) | collected, not linked, not tracking, purpose Analytics (`1`) | `run_ended`'s `fps_p50` / `fps_p05` (`Q326`), which Apple counts as Performance Data |
 | `privacy/collected_data/product_interaction` (macOS, iOS) | collected, not linked, not tracking, purpose Analytics (`1`) | The privacy manifest for `Analytics` (`Q256`). `privacy/tracking_enabled` stays `false`: no ATT prompt |
 
 The shader baker fails silently (unbaked PCK, exit 0) on a `--headless` export, which has no GPU,
