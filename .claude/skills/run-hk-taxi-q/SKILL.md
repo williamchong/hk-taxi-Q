@@ -112,6 +112,7 @@ frame does not depend on this machine's saved options.
 | `--menu-sample=on` | fill the report sheet with a made-up result; saves no record |
 | `--touch=mouse\|on\|off` | `on` lays out for touch; `mouse` also drives the touch scheme with the mouse as one finger |
 | `--touch-steer=gentle\|normal\|sharp`, `--touch-side=left\|right`, `--touch-anchor=relative\|fixed`, `--touch-wheel=spin\|slide`, `--touch-size=small\|normal\|large`, `--touch-handbrake=left\|right\|auto` | touch steering curve, steering thumb's side, whether the controls follow the thumbs, whether the wheel is spun or slid, the wheel and pedals' size (a desk never grows them for its screen, `Q276`), the handbrake's side of the pedals (`auto` is `touch.tres`', `Q293`) |
+| `--gyro-steer-sense=low\|normal\|high`, `--gyro-look-sense=` | the handset's two sensitivities (`Q329`), rows of `gyro.tres` |
 | `--gyro-steer=on\|off`, `--gyro-look=on\|off` | whether the handset's motion steers or looks (`Q321`); `on` holds at a desk, where no sensor answers, so the steering control is blank and the CONTROLS page shows both switches |
 | `--finger=fx,fy>gx,gy@start+dur` | a scripted touch in shares of the window; repeatable, so two are both thumbs |
 | `--window=WxH` | window size from boot; `1368x630` is an iPhone Air at half size |

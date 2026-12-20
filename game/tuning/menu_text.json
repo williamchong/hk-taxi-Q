@@ -206,6 +206,26 @@
       "en": "TILT TO LOOK",
       "zh": "體感視角"
     },
+    "gyro_steer_sense": {
+      "en": "TILT STEERING",
+      "zh": "轉向靈敏度"
+    },
+    "gyro_look_sense": {
+      "en": "TILT LOOK",
+      "zh": "視角靈敏度"
+    },
+    "sense_low": {
+      "en": "LOW",
+      "zh": "低"
+    },
+    "sense_normal": {
+      "en": "NORMAL",
+      "zh": "標準"
+    },
+    "sense_high": {
+      "en": "HIGH",
+      "zh": "高"
+    },
     "side": {
       "en": "STEERING THUMB",
       "zh": "軚盤位置"

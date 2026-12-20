@@ -148,31 +148,10 @@ func _time_option(column: VBoxContainer, label_key: String) -> void:
 ## a slid wheel's alone: a spun one has its own `spin_curve` under any pick
 ## (`Q251`), so it is not offered while SPIN is picked.
 func _controls(column: VBoxContainer) -> void:
-	# Spun or slid, whichever way the controls stand (`Q251`); the pause's too. First:
-	# the response under it is a slid wheel's alone.
-	_choices(
-		column,
-		"Wheels",
-		"wheel",
-		[
-			["Spin", "wheel_spin", _pick_wheel.bind(ControlOptions.SPIN)],
-			["Slide", "wheel_slide", _pick_wheel.bind(ControlOptions.SLIDE)],
-		],
-		ControlOptions.WHEELS.find(ControlOptions.wheel())
-	)
-	if ControlOptions.wheel() == ControlOptions.SLIDE:
-		var steerings: Array = []
-		for steering: String in ControlOptions.STEERINGS:
-			steerings.append(
-				[steering.capitalize(), "steering_" + steering, _pick_steering.bind(steering)]
-			)
-		_choices(
-			column,
-			"Steerings",
-			"steering",
-			steerings,
-			ControlOptions.STEERINGS.find(ControlOptions.steering())
-		)
+	# The wheel's own two rows, not offered while the handset's roll steers
+	# (`Q329`): no wheel is drawn then, and the page is a row too long with them.
+	if not ControlOptions.gyro_steer():
+		_wheel_rows(column)
 	# Where the controls stand (`Q239`). The pause offers it too: the sticks
 	# draw where the router says a thumb's control is, so it needs no new HUD.
 	_choices(
@@ -199,14 +178,31 @@ func _controls(column: VBoxContainer) -> void:
 	)
 	# The handset's own motion (`Q321`), each on its own switch and only where
 	# there is a sensor to read. The pause's too: the router reads both on the
-	# one signal and the sticks draw what it says.
+	# one signal and the sticks draw what it says. Under a switch that is on,
+	# its sensitivity (`Q329`).
 	if ControlOptions.has_motion_sensors() or ControlOptions.gyro_steer():
 		_gyro_switch(
 			column, "GyroSteers", "gyro_steer", ControlOptions.gyro_steer, Settings.set_gyro_steer
 		)
+	if ControlOptions.gyro_steer():
+		_gyro_sense(
+			column,
+			"GyroSteerSenses",
+			"gyro_steer_sense",
+			ControlOptions.gyro_steer_sense,
+			Settings.set_gyro_steer_sense
+		)
 	if ControlOptions.has_motion_sensors() or ControlOptions.gyro_look():
 		_gyro_switch(
 			column, "GyroLooks", "gyro_look", ControlOptions.gyro_look, Settings.set_gyro_look
+		)
+	if ControlOptions.gyro_look():
+		_gyro_sense(
+			column,
+			"GyroLookSenses",
+			"gyro_look_sense",
+			ControlOptions.gyro_look_sense,
+			Settings.set_gyro_look_sense
 		)
 	if not _menu.pausing:
 		_choices(
@@ -366,6 +362,35 @@ func _pick_time(time: DayClock.FreeTime) -> void:
 	_menu._relabel.call_deferred()
 
 
+## How the steering thumb turns the wheel, and a slid wheel's response.
+func _wheel_rows(column: VBoxContainer) -> void:
+	# Spun or slid, whichever way the controls stand (`Q251`); the pause's too. The
+	# response under it is a slid wheel's alone.
+	_choices(
+		column,
+		"Wheels",
+		"wheel",
+		[
+			["Spin", "wheel_spin", _pick_wheel.bind(ControlOptions.SPIN)],
+			["Slide", "wheel_slide", _pick_wheel.bind(ControlOptions.SLIDE)],
+		],
+		ControlOptions.WHEELS.find(ControlOptions.wheel())
+	)
+	if ControlOptions.wheel() == ControlOptions.SLIDE:
+		var steerings: Array = []
+		for steering: String in ControlOptions.STEERINGS:
+			steerings.append(
+				[steering.capitalize(), "steering_" + steering, _pick_steering.bind(steering)]
+			)
+		_choices(
+			column,
+			"Steerings",
+			"steering",
+			steerings,
+			ControlOptions.STEERINGS.find(ControlOptions.steering())
+		)
+
+
 ## One of the handset's motion switches: `shown` is the run's own reading
 ## (`ControlOptions`), which a flag pins, and `save` the pick's.
 func _gyro_switch(
@@ -381,6 +406,29 @@ func _gyro_switch(
 		],
 		0 if shown.call() else 1
 	)
+
+
+## One of the handset's two sensitivities (`Q329`): `shown` is the run's own
+## reading (`ControlOptions`), which a flag pins, and `save` the pick's.
+func _gyro_sense(
+	column: VBoxContainer, node_name: String, label_key: String, shown: Callable, save: Callable
+) -> void:
+	var rows: Array = []
+	for sense: String in ControlOptions.SENSES:
+		rows.append([sense.capitalize(), "sense_" + sense, _pick_sense.bind(sense, shown, save)])
+	_choices(column, node_name, label_key, rows, ControlOptions.SENSES.find(shown.call()))
+
+
+## Save a sensitivity and say so, as the anchor is said.
+func _pick_sense(choice: String, shown: Callable, save: Callable) -> void:
+	save.call(choice)
+	if shown.call() != choice:
+		push_warning(
+			"menu: a --gyro-*-sense flag pins the sensitivity this run; the choice is saved"
+		)
+		return
+	_menu._tell_steering()
+	_menu._relabel.call_deferred()
 
 
 ## Save a motion switch and say so, as the anchor is said.

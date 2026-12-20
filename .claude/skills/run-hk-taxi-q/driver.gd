@@ -944,6 +944,10 @@ func _parse_args() -> bool:
 				if not [ControlOptions.ON, ControlOptions.OFF].has(value):
 					_fail("%s=%s is not on or off" % [key, value])
 					return false
+			"--gyro-steer-sense", "--gyro-look-sense":
+				if not ControlOptions.SENSES.has(value):
+					_fail("%s=%s is not low, normal or high" % [key, value])
+					return false
 			"--touch-side":
 				if not [ControlOptions.SIDE_LEFT, ControlOptions.SIDE_RIGHT].has(value):
 					_fail("--touch-side=%s is not left or right" % value)

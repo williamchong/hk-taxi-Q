@@ -30,6 +30,8 @@ const KEY_FRAME_CAP: String = "frame_cap"
 const KEY_CAMERA: String = "camera"
 const KEY_GYRO_STEER: String = "gyro_steer"
 const KEY_GYRO_LOOK: String = "gyro_look"
+const KEY_GYRO_STEER_SENSE: String = "gyro_steer_sense"
+const KEY_GYRO_LOOK_SENSE: String = "gyro_look_sense"
 const KEY_ANALYTICS: String = "analytics"
 const KEY_SETUP_SEEN: String = "setup_seen"
 ## The frame caps a phone is offered (`Q223`): the project's own 60
@@ -243,6 +245,25 @@ static func gyro_look() -> bool:
 
 static func set_gyro_look(on: bool) -> void:
 	_write(KEY_GYRO_LOOK, on)
+
+
+## The handset's two sensitivities as saved (`Q329`), or "" where none was:
+## `ControlOptions.gyro_steer_sense` and `gyro_look_sense` read these after
+## their flags and name the default.
+static func gyro_steer_sense() -> String:
+	return str(_read().get_value(SECTION, KEY_GYRO_STEER_SENSE, ""))
+
+
+static func set_gyro_steer_sense(choice: String) -> void:
+	_write(KEY_GYRO_STEER_SENSE, choice)
+
+
+static func gyro_look_sense() -> String:
+	return str(_read().get_value(SECTION, KEY_GYRO_LOOK_SENSE, ""))
+
+
+static func set_gyro_look_sense(choice: String) -> void:
+	_write(KEY_GYRO_LOOK_SENSE, choice)
 
 
 ## A phone's frame cap (`Q223`): one of `offered` — what this screen can show,

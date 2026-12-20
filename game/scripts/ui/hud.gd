@@ -216,6 +216,15 @@ func _build() -> void:
 	_pause_button.pressed.connect(pause_pressed.emit)
 	_layout.place(root, _pause_button, _layout.pause)
 
+	# ---- the handset's recentre ----
+	#
+	# The second control that takes a tap (`Q329`), by the pause. It shows
+	# itself while the handset's motion is read and tells the router itself.
+	var recentre := RecentreButton.new()
+	recentre.name = "Recentre"
+	recentre.style = _style
+	_layout.place(root, recentre, _layout.recentre)
+
 	# ---- the reserved slots ----
 	#
 	# ⚠️ Built as named, empty Controls rather than left out, and **outlined under

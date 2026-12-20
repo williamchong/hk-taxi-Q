@@ -47,6 +47,9 @@ Owed: an A/B render at one camera, HUD off and on, and the draw-call delta (both
 - The steering control is not drawn while the handset steers (`InputRouter.gyro_steers()`,
   `Q321`): its zone takes no thumb. `verify_look` cannot see it; a `--touch=on --gyro-steer=on`
   frame does. The look drag draws nothing (`Q320`).
+- The recentre (`RecentreButton`, `Q329`) is up only while the handset's motion is read, and its
+  slot takes no look drag. On the touch table it is under the pause, never left of it: the
+  callout is there. A `--touch=on --gyro-look=on` frame shows it.
 - No screen blur in the drive: `backdrop_blur.gdshader` is the menu's.
 
 ## Wrong way — `wrong_way_monitor.gd`, `no_entry_icon.gd`, `wrong_way.tres`, `warn_*` keys

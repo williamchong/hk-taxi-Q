@@ -367,6 +367,41 @@ func _check_groups() -> void:
 		"groups",
 		"SPIN hides STEERING RESPONSE, and SLIDE shows it again"
 	)
+	# The handset's sensitivities (`Q329`): no row while its switch is off, as
+	# at a desk; the row itself marks NORMAL, and HIGH is saved and said once.
+	controls = phone._pages[pages.CONTROLS]
+	var unswitched: bool = (
+		controls.get_node_or_null("GyroSteerSensesLine/GyroSteerSenses") == null
+		and controls.get_node_or_null("GyroLookSensesLine/GyroLookSenses") == null
+	)
+	phone._option_pages._gyro_sense(
+		controls.get_node("WheelsLine").get_parent(),
+		"GyroSteerSenses",
+		"gyro_steer_sense",
+		ControlOptionsScript.gyro_steer_sense,
+		SettingsScript.set_gyro_steer_sense
+	)
+	await process_frame
+	var senses: Node = controls.get_node("GyroSteerSensesLine/GyroSteerSenses")
+	var said: int = steerings[0]
+	var marked: bool = (
+		senses.get_child_count() == ControlOptionsScript.SENSES.size()
+		and (senses.get_node("Normal/Button") as Button).disabled
+	)
+	(senses.get_node("High/Button") as Button).pressed.emit()
+	_expect(
+		(
+			unswitched
+			and marked
+			and SettingsScript.gyro_steer_sense() == ControlOptionsScript.SENSE_HIGH
+			and ControlOptionsScript.gyro_steer_sense() == ControlOptionsScript.SENSE_HIGH
+			and steerings[0] == said + 1
+		),
+		"groups",
+		"a tilt sensitivity shows only under its switch, marks NORMAL, and HIGH is saved and said"
+	)
+	SettingsScript.set_gyro_steer_sense("")
+	await process_frame
 	phone.queue_free()
 
 	var held: StartMenuScript = await _menu_for(true, true, true)

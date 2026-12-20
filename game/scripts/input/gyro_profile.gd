@@ -37,11 +37,10 @@ const PATH: String = "res://tuning/gyro.tres"
 
 ## Degrees of view for a degree of handset, left and right.
 @export_range(0.1, 10.0, 0.1) var look_gain: float
-## A turn slower than this is a hand's shake: it looks nowhere, and the view
-## comes back to centre while it lasts.
+## A turn slower than this is a hand's shake: it looks nowhere.
 @export_range(0.0, 60.0, 0.5, "suffix:°/s") var look_dead_dps: float
-## The seconds a still handset's view takes to close most of the way back to
-## straight ahead (a time constant).
+## The seconds the view takes to close most of the way back to straight ahead
+## (a time constant), on every tick: a handset is never still in a corner.
 @export_range(0.05, 10.0, 0.05, "suffix:s") var look_return_s: float
 ## The furthest the handset alone turns the view to a side.
 @export_range(10.0, 170.0, 1.0, "suffix:°") var look_max_deg: float
@@ -59,11 +58,26 @@ const PATH: String = "res://tuning/gyro.tres"
 ## constant): long, so a look up holds, and finite, so a new grip is level.
 @export_range(0.5, 60.0, 0.5, "suffix:s") var pitch_rest_s: float
 
+@export_group("Sensitivity")
+
+## The roll that is full lock under the player's LOW and HIGH
+## (`ControlOptions.SENSES`); NORMAL is `steer_lock_deg`.
+@export_range(5.0, 90.0, 1.0, "suffix:°") var steer_lock_low_deg: float
+@export_range(5.0, 90.0, 1.0, "suffix:°") var steer_lock_high_deg: float
+## What the look's two gains are multiplied by under LOW and HIGH; NORMAL is
+## the gains as they stand.
+@export_range(0.1, 4.0, 0.05) var look_low_scale: float
+@export_range(0.1, 4.0, 0.05) var look_high_scale: float
+
 
 ## Whether every key that divides or raises is set.
 func usable() -> bool:
 	return (
 		steer_lock_deg > steer_dead_deg
+		and steer_lock_low_deg > steer_dead_deg
+		and steer_lock_high_deg > steer_dead_deg
+		and look_low_scale > 0.0
+		and look_high_scale > 0.0
 		and steer_curve >= 1.0
 		and flat_fade_deg > 0.0
 		and look_gain > 0.0
@@ -74,10 +88,58 @@ func usable() -> bool:
 	)
 
 
-## What a handset is doing, read off its sensors as the engine gives them: in
+## This table at the player's two sensitivities, each one of
+## `ControlOptions.SENSES`: the lock's roll for the steering, and both gains
+## for the look. Itself where both are NORMAL, else a copy.
+func tuned(steer_sense: String, look_sense: String) -> GyroProfile:
+	var lock_deg: float = _by_sense(
+		steer_sense, steer_lock_low_deg, steer_lock_deg, steer_lock_high_deg
+	)
+	var look_scale: float = _by_sense(look_sense, look_low_scale, 1.0, look_high_scale)
+	if is_equal_approx(lock_deg, steer_lock_deg) and is_equal_approx(look_scale, 1.0):
+		return self
+	var copy: GyroProfile = duplicate() as GyroProfile
+	copy.steer_lock_deg = lock_deg
+	copy.look_gain = look_gain * look_scale
+	copy.pitch_gain = pitch_gain * look_scale
+	return copy
+
+
+static func _by_sense(sense: String, low: float, normal: float, high: float) -> float:
+	match sense:
+		ControlOptions.SENSE_LOW:
+			return low
+		ControlOptions.SENSE_HIGH:
+			return high
+	return normal
+
+
+## Which landscape a handset is held in, for an engine that reads its sensors
+## in the DEVICE's own frame, x to the right of its portrait screen and y to
+## its top, whichever way the screen is turned: Godot 4.8 on iOS (`Q321`).
+## 1 with the handset's top to the player's right, -1 to the left; `side` is
+## the last answer, 0 before any.
+##
+## The landscape with the ground down the picture, since nobody plays the
+## other. Kept until the handset is nearer the other landscape than either
+## portrait, so a roll past a quarter turn does not swap the lock's side.
+static func side_after(side: int, gravity: Vector3) -> int:
+	if side == 0:
+		return -1 if gravity.x < 0.0 else 1
+	return -side if -gravity.x * side > absf(gravity.y) else side
+
+
+## A reading in the device's own frame, turned into the screen's as it is
+## held in landscape `side` (`side_after`), which is the frame `motion` reads.
+static func to_screen(reading: Vector3, side: int) -> Vector3:
+	return Vector3(reading.y * side, -reading.x * side, reading.z)
+
+
+## What a handset is doing, read off its sensors in the screen's frame: in
 ## the SCREEN's frame as it is held, x to its right, y up it, z out of it
 ## towards the player, `gravity` pointing at the ground and `rate` in rad/s by
-## the right hand.
+## the right hand. Android's engine gives them so; iOS's does not, and the
+## router turns them first (`to_screen`).
 ##
 ## Returns, in degrees: `x` the roll, clockwise as the player sees it; `y` the
 ## rate of the turn about the screen's upright, to the RIGHT positive, per
@@ -113,12 +175,18 @@ func steer_from(roll_deg: float, upright: float) -> float:
 
 
 ## The view's left-right angle after `delta` more of a turn at `rate_dps`,
-## from `yaw_deg`: summed at `look_gain` while the handset turns, let back to
-## centre while it is still, and never past `look_max_deg`.
+## from `yaw_deg`: let back towards centre on every tick, summed at
+## `look_gain` while the handset turns faster than a shake, and never past
+## `look_max_deg`.
+##
+## The return is not kept for a still handset (`Q329`): hands working a corner
+## are never under `look_dead_dps`, so a view that waited for stillness kept
+## whatever the sum was left at.
 func yaw_after(yaw_deg: float, rate_dps: float, upright: float, delta: float) -> float:
+	var eased: float = yaw_deg * exp(-delta / look_return_s)
 	if absf(rate_dps) * upright <= look_dead_dps:
-		return yaw_deg * exp(-delta / look_return_s)
-	return clampf(yaw_deg + rate_dps * upright * look_gain * delta, -look_max_deg, look_max_deg)
+		return eased
+	return clampf(eased + rate_dps * upright * look_gain * delta, -look_max_deg, look_max_deg)
 
 
 ## The resting tip after `delta` more at `tip_deg`: it follows the handset

@@ -33,5 +33,8 @@ the NO ENTRY sign follow down the same column.
   only in a shift.
 - `combo` is reserved (`Q138`): graded now, drawn only under `--debug-view=full`. Plan the area,
   do not hold the space: what ships is placed as though reserved slots do not exist.
-- `pause` (`P6-1`, `Q165`): the one slot that takes a tap. 88 × 88 in the top band left of the
+- `pause` (`P6-1`, `Q165`): a slot that takes a tap. 88 × 88 in the top band left of the
   meter, above y 480 so outside both `touch_zone_*`.
+- `recentre` (`Q329`): the other slot that takes a tap, shown only while the handset's motion
+  steers or looks. Left of the pause on the desk table; UNDER it on the touch table (1056, 140),
+  since the callout ends 28 px short of the pause there. Above the touch zones in both.

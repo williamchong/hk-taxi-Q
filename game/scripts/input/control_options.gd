@@ -38,12 +38,21 @@ const GYRO_STEER_ARG: String = "--gyro-steer="
 const GYRO_LOOK_ARG: String = "--gyro-look="
 const ON: String = "on"
 const OFF: String = "off"
+## `--gyro-steer-sense=low|normal|high` and `--gyro-look-sense=`: how much of
+## the handset's motion is a full lock, and a look (`Q329`). Each a row of
+## `gyro.tres`.
+const GYRO_STEER_SENSE_ARG: String = "--gyro-steer-sense="
+const GYRO_LOOK_SENSE_ARG: String = "--gyro-look-sense="
+const SENSE_LOW: String = "low"
+const SENSE_HIGH: String = "high"
 
 const GENTLE: String = "gentle"
 const NORMAL: String = "normal"
 const SHARP: String = "sharp"
 ## In the order the menu offers them.
 const STEERINGS: PackedStringArray = [GENTLE, NORMAL, SHARP]
+## The handset's sensitivities, in the order the menu offers them.
+const SENSES: PackedStringArray = [SENSE_LOW, NORMAL, SENSE_HIGH]
 ## Each control stands where its thumb lands and reads from there (`Q83`), the
 ## scheme as first shipped; or it stays at its rest and reads from its middle,
 ## so a thumb put down off-centre is already steering or on a pedal.
@@ -188,6 +197,24 @@ static func gyro_steer() -> bool:
 ## Whether the handset's turn and tip look round this run (`Q321`).
 static func gyro_look() -> bool:
 	return resolve_gyro(Cmdline.value(GYRO_LOOK_ARG), Settings.gyro_look(), has_motion_sensors())
+
+
+## How much roll is a full lock this run: one of `SENSES` (`Q329`).
+static func gyro_steer_sense() -> String:
+	return resolve_sense(Cmdline.value(GYRO_STEER_SENSE_ARG), Settings.gyro_steer_sense())
+
+
+## How far the handset's turn and tip look this run: one of `SENSES`.
+static func gyro_look_sense() -> String:
+	return resolve_sense(Cmdline.value(GYRO_LOOK_SENSE_ARG), Settings.gyro_look_sense())
+
+
+## `flag`, else `saved`, else NORMAL: the first that names a sensitivity.
+static func resolve_sense(flag: String, saved: String) -> String:
+	for asked: String in [flag.to_lower(), saved]:
+		if asked in SENSES:
+			return asked
+	return NORMAL
 
 
 ## `flag` where it says on or off, else `saved` where there is a sensor to

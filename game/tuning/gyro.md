@@ -18,10 +18,12 @@ Steer, from gravity (absolute, no drift):
 Look left and right, from the gyroscope's rate about the screen's upright:
 
 - `look_gain` 3.0: 30° of handset is 90° of view, so the screen stays in front of the eyes.
-- `look_dead_dps` 4.0: a slower turn is a hand's shake, and the view comes back while it lasts.
-- `look_return_s` 0.5: a still handset's view is back ahead in about a second and a half. The sum
-  of a rate drifts; this is what removes the drift, and it is why the handset gives a glance and
-  never a held look to a side.
+- `look_dead_dps` 4.0: a slower turn is a hand's shake and is not summed.
+- `look_return_s` 0.5: the view is back ahead in about a second and a half, on every tick and not
+  only while the handset is still (`Q329`: hands in a corner are never under 4°/s, so a return
+  that waited for stillness left the view off centre). The sum of a rate drifts; this is what
+  removes the drift, and it is why the handset gives a glance and never a held look to a side. A
+  steady turn settles at rate × gain × this.
 - `look_max_deg` 120.0: the handset alone stops short of the rear; behind is a press.
 
 Look up and down, from gravity against a resting tip:
@@ -32,5 +34,13 @@ Look up and down, from gravity against a resting tip:
 - `pitch_rest_s` 6.0: the resting tip follows the handset over six seconds, so a look up holds for
   a few seconds and however the handset is held becomes level.
 
+Sensitivity (`Q329`; CONTROLS → TILT STEERING, TILT LOOK, each LOW / NORMAL / HIGH, NORMAL being
+the keys above):
+
+- `steer_lock_low_deg` 50.0, `steer_lock_high_deg` 25.0: the roll that is full lock. 50° is near
+  where the picture gets hard to read, 25° where a tremor is a tenth of the lock.
+- `look_low_scale` 0.6, `look_high_scale` 1.5: both look gains times this; the limits are kept.
+
 Every number is a desk pick, and the signs are read off the engine's documented frame, not a
-device: a handset grades both (`P0-3b`).
+device: a handset grades both (`P0-3b`). On iOS the engine hands the sensors over in the device's
+portrait frame and the router turns them (`Q321`).

@@ -166,6 +166,10 @@ extends Resource
 ## zones, so a tap on it is never a thumb landing; graded against the rests
 ## like every readout.
 @export var pause: Rect2
+## The handset's recentre (`Q329`, the user's ask): the second control that
+## takes a tap, by the pause and above both touch zones like it, shown only
+## while the handset's motion steers or looks.
+@export var recentre: Rect2
 
 ## ⚠️ **There is deliberately NO slot for the destination ARROW**, and that is a
 ## finding rather than an omission. Both references that have a destination put
@@ -356,6 +360,7 @@ func hud_slots() -> Dictionary[String, Rect2]:
 		"award": award,
 		"clock": clock,
 		"pause": pause,
+		"recentre": recentre,
 	}
 	slots.merge(reserved_slots())
 	return slots

@@ -18,3 +18,7 @@ pitch_dead_deg = 4.0
 pitch_up_max_deg = 20.0
 pitch_down_max_deg = 10.0
 pitch_rest_s = 6.0
+steer_lock_low_deg = 50.0
+steer_lock_high_deg = 25.0
+look_low_scale = 0.6
+look_high_scale = 1.5

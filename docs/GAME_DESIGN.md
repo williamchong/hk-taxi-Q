@@ -137,7 +137,9 @@ isotropic and cannot break lateral grip while keeping traction.
   TILT TO LOOK; a phone's own build only): rolled like a steering wheel it steers, and the steering
   zone goes blank; turned about the screen's upright it glances left or right, and tipped it looks
   up 20° or down 10°. The three axes are at right angles, so both switches on is not two controls
-  on one motion.
+  on one motion. The view comes back to straight ahead by itself; a button by the pause makes the
+  present hold the centre for the view and the wheel, and each switch has a LOW / NORMAL / HIGH
+  sensitivity under it (`Q329`).
 - **The first PLAY asks before it drives** (`Q322`): one page of pictured tiles, once — how to
   steer (wheel, slide or tilt), which thumb steers, and the camera on a touch screen; the camera
   alone on a desk — and a line saying the rest is in OPTIONS.

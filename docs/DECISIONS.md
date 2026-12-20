@@ -333,6 +333,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q326`](decisions/Q326.md) — `run_ended` carries the run's frame rate, and the privacy manifest says so
 - [`Q327`](decisions/Q327.md) — The rear plate is lit while a car's lamps are on (牌照燈)
 - [`Q328`](decisions/Q328.md) — a scripted driver for a repeatable lap, a test driver only
+- [`Q329`](decisions/Q329.md) — The handset's look comes back on every tick, a button recentres it, and each motion has a sensitivity
 
 ## Tasks
 

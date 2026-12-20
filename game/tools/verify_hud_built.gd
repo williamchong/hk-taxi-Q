@@ -136,6 +136,7 @@ func _check_built_hud(hud: Variant, car: StubCar) -> void:
 	_check_built_wrong_way(hud, safe, car)
 	_check_built_clock(hud, safe)
 	_check_built_fares(hud, safe)
+	await _check_built_recentre(safe)
 	await _check_built_pause(hud, safe)
 
 
@@ -190,6 +191,7 @@ func _expect_built(hud: Variant) -> bool:
 		"Clock": layout.clock,
 		"WrongWay": layout.wrong_way,
 		"Pause": layout.pause,
+		"Recentre": layout.recentre,
 	}
 	var reserved: Dictionary[String, Rect2] = layout.reserved_slots()
 	placed.merge(reserved)
@@ -627,6 +629,38 @@ func _check_built_fares(hud: Variant, safe: Control) -> void:
 		"the fare loop taken away, the panels go and its signals paint nothing"
 	)
 	fares.free()
+
+
+## The handset's recentre (`Q329`): up only while the router reads the
+## handset's motion, and a tap on it is the router's recentre.
+func _check_built_recentre(safe: Control) -> void:
+	var button: Control = safe.get_node("Recentre")
+	var router: Node = root.get_node_or_null("InputRouter")
+	if router == null or router._gyro == null:
+		_fail("recentre", "the run has the game's own InputRouter and its gyro table")
+		return
+	button.call("follow")
+	var down: bool = not button.visible
+	router.use_gyro(false, true)
+	button.call("follow")
+	var up: bool = button.visible
+	router._gyro_yaw_deg = 40.0
+	await _tap(button)
+	_expect(
+		down and up and is_zero_approx(router._gyro_yaw_deg),
+		"recentre",
+		"the recentre is up only while the handset's motion is read, and a tap recentres the view"
+	)
+	router.use_gyro(false, false)
+	button.call("follow")
+	router._gyro_yaw_deg = 40.0
+	await _tap_at(_centre(button))
+	_expect(
+		not button.visible and is_equal_approx(router._gyro_yaw_deg, 40.0),
+		"recentre",
+		"switched off it is gone, and a tap where it was recentres nothing"
+	)
+	router._gyro_yaw_deg = 0.0
 
 
 ## The pause (`hud.gd`): the button and the meter's tap say so once each, by a

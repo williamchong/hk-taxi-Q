@@ -76,7 +76,11 @@ Phase 0–2
 - `P2-4` 🟡 `InputRouter` — touch drives four of six actions (`Q97`), the handbrake a pad beside the
   pedals (`Q291`), drawn as a bar (`Q292`); every `touch.tres` value is a desk pick; needs `P0-3b`.
   A look on every device (`Q320`) and the handset's motion as steering and as a look (`Q321`),
-  built 2026-12-20: owed a handset drive of all four switch combinations, the sensor signs on a
+  built 2026-12-20: the user's first iPhone drive found the engine hands iOS the sensors in the
+  portrait frame (a Godot bug since 4.6, corrected in the router, to be removed when the engine is
+  fixed) and the look left off centre; the return on every tick, RECENTRE and the two
+  sensitivities are `Q329`. Owed a handset drive of all four switch combinations again with
+  those, the sensor signs on a
   device, the flat-handset notice on the HUD, and a web build's sensors (the engine reads none).
   The first PLAY's setup page (`Q322`, built 2026-12-20) puts TILT in front of every new player
   on a phone's own build: the handset drive is owed before a store build, with a sight of the

@@ -308,6 +308,13 @@ func _gravity(roll_deg: float, tip_deg: float) -> Vector3:
 	return Vector3(sin(roll) * cos(tip), -cos(roll) * cos(tip), -sin(tip)) * G
 
 
+## A screen-frame reading as iOS hands it over, in the device's own frame,
+## for a handset held with its top to the player's right (`side` 1) or left
+## (-1): the screen's up is the device's right or left.
+func _in_device(reading: Vector3, side: int) -> Vector3:
+	return Vector3(-reading.y * side, reading.x * side, reading.z)
+
+
 ## A turn to the RIGHT about the screen's upright at `dps`, as a gyroscope
 ## reads it on a handset held level: by the right hand, negative about y.
 func _turning(dps: float) -> Vector3:
@@ -392,6 +399,46 @@ func _check_gyro_sums() -> void:
 		),
 		"gyro",
 		"a turn sums at look_gain, a still handset's view comes back, and it stops at look_max_deg"
+	)
+	# Never still (`Q329`): shaken at twice the dead band, the view comes back.
+	var shaken: float = 40.0
+	var shake_dps: float = _gyro.look_dead_dps * 2.0
+	for step: int in int(_gyro.look_return_s * 600.0):
+		shaken = _gyro.yaw_after(shaken, shake_dps if step % 2 == 0 else -shake_dps, 1.0, TICK)
+	_expect(
+		absf(shaken) <= shake_dps * _gyro.look_gain * TICK + 0.01,
+		"gyro",
+		"a handset shaken over the dead band still comes back to straight ahead (%.2f)" % shaken
+	)
+	var low: Resource = _gyro.tuned(ControlOptionsScript.SENSE_LOW, ControlOptionsScript.SENSE_LOW)
+	var high: Resource = _gyro.tuned(
+		ControlOptionsScript.SENSE_HIGH, ControlOptionsScript.SENSE_HIGH
+	)
+	_expect(
+		(
+			_gyro.tuned(ControlOptionsScript.NORMAL, ControlOptionsScript.NORMAL) == _gyro
+			and low.steer_lock_deg > _gyro.steer_lock_deg
+			and high.steer_lock_deg < _gyro.steer_lock_deg
+			and is_equal_approx(low.steer_lock_deg, _gyro.steer_lock_low_deg)
+			and is_equal_approx(high.steer_lock_deg, _gyro.steer_lock_high_deg)
+			and is_equal_approx(low.look_gain, _gyro.look_gain * _gyro.look_low_scale)
+			and is_equal_approx(high.look_gain, _gyro.look_gain * _gyro.look_high_scale)
+			and is_equal_approx(high.pitch_gain, _gyro.pitch_gain * _gyro.look_high_scale)
+			and _gyro.look_low_scale < 1.0
+			and _gyro.look_high_scale > 1.0
+			and is_equal_approx(low.look_max_deg, _gyro.look_max_deg)
+		),
+		"gyro",
+		"NORMAL is the table itself; LOW asks more roll and looks less far, HIGH the reverse"
+	)
+	_expect(
+		(
+			ControlOptionsScript.resolve_sense("HIGH", "low") == ControlOptionsScript.SENSE_HIGH
+			and ControlOptionsScript.resolve_sense("", "low") == ControlOptionsScript.SENSE_LOW
+			and ControlOptionsScript.resolve_sense("loud", "") == ControlOptionsScript.NORMAL
+		),
+		"gyro",
+		"a sensitivity is the flag's, else the saved pick, else NORMAL"
 	)
 	_expect(
 		(
@@ -486,6 +533,170 @@ func _check_gyro_steer() -> void:
 	)
 	_lift(FINGER_A, steer_home)
 	_router.use_gyro(false, false)
+	_check_device_frame()
+	_check_recentre()
+	_check_sense()
+
+
+## The recentre (`Q329`): however the handset is held is centre, for the view
+## and the wheel; the wheel's to a lock at most, and level again once the roll
+## is switched off. Its button's place takes no look drag while it is up.
+func _check_recentre() -> void:
+	var lock: float = _gyro.steer_lock_deg
+	_router.use_gyro(true, true)
+	Input.set_gyroscope(Vector3.ZERO)
+	Input.set_gravity(_gravity(20.0, 30.0))
+	_tick()
+	var steering: bool = _steer() > 0.0
+	_router._gyro_yaw_deg = 50.0
+	Input.set_gravity(_gravity(20.0, 10.0))
+	_tick()
+	var looking: bool = _router.look_yaw_deg > 1.0 and _router.look_pitch_deg > 0.0
+	_router.recentre_handset()
+	_tick()
+	_expect(
+		(
+			steering
+			and looking
+			and is_zero_approx(_steer())
+			and is_zero_approx(_router.look_yaw_deg)
+			and is_zero_approx(_router.look_pitch_deg)
+		),
+		"gyro",
+		"recentred, a rolled, turned and tipped hold steers nothing and looks straight and level"
+	)
+	Input.set_gravity(_gravity(20.0 + lock, 10.0))
+	_tick()
+	var right: bool = is_equal_approx(_steer(), 1.0)
+	Input.set_gravity(_gravity(20.0 - lock, 10.0))
+	_tick()
+	_expect(
+		right and is_equal_approx(_steer(), -1.0),
+		"gyro",
+		"and a lock's roll either side of that hold is full lock"
+	)
+	Input.set_gravity(_gravity(lock * 2.0, 10.0))
+	_tick()
+	_router.recentre_handset()
+	_tick()
+	_expect(
+		is_equal_approx(_steer(), 1.0),
+		"gyro",
+		"recentred two locks over, the centre moves one lock and no further"
+	)
+	_router.use_gyro(false, true)
+	_router.use_gyro(true, true)
+	Input.set_gravity(_gravity(0.0, 10.0))
+	_tick()
+	_expect(
+		is_zero_approx(_steer()),
+		"gyro",
+		"the roll switched off and on, level is the wheel's centre again"
+	)
+	# The button's place, stood on the taxi as the pause's stand-in is.
+	var taxi: Vector2 = _router.look_column().get_center()
+	var real_spot: Control = _router._recentre_spot
+	var spot := Control.new()
+	get_root().add_child(spot)
+	spot.position = taxi - Vector2(48.0, 48.0)
+	spot.size = Vector2(96.0, 96.0)
+	_router._recentre_spot = spot
+	_press(FINGER_C, taxi)
+	_move(FINGER_C, taxi + Vector2(_look.drag_travel_px * 0.5, 0.0))
+	var held_off: bool = is_zero_approx(_router.look_yaw_deg)
+	_lift(FINGER_C, taxi)
+	_router.use_gyro(false, false)
+	_press(FINGER_C, taxi)
+	_move(FINGER_C, taxi + Vector2(_look.drag_travel_px * 0.5, 0.0))
+	_expect(
+		held_off and _router.look_yaw_deg > 0.0,
+		"gyro",
+		"a finger on the recentre button does not look; with no motion read, the place is the drag's"
+	)
+	_lift(FINGER_C, taxi)
+	_router._recentre_spot = real_spot
+	spot.free()
+
+
+## The router at the player's sensitivities (`Q329`): HIGH's lock is full
+## lock, LOW's is NORMAL's roll short of it, and NORMAL is the table again.
+func _check_sense() -> void:
+	_router.use_gyro(true, false)
+	Input.set_gyroscope(Vector3.ZERO)
+	Input.set_gravity(_gravity(_gyro.steer_lock_high_deg, 30.0))
+	_tick()
+	var normal: float = _steer()
+	_router.tune_gyro(ControlOptionsScript.SENSE_HIGH, ControlOptionsScript.NORMAL)
+	_tick()
+	var high: float = _steer()
+	_router.tune_gyro(ControlOptionsScript.SENSE_LOW, ControlOptionsScript.NORMAL)
+	_tick()
+	var low: float = _steer()
+	_router.tune_gyro(ControlOptionsScript.NORMAL, ControlOptionsScript.NORMAL)
+	_tick()
+	_expect(
+		(
+			is_equal_approx(high, 1.0)
+			and low < normal
+			and normal < high
+			and is_equal_approx(_steer(), normal)
+		),
+		"gyro",
+		(
+			"one roll is full lock at HIGH, less at NORMAL and less again at LOW (%.2f, %.2f, %.2f)"
+			% [high, normal, low]
+		)
+	)
+	_router.use_gyro(false, false)
+
+
+## The router on an engine that gives the sensors in the device's own frame
+## (iOS, `Q321`): either landscape steers and looks as the screen's frame
+## does, and a roll past a quarter turn keeps its side.
+func _check_device_frame() -> void:
+	_router.read_device_frame(true)
+	_router.use_gyro(true, true)
+	for side: int in [1, -1]:
+		var held: String = "top to the %s" % ("right" if side == 1 else "left")
+		# Off and on: the look starts from straight ahead on each side.
+		_router.use_gyro(true, false)
+		_router.use_gyro(true, true)
+		Input.set_gyroscope(Vector3.ZERO)
+		Input.set_gravity(_in_device(_gravity(0.0, 30.0), side))
+		_tick()
+		_expect(
+			is_zero_approx(_steer()),
+			"gyro",
+			"device frame, %s: a level landscape hold steers nothing" % held
+		)
+		Input.set_gravity(_in_device(_gravity(_gyro.steer_lock_deg, 30.0), side))
+		_tick()
+		var right: bool = is_equal_approx(_steer(), 1.0)
+		Input.set_gravity(_in_device(_gravity(-_gyro.steer_lock_deg, 30.0), side))
+		_tick()
+		_expect(
+			right and is_equal_approx(_steer(), -1.0),
+			"gyro",
+			"device frame, %s: a clockwise roll is right lock and the other left" % held
+		)
+		Input.set_gravity(_in_device(_gravity(100.0, 30.0), side))
+		_tick()
+		_expect(
+			is_equal_approx(_steer(), 1.0),
+			"gyro",
+			"device frame, %s: rolled past a quarter turn the lock keeps its side" % held
+		)
+		Input.set_gravity(_in_device(_gravity(0.0, 30.0), side))
+		Input.set_gyroscope(_in_device(_turning(30.0), side))
+		_tick()
+		_expect(
+			_router.look_yaw_deg > 0.0 and is_zero_approx(_steer()),
+			"gyro",
+			"device frame, %s: a turn to the right looks right and steers nothing" % held
+		)
+	Input.set_gyroscope(Vector3.ZERO)
+	_router.use_gyro(false, false)
+	_router.read_device_frame(false)
 
 
 ## The router under a handset's turn and tip (`Q321`): alone, the thumbs steer
@@ -525,11 +736,11 @@ func _check_gyro_look() -> void:
 	Input.set_gyroscope(_turning(20.0))
 	for step: int in 30:
 		_tick()
+	# Summed and let back on each of the 30 ticks: a geometric sum.
+	var kept: float = exp(-TICK / _gyro.look_return_s)
+	var turned: float = 20.0 * _gyro.look_gain * TICK * (1.0 - pow(kept, 30.0)) / (1.0 - kept)
 	_expect(
-		(
-			absf(_router.look_yaw_deg - 20.0 * _gyro.look_gain * 0.5) < 0.01
-			and is_zero_approx(_steer())
-		),
+		absf(_router.look_yaw_deg - turned) < 0.01 and turned > 15.0 and is_zero_approx(_steer()),
 		"gyro",
 		"both on, a turn about the upright looks to the right at look_gain and steers nothing"
 	)
