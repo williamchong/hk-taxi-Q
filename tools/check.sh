@@ -69,7 +69,8 @@ VERIFY_TOOLS=(
 # tools above would skip them exactly where they are cheapest to run: CI builds
 # no region, so these are the only runtime contracts it can check at all.
 #
-# verify_hud is here for a sharper version of that reason: what it protects is
+# verify_hud (which also builds the Hud itself, and runs again under each HUD
+# flag after this list) is here for a sharper version of that reason: what it protects is
 # P2-4's future screen space, and P2-4 is exactly the kind of work that lands on
 # a branch where nobody has built a city.
 #
@@ -570,6 +571,24 @@ for tool in "${ALWAYS_TOOLS[@]}"; do
 	echo "==> $tool"
 	run_godot "$tool" --headless --path "$ROOT/game" --script "res://tools/$tool.gd"
 done
+
+# verify_hud's built HUD once more under each flag that changes what `Hud`
+# builds (Q319): one process reads one set of flags, so the touch table's HUD,
+# the plate without its map and the HUD that declines to exist each need a run.
+# The list is the tool's own FLAGGED, and a flagged run grades the built HUD alone.
+hud_flags="$(sed -n 's/^const FLAGGED: PackedStringArray = \[\(.*\)\]$/\1/p' "$ROOT/game/tools/verify_hud_built.gd" |
+	grep -o '"[^"]*"' | tr -d '"')"
+if [[ -z "$hud_flags" ]]; then
+	echo "==> verify_hud [flags]"
+	echo "  FAIL  verify_hud — read no FLAGGED out of game/tools/verify_hud_built.gd" >&2
+	failed=1
+fi
+while IFS= read -r flag; do
+	[[ -z "$flag" ]] && continue
+	echo "==> verify_hud [$flag]"
+	run_godot "verify_hud [$flag]" --headless --path "$ROOT/game" \
+		--script "res://tools/verify_hud.gd" -- "$flag"
+done <<<"$hud_flags"
 
 # Every shader, compiled on both renderers the game ships (Mobile, and
 # Compatibility for the web). 🔴 Not --headless: the dummy renderer accepts any

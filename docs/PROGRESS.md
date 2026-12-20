@@ -298,7 +298,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   140 → 48 kB, `start_menu.gd` 67 → 22 kB, `hud.gd` 59 → 13 kB. Owed: the user's read of
   `docs/RULES.md`; a handset look at the HUD and the menu in both languages; his call on the
   traffic tick's 4.6–4.9 % cost. `verify_hud` builds a `Hud` now: 14 of 14 mutations of its
-  painters fail it where 4 of 4 passed; the touch table's HUD and `--hud=off` are not held.
+  painters fail it where 4 of 4 passed, and `check.sh` runs it again under `--touch=on`,
+  `--minimap=off` and `--hud=off`.
 - `Q317` the thirteen verify tools that ended by hand end through `verify_tool.gd`
   (2026-12-19): one `_report`, no check changed, thirteen of thirteen caught an injected failure.
 - `Q316` the largest stage, grader and test files split by verbatim moves (2026-12-19): eleven new

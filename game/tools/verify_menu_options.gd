@@ -631,13 +631,8 @@ func _check_touch_focus() -> void:
 	)
 
 	var first: Button = menu._first[pages.DISPLAY]
-	for pressed: bool in [true, false]:
-		var down := InputEventKey.new()
-		down.keycode = KEY_DOWN
-		down.physical_keycode = KEY_DOWN
-		down.pressed = pressed
-		root.push_input(down)
-		await process_frame
+	await _key(KEY_DOWN, true)
+	await _key(KEY_DOWN, false)
 	_expect(
 		root.gui_get_focus_owner() == first,
 		"touch",
@@ -651,13 +646,8 @@ func _check_touch_focus() -> void:
 		"touch",
 		"a finger again, and BACK's page lights none"
 	)
-	var escape := InputEventKey.new()
-	escape.keycode = KEY_ESCAPE
-	escape.physical_keycode = KEY_ESCAPE
-	escape.pressed = true
-	root.push_input(escape)
-	await process_frame
-	await process_frame
+	await _key(KEY_ESCAPE, true)
+	await _key(KEY_ESCAPE, false)
 	_expect(
 		menu._page == pages.HOME,
 		"touch",

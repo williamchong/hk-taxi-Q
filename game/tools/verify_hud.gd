@@ -1,6 +1,8 @@
 extends "res://tools/verify_hud_built.gd"
 
 ## The HUD's two contracts: the touch reservation, and the street stabiliser (`P3-24`).
+## And the HUD itself, built and painted, in `verify_hud_built.gd` (`Q319`),
+## which `check.sh` runs again under each of that part's `FLAGGED`.
 ##
 ## ⚠️ **Runs without a built region**, like `verify_beam_budget.gd` and
 ## `verify_mesh_contract.gd`: the layout is committed tuning and the tracker is
@@ -83,17 +85,20 @@ func _init() -> void:
 		_fail("tuning", "wrong_way.tres or street_tracker.tres did not load as its profile")
 		quit(1)
 		return
-	_check_layout()
-	_check_style()
-	_check_bar()
-	_check_digits()
-	_check_dial()
-	_check_plate_tuning()
-	_check_tracker()
-	_check_wrong_way()
-	_check_minimap()
-	_check_fare_face()
-	_check_guide()
+	# A run `check.sh` hands a HUD flag grades the built HUD under it and
+	# nothing else: the tables were graded by the run with none.
+	if not _flagged():
+		_check_layout()
+		_check_style()
+		_check_bar()
+		_check_digits()
+		_check_dial()
+		_check_plate_tuning()
+		_check_tracker()
+		_check_wrong_way()
+		_check_minimap()
+		_check_fare_face()
+		_check_guide()
 
 	# The built HUD needs the tree and its frames, so it runs deferred and ends
 	# the run; the watchdog is for an abort inside it (`verify_tool.gd`).

@@ -136,6 +136,16 @@ func _touch_at(at: Vector2) -> void:
 	await process_frame
 
 
+## One key, down or up, through the root as a keyboard's comes.
+func _key(keycode: Key, pressed: bool) -> void:
+	var key := InputEventKey.new()
+	key.keycode = keycode
+	key.physical_keycode = keycode
+	key.pressed = pressed
+	root.push_input(key)
+	await process_frame
+
+
 ## The pointer moved to `at` by `device`: a mouse's own, or a finger's emulated.
 func _point_at(at: Vector2, device: int = 0) -> void:
 	var motion := InputEventMouseMotion.new()

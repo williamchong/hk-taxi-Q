@@ -15,9 +15,11 @@
 ## processing off, so every sample rate and dwell is counted and none is waited
 ## for.
 ##
-## ⚠️ Not held here, because one process reads one set of flags: the touch
-## table's HUD (`--touch=on`), `--hud=off` and `--minimap=off`. The language
-## is whichever this machine picks, and the checks read it.
+## ⚠️ One process reads one set of flags, so `check.sh` runs the tool again
+## under each flag that changes what is built — `FLAGGED` — and such a run
+## grades the built HUD alone: the touch table's HUD with the thumbs' sticks,
+## `--minimap=off`'s plate standing alone, and `--hud=off` building nothing.
+## The language is whichever this machine picks, and the checks read it.
 extends "res://tools/verify_hud_faces.gd"
 
 ## 🔴 Loaded when the run reaches it, never `preload`ed, and `Hud` is never
@@ -35,6 +37,7 @@ const ShiftProfileScript = preload("res://scripts/world/shift_profile.gd")
 const FareProfileScript = preload("res://scripts/fares/fare_profile.gd")
 const LocaleScript = preload("res://scripts/core/locale.gd")
 const DialScript = preload("res://scripts/ui/speed_dial.gd")
+const CmdlineScript = preload("res://scripts/core/cmdline.gd")
 
 ## The two streets, 200 m apart so neither is in reach from the other: one
 ## two-way, one one-way along +x.
@@ -43,6 +46,8 @@ const ONE_WAY_Z: float = 200.0
 const TWO_WAY: PackedStringArray = ["HENNESSY ROAD", "軒尼詩道"]
 const ONE_WAY: PackedStringArray = ["LOCKHART ROAD", "駱克道"]
 const LANE_M: float = 3.5
+## The flags `check.sh` hands a second run, one each: the HUD's own.
+const FLAGGED: PackedStringArray = ["--touch=on", "--minimap=off", "--hud=off"]
 const ALONG: Vector3 = Vector3(1.0, 0.0, 0.0)
 ## Over the shipped `wrong_way.tres` `min_kph`, in m/s.
 const PACE: float = 10.0
@@ -104,9 +109,23 @@ func _check_built() -> void:
 	hud.vehicle = car
 	root.add_child(hud)
 	await process_frame
+	await _check_built_hud(hud, car)
+	if is_instance_valid(hud):
+		hud.queue_free()
+	car.queue_free()
+	await process_frame
+	_finish("verify_hud")
+
+
+## Every check on the HUD `_check_built` stood up, which frees it after.
+func _check_built_hud(hud: Variant, car: StubCar) -> void:
+	if CmdlineScript.off(_constant(HUD_PATH, "HUD_ARG")):
+		# `_ready` declined and freed it: gone a frame on, with no frame's
+		# processing run on a HUD that built nothing.
+		await process_frame
+		_expect(not is_instance_valid(hud), "built", "--hud=off builds no HUD and leaves none")
+		return
 	if not _expect_built(hud):
-		car.queue_free()
-		_finish("verify_hud")
 		return
 	hud.set_process(false)
 	hud.set_physics_process(false)
@@ -118,11 +137,6 @@ func _check_built() -> void:
 	_check_built_clock(hud, safe)
 	_check_built_fares(hud, safe)
 	await _check_built_pause(hud, safe)
-
-	hud.queue_free()
-	car.queue_free()
-	await process_frame
-	_finish("verify_hud")
 
 
 static func _street(id: int, z_m: float, direction: String, names: PackedStringArray) -> Dictionary:
@@ -137,6 +151,14 @@ static func _street(id: int, z_m: float, direction: String, names: PackedStringA
 	}
 
 
+## Whether `check.sh` handed this run one of `FLAGGED`.
+static func _flagged() -> bool:
+	for flag: String in FLAGGED:
+		if CmdlineScript.has(flag):
+			return true
+	return false
+
+
 ## The HUD's own clock, advanced by hand: `seconds` in steps of `step_s`.
 func _run(hud: Variant, seconds: float, step_s: float = 0.05) -> void:
 	for step: int in roundi(seconds / step_s):
@@ -144,7 +166,7 @@ func _run(hud: Variant, seconds: float, step_s: float = 0.05) -> void:
 		hud._process(step_s)
 
 
-func _put(car: Node3D, z_m: float, facing: Vector3, speed_mps: float) -> void:
+func _put(car: StubCar, z_m: float, facing: Vector3, speed_mps: float) -> void:
 	car.global_transform = Transform3D(Basis.looking_at(facing, Vector3.UP), Vector3(0.0, 0.0, z_m))
 	car.linear_velocity = facing * speed_mps
 	car.speed_kph = speed_mps * 3.6
@@ -194,17 +216,38 @@ func _expect_built(hud: Variant) -> bool:
 	_expect(
 		hidden == reserved.size(), "built", "the %d reserved slots draw nothing" % reserved.size()
 	)
+	var mapped: bool = not CmdlineScript.off(_constant(HUD_PATH, "MINIMAP_ARG"))
 	var map: Control = safe.get_node_or_null("Minimap")
+	var plate: Control = safe.get_node_or_null("StreetPlate")
 	_expect(
-		map != null and safe.get_node_or_null("StreetPlate") == null,
+		(map != null) == mapped and (plate != null) != mapped,
 		"built",
-		"with streets there is a map, and the street's name is in its strip"
+		(
+			"with streets there is a map, the street's name in its strip"
+			if mapped
+			else "--minimap=off draws no map, and the street's name on a plate of its own"
+		)
 	)
-	return missing.is_empty() and map != null
+	var touch: bool = HudLayoutScript.is_touch()
+	_expect(
+		(
+			(safe.get_node_or_null("TouchSticks") != null) == touch
+			and (
+				layout.resource_path
+				== (HudLayoutScript.TOUCH_PATH if touch else HudLayoutScript.PATH)
+			)
+		),
+		"built",
+		(
+			"%s, on its own table"
+			% ("a touch screen draws the thumbs' sticks" if touch else "a desk draws no sticks")
+		)
+	)
+	return missing.is_empty() and (map != null) == mapped
 
 
 ## The dashboard (`hud_drive.gd`): the numerals, the needle and the bar.
-func _check_built_speed(hud: Variant, safe: Control, car: Node3D) -> void:
+func _check_built_speed(hud: Variant, safe: Control, car: StubCar) -> void:
 	var value: Label = safe.get_node("Speed").find_child("Value", true, false)
 	var dial: Control = safe.get_node("Speed/Dial")
 	var bar: AccentBar = safe.get_node("Speed")
@@ -253,8 +296,9 @@ func _check_built_speed(hud: Variant, safe: Control, car: Node3D) -> void:
 
 ## The street plate (`hud_street.gd`): both names written, one shown, and the
 ## tracker's dwell reaching the glass.
-func _check_built_street(hud: Variant, safe: Control, car: Node3D) -> void:
-	var strip: Control = (safe.get_node("Minimap") as Minimap).strip
+func _check_built_street(hud: Variant, safe: Control, car: StubCar) -> void:
+	var map: Minimap = safe.get_node_or_null("Minimap")
+	var strip: Control = map.strip if map != null else safe.get_node("StreetPlate")
 	var english: Label = strip.find_child("English", true, false)
 	var chinese: Label = strip.find_child("Chinese", true, false)
 	var in_chinese: bool = LocaleScript.language() == LocaleScript.CHINESE
@@ -293,7 +337,7 @@ func _check_built_street(hud: Variant, safe: Control, car: Node3D) -> void:
 
 ## The wrong-way sign (`hud_street.gd`): raised by the monitor, blinking, and
 ## stood down when the car is gone.
-func _check_built_wrong_way(hud: Variant, safe: Control, car: Node3D) -> void:
+func _check_built_wrong_way(hud: Variant, safe: Control, car: StubCar) -> void:
 	var sign: Control = safe.get_node("WrongWay")
 	var style: HudStyle = hud._style
 	var raise_s: float = hud._wrong_way.raise_s
