@@ -1,4 +1,4 @@
-extends "res://tools/verify_hud_faces.gd"
+extends "res://tools/verify_hud_built.gd"
 
 ## The HUD's two contracts: the touch reservation, and the street stabiliser (`P3-24`).
 ##
@@ -95,7 +95,10 @@ func _init() -> void:
 	_check_fare_face()
 	_check_guide()
 
-	_finish("verify_hud")
+	# The built HUD needs the tree and its frames, so it runs deferred and ends
+	# the run; the watchdog is for an abort inside it (`verify_tool.gd`).
+	_check_built.call_deferred()
+	_start_watchdog.call_deferred("verify_hud", 60.0)
 
 
 # ---------------------------------------------------------------- layout ----
