@@ -172,7 +172,8 @@ uniform float lamp_emission : hint_range(0.0, 8.0) = 1.6;
 // + 16 * right + 32 * for hire`, small integers a half float carries exactly. A switched-off
 // parked car writes 0 or 1 and every circuit stays dark — the difference the
 // user asked to see (2026-10-29). Left and right are the indicators (`P3-3f`), both at once a
-// stopping car's hazards; they flash at `traffic_blink_hz` for
+// stopping car's hazards, which a stopped parked vehicle writes with running
+// (`Q325`); they flash at `traffic_blink_hz` for
 // `traffic_blink_duty` of each beat, each instance on its own phase.
 // Running: the head lamps at `traffic_day_lamps` by day, full at night, and the
 // brake lens at `traffic_tail_lit` scaled by the night, and a tram's side lamps

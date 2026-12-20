@@ -19,7 +19,9 @@ extends RefCounted
 const MATERIAL_PATH: String = "res://tuning/vehicle_body.tres"
 ## The indicators' bits in `INSTANCE_CUSTOM.a` (`vehicle_body.gdshader`'s
 ## `winking`): the one spelling the traffic, the parked layer and the verify
-## tools read.
+## tools read. `LAMP_RUNNING` is the shader's `running`: the head lamps and, at
+## night, the tails.
+const LAMP_RUNNING: int = 2
 const LAMP_BRAKE: int = 4
 const LAMP_LEFT: int = 8
 const LAMP_RIGHT: int = 16

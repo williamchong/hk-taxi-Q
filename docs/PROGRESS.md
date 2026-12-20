@@ -193,6 +193,8 @@ Phase 3 — `B1`, `B3`, `B4`
 - `P3-2a` 🟡 Near miss, parked and moving (`Q161`, `Q175`).
 - `P3-71`–`P3-73`, `P3-75` 🟡 Parked roster — finding: the fill's lane-room bar does not count a bay
   on the far kerb.
+  A vehicle stopped on its hazards runs its head lamps and tails as a moving car does (`Q325`,
+  2026-12-20); night frames before and after on Wan Chai's e584 lay-by, no handset frame.
 - `P3-4` 🟡 Trams — owed: the handset's cost. Push on impact (`Q180`) 🟡.
 - `P3-8` 🟡 Taxis in the traffic — owed: minibus behaviour.
 - `P3-78` 🟡 Routed buses and green minibuses — owed: the frame cost.

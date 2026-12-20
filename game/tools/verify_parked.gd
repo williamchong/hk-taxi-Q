@@ -356,7 +356,12 @@ func _check_roster() -> void:
 			ParkedLayerScript.datum_of(worn, "layby", hazards)
 			== Color(worn.r, worn.g, worn.b, 1.0 + ParkedLayerScript.HAZARD_BITS)
 		),
-		"a stopping car keeps its livery and lights both indicators (a = 1 + both indicator bits)"
+		"a stopping car keeps its livery and lights both indicators (a = 1 + the hazards' bits)"
+	)
+	# The literal, not the constant: 2 running, 8 and 16 the indicators (`Q325`).
+	_holds(
+		ParkedLayerScript.HAZARD_BITS == 26.0,
+		"a stopping car runs its head lamps and tails with both indicators (2 + 8 + 16)"
 	)
 	_holds(
 		(

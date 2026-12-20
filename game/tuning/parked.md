@@ -41,7 +41,9 @@ colour. sRGB, painted by `vehicle_body.gdshader` over the vertices `make_parked.
 ## `hazard_sources = ["layby", "frontage"]`
 
 Which placement sources stand with hazards flashing (`P3-3f`), at the taxi's beat
-(`vehicle_lamps.tres`). A lay-by is for stopping, and a `frontage` van or coach is loading. Not
+(`vehicle_lamps.tres`), and with the head lamps and tails a moving car shows (`Q325`): half by day,
+full at night, the tails at night only. Without them a stopped van at night was a parked car
+between two winks. A lay-by is for stopping, and a `frontage` van or coach is loading. Not
 `stop` or `stand` (the stop and rank licence the wait), not `bay` or `fill` (parked, switched off).
 
 ## `masses_kg`

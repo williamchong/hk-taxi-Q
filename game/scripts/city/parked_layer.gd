@@ -31,10 +31,13 @@ const GeneratedPlacements = preload("res://scripts/city/generated_placements.gd"
 const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
 const ParkedRoster = preload("res://scripts/city/parked_roster.gd")
 const PropBatch = preload("res://scripts/city/prop_batch.gd")
-## Both indicators in `vehicle_body.gdshader`'s `INSTANCE_CUSTOM.a`: 8 left
-## and 16 right, `TrafficSystem.lamp_bits`' hazards. No running bit: the head
-## lamps and tails stay dark.
-const HAZARD_BITS: float = VehicleBodyBatch.LAMP_LEFT + VehicleBodyBatch.LAMP_RIGHT
+## A stopped vehicle in `vehicle_body.gdshader`'s `INSTANCE_CUSTOM.a`: both
+## indicators, 8 left and 16 right, `TrafficSystem.lamp_bits`' hazards, and the
+## running bit, so its head lamps and tails burn as a moving car's do (`Q325`)
+## and at night it is told from a parked car between two winks.
+const HAZARD_BITS: float = (
+	VehicleBodyBatch.LAMP_RUNNING + VehicleBodyBatch.LAMP_LEFT + VehicleBodyBatch.LAMP_RIGHT
+)
 
 ## The document's name in a region's bundle. Mirrors `PARKED_PLACEMENTS_NAME`
 ## in `etl/pipeline/parked.py`.
@@ -324,7 +327,7 @@ func _build(cell: Cell) -> bool:
 		# Custom data only where something reads it — a kind with a palette, a
 		# vehicle with its hazards on; the rest read zero, the authored colour
 		# with every lamp dark. `a` is `vehicle_body.gdshader`'s bits: the
-		# livery's alpha, then both indicators.
+		# livery's alpha, then the running bit and both indicators.
 		var worn := PackedColorArray()
 		var wears: bool = (
 			_profile.liveries.has(mesh_name)
@@ -392,7 +395,8 @@ func edge_of(index: int) -> int:
 
 
 ## The instance datum a placement wears: its livery (alpha 1 when drawn), with
-## both indicators added to `a` when its source stands on its hazards.
+## the running bit and both indicators added to `a` when its source stands on
+## its hazards.
 static func datum_of(livery: Color, source: String, hazard_sources: PackedStringArray) -> Color:
 	var datum: Color = livery
 	if source in hazard_sources:

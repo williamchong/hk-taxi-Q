@@ -109,7 +109,8 @@ a forced reimport first) and the throttle route's `prims`.
   box is its collider, the raised pole in it (5.17 m); no cream band, hidden trucks (`Q166`).
 - Lenses: `taillamp_{side}_brake`, `headlamp_{side}`, `indicator_{side}` /
   `taillamp_{side}_indicator`; a parked car writes 0. `parked.tres`' `hazard_sources` wink both
-  indicators — by source, never by kind.
+  indicators and run the head lamps and tails as a moving car's (`Q325`) — by source, never by
+  kind. No beam on the road (`Q213`).
 - A new cabin marker is four places: `make_vehicle.py`, the importer's `VEHICLE`, the shader,
   `verify_parked`'s `LIT_CABINS`. The sky's streak (`GLINT`) is on glass only.
 - **A colour that means something is never a livery** (`Q167`): the taxi, bus and tram carry none;

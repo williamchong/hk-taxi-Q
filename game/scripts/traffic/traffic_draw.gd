@@ -29,7 +29,10 @@ static func drawn_pose(car: TrafficSystem.Car) -> Transform3D:
 ## indicator and 16 for the right — `wink` 1 left, -1 right, `HAZARDS` both,
 ## the stopping parked car's (`P3-3f`). 0 is a switched-off car.
 static func lamp_bits(running: bool, braking: bool, wink: int = 0) -> int:
-	var bits: int = (2 if running else 0) + (TrafficSystem.LAMP_BRAKE if running and braking else 0)
+	var bits: int = (
+		(VehicleBodyBatch.LAMP_RUNNING if running else 0)
+		+ (TrafficSystem.LAMP_BRAKE if running and braking else 0)
+	)
 	if wink == TrafficSystem.WINK_LEFT or wink == TrafficSystem.HAZARDS:
 		bits += TrafficSystem.LAMP_LEFT
 	if wink == TrafficSystem.WINK_RIGHT or wink == TrafficSystem.HAZARDS:
