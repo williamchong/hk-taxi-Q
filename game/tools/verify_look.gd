@@ -75,8 +75,15 @@ func _run() -> void:
 	_check_mouse()
 	await _check_look_pause()
 	_check_gyro_sums()
+	# The roll's checks with the roll steering, then the turn's with the turn
+	# (`Q330`): one key of the table, put back as it shipped.
+	var by_turn: bool = _gyro.steer_by_turn
+	_gyro.steer_by_turn = false
 	_check_gyro_steer()
 	await _check_gyro_look()
+	_gyro.steer_by_turn = true
+	_check_turn_steer()
+	_gyro.steer_by_turn = by_turn
 	await _check_camera()
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
@@ -421,6 +428,10 @@ func _check_gyro_sums() -> void:
 			and high.steer_lock_deg < _gyro.steer_lock_deg
 			and is_equal_approx(low.steer_lock_deg, _gyro.steer_lock_low_deg)
 			and is_equal_approx(high.steer_lock_deg, _gyro.steer_lock_high_deg)
+			and is_equal_approx(low.steer_turn_lock_deg, _gyro.steer_turn_lock_low_deg)
+			and is_equal_approx(high.steer_turn_lock_deg, _gyro.steer_turn_lock_high_deg)
+			and _gyro.steer_turn_lock_low_deg > _gyro.steer_turn_lock_deg
+			and _gyro.steer_turn_lock_high_deg < _gyro.steer_turn_lock_deg
 			and is_equal_approx(low.look_gain, _gyro.look_gain * _gyro.look_low_scale)
 			and is_equal_approx(high.look_gain, _gyro.look_gain * _gyro.look_high_scale)
 			and is_equal_approx(high.pitch_gain, _gyro.pitch_gain * _gyro.look_high_scale)
@@ -451,6 +462,124 @@ func _check_gyro_sums() -> void:
 		"gyro",
 		"a flag beats the pick, and a saved pick is off on a device with no sensor"
 	)
+
+
+## The router under a handset's turn where the turn steers (`Q330`): the
+## look's own motion, summed degree for degree to the lock and held, alone or
+## with the look on, at each sensitivity and in either frame.
+func _check_turn_steer() -> void:
+	var lock: float = _gyro.steer_turn_lock_deg
+	var once: float = _gyro.steer_turn_after(0.0, 30.0, 1.0, 0.1)
+	_expect(
+		(
+			absf(once - 3.0) < 0.001
+			and is_zero_approx(_gyro.steer_turn_after(0.0, _gyro.steer_turn_dead_dps, 1.0, 1.0))
+			and is_equal_approx(_gyro.steer_turn_after(0.0, 9000.0, 1.0, 1.0), lock)
+			and is_equal_approx(_gyro.steer_turn_after(0.0, -9000.0, 1.0, 1.0), -lock)
+			and _gyro.steer_turn_after(lock, 0.0, 1.0, 1.0) > lock * 0.9
+			and (
+				absf(_gyro.steer_turn_after(lock, 0.0, 1.0, _gyro.steer_turn_return_s * 10.0))
+				< 0.01
+			)
+		),
+		"gyro",
+		"the steering's turn sums a degree for a degree, stops at the lock, and is held a second"
+	)
+	_router.use_gyro(true, false)
+	Input.set_gravity(_gravity(0.0, 30.0))
+	Input.set_gyroscope(_turning(lock * 1.2 / 0.5))
+	for step: int in 30:
+		_tick()
+	_expect(
+		is_equal_approx(_steer(), 1.0) and not _router.steer_from_keys,
+		"gyro",
+		"the turn steering, a turn to the right past steer_turn_lock_deg is full right lock"
+	)
+	_expect(
+		is_zero_approx(_router.look_yaw_deg) and is_zero_approx(_router.look_pitch_deg),
+		"gyro",
+		"and with the look off it moves no view"
+	)
+	Input.set_gyroscope(Vector3.ZERO)
+	for step: int in 60:
+		_tick()
+	_expect(_steer() > 0.9, "gyro", "held still for a second, the bend is held (%.2f)" % _steer())
+	Input.set_gravity(_gravity(_gyro.steer_lock_deg, 30.0))
+	_tick()
+	_expect(_steer() > 0.9 and _steer() < 1.0, "gyro", "and a roll moves the wheel nowhere")
+	Input.set_gravity(_gravity(0.0, 30.0))
+	Input.set_gyroscope(_turning(-lock * 2.4 / 0.5))
+	for step: int in 30:
+		_tick()
+	_expect(is_equal_approx(_steer(), -1.0), "gyro", "turned back and on to the left, full left")
+	Input.set_gyroscope(Vector3.ZERO)
+	_router.recentre_handset()
+	_tick()
+	_expect(is_zero_approx(_steer()), "gyro", "recentred, the present hold is the wheel's centre")
+	_router._gyro_turn_deg = lock
+	_router.use_gyro(false, false)
+	_router.use_gyro(true, true)
+	_tick()
+	_expect(is_zero_approx(_steer()), "gyro", "switched off and on, the wheel starts at centre")
+	Input.set_gyroscope(_turning(20.0))
+	for step: int in 30:
+		_tick()
+	_expect(
+		_steer() > 0.3 and _router.look_yaw_deg > 15.0,
+		"gyro",
+		(
+			"both on, one turn to the right steers right and looks right (%.2f, %.1f)"
+			% [_steer(), _router.look_yaw_deg]
+		)
+	)
+	Input.set_gyroscope(Vector3.ZERO)
+	for step: int in int(_gyro.look_return_s * 600.0):
+		_tick()
+	_expect(
+		_steer() > 0.2 and absf(_router.look_yaw_deg) < 0.01,
+		"gyro",
+		"held there, the view comes back and the wheel does not"
+	)
+	# The sensitivities: one summed turn at each.
+	_router.use_gyro(true, false)
+	_router._gyro_turn_deg = _gyro.steer_turn_lock_high_deg
+	_tick()
+	var normal: float = _steer()
+	_router.tune_gyro(ControlOptionsScript.SENSE_HIGH, ControlOptionsScript.NORMAL)
+	_tick()
+	var high: float = _steer()
+	_router.tune_gyro(ControlOptionsScript.SENSE_LOW, ControlOptionsScript.NORMAL)
+	_tick()
+	var low: float = _steer()
+	_router.tune_gyro(ControlOptionsScript.NORMAL, ControlOptionsScript.NORMAL)
+	_expect(
+		high > 0.99 and low < normal and normal < high,
+		"gyro",
+		(
+			"one turn is full lock at HIGH, less at NORMAL and less again at LOW (%.2f, %.2f, %.2f)"
+			% [high, normal, low]
+		)
+	)
+	# The device's own frame (iOS): a turn is a turn in either landscape.
+	_router.read_device_frame(true)
+	for side: int in [1, -1]:
+		_router.use_gyro(false, false)
+		_router.use_gyro(true, false)
+		Input.set_gravity(_in_device(_gravity(0.0, 30.0), side))
+		Input.set_gyroscope(_in_device(_turning(lock * 1.2 / 0.5), side))
+		for step: int in 30:
+			_tick()
+		_expect(
+			is_equal_approx(_steer(), 1.0),
+			"gyro",
+			(
+				"device frame, top to the %s: a turn to the right is right lock"
+				% ("right" if side == 1 else "left")
+			)
+		)
+	Input.set_gyroscope(Vector3.ZERO)
+	_router.use_gyro(false, false)
+	_router.read_device_frame(false)
 
 
 ## The router under a handset's roll (`Q321`), fed through the engine's own

@@ -21,8 +21,9 @@ extends Node
 ## between the zones, looks round, and down for `look_back` (`Q320`). `horn`
 ## has no touch home yet (`Q178`): the handset prices the gesture.
 ##
-## **And the handset's own motion, where the player asks** (`Q321`): its roll
-## steers and its turn and tip look, each switched on its own
+## **And the handset's own motion, where the player asks** (`Q321`): its turn
+## steers (`Q330`; its roll where `gyro.tres` says so) and its turn and tip
+## look, each switched on its own
 ## (`ControlOptions.gyro_steer`, `gyro_look`). The sensors are read here, as
 ## every raw input is.
 
@@ -265,6 +266,9 @@ var _gyro_rest_known: bool = false
 ## level until the player recentres on another (`recentre_handset`, `Q329`).
 var _gyro_roll_deg: float = 0.0
 var _gyro_zero_deg: float = 0.0
+## The handset's turn as the steering reads it (`GyroProfile.steer_by_turn`,
+## `Q330`): summed on its own, apart from the look's, and held.
+var _gyro_turn_deg: float = 0.0
 ## Whether the engine hands the sensors over in the device's own frame, not
 ## the screen's as it is held: Godot 4.8 on iOS, which asks a window its app
 ## delegate never holds for the screen's turn (`Q321`). And the landscape the
@@ -307,8 +311,9 @@ func _notification(what: int) -> void:
 	_key_steer = 0.0
 	_wheel = 0.0
 	# The handset was moved to read the menu: the drive resumes looking ahead,
-	# level at however it is held then.
+	# level at however it is held then, and the wheel at centre on that hold.
 	_forget_handset_look()
+	_gyro_turn_deg = 0.0
 
 
 ## Resolve the two touch zones onto the real screen, as Controls.
@@ -494,7 +499,7 @@ func _release_look() -> void:
 	_look_behind = false
 
 
-## Whether the handset's roll steers and whether its turn and tip look
+## Whether the handset steers and whether its turn and tip look
 ## (`Q321`), the player's two picks as `refresh_options` reads them. Neither
 ## without the table.
 func use_gyro(steers: bool, looks: bool) -> void:
@@ -508,8 +513,10 @@ func use_gyro(steers: bool, looks: bool) -> void:
 	if looks != _gyro_looks:
 		_forget_handset_look()
 	if not steers:
-		# Level is the wheel's centre again when the roll next steers.
+		# Level is the wheel's centre again when the roll next steers, and
+		# the hold it is switched on in when the turn does.
 		_gyro_zero_deg = 0.0
+		_gyro_turn_deg = 0.0
 	_gyro_steers = steers
 	_gyro_looks = looks
 
@@ -521,13 +528,16 @@ func tune_gyro(steer_sense: String, look_sense: String) -> void:
 		return
 	_gyro = _gyro_table.tuned(steer_sense, look_sense)
 	_gyro_zero_deg = clampf(_gyro_zero_deg, -_gyro.steer_lock_deg, _gyro.steer_lock_deg)
+	_gyro_turn_deg = clampf(_gyro_turn_deg, -_gyro.steer_turn_lock_deg, _gyro.steer_turn_lock_deg)
 
 
 ## However the handset is held now is centre (`Q329`, the user's ask): the
 ## view straight ahead and level at the next sample, and, where the roll
 ## steers, the present roll the wheel's centre, to a lock's worth at most.
+## Where the turn steers, its sum is dropped: the present hold is the centre.
 func recentre_handset() -> void:
 	_forget_handset_look()
+	_gyro_turn_deg = 0.0
 	if _gyro_steers:
 		_gyro_zero_deg = clampf(_gyro_roll_deg, -_gyro.steer_lock_deg, _gyro.steer_lock_deg)
 
@@ -553,7 +563,7 @@ func read_device_frame(device: bool) -> void:
 	_gyro_side = 0
 
 
-## Whether the handset's roll is steering (`Q321`): the sticks then draw no
+## Whether the handset is steering (`Q321`): the sticks then draw no
 ## steering control, since the zone takes no thumb.
 func gyro_steers() -> bool:
 	return _gyro_steers
@@ -997,11 +1007,16 @@ func _physics_process(delta: float) -> void:
 			rate = GyroProfile.to_screen(rate, _gyro_side)
 		moved = _gyro.motion(gravity, rate)
 		_gyro_roll_deg = moved.x
+	# The turn the steering reads is summed on every tick it is on, a key held
+	# or not, so the wheel is where the handset is when the key lifts (`Q330`).
+	if _gyro_steers and _gyro.steer_by_turn and moved != Vector4.ZERO:
+		_gyro_turn_deg = _gyro.steer_turn_after(_gyro_turn_deg, moved.y, moved.w, delta)
 	# The handset steers where nothing else is: a held key or a stick pushed
 	# over still has the wheel (`Q321`). As it reads, like a stick: `steer_for`
 	# shapes a key and slews a thumb, and this is neither.
 	if _gyro_steers and is_zero_approx(steer):
-		steer = _gyro.steer_from(wrapf(moved.x - _gyro_zero_deg, -180.0, 180.0), moved.w)
+		var roll_deg: float = wrapf(moved.x - _gyro_zero_deg, -180.0, 180.0)
+		steer = _gyro.steer_from(_gyro_turn_deg if _gyro.steer_by_turn else roll_deg, moved.w)
 		steer_from_keys = false
 		steer_from_thumb = false
 
@@ -1043,7 +1058,9 @@ func _sample_look(moved: Vector4, delta: float) -> void:
 		# All zeros is a tick with no gravity read (`GyroProfile.motion`): the
 		# look stays where the last sample left it, and no rest is learned from it.
 		# The turn is summed and the tip is read against a rest: `motion` has
-		# both square to the roll, so the wheel turns neither (`Q321`).
+		# both square to the roll, so a rolled wheel turns neither (`Q321`).
+		# Where the turn steers too, this sum is the glance and that one the
+		# wheel (`Q330`).
 		_gyro_yaw_deg = _gyro.yaw_after(_gyro_yaw_deg, moved.y, moved.w, delta)
 		if not _gyro_rest_known:
 			_gyro_rest_deg = moved.z

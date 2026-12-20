@@ -4,10 +4,12 @@ extends Resource
 ##
 ## Three motions, each about its own axis of the screen, so none moves another:
 ##
-##   * ROLL, the handset turned like a steering wheel, steers. Read from
-##     gravity, so it is absolute: no drift, nothing to recentre.
+##   * ROLL, the handset turned like a steering wheel, steers where
+##     `steer_by_turn` is off. Read from gravity, so it is absolute: no drift.
 ##   * A TURN about the screen's own upright looks left and right. Read from
-##     the gyroscope's rate, summed, and let back to centre while still.
+##     the gyroscope's rate, summed, and let back to centre on every tick.
+##     Where `steer_by_turn` is on it steers too (`Q330`), on a sum of its own
+##     that is held and not let back, so one motion is both.
 ##   * A TIP of the top edge towards or away looks up and down. Read from
 ##     gravity against a resting angle learned slowly, so each hold is level.
 ##
@@ -23,15 +25,32 @@ const PATH: String = "res://tuning/gyro.tres"
 
 ## The roll that is full lock.
 @export_range(5.0, 90.0, 1.0, "suffix:°") var steer_lock_deg: float
-## Roll under this steers nothing: hands are never level.
+## Roll under this steers nothing: hands are never level. And a summed turn
+## under it, where the turn steers.
 @export_range(0.0, 20.0, 0.5, "suffix:°") var steer_dead_deg: float
-## The steering is the roll's share of the lock to this power; 1 is linear.
+## The steering is the roll's share of the lock, or the turn's, to this power;
+## 1 is linear.
 @export_range(1.0, 4.0, 0.1) var steer_curve: float
 ## A screen lying nearer flat than this has no roll to read: the steering and
 ## the left-right look are nothing there, and come in over `flat_fade_deg`
 ## above it.
 @export_range(0.0, 60.0, 1.0, "suffix:°") var flat_deg: float
 @export_range(1.0, 60.0, 1.0, "suffix:°") var flat_fade_deg: float
+
+@export_group("Steer by turn")
+
+## Whether the steering reads the TURN about the screen's upright, the look's
+## own motion (`Q330`), and not the roll.
+@export var steer_by_turn: bool
+## The turn that is full lock, and the same under the player's LOW and HIGH.
+@export_range(5.0, 90.0, 1.0, "suffix:°") var steer_turn_lock_deg: float
+@export_range(5.0, 90.0, 1.0, "suffix:°") var steer_turn_lock_low_deg: float
+@export_range(5.0, 90.0, 1.0, "suffix:°") var steer_turn_lock_high_deg: float
+## A turn slower than this is the sensor's own drift and is not summed.
+@export_range(0.0, 20.0, 0.1, "suffix:°/s") var steer_turn_dead_dps: float
+## The seconds the summed turn takes to close most of the way back to centre
+## (a time constant): long, so a bend is held, and finite, so a drift goes.
+@export_range(0.5, 600.0, 0.5, "suffix:s") var steer_turn_return_s: float
 
 @export_group("Look")
 
@@ -76,6 +95,10 @@ func usable() -> bool:
 		steer_lock_deg > steer_dead_deg
 		and steer_lock_low_deg > steer_dead_deg
 		and steer_lock_high_deg > steer_dead_deg
+		and steer_turn_lock_deg > steer_dead_deg
+		and steer_turn_lock_low_deg > steer_dead_deg
+		and steer_turn_lock_high_deg > steer_dead_deg
+		and steer_turn_return_s > 0.0
 		and look_low_scale > 0.0
 		and look_high_scale > 0.0
 		and steer_curve >= 1.0
@@ -89,17 +112,26 @@ func usable() -> bool:
 
 
 ## This table at the player's two sensitivities, each one of
-## `ControlOptions.SENSES`: the lock's roll for the steering, and both gains
-## for the look. Itself where both are NORMAL, else a copy.
+## `ControlOptions.SENSES`: the lock's roll and the lock's turn for the
+## steering, and both gains for the look. Itself where both are NORMAL, else a
+## copy.
 func tuned(steer_sense: String, look_sense: String) -> GyroProfile:
+	var look_scale: float = _by_sense(look_sense, look_low_scale, 1.0, look_high_scale)
 	var lock_deg: float = _by_sense(
 		steer_sense, steer_lock_low_deg, steer_lock_deg, steer_lock_high_deg
 	)
-	var look_scale: float = _by_sense(look_sense, look_low_scale, 1.0, look_high_scale)
-	if is_equal_approx(lock_deg, steer_lock_deg) and is_equal_approx(look_scale, 1.0):
+	var turn_lock_deg: float = _by_sense(
+		steer_sense, steer_turn_lock_low_deg, steer_turn_lock_deg, steer_turn_lock_high_deg
+	)
+	if (
+		is_equal_approx(lock_deg, steer_lock_deg)
+		and is_equal_approx(turn_lock_deg, steer_turn_lock_deg)
+		and is_equal_approx(look_scale, 1.0)
+	):
 		return self
 	var copy: GyroProfile = duplicate() as GyroProfile
 	copy.steer_lock_deg = lock_deg
+	copy.steer_turn_lock_deg = turn_lock_deg
 	copy.look_gain = look_gain * look_scale
 	copy.pitch_gain = pitch_gain * look_scale
 	return copy
@@ -166,12 +198,31 @@ func motion(gravity: Vector3, rate: Vector3) -> Vector4:
 	)
 
 
-## The steering a roll of `roll_deg` gives, -1.0 to 1.0, on a screen `upright`
-## enough to read it (`motion().w`).
-func steer_from(roll_deg: float, upright: float) -> float:
-	var past: float = maxf(absf(roll_deg) - steer_dead_deg, 0.0)
-	var share: float = clampf(past / (steer_lock_deg - steer_dead_deg), 0.0, 1.0)
-	return signf(roll_deg) * pow(share, steer_curve) * upright
+## The steering a roll of `off_deg` gives, or under `steer_by_turn` a summed
+## turn of it (`steer_turn_after`), -1.0 to 1.0, on a screen `upright` enough
+## to read it (`motion().w`).
+func steer_from(off_deg: float, upright: float) -> float:
+	var past: float = maxf(absf(off_deg) - steer_dead_deg, 0.0)
+	var lock_deg: float = steer_turn_lock_deg if steer_by_turn else steer_lock_deg
+	var share: float = clampf(past / (lock_deg - steer_dead_deg), 0.0, 1.0)
+	return signf(off_deg) * pow(share, steer_curve) * upright
+
+
+## The turn the steering reads after `delta` more at `rate_dps`, from
+## `turn_deg` (`Q330`): the look's own motion, summed degree for degree, never
+## past the lock, so a handset turned beyond it answers as soon as it comes
+## back. Let back over `steer_turn_return_s`, which is long: a bend is held
+## where the look's glance is not.
+func steer_turn_after(turn_deg: float, rate_dps: float, upright: float, delta: float) -> float:
+	return _summed(
+		turn_deg,
+		rate_dps * upright,
+		delta,
+		steer_turn_return_s,
+		steer_turn_dead_dps,
+		1.0,
+		steer_turn_lock_deg
+	)
 
 
 ## The view's left-right angle after `delta` more of a turn at `rate_dps`,
@@ -183,10 +234,26 @@ func steer_from(roll_deg: float, upright: float) -> float:
 ## are never under `look_dead_dps`, so a view that waited for stillness kept
 ## whatever the sum was left at.
 func yaw_after(yaw_deg: float, rate_dps: float, upright: float, delta: float) -> float:
-	var eased: float = yaw_deg * exp(-delta / look_return_s)
-	if absf(rate_dps) * upright <= look_dead_dps:
+	return _summed(
+		yaw_deg, rate_dps * upright, delta, look_return_s, look_dead_dps, look_gain, look_max_deg
+	)
+
+
+## A summed rate after `delta` more at `rate_dps`: let back over `return_s`
+## first, then, over `dead_dps`, summed at `gain` and held within `limit`.
+static func _summed(
+	sum_deg: float,
+	rate_dps: float,
+	delta: float,
+	return_s: float,
+	dead_dps: float,
+	gain: float,
+	limit: float
+) -> float:
+	var eased: float = sum_deg * exp(-delta / return_s)
+	if absf(rate_dps) <= dead_dps:
 		return eased
-	return clampf(eased + rate_dps * upright * look_gain * delta, -look_max_deg, look_max_deg)
+	return clampf(eased + rate_dps * gain * delta, -limit, limit)
 
 
 ## The resting tip after `delta` more at `tip_deg`: it follows the handset

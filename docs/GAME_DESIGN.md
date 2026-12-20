@@ -134,10 +134,10 @@ isotropic and cannot break lateral grip while keeping traction.
   together or `C` look behind; the right stick looks. The chase views orbit the car, HOOD and
   BUMPER turn the lens to their own limit, and steering stays the car's.
 - **The handset's motion, on two switches** (`Q321`, `gyro.tres`; CONTROLS → TILT TO STEER,
-  TILT TO LOOK; a phone's own build only): rolled like a steering wheel it steers, and the steering
-  zone goes blank; turned about the screen's upright it glances left or right, and tipped it looks
-  up 20° or down 10°. The three axes are at right angles, so both switches on is not two controls
-  on one motion. The view comes back to straight ahead by itself; a button by the pause makes the
+  TILT TO LOOK; a phone's own build only): turned about the screen's upright it steers, and the
+  steering zone goes blank; the same turn glances left or right, and tipped it looks up 20° or
+  down 10°. One motion for both switches is a trial (`Q330`, the user's ask); `Q321`'s roll like a
+  steering wheel is `steer_by_turn` off. The wheel holds a turn and the glance does not. The view comes back to straight ahead by itself; a button by the pause makes the
   present hold the centre for the view and the wheel, and each switch has a LOW / NORMAL / HIGH
   sensitivity under it (`Q329`).
 - **The first PLAY asks before it drives** (`Q322`): one page of pictured tiles, once — how to
