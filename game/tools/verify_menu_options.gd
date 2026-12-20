@@ -89,6 +89,7 @@ func _check_options() -> void:
 	await _check_free_page()
 	await _check_go_back()
 	await _check_setup()
+	await _check_touch_focus()
 	_forget_settings_file()
 	SettingsScript.use_file(SettingsScript.PATH)
 	for bus: int in [master, AudioServer.get_bus_index(SettingsScript.MUSIC_BUS)]:
@@ -578,6 +579,101 @@ func _menu_for(
 	root.add_child(menu)
 	await process_frame
 	return menu
+
+
+## On a touch screen the highlight is the finger's (`Q281`): a page a finger
+## opens lights no first choice, the pointer a finger leaves behind lights
+## nothing, and a pick that rebuilds its page does not either; a key wakes the
+## focus on the page's first choice and does no more, the cancel key still
+## steps back, and a mouse's own hover lights as it did. Fingers and keys as
+## events, never calls (`Q241`). On the check's own file: the pick is saved.
+func _check_touch_focus() -> void:
+	_forget_settings_file()
+	SettingsScript.use_file(SETTINGS_PATH)
+	var pages: Dictionary = StartMenuScript.Page
+	var menu: StartMenuScript = await _menu_for(false, false, false)
+	await process_frame
+	_expect(
+		root.gui_get_focus_owner() == menu._first[pages.HOME],
+		"touch",
+		"with no finger down HOME opens with its first choice lit"
+	)
+
+	await _touch_at(_centre(menu._pages[pages.HOME].get_node("Options/Button")))
+	await process_frame
+	_expect(
+		menu._page == pages.OPTIONS and root.gui_get_focus_owner() == null,
+		"touch",
+		"a finger on OPTIONS opens the page and lights none of its choices"
+	)
+	var display: Button = menu._pages[pages.OPTIONS].get_node("Display/Button")
+	_point_at(_centre(menu._first[pages.OPTIONS]), InputEvent.DEVICE_ID_EMULATION)
+	await process_frame
+	_expect(
+		root.gui_get_focus_owner() == null,
+		"touch",
+		"the pointer a finger leaves over a choice lights nothing"
+	)
+
+	await _touch_at(_centre(display))
+	await process_frame
+	var bumper: Button = menu._pages[pages.DISPLAY].get_node("CamerasLine/Cameras/Bumper/Button")
+	await _touch_at(_centre(bumper))
+	await process_frame
+	_expect(
+		(
+			menu._page == pages.DISPLAY
+			and ControlOptionsScript.camera() == "bumper"
+			and root.gui_get_focus_owner() == null
+		),
+		"touch",
+		"a finger's pick is saved, and the page it rebuilds lights no first choice"
+	)
+
+	var first: Button = menu._first[pages.DISPLAY]
+	for pressed: bool in [true, false]:
+		var down := InputEventKey.new()
+		down.keycode = KEY_DOWN
+		down.physical_keycode = KEY_DOWN
+		down.pressed = pressed
+		root.push_input(down)
+		await process_frame
+	_expect(
+		root.gui_get_focus_owner() == first,
+		"touch",
+		"a key wakes the focus on the page's first choice and moves it no further"
+	)
+
+	await _touch_at(_centre(menu._pages[pages.DISPLAY].get_node("Back/Button")))
+	await process_frame
+	_expect(
+		menu._page == pages.OPTIONS and root.gui_get_focus_owner() == null,
+		"touch",
+		"a finger again, and BACK's page lights none"
+	)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.physical_keycode = KEY_ESCAPE
+	escape.pressed = true
+	root.push_input(escape)
+	await process_frame
+	await process_frame
+	_expect(
+		menu._page == pages.HOME,
+		"touch",
+		"the cancel key after a finger still steps back, never eaten to wake the focus"
+	)
+
+	var credits: Button = menu._pages[pages.HOME].get_node("Credits/Button")
+	_point_at(_centre(credits))
+	await process_frame
+	_expect(
+		root.gui_get_focus_owner() == credits,
+		"touch",
+		"a mouse's own pointer lights the choice under it, as before"
+	)
+	menu.queue_free()
+	await process_frame
 
 
 ## A missing file is the state wanted, so the error is not read.

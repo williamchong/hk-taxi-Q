@@ -112,6 +112,39 @@ func _tap_at(at: Vector2) -> void:
 	await process_frame
 
 
+## A finger down and up at `at`, as a touch screen sends it: the touch itself,
+## and the mouse the engine emulates from it — the pointer moved there and the
+## left button, each from `DEVICE_ID_EMULATION`. Pushed whole because the
+## emulation is `Input`'s, which `push_input` does not pass through.
+func _touch_at(at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.index = 0
+		touch.position = at
+		touch.pressed = pressed
+		root.push_input(touch)
+		if pressed:
+			_point_at(at, InputEvent.DEVICE_ID_EMULATION)
+		var click := InputEventMouseButton.new()
+		click.device = InputEvent.DEVICE_ID_EMULATION
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		root.push_input(click)
+		await process_frame
+	await process_frame
+
+
+## The pointer moved to `at` by `device`: a mouse's own, or a finger's emulated.
+func _point_at(at: Vector2, device: int = 0) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.device = device
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion)
+
+
 ## One string constant off a script `load`ed by path, or "" where it is not
 ## there — the way a tool reads another script's `PATH` or a parameter name
 ## without naming a `class_name` global.
