@@ -45,8 +45,9 @@ Owed: an A/B render at one camera, HUD off and on, and the draw-call delta (both
   `InputRouter.wheel_position()` (before the curve, `Q251`) at `wheel_centre()`, never the thumb's
   offset (`Q238`).
 - The steering control is not drawn while the handset steers, by its turn or its roll
-  (`InputRouter.gyro_steers()`, `Q321`, `Q330`): its zone takes no thumb. `verify_look` cannot see it; a `--touch=on --gyro-steer=on`
-  frame does. The look drag draws nothing (`Q320`).
+  (`InputRouter.gyro_steers()`, `Q321`, `Q330`): its zone takes no thumb, and the handset's mark stands there in the hint's ink; a tap on the mark
+  recentres (`Q331`, `InputRouter.handset_mark`).
+  `verify_look` cannot see it; a `--touch=on --gyro-steer=on` frame does. The look drag draws nothing (`Q320`).
 - The recentre (`RecentreButton`, `Q329`) is up only while the handset's motion is read, and its
   slot takes no look drag. On the touch table it is under the pause, never left of it: the
   callout is there. A `--touch=on --gyro-look=on` frame shows it.

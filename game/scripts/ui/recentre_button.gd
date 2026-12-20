@@ -1,10 +1,14 @@
 class_name RecentreButton
 extends PauseButton
 ## The handset's recentre (`Q329`, the user's ask): four arrows in to a dot,
-## on the glass under the pause, drawn in its ink, at its weight and lit as it
-## is (the user's picks from three drawings and three places). A tap makes
-## however the handset is held now the centre, for the view and the wheel
+## on the glass under the pause, drawn in its ink and at its weight (the
+## user's picks from three drawings and three places). A tap makes however
+## the handset is held now the centre, for the view and the wheel
 ## (`InputRouter.recentre_handset`).
+##
+## Lit only while a finger is down on it, never while hovered as the pause is:
+## a tap's pointer stays where it lifted, so a hover's light never goes out.
+## The pause does not show that only because its tap opens a menu over it.
 ##
 ## Shown only while the handset's motion steers or looks, which the pause menu
 ## can change under a drive: asked of the router each frame, never told.
@@ -48,7 +52,7 @@ func _draw() -> void:
 		return
 	var side: float = minf(size.x, size.y)
 	var drop := Vector2.ONE * style.float_shadow_drop_px
-	var ink: Color = style.accent if is_hovered() else style.plate_ink
+	var ink: Color = style.accent if is_pressed() else style.plate_ink
 	for pass_drawn: Array in [[drop, style.float_shadow], [Vector2.ZERO, ink]]:
 		_mark(size * 0.5 + (pass_drawn[0] as Vector2), side, pass_drawn[1] as Color)
 

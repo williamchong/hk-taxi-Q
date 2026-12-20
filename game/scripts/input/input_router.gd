@@ -563,6 +563,16 @@ func read_device_frame(device: bool) -> void:
 	_gyro_side = 0
 
 
+## Where the handset's mark stands while the handset steers (`Q331`), on the
+## screen: the wheel's place at the steering thumb's rest, and what a tap
+## recentres on. Empty before the zones are built.
+func handset_mark() -> Rect2:
+	if _touch == null or _steer_thumb.home == null:
+		return Rect2()
+	var half: Vector2 = Vector2.ONE * _touch.wheel_radius_px
+	return Rect2(_steer_thumb.home.get_global_rect().get_center() - half, half * 2.0)
+
+
 ## Whether the handset is steering (`Q321`): the sticks then draw no
 ## steering control, since the zone takes no thumb.
 func gyro_steers() -> bool:
@@ -901,7 +911,11 @@ func _finger(index: int, at: Vector2, pressed: bool) -> void:
 		if index == _look_finger:
 			_release_look()
 		return
-	# No steering thumb while the handset steers: its zone is blank (`Q321`).
+	# No steering thumb while the handset steers (`Q321`): its zone holds the
+	# handset's mark, and a tap on that recentres (`Q331`).
+	if _gyro_steers and handset_mark().has_point(at):
+		recentre_handset()
+		return
 	if not _gyro_steers and _steer_thumb.claim(index, at):
 		# A slid fixed wheel is where the thumb is on it, whatever it was left
 		# at; every other, a fixed spun one included, takes the wheel up from

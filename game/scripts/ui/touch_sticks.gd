@@ -52,6 +52,26 @@ const WHEEL_TURN_STEP: float = 1.0 / 256.0
 ## outer corners rounded at that width — a grip's back, not a box. The pad a
 ## second finger lands in stays `handbrake_width_px` wide.
 const PAD_BAR_PX: float = 5.0
+## The handset's mark (`Q331`): its half size as a share of the wheel's radius,
+## how far it is drawn turned at full lock, how much shorter the far end is
+## for that, where its island stands along it and the span of that end it
+## takes; and the arc under it — how far under, as a share of the handset's
+## half height, its two radii as shares of the handset's halves, the angle off
+## level each end stops at, the bars it is drawn in, and its heads' size in
+## `touch_px`.
+const MARK_HALF := Vector2(0.62, 0.34)
+const MARK_TURN_DEG: float = 40.0
+const MARK_DEPTH: float = 0.35
+const MARK_ISLAND_IN: float = 0.12
+const MARK_ISLAND_SPAN := Vector2(0.36, 0.64)
+const MARK_ARC_DROP: float = 1.9
+const MARK_ARC_REACH := Vector2(1.25, 0.9)
+const MARK_ARC_FROM: float = 0.35
+const MARK_ARC_STEPS: int = 8
+const MARK_HEAD_PX: float = 1.6
+## The least turn of the mark worth a redraw, as a share of the lock: about
+## half a pixel of its far end at the most.
+const MARK_TURN_STEP: float = 1.0 / 32.0
 ## The points each rounded corner is drawn in.
 const CORNER_STEPS: int = 6
 ## The least change of the pedals' push worth a redraw: a pixel of the
@@ -84,9 +104,12 @@ var _size_drawn: Vector3 = Vector3.ZERO
 var _pad_drawn := Rect2()
 var _pad_side_drawn: float = 0.0
 var _handbrake_drawn: bool = false
-## Whether the handset's roll steers (`Q321`): the steering control is then
-## not drawn, since its zone takes no thumb.
+## Whether the handset steers (`Q321`): the steering control is then not
+## drawn, since its zone takes no thumb, and the handset's mark stands in its
+## place (`Q331`).
 var _gyro_drawn: bool = false
+## The steering the mark was drawn turned to, 0 while no handset steers.
+var _gyro_turn_drawn: float = 0.0
 var _mesh: ArrayMesh = null
 
 
@@ -142,6 +165,7 @@ func _process(_delta: float) -> void:
 	# Only where it is drawn: a key's press with no pad would rebuild the same mesh.
 	var pulled: bool = _router.handbrake and pad.has_area()
 	var gyro: bool = _router.gyro_steers()
+	var gyro_turn: float = snappedf(_router.steer, MARK_TURN_STEP) if gyro else 0.0
 	if (
 		steer != _steer_drawn
 		or drive != _drive_drawn
@@ -153,6 +177,7 @@ func _process(_delta: float) -> void:
 		or pad_side != _pad_side_drawn
 		or pulled != _handbrake_drawn
 		or gyro != _gyro_drawn
+		or gyro_turn != _gyro_turn_drawn
 	):
 		_steer_drawn = steer
 		_drive_drawn = drive
@@ -164,6 +189,7 @@ func _process(_delta: float) -> void:
 		_pad_side_drawn = pad_side
 		_handbrake_drawn = pulled
 		_gyro_drawn = gyro
+		_gyro_turn_drawn = gyro_turn
 		queue_redraw()
 
 
@@ -178,6 +204,8 @@ func _draw() -> void:
 	var drive: PackedVector2Array = _drive_drawn
 	var steer_at: Vector2 = to_local * steer[0] if steer.size() == 2 else _centre(_steer_home)
 	var drive_at: Vector2 = to_local * drive[0] if drive.size() == 2 else _centre(_drive_home)
+	if _gyro_drawn:
+		_handset_mark(points, colours, _centre(_steer_home))
 	match style.touch_look:
 		LOOK_WHEEL_PEDALS, LOOK_WHEEL_LEVER:
 			if steer.size() == 2:
@@ -235,6 +263,67 @@ func _stick(
 	var knob: Vector2 = origin + axis * reach
 	_bar(points, colours, origin, knob, width, ink)
 	_disc(points, colours, knob, radius, ink)
+
+
+## The handset's mark, where the steering control would stand, while the
+## handset steers (`Q331`, the user's ask): the handset as the player sees it,
+## its camera's island at one end, TURNED as the steering is, so the side
+## turned away draws shorter; and under it an arc with a head at each end, the
+## turn itself, the head on the side the steering is turned in
+## `HudStyle.touch_turn` as the wheel's arrow is. A sign and not a control (a
+## plain box with an arrow each side read as a button): the zone takes no
+## thumb, so it is always in the hint's ink. A tap on it recentres
+## (`InputRouter.handset_mark`), which is the router's to hear.
+func _handset_mark(points: PackedVector2Array, colours: PackedColorArray, at: Vector2) -> void:
+	var ink: Color = style.touch_hint
+	var width: float = style.touch_px
+	var radius: float = _router.wheel_radius_px()
+	var corners: PackedVector2Array = handset_corners(at, radius, _gyro_turn_drawn)
+	_closed_outline(points, colours, corners, width, ink)
+	# The island, a short bar inside the left end, as tall as that end allows.
+	var top: Vector2 = corners[0].lerp(corners[1], MARK_ISLAND_IN)
+	var foot: Vector2 = corners[3].lerp(corners[2], MARK_ISLAND_IN)
+	_bar(
+		points,
+		colours,
+		top.lerp(foot, MARK_ISLAND_SPAN.x),
+		top.lerp(foot, MARK_ISLAND_SPAN.y),
+		width,
+		ink
+	)
+	var reach: Vector2 = radius * MARK_HALF * MARK_ARC_REACH
+	var under: Vector2 = at + Vector2(0.0, radius * MARK_HALF.y * MARK_ARC_DROP)
+	var last := Vector2.ZERO
+	for i: int in MARK_ARC_STEPS + 1:
+		var angle: float = lerpf(PI - MARK_ARC_FROM, MARK_ARC_FROM, float(i) / MARK_ARC_STEPS)
+		var on: Vector2 = under + Vector2(cos(angle), sin(angle)) * reach
+		if i > 0:
+			_bar(points, colours, last, on, width, ink)
+		last = on
+	for side: float in [-1.0, 1.0]:
+		var paint: Color = style.touch_turn if side == _turn_drawn else ink
+		var end := Vector2(cos(MARK_ARC_FROM) * side, sin(MARK_ARC_FROM)) * reach
+		var out := Vector2(sin(MARK_ARC_FROM) * reach.x * side, -cos(MARK_ARC_FROM) * reach.y)
+		_chevron(points, colours, under + end, out.normalized(), width * MARK_HEAD_PX, paint)
+
+
+## The mark's handset about `at`, for a wheel of `radius`, turned `turn` of a
+## lock about its upright (-1.0 to 1.0, right positive): top left, top right,
+## bottom right, bottom left. Square on at 0; turned, it is narrower and the
+## end turned away from the player is the shorter.
+static func handset_corners(at: Vector2, radius: float, turn: float) -> PackedVector2Array:
+	var angle: float = deg_to_rad(MARK_TURN_DEG) * clampf(turn, -1.0, 1.0)
+	var half := Vector2(radius * MARK_HALF.x * cos(angle), radius * MARK_HALF.y)
+	var left: float = half.y * (1.0 + MARK_DEPTH * sin(angle))
+	var right: float = half.y * (1.0 - MARK_DEPTH * sin(angle))
+	return PackedVector2Array(
+		[
+			at + Vector2(-half.x, -left),
+			at + Vector2(half.x, -right),
+			at + Vector2(half.x, right),
+			at + Vector2(-half.x, left)
+		]
+	)
 
 
 ## A steering wheel round the thumb: rim, three spokes and the stripe at the

@@ -516,6 +516,26 @@ func _check_turn_steer() -> void:
 	_router.recentre_handset()
 	_tick()
 	_expect(is_zero_approx(_steer()), "gyro", "recentred, the present hold is the wheel's centre")
+	# A tap on the handset's mark, in the wheel's place, is the same recentre
+	# (`Q331`); the zone round it still takes no thumb and recentres nothing.
+	var mark: Rect2 = _router.handset_mark()
+	_router._gyro_turn_deg = lock
+	var beside: Vector2 = mark.get_center() + Vector2(mark.size.x * 0.5 + 8.0, 0.0)
+	_press(FINGER_A, beside)
+	var kept: bool = _router._gyro_turn_deg > lock * 0.9
+	_lift(FINGER_A, beside)
+	_press(FINGER_A, mark.get_center())
+	_expect(
+		(
+			mark.has_area()
+			and kept
+			and is_zero_approx(_router._gyro_turn_deg)
+			and _router.steer_touch().is_empty()
+		),
+		"gyro",
+		"a tap on the handset's mark recentres, and one beside it does nothing"
+	)
+	_lift(FINGER_A, mark.get_center())
 	_router._gyro_turn_deg = lock
 	_router.use_gyro(false, false)
 	_router.use_gyro(true, true)
