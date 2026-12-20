@@ -85,6 +85,33 @@ func _start_watchdog(label: String, seconds: float) -> void:
 	quit(1)
 
 
+## `control`'s centre in the window's pixels, where a tap lands.
+func _centre(control: Control) -> Vector2:
+	return (
+		root.get_final_transform()
+		* (control.get_global_transform_with_canvas() * (control.size / 2.0))
+	)
+
+
+## A left click pressed and released on `control`'s centre.
+func _tap(control: Control) -> void:
+	await _tap_at(_centre(control))
+
+
+## A left click pressed and released at `at`, through the root's GUI as a
+## player's would come, a frame each.
+func _tap_at(at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		root.push_input(click)
+		await process_frame
+	await process_frame
+
+
 ## One string constant off a script `load`ed by path, or "" where it is not
 ## there — the way a tool reads another script's `PATH` or a parameter name
 ## without naming a `class_name` global.

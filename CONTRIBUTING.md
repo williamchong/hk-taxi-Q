@@ -47,7 +47,9 @@ tools/check.sh
   `brew install git-lfs && git lfs install`, then `git lfs pull` in a clone already made.
 - **Do not run the Godot steps by hand and read the output.** Godot exits `0` even when a script
   fails to parse, so only `tools/check.sh`'s exit code means anything. `VERIFY_GENERATED=0` skips
-  the verify tools that need a built city; CI runs it that way.
+  the verify tools that need a built city; CI runs it that way. `VERIFY_TRAFFIC=0` skips the
+  traffic's drives alone, most of the run's three minutes, while you iterate; run it whole before
+  the PR.
 - **A headless import re-tabs the tracked `game/assets/authored/greybox_wanchai.json`** (`Q115`).
   Run `git status` after `check.sh` and `git checkout` that file.
 - **`pytest` passes more on your machine than in CI, and the difference is `etl/sources/`.** That

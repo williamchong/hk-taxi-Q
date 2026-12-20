@@ -44,6 +44,14 @@ GODOT_TIMEOUT="${GODOT_TIMEOUT:-900}"
 # Both are the false green this whole script exists to prevent. Anything
 # unrecognised therefore runs the checks.
 VERIFY_GENERATED="${VERIFY_GENERATED:-1}"
+
+# VERIFY_TRAFFIC=0 leaves out verify_traffic alone, per region and joined, and
+# runs every other tool. Its drives are most of this script's length (measured:
+# 144 s of a 183 s run), and a change nowhere near the traffic need not wait on
+# them while it is being worked on. It is for iterating, never for marking work
+# done: the skip is announced where the tool would have reported, and the last
+# line of the run says so again. Only an exact 0 skips, as above.
+VERIFY_TRAFFIC="${VERIFY_TRAFFIC:-1}"
 VERIFY_TOOLS=(
 	verify_city verify_tiles verify_road_surface verify_road_graph verify_city_streamer
 	verify_spawn verify_landmarks verify_fence verify_tramway verify_arrows verify_boxjunctions verify_crossings
@@ -116,6 +124,7 @@ UNDOCUMENTED_OK=(
 FATAL='Parse Error|SCRIPT ERROR|Failed to load script|Failed to compile|SHADER ERROR'
 
 failed=0
+traffic_skipped=0
 
 # How many Godot processes the warnings sweep and the per-region verify tools
 # run at once. CHECK_JOBS=1 is the serial run this script always was, and the
@@ -623,8 +632,9 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 	fi
 	# The work list, in print order: `<tool> <region> <part>` a line, `-` for no
 	# region, `+` for every listed region joined. Once, not per region, and last:
-	# verify_join, the runtime merge of every listed region against
-	# pipeline/join.py's (P5-9d). It passes with SKIP on one region.
+	# verify_boot, main.tscn booted on every listed region and driven off from
+	# PLAY (Q324), and verify_join, the runtime merge of every listed region
+	# against pipeline/join.py's (P5-9d). It passes with SKIP on one region.
 	if [[ -z "$shard_parts" ]]; then
 		echo "  FAIL  $SHARDED_TOOL — read no PARTS out of game/tools/$SHARDED_TOOL.gd," >&2
 		echo "        so its parts would not run. Restore the list or check.sh's reader." >&2
@@ -633,7 +643,9 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 	jobs="$(
 		while IFS= read -r region; do
 			for tool in "${VERIFY_TOOLS[@]}"; do
-				if [[ "$tool" == "$SHARDED_TOOL" ]]; then
+				if [[ "$tool" == "$SHARDED_TOOL" && "$VERIFY_TRAFFIC" == 0 ]]; then
+					continue
+				elif [[ "$tool" == "$SHARDED_TOOL" ]]; then
 					while IFS= read -r part; do
 						if [[ -n "$part" ]]; then
 							echo "$tool $region $part"
@@ -644,13 +656,14 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 				fi
 			done
 		done <<<"$regions"
-		if (($(grep -c . <<<"$regions") > 1)); then
+		if [[ "$VERIFY_TRAFFIC" != 0 ]] && (($(grep -c . <<<"$regions") > 1)); then
 			while IFS= read -r part; do
 				if [[ -n "$part" ]]; then
 					echo "$SHARDED_TOOL + $part"
 				fi
 			done <<<"$shard_parts"
 		fi
+		echo "verify_boot - -"
 		echo "verify_join - -"
 	)"
 	mkdir "$POOL/verify"
@@ -692,6 +705,12 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 		fi
 		judge_godot "$label" "$(cat "$POOL/verify/$n.out")" "$(cat "$POOL/verify/$n.status")"
 	done <<<"$numbered"
+	if [[ "$VERIFY_TRAFFIC" == 0 ]]; then
+		traffic_skipped=1
+		echo "==> $SHARDED_TOOL"
+		echo "  SKIP  $SHARDED_TOOL, each region and joined — VERIFY_TRAFFIC=0."
+		echo "        The traffic was NOT driven."
+	fi
 else
 	echo "==> verify tools"
 	echo "  SKIP  ${VERIFY_TOOLS[*]} — VERIFY_GENERATED=0."
@@ -704,4 +723,8 @@ if ((failed)); then
 	exit 1
 fi
 echo
-echo "All checks passed."
+if ((traffic_skipped)); then
+	echo "All checks passed, $SHARDED_TOOL NOT run (VERIFY_TRAFFIC=0)."
+else
+	echo "All checks passed."
+fi

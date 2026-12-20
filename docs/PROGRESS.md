@@ -431,6 +431,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 - 9,779 triangles a run hit `MAX_SUBDIVISIONS` in `clearance` (`Q51`).
 - Speed-limit signs (73) on hold (`Q65`); deviation boards ship on an ungraded assumption (`Q66`);
   the sign survey's plate box and `_plate_box` disagree on 10 of 21 faces (`Q68`).
+- `verify_traffic`'s `drive4` is 82–100 s under `check.sh`'s pool against the 58 s its tool records;
+  owed a timing alone on a quiet machine (`Q324`).
 
 ### Traffic beside parking and at junctions: residue and the plan (`Q296`–`Q310`)
 
@@ -535,6 +537,7 @@ Budget
 | First load, web, cold shader cache | — | 14.0–14.8 s boot, then the cover ~6 s (`Q184`) |
 | First frame, iOS fresh install | — | ~12 s with baked shaders; relaunch ~4 s (`Q207`) |
 | Traffic tick, 60 cars | — | 1.67 ms bench, 2.59 ms p50 in game (`Q219`) |
+| Checks, wall time (14 cores) | — | `check.sh` 3:04, 54 s under `VERIFY_TRAFFIC=0`; `pytest -n auto` 9 s, 3,632 tests (`Q324`, 2026-12-20) |
 
 Scaling (`Q120`, four regions)
 

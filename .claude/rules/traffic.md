@@ -23,7 +23,8 @@ paths:
 
 Moved whole out of the `signals` rule (`Q319`); the plan and the heads it obeys are there.
 
-`tools/check.sh`; paste the `verify_traffic` lines named below for both regions and joined, and a
+`tools/check.sh`, whole: never under `VERIFY_TRAFFIC=0`, which is for work elsewhere (`Q324`).
+Paste the `verify_traffic` lines named below for both regions and joined, and a
 throttle-route `draws` / `phys` with and without `--traffic=off`. A fleet-size or thinning change
 also owes `game/tools/bench_traffic.gd --cars=40,60,80` with and without `--view=on` (a
 measurement, not a gate).

@@ -52,9 +52,13 @@ the cache the import writes.
 | `shaders` | `compile_shaders.gd`, windowed, once on `mobile` and once on `gl_compatibility`: every `.gdshader` under `res://`. `--headless` compiles no shader. No display: SKIP, said so | no |
 | Region tools | Once per region in `regions.json` (`--region=`): `verify_city`, `verify_tiles`, `verify_road_surface`, `verify_road_graph`, `verify_city_streamer`, `verify_spawn`, `verify_landmarks`, `verify_fence`, `verify_tramway`, `verify_arrows`, `verify_boxjunctions`, `verify_crossings`, `verify_stopmarks`, `verify_roadtext`, `verify_stops`, `verify_railings`, `verify_signs`, `verify_roadmarks`, `verify_lamps`, `verify_fares`, `verify_water`, `verify_parked`, `verify_trees`, `verify_planters`, `verify_paths`, `verify_backdrop`, `verify_signals`, `verify_traffic`, `verify_trams` | no |
 | `verify_traffic [joined]` | Each `--part=` once more with every listed region resident, no `--region=` (`Q289`); only with two or more regions | no |
+| `verify_boot` | `main.tscn` booted headless on every listed region, once: the cover lifts, PLAY is tapped through the setup page to a shift, and the taxi covers ground under the throttle (`Q324`) | no |
 | `verify_join` | The runtime merge of every synced region, folded in `regions.json`'s order, against `pipeline/join.py`; a three-graph fold first (`Q311`), then SKIPs on one region | no |
 
-- `VERIFY_GENERATED=0` skips the last two rows and says so (CI sets it).
+- `VERIFY_GENERATED=0` skips the last four rows and says so (CI sets it).
+- `VERIFY_TRAFFIC=0` skips `verify_traffic` alone, each region and joined, and says so twice: a
+  `SKIP` line and the run's last line. It is for iterating on work away from the traffic, about
+  50 s against 3 min (`Q324`). **Work is marked done on the full run.**
 - `CHECK_JOBS` (default: cores, capped at 8) pools the sweep and the region tools; `CHECK_JOBS=1` is
   serial. `verify_road_graph` runs first and alone (`CLOCKED_TOOLS`): it gates on microsecond budgets.
 - A Godot step fails on a non-zero exit or on `Parse Error|SCRIPT ERROR|Failed to load

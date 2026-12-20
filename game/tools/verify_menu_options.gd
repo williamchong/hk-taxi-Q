@@ -15,33 +15,6 @@ const SHEET_COLUMN: String = "Centre/Pad/Column/"
 const SETTINGS_PATH: String = "user://verify_menu_settings.cfg"
 
 
-## `control`'s centre in the window's pixels, where a tap lands.
-func _centre(control: Control) -> Vector2:
-	return (
-		root.get_final_transform()
-		* (control.get_global_transform_with_canvas() * (control.size / 2.0))
-	)
-
-
-## A left click pressed and released on `control`'s centre.
-func _tap(control: Control) -> void:
-	await _tap_at(_centre(control))
-
-
-## A left click pressed and released at `at`, through the root's GUI as a
-## player's would come, a frame each.
-func _tap_at(at: Vector2) -> void:
-	for pressed: bool in [true, false]:
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.pressed = pressed
-		click.position = at
-		click.global_position = at
-		root.push_input(click)
-		await process_frame
-	await process_frame
-
-
 ## The sound on OPTIONS' SOUND page: the slider is heard and saved as it moves with its
 ## line renamed, the bottom of its travel is silence, and OFF mutes the bus
 ## whatever the slider says. On the check's own file, like `_check_settings`.
