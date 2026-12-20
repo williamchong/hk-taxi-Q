@@ -103,7 +103,7 @@ Owed: three frames at `--debug-view=off` — boarding at the boot stand, carryin
 
 Owed: a frame at `--menu=on --seconds=3 --shots=2 --debug-view=off` in each language (`--lang=zh`,
 `--lang=en`), and a default `drive.sh` run showing the car drives from tick one. Pages:
-`--menu-page=home|play|free|guide|options|sound|controls|display|language|privacy|credits|notices|record|report|pause`;
+`--menu-page=home|play|free|guide|options|sound|controls|display|language|privacy|credits|notices|record|report|pause|setup`;
 `--menu-sample=on` fills the 成績表; `--mode=free` shoots free mode's REPORT; CONTROLS needs
 `--touch=on`; shoot `pause` at `--debug-view=minimal`. A standing shot must sway or the capture
 stalls. A run naming either flag saves no record.
@@ -133,6 +133,10 @@ stalls. A run naming either flag saves no record.
   change owes handset frames of RECORD and REPORT in both languages, and SAVE RESULT copies the
   whole card (`_check_stacked`). `ledger_px` is read off a frame.
 - The guide's pictures are drawn (`GuideCard.KINDS`), never textures or screenshots (hard rule 7).
+- The first PLAY's SETUP (`Q322`, `menu_setup.gd`, `SetupCard.KINDS`): a tile is `MenuOptions`'
+  own pick, never a second save. A change owes `--menu-page=setup` frames in both languages on a
+  desk and a handset, the handset's with and without `--gyro-steer=on` (the TILT tile). A flow
+  that taps HOME's PLAY meets SETUP on a fresh settings file.
 - Boot: `ShaderWarmup` (`Q184`) warms only what is in the tree under the cover; grade cold in
   Chrome with the GPU cache moved aside. Cover and boot splash are one drawing,
   `assets/authored/loading/taxi.json` (`Q209`): a change owes `tools/make_splash.py` and a frame

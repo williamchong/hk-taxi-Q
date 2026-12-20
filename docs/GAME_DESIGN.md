@@ -138,6 +138,9 @@ isotropic and cannot break lateral grip while keeping traction.
   zone goes blank; turned about the screen's upright it glances left or right, and tipped it looks
   up 20° or down 10°. The three axes are at right angles, so both switches on is not two controls
   on one motion.
+- **The first PLAY asks before it drives** (`Q322`): one page of pictured tiles, once — how to
+  steer (wheel, slide or tilt), which thumb steers, and the camera on a touch screen; the camera
+  alone on a desk — and a line saying the rest is in OPTIONS.
 - `auto_accelerate` (one-handed play) is designed, not built.
 - Driving against a one-way raises a blinking NO ENTRY disc (`Q81`, `wrong_way.tres`). It informs;
   it does not penalise.
