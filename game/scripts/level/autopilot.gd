@@ -1,8 +1,9 @@
 class_name Autopilot
 extends Node
-## The taxi driven round a named route by itself (`Q328`), so a frame log on a
-## handset or a lap in `check.sh` is the same drive every time and needs no
-## thumbs.
+## The taxi driven by itself (`Q328`): round a lap (`LAP`), so a frame log on
+## a handset or a lap in `check.sh` is the same drive every time and needs no
+## thumbs, or from customer to destination (`FARES`), as the fare loop deals
+## them.
 ##
 ## **Inert unless asked.** `DriveLevel` builds one only under `--autopilot=`,
 ## in any build: the phone's is the one a lap is wanted on.
@@ -30,12 +31,11 @@ const GeneratedFares = preload("res://scripts/city/generated_fares.gd")
 const ParkedLayer = preload("res://scripts/city/parked_layer.gd")
 
 const ARG: String = "--autopilot="
-## The one route: `AutopilotProfile.lap`, round and round.
+## One route: `AutopilotProfile.lap`, round and round.
 const LAP: String = "lap"
 ## The other route: whoever is waiting nearest, then where they are going,
 ## stopping for each as a player must, for as long as the run lasts.
 const FARES: String = "fares"
-const STUCK_TRIES: int = 3
 const INPUT: NodePath = ^"/root/InputRouter"
 const GRAVITY_MPS2: float = 9.81
 const KPH: float = 3.6
@@ -75,7 +75,7 @@ var _goal: Fare.Stop = null
 var _holding: bool = false
 var _held_s: float = 0.0
 var _refused: Array[Fare.Stop] = []
-## Times the car has stuck on the way to `_goal`: at `STUCK_TRIES` a customer
+## Times the car has stuck on the way to `_goal`: at `stuck_tries` a customer
 ## is left for another, since the same route would be planned again.
 var _stuck_tries: int = 0
 ## The route to the next stop and the speed each point of it is passed at.
@@ -326,7 +326,7 @@ func _aim_at_fare(car: VehicleController, here: Vector3, delta: float) -> bool:
 	if _goal != null and not _holding and fares.state != FareSystem.State.BOARDING:
 		return true
 	# The brake is also reverse: off it once the car is still.
-	var rolling: bool = car.forward_speed_kph() > 1.0
+	var rolling: bool = car.forward_speed_kph() > 0.0
 	_input.call(&"drive_by_script", 0.0, 0.0, 1.0 if rolling else 0.0)
 	_stuck_from = here
 	_stuck_for_s = 0.0
@@ -346,13 +346,13 @@ func _aim_at_fare(car: VehicleController, here: Vector3, delta: float) -> bool:
 	return false
 
 
-## Whether the customer made for is given up: the car has stuck `STUCK_TRIES`
-## times on the way. A passenger's destination is never given up.
+## Whether the customer made for is given up: the car has stuck `stuck_tries`
+## times on the way. A passenger's destination is not given up for that.
 func _leaves_customer() -> bool:
 	return (
 		_on_fares
 		and _goal != null
-		and _stuck_tries >= STUCK_TRIES
+		and _stuck_tries >= _profile.stuck_tries
 		and level.fares.state == FareSystem.State.IDLE
 		and not _refused.has(_goal)
 	)
@@ -366,7 +366,8 @@ func _fare_goal(fares: FareSystem, here: Vector3) -> Fare.Stop:
 	if fares.state == FareSystem.State.BOARDING:
 		return _goal
 	var waiting: Array[Fare.Stop] = fares.pickups()
-	var withheld: PackedInt32Array = fares.withheld_pickups(here)
+	# The loop's own scan, as of its last sample: never a second one a tick.
+	var withheld: PackedInt32Array = fares.withheld
 	var nearest: Fare.Stop = null
 	var nearest_m: float = INF
 	for index: int in waiting.size():
@@ -463,6 +464,8 @@ func _plan(here: Vector3, forward: Vector3) -> bool:
 	if _on_fares:
 		if _plan_to(hit, facing, _goal.edge, _goal.t):
 			return true
+		# No way there from here, a destination's included: the car stands,
+		# and with nothing else to make for is put back on the road.
 		_refused.append(_goal)
 		return false
 	while _unrouted < _stop_edges.size():

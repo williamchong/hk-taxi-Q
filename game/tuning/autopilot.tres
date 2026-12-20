@@ -25,6 +25,7 @@ arrive_m = 10.0
 stuck_s = 6.0
 stuck_move_m = 3.0
 back_up_s = 1.5
+stuck_tries = 3
 parked_clear_m = 2.4
 pass_lead_m = 12.0
 follow_look_m = 30.0

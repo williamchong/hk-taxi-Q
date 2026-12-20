@@ -26,7 +26,8 @@
 # perf        a frame log of the scripted lap (Q328) on the build `device` last
 #             put on the handset: the app is started with the menu off, the
 #             autopilot on, the traffic and the trams off (the driver stands
-#             behind traffic for minutes; PERF_FLAGS replaces those two) and
+#             behind traffic for minutes; PERF_FLAGS replaces those two,
+#             PERF_ROUTE=fares the lap) and
 #             --perf-log for <seconds> (default 120, the first 20 left out of
 #             the summary) under --max-fps 120, and its
 #             perf.csv and summary are copied to build/perf/<stamp>/. It
@@ -187,11 +188,11 @@ case "$MODE" in
 		PERF_FLAGS="${PERF_FLAGS---traffic=off --trams=off}"
 		LOGS="$ROOT/build/perf/$(date +%Y%m%d-%H%M%S)"
 		mkdir -p "$LOGS"
-		echo "==> launch the lap for $SECONDS_ASKED s"
+		echo "==> launch the ${PERF_ROUTE:-lap} drive for $SECONDS_ASKED s"
 		# PERF_FLAGS is a list of flags, split on purpose.
 		# shellcheck disable=SC2086
 		if ! xcrun devicectl device process launch --terminate-existing --device "$DEVICE" \
-			"$BUNDLE_ID" -- --max-fps 120 -- --menu=off --autopilot=lap $PERF_FLAGS \
+			"$BUNDLE_ID" -- --max-fps 120 -- --menu=off "--autopilot=${PERF_ROUTE:-lap}" $PERF_FLAGS \
 			"--perf-log=$SECONDS_ASKED" --perf-skip=20 >"$LOGS/launch.log" 2>&1; then
 			tail -5 "$LOGS/launch.log" >&2
 			echo "not launched: unlock the phone, and install a build with tools/ios.sh device" >&2

@@ -30,6 +30,8 @@ off — and are first numbers, not a tuned driver: the lap averages 32 kph.
   looked for, how far off the route means a new one, and how near a stop counts.
 - `stuck_s = 6.0`, `stuck_move_m = 3.0`, `back_up_s = 1.5`: six seconds inside three metres is
   stuck; it backs up once, and is reset on the second.
+- `stuck_tries = 3`: on the fares route, a customer the car has stuck on three times is left for
+  another, since the same route would be planned a fourth time. Seed 3 stood 600 s without it.
 - `parked_clear_m = 2.4`, `pass_lead_m = 12.0`: a parked vehicle within 2.4 m of the lane's
   centre is in it (half the taxi, half a van and a margin); the move a lane out is eased over
   12 m either side. The first lap without it ended behind a parked car on Marsh Road.

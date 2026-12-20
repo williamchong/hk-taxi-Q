@@ -50,6 +50,9 @@ const PATH: String = "res://tuning/autopilot.tres"
 ## How long a stuck car backs up before it tries again; stuck a second time
 ## without getting away, it is reset.
 @export var back_up_s: float
+## On the fares route, the times the car may stick on the way to one customer
+## before that customer is left for another.
+@export var stuck_tries: int
 ## A parked vehicle standing this near a point of the route, centre to lane
 ## centre, is passed a lane further out, the move eased over `pass_lead_m`
 ## either side.
@@ -74,6 +77,7 @@ func usable() -> bool:
 	var required: Dictionary[String, float] = {
 		"lap": float(lap.size()),
 		"curve_span": float(curve_span),
+		"stuck_tries": float(stuck_tries),
 		"sample_m": sample_m,
 		"lookahead_s": lookahead_s,
 		"lookahead_min_m": lookahead_min_m,
