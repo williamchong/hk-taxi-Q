@@ -51,7 +51,9 @@ By `verify_traffic` line:
   commonest kind abreast, on a plateau (1.8–2.4 m): do not move it to the fleet's widest (12 roads
   for 6, Causeway Bay's cars inside parked vehicles 23 → 297). `lanes:` names the roads and gates
   a car making for a shut lane; `meeting:` names each meeting's roads, lanes and kinds. A change
-  owes the 18-seed table and the `setup` time. Gated at `MID_ROAD_MEETINGS` a drive.
+  owes the 18-seed table and the `setup` time. Gated at `MID_ROAD_MEETINGS` a drive. What is
+  left is not a merge to file up (`Q323`): a dead end to the traffic at node 86, and e555's second
+  position in e556's lane before node 491. Read a `meeting:`'s next road and lane before a rule.
 - `crossing:`, `give way:` (`_give_way_gap`, `Q173`) — keep clear, then a car in the junction, then
   a free car coming that ranks first. A car in the junction never gives way, and a wait on a coming
   car is only on one held by nothing: keep both (the deadlock argument). A car turning into

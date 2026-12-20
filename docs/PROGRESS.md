@@ -283,6 +283,9 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   stops, signal posts and lamps off a deck, with a byte-identical rebuild. Owed: the user's yes, or a
   revert of `f34b6ec7`.
 
+- `Q323` the meetings at node 86 and node 491, traced and nothing built (2026-12-20): a dead
+  end to the traffic at e53, and two roads' lanes drawn on each other before node 491. Owed:
+  the user's call on each.
 - `Q318` store builds are made with Godot 4.8 from 1.0.3 (2026-12-19): TestFlight 2612191109
   and Play internal 29961312 from `d23ea568`. CI's pin and `config/features` followed on
   2026-12-20, and the records and the plan were read against 4.8's notes: nothing reverses.
@@ -453,7 +456,9 @@ Residue:
 - **Cars meeting**: 13 over 54 drives. Mid-road, each printed by `meeting:`: Wan Chai's 4 are
   e682 / e195, Wan Chai Road and Canal Road West closing on node 86 (seeds 3, 11, 13, 15); the
   joined drive's 2 are e556 / e555, Hysan Avenue and Lee Garden Road closing on node 491 (seeds
-  12, 15), uncovered by `Q310`. Both are two roads into one at a node with no signal.
+  12, 15), uncovered by `Q310`. Traced (`Q323`): neither is a merge to file up. Node 86 is a
+  dead end to the traffic, its road out e53 under the lane bar on one station; at node 491 the
+  cars are in two lanes, e555's second position lying in e556's nearside lane.
 - **A car turns in behind one still under way and stands in the box when that one stops**. The
   box rule was built twice and withdrawn on its cost (`Q303`).
 - **A 12 m bus enters a short link only when no car waits on it**: the 32–42 m links from e7 to
@@ -465,7 +470,8 @@ Residue:
 
 Plan, in order, each graded on the 18-seed table before and after:
 
-1. Two roads closing on one node with no signal: Wan Chai's node 86 and node 491.
+1. Two roads closing on one node with no signal: traced, nothing built (`Q323`). The user's
+   two calls: whether e53's 2.67 m is the street's, and whether e555's second position is shut.
 2. `Q182`'s merges into one lane at a signal.
 3. Trace the 5 % `junction:` cannot follow.
 
