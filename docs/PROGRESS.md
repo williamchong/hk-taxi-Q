@@ -226,7 +226,9 @@ Phase 4–6
   Causeway Bay open level changes step over 0.15 m on the drawn road (was 10 of 30, worst 0.87 m);
   `e425` closed — owed: the user's drive over nodes 269 and 369. `P4-4` ✅ (`Q267`): every routed
   arc read off the graph alone, 60 of 1,077 off grade in Wan Chai and 9 of 314 in Causeway Bay;
-  the seeded drives take 12–41 level moves each. `P4-5` ⬜ — streaming distances and LOD0's cell.
+  the seeded drives take 12–41 level moves each. `P4-5` ⬜ — streaming distances and LOD0's cell;
+  its before and after is the scripted lap (`--autopilot=lap`, `Q328`: 3,218 m in 359 s on the
+  desk, held by `verify_autopilot`).
 - `P5-8` ⬜ Content — behind `Q6`. `P3-1b` ⬜ Cross-harbour and long haul — out of Phase 3, with
   the new regions. `P5-14` ⬜ Textures as an option on tiles.
 - `P6-1` 🟡 Start menu, options, credits, pause; free mode's hour picked at FREE and on its pause (`Q266`); Android's back pauses, steps back, and leaves from HOME or a REPORT (`Q294`) — owed: that back on a handset (`P0-3b`).
@@ -539,6 +541,7 @@ Budget
 | Metric | Target | Latest |
 |---|---|---|
 | FPS on device floor | 60 | — (`P0-3b`); iPhone Air, the user's 100 s drive under `--max-fps 120` (2026-12-20, `build/perf/`): 110.5 fps, p50 9.8 / p95 14.9 / p99 20.7 ms, worst 28.4; 2.4% of frames over 16.7 ms (270, 12 with a tile), none over 33.3; ten-second fps fell 119 → 97 across the run |
+| Scripted lap, iPhone Air | — | `tools/ios.sh perf 120`, traffic and trams off, two runs (2026-12-20, `Q328`): 118.8 / 114.1 fps, p50 8.56 / 9.07 ms, p99 11.08 / 12.19, 13 / 20 frames over 16.7 ms, none over 33.3; 106 tiles and the same primitives in both |
 | Video memory, iPhone Air | — | 411 MB median on the 2026-12-20 drive, 0.75 scale, MSAA 2x; 235.9 MB when `Q236` measured it — the rise is unexplained |
 | Draw calls | < 150 | iPhone Air drive, HUD and traffic on: median 208, 106–268 (2026-12-20); throttle route 116–122 with traffic, HUD off (`Q214`) |
 | Resident triangles, worst camera | < 300k | 128% / 82%; with paint 178% / 108% (the pedestrian lines are 5 and 14 points of it, `Q250`); buildings alone 110% / 73% (`tools/resident_budget.py`, 2026-11-18). `mong_kok` 184%, `sha_tin` 47% (2026-09) |

@@ -78,7 +78,8 @@ All 5 done: [`PLAN_DONE.md`](PLAN_DONE.md).
 ### `P2-6` Performance pass to budget 🟡
 
 - **Built:** the frame log (`--perf-log=<s>`); the phone's app draws 3D at 0.75 scale and MSAA 2x
-  (`Q236`), measured on an iPhone Air.
+  (`Q236`), measured on an iPhone Air; a scripted lap for it (`--autopilot=lap`,
+  `tools/ios.sh perf`, `Q328`).
 - **Accept:** 60fps on the device floor while driving real Wan Chai, measured, recorded in
   `PROGRESS.md`. Review point 3 and the Phase 2 gate.
 - **Review:** the same drive on the handset | on-device build | **Does it feel smooth?**

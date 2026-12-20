@@ -948,6 +948,12 @@ func _parse_args() -> bool:
 				if not [ControlOptions.SIDE_LEFT, ControlOptions.SIDE_RIGHT].has(value):
 					_fail("--touch-side=%s is not left or right" % value)
 					return false
+			"--autopilot":
+				# `autopilot.gd` reads this one itself (`Q328`) and drives nothing
+				# on a word it does not know.
+				if value.to_lower() != Autopilot.LAP:
+					_fail("--autopilot=%s is not %s" % [value, Autopilot.LAP])
+					return false
 			"--perf-log", "--perf-skip":
 				# `perf_recorder.gd` reads these itself (`P2-6`), the phone's
 				# instrument run on the desktop to compare against `draws`.

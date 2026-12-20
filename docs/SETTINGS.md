@@ -65,7 +65,8 @@ CONTINUE through `DriveLevel.continue_run`; a scripted run never writes or reads
 Game flags follow `--` and are read through `Cmdline`; each is documented at its reader
 (`grep -rn '"--' game/scripts`). The ones scripted runs use: `--region=`, `--menu=off`,
 `--debug-view=`, `--hud=off`, `--minimap=off`, `--lang=`, `--fares=off`, `--fare-seed=`,
-`--traffic=off`, `--trams=off`, `--time-of-day=`, `--touch=`, `--perf-log=`.
+`--traffic=off`, `--trams=off`, `--time-of-day=`, `--touch=`, `--perf-log=`, `--autopilot=lap`
+(`Q328`).
 
 ## `export_presets.cfg`
 

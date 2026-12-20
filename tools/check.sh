@@ -208,6 +208,9 @@ VERIFY_JOB='
 	if [[ "$6" != "-" ]]; then
 		user_args+=("--part=$6")
 	fi
+	case " $AUTOPILOT_TOOLS " in *" $4 "*)
+		user_args+=(--menu=off --autopilot=lap --traffic=off --trams=off) ;;
+	esac
 	if ((${#user_args[@]})); then
 		user_args=(-- "${user_args[@]}")
 	fi
@@ -647,7 +650,11 @@ CLOCKED_TOOLS=(verify_road_graph)
 # changes what its drives compute.
 # Exported: xargs appends the job's own fields, so the pooled job reads it
 # from the environment.
-export FIXED_STEP_TOOLS="verify_boot"
+export FIXED_STEP_TOOLS="verify_boot verify_autopilot"
+# Booted as a scripted run with the scripted driver on and nothing else on the
+# road (Q328): the flags reach the game as a handset run's would, through its
+# own command line.
+export AUTOPILOT_TOOLS="verify_autopilot"
 SHARDED_TOOL=verify_traffic
 shard_parts="$(awk '/^const PARTS/{on=1} on{print} on&&/\]$/{exit}' "$ROOT/game/tools/$SHARDED_TOOL.gd" |
 	grep -o '"[a-z0-9_]*"' | tr -d '"')"
@@ -694,6 +701,7 @@ if [[ "$VERIFY_GENERATED" != 0 ]]; then
 			done <<<"$shard_parts"
 		fi
 		echo "verify_boot - -"
+		echo "verify_autopilot - -"
 		echo "verify_join - -"
 	)"
 	mkdir "$POOL/verify"

@@ -68,6 +68,12 @@ var horn: bool = false
 ## `false` below is shipped behaviour on every scheme rather than a placeholder.
 var auto_accelerate: bool = false
 
+## A scripted driver's steering, throttle and brake (`Q328`, `Autopilot`),
+## published in place of the devices' while one drives: x, y and z. As a stick
+## reads, so `steer_for` neither shapes nor slews it.
+var _script_axes: Vector3 = Vector3.ZERO
+var _scripted: bool = false
+
 # 🔴 **The driving thumb's sideways axis is the handbrake's** (`Q291`): slid
 # onto the pad beside the pedals it pulls it, with a larger distance to enter
 # than to leave (`TouchProfile.handbrake_*`), and nothing else may be put on
@@ -860,6 +866,18 @@ func _drag(index: int, at: Vector2) -> void:
 		_look_current = at
 
 
+## A scripted driver takes the three axes from the next tick, until
+## `release_script`: steering -1 to 1, throttle and brake 0 to 1.
+func drive_by_script(steer_to: float, accelerate_to: float, brake_to: float) -> void:
+	_script_axes = Vector3(steer_to, accelerate_to, brake_to)
+	_scripted = true
+
+
+## The devices have the car again.
+func release_script() -> void:
+	_scripted = false
+
+
 func _physics_process(delta: float) -> void:
 	steer = Input.get_axis(&"steer_left", &"steer_right")
 	accelerate = Input.get_action_strength(&"accelerate")
@@ -918,6 +936,14 @@ func _physics_process(delta: float) -> void:
 		steer = _gyro.steer_from(moved.x, moved.w)
 		steer_from_keys = false
 		steer_from_thumb = false
+
+	if _scripted:
+		steer = _script_axes.x
+		accelerate = _script_axes.y
+		brake_reverse = _script_axes.z
+		steer_from_keys = false
+		steer_from_thumb = false
+		_wheel = 0.0
 
 	# Held state, not `is_action_just_pressed`, which the engine documents as
 	# unreliable in `_physics_process`; the controller ramps from the bool (Q83).

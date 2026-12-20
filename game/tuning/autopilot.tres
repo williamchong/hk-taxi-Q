@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="AutopilotProfile" format=3]
+
+[ext_resource type="Script" uid="uid://c2pkttd6i5cuf" path="res://scripts/level/autopilot_profile.gd" id="1_autopilot"]
+
+[resource]
+script = ExtResource("1_autopilot")
+lap = PackedStringArray("wan_chai/f_004", "wan_chai/f_012")
+sample_m = 2.0
+lookahead_s = 0.8
+lookahead_min_m = 6.0
+lookahead_max_m = 18.0
+steer_gain = 2.5
+lateral_g = 0.35
+brake_g = 0.3
+top_kph = 60.0
+min_kph = 12.0
+arrive_kph = 30.0
+curve_span = 3
+throttle_gain = 0.5
+brake_gain = 0.5
+sharp_deg = 50.0
+track_m = 30.0
+replan_off_m = 12.0
+arrive_m = 10.0
+stuck_s = 6.0
+stuck_move_m = 3.0
+back_up_s = 1.5
+parked_clear_m = 2.4
+pass_lead_m = 12.0
+follow_look_m = 30.0
+follow_half_m = 1.5
+follow_gap_m = 7.0
+wait_max_s = 25.0
+follow_every_s = 0.1
+replan_every_s = 1.0

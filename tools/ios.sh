@@ -3,8 +3,9 @@
 #
 #   IOS_TEAM_ID=<team> tools/ios.sh device [<device name or UDID>]
 #   IOS_TEAM_ID=<team> tools/ios.sh testflight [<build number>]
+#   tools/ios.sh perf [<seconds>] [<device name or UDID>]
 #
-# Both export an Xcode project into build/ios/app/ and let xcodebuild sign it.
+# The first two export an Xcode project into build/ios/app/ and let xcodebuild sign it.
 # The Team ID comes from the environment and never lives in export_presets.cfg
 # (docs/ARCHITECTURE.md): the preset is edited for the length of the export and
 # put back, whatever happens. It can live in fastlane/.env, which git ignores
@@ -22,6 +23,14 @@
 #             is tagged testflight/<version>-<build> on the commit the export
 #             began from, and the tag pushed; `fastlane tag_released` tags a
 #             published version v<version> on its build's commit.
+# perf        a frame log of the scripted lap (Q328) on the build `device` last
+#             put on the handset: the app is started with the menu off, the
+#             autopilot on, the traffic and the trams off (the driver stands
+#             behind traffic for minutes; PERF_FLAGS replaces those two) and
+#             --perf-log for <seconds> (default 120, the first 20 left out of
+#             the summary) under --max-fps 120, and its
+#             perf.csv and summary are copied to build/perf/<stamp>/. It
+#             builds nothing, so it needs no Team ID; the phone must be unlocked.
 
 set -euo pipefail
 
@@ -34,18 +43,18 @@ PROJECT="$OUT/hk-taxi-Q.xcodeproj"
 SCHEME="hk-taxi-Q"
 
 usage() {
-	sed -n '2,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
 	exit 1
 }
 
 MODE="${1:-}"
 case "$MODE" in
-	device | testflight) ;;
+	device | testflight | perf) ;;
 	*) usage ;;
 esac
 # shellcheck source=tools/local_env.sh
 source "$ROOT/tools/local_env.sh"
-if [[ -z "${IOS_TEAM_ID:-}" ]]; then
+if [[ "$MODE" != perf && -z "${IOS_TEAM_ID:-}" ]]; then
 	echo "IOS_TEAM_ID is not set: the Apple Developer Team ID that signs the build" >&2
 	exit 1
 fi
@@ -165,11 +174,47 @@ for path in pathlib.Path(sys.argv[1]).glob("*.png"):
 EOF
 }
 
+bundle_id() {
+	sed -n 's|^application/bundle_identifier="\(.*\)"|\1|p' "$PRESETS" | tail -1
+}
+
 case "$MODE" in
+	perf)
+		SECONDS_ASKED="${2:-120}"
+		DEVICE="${3:-${IOS_DEVICE:-}}"
+		[[ -n "$DEVICE" ]] || DEVICE="$(one_physical_device)"
+		BUNDLE_ID="$(bundle_id)"
+		PERF_FLAGS="${PERF_FLAGS---traffic=off --trams=off}"
+		LOGS="$ROOT/build/perf/$(date +%Y%m%d-%H%M%S)"
+		mkdir -p "$LOGS"
+		echo "==> launch the lap for $SECONDS_ASKED s"
+		# PERF_FLAGS is a list of flags, split on purpose.
+		# shellcheck disable=SC2086
+		if ! xcrun devicectl device process launch --terminate-existing --device "$DEVICE" \
+			"$BUNDLE_ID" -- --max-fps 120 -- --menu=off --autopilot=lap $PERF_FLAGS \
+			"--perf-log=$SECONDS_ASKED" --perf-skip=20 >"$LOGS/launch.log" 2>&1; then
+			tail -5 "$LOGS/launch.log" >&2
+			echo "not launched: unlock the phone, and install a build with tools/ios.sh device" >&2
+			exit 1
+		fi
+		# The log closes itself at <seconds>; the boot's cover comes first.
+		sleep "$((SECONDS_ASKED + 20))"
+		echo "==> copy the log"
+		for file in perf.csv perf_summary.txt; do
+			xcrun devicectl device copy from --device "$DEVICE" \
+				--domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
+				--source "Documents/$file" --destination "$LOGS/$file" >/dev/null || {
+				echo "$file not copied: the run was cut short, or the phone locked" >&2
+				exit 1
+			}
+		done
+		cat "$LOGS/perf_summary.txt"
+		echo "    $LOGS"
+		;;
 	device)
 		DEVICE="${2:-${IOS_DEVICE:-}}"
 		[[ -n "$DEVICE" ]] || DEVICE="$(one_physical_device)"
-		BUNDLE_ID="$(sed -n 's|^application/bundle_identifier="\(.*\)"|\1|p' "$PRESETS" | tail -1)"
+		BUNDLE_ID="$(bundle_id)"
 		stamp_build "$(commit_stamp)"
 		export_project
 		echo "==> build for $DEVICE"

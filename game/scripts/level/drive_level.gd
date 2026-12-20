@@ -180,6 +180,13 @@ func _boot() -> void:
 	if is_instance_valid(fares) and fares.usable():
 		fares.finished.connect(shift_over.emit)
 		_seat_start_customer()
+	# A scripted driver, only where the command line asks for one (`Q328`).
+	if not Autopilot.asked().is_empty():
+		var pilot := Autopilot.new()
+		pilot.name = "Autopilot"
+		pilot.level = self
+		pilot.route_name = Autopilot.asked()
+		add_child(pilot)
 
 
 ## Start a run in `mode` from its first second (`Q162`), from the menu: the
