@@ -43,7 +43,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q35`](decisions/Q35.md) — A per-building material draw gives a salt-and-pepper skyline
 - [`Q36`](decisions/Q36.md) — Wan Chai's ground is paving, not soil
 - [`Q37`](decisions/Q37.md) — 10.0% of the façade survey is atlas filler, not a photograph
-- [`Q38`](decisions/Q38.md) — `exposure_anchor` is baked into `COLOR_0` at build time
+- [`Q38`](decisions/Q38.md) — `exposure_anchor` is a global shader parameter, no longer baked into `COLOR_0`
 - [`Q39`](decisions/Q39.md) — `wall_sky_tint` is uniform across the city
 - [`Q40`](decisions/Q40.md) — Can façade grammar be surveyed instead of hashed?
 - [`Q41`](decisions/Q41.md) — A vision reader recovers the grammar the statistic could not
@@ -322,7 +322,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q315`](decisions/Q315.md) — Mong Kok and Sha Tin graded with the road tools: what holds and what does not
 - [`Q316`](decisions/Q316.md) — The largest files split by verbatim moves; what was left whole and why
 - [`Q317`](decisions/Q317.md) — The verify tools that ended by hand end through `verify_tool.gd`
-- [`Q318`](decisions/Q318.md) — Store builds are made with Godot 4.8 from 1.0.3; CI stays on 4.7.1
+- [`Q318`](decisions/Q318.md) — Store builds are made with Godot 4.8 from 1.0.3, and CI and the repo follow
 - [`Q319`](decisions/Q319.md) — The docs and the largest files are cut to what one reader can hold
 - [`Q320`](decisions/Q320.md) — The driver looks round: one look axis on every device, a drag from the taxi on touch and mouse
 - [`Q321`](decisions/Q321.md) — The handset's motion steers and looks, on two switches that do not share an axis

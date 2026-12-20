@@ -71,7 +71,7 @@ Done tasks are listed in [`PLAN_DONE.md`](PLAN_DONE.md), not here. Still owed on
 Phase 0–2
 
 - `P0-3b` 🟡 Mobile device build — owed: FPS on an A13, Android. The iOS simulator cannot run it
-  (the 4.7.2 template's simulator slice is x86_64 only).
+  (the 4.8 template's simulator slice is x86_64 only).
 - `P2-4` 🟡 `InputRouter` — touch drives four of six actions (`Q97`), the handbrake a pad beside the
   pedals (`Q291`), drawn as a bar (`Q292`); every `touch.tres` value is a desk pick; needs `P0-3b`.
   A look on every device (`Q320`) and the handset's motion as steering and as a look (`Q321`),
@@ -285,7 +285,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 
 - `Q318` store builds are made with Godot 4.8 from 1.0.3 (2026-12-19): TestFlight 2612191109
   and Play internal 29961312 from `d23ea568`. CI's pin and `config/features` followed on
-  2026-12-20. Owed: a handset drive of the 4.8 build and its frame rate.
+  2026-12-20, and the records and the plan were read against 4.8's notes: nothing reverses.
+  Owed: a handset drive of the 4.8 build and its frame rate.
 - `Q319` the docs and the largest files cut to what one reader can hold (2026-12-20): the
   decisions log is a record a file, `CLAUDE.md` 24k → 13.5k characters, the city config a block a
   file, eight more Python files and five verify tools split by verbatim moves, every output

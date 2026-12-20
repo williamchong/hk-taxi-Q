@@ -9,7 +9,7 @@
 **Out of scope for the slice:** monetisation, art polish, Central.
 
 Task IDs are stable — reference them in commits and in `PROGRESS.md`. Live status and measured
-numbers live in `PROGRESS.md`'s task board; a task's record is in `DECISIONS.md` under the `Q`
+numbers live in `PROGRESS.md`'s task board; a task's record is `docs/decisions/<ID>.md`, the `Q`
 named beside it. A done task that owes nothing is a row in
 [`PLAN_DONE.md`](PLAN_DONE.md), not here.
 
@@ -27,7 +27,7 @@ Every reviewable unit from Phase 2 onward (a task in Phase 2, a build in Phase 3
   driving or looking). Two machine-checked units in a row may not pass without a human-judged
   artifact.
 - Review points are hard gates: work stops until the user has driven the build. Status goes in
-  `PROGRESS.md`, what the verdict decided in `DECISIONS.md`.
+  `PROGRESS.md`, what the verdict decided in its `docs/decisions/` record.
 - Name the verdict question in advance; a verdict is read no wider than the question asked
   (`Q8`, `Q98`).
 - Default route is the web build (`.claude/skills/run-hk-taxi-q/`). Driver screenshots are the
@@ -314,8 +314,9 @@ Held — not refused, not re-proposed without the trigger:
 
 - A non-convex junction cap (`Q53`). Trigger: the first authored piece that must sit on a cap.
 - An `authored_roads:` seam (a node id and a `.glb`). Trigger: an artist.
-- Markings as `Decal` nodes (`Q115`). Trigger: a measured need to edit paint by hand, and a
-  Mobile-renderer decal test first.
+- Markings as `Decal` nodes (`Q115`, `Q135`). Trigger: a measured need to edit paint by hand, and a
+  Mobile-renderer decal test first. Godot 4.8 draws decals on Compatibility too, in limited
+  counts, so the web cut no longer rules them out (`Q318`).
 - A landmark LOD tier for HKCEC. Trigger: the mobile tier (`P0-3b`).
 - Custom Web export templates with `module_raycast_enabled=yes` (`Q122`). Trigger: a measured
   draw-call problem on the web cut.
