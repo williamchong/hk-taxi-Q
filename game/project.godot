@@ -148,6 +148,7 @@ renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
 occlusion_culling/use_occlusion_culling=true
+occlusion_culling/use_occlusion_culling.android=false
 anti_aliasing/quality/msaa_3d.mobile=1
 
 [shader_globals]

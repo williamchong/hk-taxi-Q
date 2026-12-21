@@ -62,6 +62,7 @@ const PINNED: Dictionary = {
 	"rendering/textures/vram_compression/import_etc2_astc": true,
 	"display/window/stretch/mode": "canvas_items",
 	"rendering/occlusion_culling/use_occlusion_culling": true,
+	"rendering/occlusion_culling/use_occlusion_culling.android": false,
 }
 
 ## The rig's exposure, declared as a global shader parameter (`P5-28b`).

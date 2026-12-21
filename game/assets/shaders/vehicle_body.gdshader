@@ -388,27 +388,28 @@ uniform float crown_along : hint_range(0.0, 1.0) = 0.3;
 // The share of the crown that glass takes. At 1 a pane leans with its panel,
 // and a bus's or a tram's flank and windows reflect as one sheet.
 uniform float glass_crown : hint_range(0.0, 1.0) = 1.0;
-// Where the fragment is on the body, and the body's axes in view space.
-varying vec3 body_at;
+// ⚠️ **Packed, and counted** (`Q332`): a varying costs a location whatever its
+// width, the Mobile renderer spends 15 of its own, and an Adreno hands out 28.
+// At 14 here the batched shader did not compile on one: its vehicles drew
+// white and the game fell over. A new value goes in a spare component, or in a
+// new vector with its kin, never in a varying of its own;
+// `compile_shaders.gd` holds the count.
+// Where the fragment is on the body, and in `w` where it is along the axis its
+// relief repeats on; then the body's axes in view space.
+varying vec4 on_body;
 varying flat vec3 body_x;
 varying flat vec3 body_y;
 varying flat vec3 body_z;
-
-varying flat float marker;
-// The relief on this face: its pitch in metres (0 for none), the body's axis it
-// repeats along in view space, and where along that axis the fragment is.
-varying flat float relief_pitch;
-varying flat float relief_bows;
-varying float relief_at;
-// `flat` for the same reason `marker` is: every vertex of a lens carries the
-// same circuit, and an interpolated one would land between two channels at the
-// seam between a lamp and the paint it is seated in.
-varying flat float circuit;
-// What `INSTANCE_CUSTOM.a` says above the livery bit: 0 or 1 each.
-varying flat float running;
-varying flat float braking;
-// The indicators this frame, left and right, the blink already applied.
-varying flat vec2 winking;
+// The face: its marker, its lamp circuit, and its relief — the pitch in metres
+// (0 for none) and whether the joints run along the body (1) or up it (0).
+// `flat` because every vertex of a lens carries the same circuit, and an
+// interpolated one would land between two channels at the seam between a lamp
+// and the paint it is seated in; the marker likewise.
+varying flat vec4 face;
+// What `INSTANCE_CUSTOM.a` says above the livery bit: running and braking, 0
+// or 1 each, then the indicators this frame, left and right, the blink
+// already applied.
+varying flat vec4 lamps;
 // Whether a moving taxi's roof sign is lit for hire: 0 or 1.
 varying flat float for_hire;
 
@@ -429,32 +430,29 @@ void vertex() {
 #ifdef VEHICLE_BATCHED
 	roll_wheel(VERTEX, NORMAL, CUSTOM0, COLOR.a);
 #endif
-	marker = floor(UV.y);
-	circuit = floor(UV.x);
+	float marker = floor(UV.y);
 	// Swapped per vertex, not per fragment: a livery face is flat and every
 	// vertex of it carries the one colour, so `COLOR` interpolates to it.
 	float bits = floor(INSTANCE_CUSTOM.a + 0.5);
 	if (abs(marker - MARKER_LIVERY) < 0.5 && mod(bits, 2.0) > 0.5) {
 		COLOR.rgb = INSTANCE_CUSTOM.rgb;
 	}
-	running = mod(floor(bits / 2.0), 2.0);
-	braking = mod(floor(bits / 4.0), 2.0);
 	// A phase off the instance's slot, so a street of hazards does not flash as
 	// one. Not off its position: a moving car's would draw a new phase every
 	// frame and flicker. A traffic car keeps its slot for life.
 	float phase = fract(float(INSTANCE_ID) * 0.618034);
 	float lit = step(fract(TIME * traffic_blink_hz + phase), traffic_blink_duty);
-	winking = vec2(mod(floor(bits / 8.0), 2.0), mod(floor(bits / 16.0), 2.0)) * lit;
+	vec2 winking = vec2(mod(floor(bits / 8.0), 2.0), mod(floor(bits / 16.0), 2.0)) * lit;
+	lamps = vec4(mod(floor(bits / 2.0), 2.0), mod(floor(bits / 4.0), 2.0), winking);
 	for_hire = mod(floor(bits / 32.0), 2.0);
 #ifdef VEHICLE_BATCHED
 	faded = fade_of(bits);
 #endif
 	float stamp = floor(fract(UV.y) * RELIEF_SPAN + 0.5);
 	bool courses = stamp > RELIEF_COURSES;
-	relief_pitch = (courses ? stamp - RELIEF_COURSES : stamp) * RELIEF_UNIT_M;
-	relief_bows = courses ? 0.0 : 1.0;
-	relief_at = courses ? VERTEX.y : VERTEX.z;
-	body_at = VERTEX;
+	float relief_pitch = (courses ? stamp - RELIEF_COURSES : stamp) * RELIEF_UNIT_M;
+	face = vec4(marker, floor(UV.x), relief_pitch, courses ? 0.0 : 1.0);
+	on_body = vec4(VERTEX, courses ? VERTEX.y : VERTEX.z);
 	mat3 to_view = mat3(MODELVIEW_MATRIX);
 	body_x = normalize(to_view[0]);
 	body_y = normalize(to_view[1]);
@@ -467,6 +465,15 @@ void fragment() {
 		discard;
 	}
 #endif
+	vec3 body_at = on_body.xyz;
+	float relief_at = on_body.w;
+	float marker = face.x;
+	float circuit = face.y;
+	float relief_pitch = face.z;
+	float relief_bows = face.w;
+	float running = lamps.x;
+	float braking = lamps.y;
+	vec2 winking = lamps.zw;
 	vec3 albedo = vertex_srgb_to_linear(COLOR.rgb);
 	vec3 ink_tone = albedo * ink_darkness;
 

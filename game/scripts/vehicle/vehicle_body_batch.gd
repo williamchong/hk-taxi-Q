@@ -86,13 +86,13 @@ static func material() -> ShaderMaterial:
 	var source := load(MATERIAL_PATH) as ShaderMaterial
 	assert(source != null and source.shader != null, "%s has no shader" % MATERIAL_PATH)
 	_material = source.duplicate() as ShaderMaterial
-	_material.shader = _batched(source.shader)
+	_material.shader = batched_variant(source.shader)
 	# The outline pass fades with its car (`Q248`): a line left whole round a
 	# car dithered out is a black ghost of it.
 	var outline := source.next_pass as ShaderMaterial
 	if outline != null and outline.shader != null:
 		var batched_outline := outline.duplicate() as ShaderMaterial
-		batched_outline.shader = _batched(outline.shader)
+		batched_outline.shader = batched_variant(outline.shader)
 		_material.next_pass = batched_outline
 	var lamps := load(VehicleLampsProfile.PATH) as VehicleLampsProfile
 	if lamps == null:
@@ -104,8 +104,9 @@ static func material() -> ShaderMaterial:
 	return _material
 
 
-## `shader` with `VEHICLE_BATCHED` defined.
-static func _batched(shader: Shader) -> Shader:
+## `shader` with `VEHICLE_BATCHED` defined. Public for `compile_shaders.gd`: the
+## variant is in no file, so the check builds it here to compile it.
+static func batched_variant(shader: Shader) -> Shader:
 	# After the `shader_type` line, which must come first.
 	assert(shader.code.count(SHADER_TYPE) == 1, "%s's shader_type moved" % shader.resource_path)
 	var batched_shader := Shader.new()

@@ -504,6 +504,13 @@ Plan, in order, each graded on the 18-seed table before and after:
 - **Building meshes blow the triangle budget** — High. `wan_chai` 128%, `mong_kok` 184% of 300k;
   LOD0 carries 84–91%. The lever is LOD0's cell and radius (`P4-5`), not the LOD1 ratio.
 - **Perf misses 60 fps on the device floor** — Medium. Only an iPhone Air has run it (`P2-6`).
+- **A shader the desk compiles fails on a handset** — Medium. An Adreno gives a shader 13 varyings
+  where Apple gives 16, and the batched vehicles' 14 drew white and fell over on a player's
+  handset; packed to 8 and counted by `check.sh`'s `shaders` step (`Q332`). Owed: a start and a
+  street of traffic on an Adreno. Unexplained: a null pointer in the Qualcomm driver six hours in.
+- **Android draws without occlusion culling** — Medium. Off there since `Q333` for an engine fault
+  that felled the game on start; a desk lap and Hennessy Road draw 4 to 8% more calls without it, and no Android
+  frame time is measured. Back on with the first Godot release that carries the fix.
 - **The tyre model is unpriced on the floor handsets** — Medium. ~216 µs a tick on the desk, eight
   substeps a wheel; the lever is `substeps`; there is no other car to fall back to (`Q152`).
 - **Web artefact and product render differently** — Medium. The web runs Compatibility and crushes

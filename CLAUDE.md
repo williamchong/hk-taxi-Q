@@ -133,6 +133,7 @@ one (`Q263`). A new check that replaces a warning shrinks the warning to a point
 | A resource's rationale in its sidecar, no `;` line | `check.sh` `tuning` |
 | Importer defaults reach every sidecar (`Q82`) | `check.sh` `sidecars` |
 | Every shader compiles on both renderers | `check.sh` `shaders` (skipped without a display) |
+| No shader over 13 varyings, an Adreno's room (`Q332`) | `compile_shaders.gd` `MAX_VARYINGS` |
 | No Godot run hangs the check | `check.sh` `GODOT_TIMEOUT` |
 | Library meshes wind clockwise | `verify_mesh_contract.gd` `_check_winding` |
 | A grader never imports what it grades | `test_grader_copies.py` |

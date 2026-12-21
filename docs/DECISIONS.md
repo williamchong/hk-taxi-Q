@@ -336,6 +336,8 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q329`](decisions/Q329.md) — The handset's look comes back on every tick, a button recentres it, and each motion has a sensitivity
 - [`Q330`](decisions/Q330.md) — The handset's turn steers as it looks: one motion for both switches
 - [`Q331`](decisions/Q331.md) — The handset's mark stands where the wheel would while the handset steers
+- [`Q332`](decisions/Q332.md) — A shader's varyings are counted, and the vehicle's are packed
+- [`Q333`](decisions/Q333.md) — Android draws without occlusion culling until the engine's overread is fixed
 
 ## Tasks
 
