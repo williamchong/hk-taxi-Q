@@ -36,7 +36,8 @@ paths:
   fences 59–67 edges (`Q19`). On `e99` the carve moves the wall to the carriageway edge, so a
   corridor reading barely changes (4.50 → 5.00 m); on `e207` it removes three flyover piers from
   the lane (1.95 → 4.96 m) and the ramp overhead stands on nothing there. `e125` and `e781` stay
-  unlicensed.
+  unlicensed. Causeway Bay's `e8` and `e46` are cut at the same authored width (`Q336`): one
+  banked structure under two ribbons, with a seam left along the centre line.
 - The cut face is capped at the deck plus `parapets.face_above_m` (`EdgePlan.face_above_m`,
   `test_the_wall_is_capped_at_the_face_top`, `Q147`). A change owes the `e99` frame
   (`--camera=261,7,384 --look=229,5,422`) and a drive off `e99`.

@@ -21,8 +21,19 @@ func _check_turnover() -> void:
 		_expect(not system.stranded.is_empty(), "turnover", "SKIP: nobody waits on this region")
 		system.free()
 		return
-	var home: Vector3 = system.pickups()[0].point
-	var far: Fare.Stop = _far_with_room(home)
+	# The waiting customer with the longest drive ahead: a small region has a
+	# kerb twice `retire_m` away from some of its kerbs and not from others, and
+	# which customer the seed draws first moves with the graph.
+	var home: Vector3 = Vector3.ZERO
+	var far: Fare.Stop = null
+	var drive_m: float = -1.0
+	for waiting: Fare.Stop in system.pickups():
+		var other: Fare.Stop = _far_with_room(waiting.point)
+		var apart_m: float = RoadGraph.plan_distance(other.point, waiting.point)
+		if apart_m > drive_m:
+			home = waiting.point
+			far = other
+			drive_m = apart_m
 	_tick(system, home, FAST, 1)
 	_expect(
 		system.retired <= 1,
@@ -46,7 +57,7 @@ func _check_turnover() -> void:
 	_expect(
 		RoadGraph.plan_distance(far.point, home) > 2.0 * _profile.retire_m,
 		"turnover",
-		"the region has a kerb twice retire_m from the first to drive to"
+		"the region has a kerb twice retire_m from a waiting customer to drive to"
 	)
 	# One draw a sample, strands included: long enough for every swap and
 	# every kerb the clip strands on the way.

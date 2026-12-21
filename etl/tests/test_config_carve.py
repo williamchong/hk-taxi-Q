@@ -16,10 +16,11 @@ class TestCarve:
     """🔴 An edge id is a read ORDINAL, so the list names each road by the
     `(source_id, run)` its edge publishes (`Q314`) and is keyed by region."""
 
-    def test_the_shipped_list_belongs_to_wan_chai_alone(self, hong_kong) -> None:
+    def test_the_shipped_list_belongs_to_the_measured_regions_alone(self, hong_kong) -> None:
         """`Q19`'s population came from running `carriageway_occupancy` over
-        `wan_chai`. Nobody has run it on the other three regions, so they have no
-        list — which is a measurement not yet taken, never an omission."""
+        `wan_chai`, and `Q336` added `causeway_bay`'s two ramps. Nobody has run it
+        on the other two regions, so they have no list — which is a
+        measurement not yet taken, never an omission."""
         assert hong_kong.carve is not None
         # e233, e55, e485, e788, e398, e256, e327, e99 and e207 as built today.
         assert hong_kong.carve.edges_for("wan_chai") == (
@@ -33,7 +34,9 @@ class TestCarve:
             (1134, 0),
             (2198, 0),
         )
-        for region_id in ("causeway_bay", "sha_tin", "mong_kok"):
+        # e8 and e46, the two ramps of TUNG LO WAN DRIVE (`Q336`).
+        assert hong_kong.carve.edges_for("causeway_bay") == ((455, 0), (2581, 0))
+        for region_id in ("sha_tin", "mong_kok"):
             assert hong_kong.carve.edges_for(region_id) == ()
 
     def test_the_parapet_band_is_shipped_over_the_listed_ramps_alone(self, hong_kong) -> None:

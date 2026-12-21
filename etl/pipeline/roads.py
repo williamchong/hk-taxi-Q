@@ -315,6 +315,11 @@ class RoadReport:
     vertices_gated: int = 0
     edges_sampled: int = 0
     ends_lifted: int = 0
+    # Lifted ends walked on past a touch of the ground, and let down from a
+    # structure that stops in the air (`Q336`).
+    ends_carried_on: int = 0
+    ends_let_down: int = 0
+    ends_not_let_down: int = 0
     # `Q90`'s, and they partition one population: off-grade edge ends whose
     # structure stops before the node. `touchdown_grade_pct` is recorded over
     # the first two, so `len(...) == ends_descended + ends_over_grade` and `n`
@@ -397,6 +402,9 @@ class RoadReport:
         self.vertices_gated += counts.gated
         self.edges_sampled += int(counts.sampled > 0)
         self.ends_lifted += counts.ends_lifted
+        self.ends_carried_on += counts.ends_carried_on
+        self.ends_let_down += counts.ends_let_down
+        self.ends_not_let_down += counts.ends_not_let_down
         self.ends_descended += counts.ends_descended
         self.ends_over_grade += counts.ends_over_grade
         self.ends_no_target += counts.ends_no_target
@@ -1807,6 +1815,14 @@ def main(argv: list[str] | None = None) -> int:
             "  %d level-0 ends lifted onto a ramp; resampling added %d stations across both",
             report.ends_lifted,
             report.vertices_added,
+        )
+        log.info(
+            "  %d of them carried on past a touch of the ground to the structure's foot, "
+            "%d let down from a structure that stops in the air, %d refused for not landing "
+            "inside their edge",
+            report.ends_carried_on,
+            report.ends_let_down,
+            report.ends_not_let_down,
         )
         log.info(
             "  %d stations published as resting on structure, drawn at their authored width",

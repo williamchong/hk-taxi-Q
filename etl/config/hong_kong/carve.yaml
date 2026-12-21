@@ -74,7 +74,11 @@ carve:
   # ⚠️ A region absent here carves NOTHING, and that is the correct default
   # rather than an omission: Q19's population came from running
   # carriageway_occupancy on wan_chai, and that measurement has never been run
-  # on the other three regions. An empty list is refused — say nothing instead.
+  # on sha_tin or mong_kok. An empty list is refused — say nothing instead.
+  #
+  # causeway_bay's two are the ramps of one banked structure whose facets stood
+  # through the flat ribbons as wedges (Q336, a player's report). Both prisms
+  # are the authored 6.40 m, as e99's and e207's are.
   edges:
     wan_chai:
       - [2783, 0] # e233 WAN CHAI INTERCHANGE
@@ -86,6 +90,9 @@ carve:
       - [12873, 0] # e327 WAN CHAI INTERCHANGE
       - [1134, 0] # e99 FLEMING ROAD, on the user's call
       - [2198, 0] # e207 CANAL ROAD EAST, on the user's call
+    causeway_bay:
+      - [455, 0] # e8 TUNG LO WAN DRIVE, the up ramp (Q336)
+      - [2581, 0] # e46 TUNG LO WAN DRIVE, the down ramp (Q336)
 
   # How finely the ribbon is walked; the prism is rebuilt per station, so this
   # is how closely the cut follows a ramp's curve. Half `carriageway`'s own 4 m

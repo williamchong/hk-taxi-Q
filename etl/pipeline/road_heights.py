@@ -562,10 +562,13 @@ def _lifted_heights(
     walk touches 16 edge ends, and `P2-7` measured every one of them descending
     to grade inside its own edge.
 
-    The walk stops at the first station whose structure is within `at_grade_m`
-    of the ground, so a profile that wobbles by the 0.1-0.2 m the sampler is
-    noisy at cannot restart it. That leaves a residual step of at most
-    `at_grade_m`, which is what bounds the value.
+    The walk runs while the structure is unbroken from the node and the lift
+    ends at the last station of it more than `at_grade_m` off the ground
+    (`Q336`), so a touch of the ground part-way down does not end it and
+    structure past a hole cannot restart it. Where the structure reaches the
+    ground that leaves a residual step of at most `at_grade_m`, which is what
+    bounds the value; where it stops in the air the ribbon is let down at
+    `touchdown_max_grade_pct`.
 
     ⚠️ A station with no terrain under it reads as a lift of zero, so a hole in
     the ground mesh **at the node** leaves that end unlifted, and one part-way
@@ -580,7 +583,13 @@ def _lifted_heights(
     )
     lift = np.where(np.isfinite(tops), tops - terrain, 0.0)
 
+    covered = np.isfinite(tops)
+    along = plan_lengths_2d(plan)
+    fall = deck.thresholds.touchdown_max_grade_pct / 100.0
+    clearance = deck.thresholds.clearance_m
+
     raised = np.zeros(len(plan))
+    let_down = np.full(len(plan), -np.inf)
     for lifted, start, step in ((ends[0], 0, 1), (ends[1], len(plan) - 1, -1)):
         # Spelled as the negation of the walk's own test so that a NaN lift
         # declines to start one. `sample_lowest_above` cannot produce a NaN here
@@ -590,12 +599,47 @@ def _lifted_heights(
         if not lifted or not lift[start] > at_grade:
             continue
         counts.ends_lifted += 1
+        # The ramp's own structure, unbroken from the node, and the last station
+        # of it that stands off the ground (`Q336`). The first station within
+        # `at_grade_m` is not the foot where the structure goes on and parts from
+        # the ground again: the terrain models the same ramp's shoulder, touches
+        # the deck and falls away under it, and a ribbon dropped to it there
+        # lies under its own deck to the foot.
+        last, first = start, None
         index = start
-        while 0 <= index < len(plan) and lift[index] > at_grade:
+        while 0 <= index < len(plan) and covered[index]:
+            if lift[index] > at_grade:
+                last = index
+            elif first is None:
+                first = index
+            index += step
+        if first is not None and (last - first) * step > 0:
+            counts.ends_carried_on += 1
+        for station in range(start, last + step, step):
             # Maximum, not assignment: a short edge mixed at both ends is walked
             # twice, and the two runs may overlap in the middle.
-            raised[index] = max(raised[index], lift[index])
-            index += step
+            raised[station] = max(raised[station], lift[station])
+
+        # A structure that stops while it still stands off the ground is `Q90`'s
+        # hole at a level-0 end: the last metres of the ramp are not modelled.
+        # The ribbon falls from the lip at the touchdown's steepest grade until
+        # it meets the ground, where it used to step off in one station.
+        beyond = last + step
+        if not 0 <= beyond < len(plan) or covered[beyond]:
+            continue
+        reach = slice(beyond, len(plan)) if step == 1 else slice(0, last)
+        lip = float(terrain[last] + lift[last] + clearance)
+        falling = lip - fall * np.abs(along[reach] - along[last])
+        far = -1 if step == 1 else 0
+        if falling[far] > fallback[reach][far]:
+            # Still in the air at the far node, where it would open the step
+            # there instead: refused whole, as `_land_on_street` refuses a run
+            # that cannot land inside its edge.
+            counts.ends_not_let_down += 1
+            continue
+        if (falling > fallback[reach]).any():
+            counts.ends_let_down += 1
+            let_down[reach] = np.maximum(let_down[reach], falling)
 
     # `terrain + lift` is the slab top itself. The level's flat offset is what
     # level 0 means where there is no ramp, and it is not an offset to add on
@@ -608,11 +652,14 @@ def _lifted_heights(
     # `raised > 0` is `Q23`'s signal as well as this function's own result, and
     # it is returned rather than recomputed downstream because nothing
     # downstream can: the walk's stopping rule is the only thing that knows
-    # where the ramp ends, and it is spent by the time this returns.
+    # where the ramp ends, and it is spent by the time this returns. A slab at
+    # or under the ground inside a carried run reads as street there: the
+    # ground is the surface, and on an edge mixed at both ends the walk from
+    # one ramp reaches the other across exactly such a run.
     on_structure = raised > 0.0
-    return np.where(on_structure, terrain + raised + deck.thresholds.clearance_m, fallback), (
-        on_structure
-    )
+    return np.where(
+        on_structure, terrain + raised + clearance, np.maximum(fallback, let_down)
+    ), on_structure
 
 
 def _bridge_uncovered(edges: list[Edge], uncovered: set[int], deck: _Deck) -> dict[int, int]:

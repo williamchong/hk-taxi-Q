@@ -31,6 +31,10 @@ still exits 0.
     to land on). The grader cannot catch a wrongly descended end.
   - `_deck_heights` and `_lifted_heights` ask different questions of one node; lifted and descended
     ends are disjoint by data, not by construction.
+  - A lifted end keeps to its structure to the last station off the ground and is let down from a
+    lip at `touchdown_max_grade_pct` (`Q336`); the roads stage prints `carried on` and `let down`
+    (Wan Chai 0 and 3 of 16, Causeway Bay 1 and 2 of 3). A change owes `ground_clearance.py`'s
+    per-edge band table on both regions.
   - The bar is one-sided: clamped inside the cap is the defect, over it is the refusal working.
     `overhang.py` reads slightly worse after a descent, because a ramp resting on terrain still
     counts as hanging.

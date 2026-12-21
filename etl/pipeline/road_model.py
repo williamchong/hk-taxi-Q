@@ -210,6 +210,11 @@ class _Counts:
     sampled: int = 0
     gated: int = 0
     ends_lifted: int = 0
+    # Of those: walked on past a touch of the ground to where the structure last
+    # stands off it, and let down from a structure that stops in the air (`Q336`).
+    ends_carried_on: int = 0
+    ends_let_down: int = 0
+    ends_not_let_down: int = 0
     ends_descended: int = 0
     ends_over_grade: int = 0
     ends_no_target: int = 0

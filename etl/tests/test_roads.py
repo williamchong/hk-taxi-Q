@@ -1455,6 +1455,65 @@ class TestLiftedHeights:
             "the flag stops exactly where the walk does"
         )
 
+    def test_the_walk_carries_on_past_a_touch_of_the_ground(self) -> None:
+        """`Q336`: the ground under a ramp is modelled up to its deck part of the
+        way down, and a ribbon dropped to it there lies under the deck beyond."""
+        plan = _straight(40.0)
+        deck = _deck(
+            *_sheet(-1.0, 5.0, 2.0, 2.0),
+            *_sheet(5.0, 15.0, 0.1, 0.1),
+            *_sheet(15.0, 25.0, 1.0, 1.0),
+            *_sheet(25.0, 41.0, 0.0, 0.0),
+        )
+
+        y, on_structure, counts = self._lift(deck, plan, (True, False))
+
+        assert counts.ends_lifted == 1 and counts.ends_carried_on == 1
+        np.testing.assert_allclose(y, [2.0, 0.1, 1.0, 0.0, 0.0])
+        assert list(on_structure) == [True, True, True, False, False]
+        assert counts.ends_let_down == 0, "the structure reaches the ground itself"
+
+    def test_a_structure_that_stops_in_the_air_is_let_down_at_the_touchdown_grade(
+        self,
+    ) -> None:
+        """`Q336`: the last metres of a ramp are not modelled, and the ribbon
+        stepped off the lip in one station."""
+        plan = _straight(40.0)
+        deck = _deck(*_sheet(-1.0, 15.0, 3.0, 3.0))
+
+        y, on_structure, counts = self._lift(deck, plan, (True, False))
+
+        assert counts.ends_let_down == 1 and counts.ends_carried_on == 0
+        np.testing.assert_allclose(y, [3.0, 3.0, 2.0, 1.0, 0.0])
+        assert list(on_structure) == [True, True, False, False, False], (
+            "the fall is road with no structure under it, so it is drawn as a street"
+        )
+
+    def test_a_slab_under_the_ground_mid_run_is_drawn_as_the_street_it_is(self) -> None:
+        plan = _straight(40.0)
+        deck = _deck(
+            *_sheet(-1.0, 5.0, 2.0, 2.0),
+            *_sheet(5.0, 15.0, -0.5, -0.5),
+            *_sheet(15.0, 25.0, 1.0, 1.0),
+            *_sheet(25.0, 41.0, 0.0, 0.0),
+        )
+
+        y, on_structure, _ = self._lift(deck, plan, (True, False))
+
+        np.testing.assert_allclose(y, [2.0, 0.0, 1.0, 0.0, 0.0])
+        assert list(on_structure) == [True, False, True, False, False]
+
+    def test_a_fall_that_cannot_land_inside_the_edge_is_refused(self) -> None:
+        """Let down anyway it would end in the air at the far node and open
+        the step there."""
+        plan = _straight(40.0)
+        deck = _deck(*_sheet(-1.0, 15.0, 6.0, 6.0))
+
+        y, _, counts = self._lift(deck, plan, (True, False))
+
+        assert counts.ends_let_down == 0 and counts.ends_not_let_down == 1
+        np.testing.assert_allclose(y, [6.0, 6.0, 0.0, 0.0, 0.0])
+
     def test_an_edge_meeting_no_mixed_node_is_left_alone(self) -> None:
         """The rule is topological. Structure overhead is not this edge's ramp,
         and a height threshold was measured and rejected for saying otherwise."""

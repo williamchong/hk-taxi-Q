@@ -135,11 +135,12 @@ log = logging.getLogger(__name__)
 # pipeline-only `e187` and `e405`, both stubs whose end vertex is the binding
 # station. Causeway Bay's four are grader-only: `e96`, `e122`, `e124`, `e142`; its
 # `e81` and `e204` are starved to both, one-lane halves of a shared deck (`Q306`).
+# Its `e46` left both starved counts when its ramp was carved (11 / 15 → 10 / 14, `Q336`).
 # ⚠️ The per-edge notes below describe the pre-region split and are kept as the
 # record of how the gap behaves, not as today's list.
 EXPECT = {
     "wan_chai": (27, 32, 9),
-    "causeway_bay": (11, 15, 4),
+    "causeway_bay": (10, 14, 4),
 }
 # Edges the two disagree about: 3 the grader condemns and the pipeline clears
 # (`e207`, `e485`, `e781`), plus `e702` the other way. ⚠️ `e207` left both starved

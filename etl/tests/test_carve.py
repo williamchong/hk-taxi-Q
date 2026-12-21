@@ -587,7 +587,7 @@ class TestRegionScope:
     """
 
     def test_a_region_with_no_edges_carves_nothing(self, tmp_path, hong_kong) -> None:
-        """🔴 **The mutation check that matters.** `causeway_bay` declares no
+        """🔴 **The mutation check that matters.** `sha_tin` declares no
         edges, so the stage must take the absent block's path — write its
         document, re-emit **zero** tiles and touch no manifest — rather than
         reaching for a list belonging to another region.
@@ -595,13 +595,13 @@ class TestRegionScope:
         It returns before reading `buildings.json` at all, which is why this
         needs nothing on disk: an unmeasured region is not a half-built one.
         """
-        out = tmp_path / "causeway_bay"
+        out = tmp_path / "sha_tin"
         out.mkdir(parents=True)
         # Without the parapet band: declared, it reads the tiles of every region
         # even where it plans nothing.
         unbanded = replace(hong_kong, carve=replace(hong_kong.carve, parapets=None))
 
-        report = build_region(unbanded, "causeway_bay", out_root=tmp_path)
+        report = build_region(unbanded, "sha_tin", out_root=tmp_path)
 
         assert report.edges == []
         assert report.tiles_written == []
