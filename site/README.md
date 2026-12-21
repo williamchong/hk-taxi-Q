@@ -16,13 +16,15 @@ pnpm lint && pnpm typecheck
 pnpm generate     # the static site, in .output/public/
 ```
 
-GitHub Pages serves the site under `/hk-taxi-Q/`. To build it as the workflow does, set
-`NUXT_APP_BASE_URL=/hk-taxi-Q/` for `pnpm generate`.
+GitHub Pages serves the site from the root of <https://hktaxiq.williamchong.cloud>, the custom
+domain in the repository's Pages settings and the `origin` in `nuxt.config.ts`. A build to be
+served under a path takes `NUXT_APP_BASE_URL=/path/` for `pnpm generate`.
 
 ## Publish it
 
-`.github/workflows/pages.yml` builds and deploys on a push to `main` that touches `site/`. It
-needs Pages set to "GitHub Actions" once, under the repository's Settings → Pages → Source.
+`.github/workflows/pages.yml` builds and deploys on a push to `main` that touches `site/`. Pages
+is set to "GitHub Actions" with the custom domain, under the repository's Settings → Pages; a
+deploy from Actions reads the domain from there, so there is no `CNAME` file.
 
 ## Change it
 

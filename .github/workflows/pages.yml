@@ -59,12 +59,10 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      # A project site is served under the repository's name, and every link
-      # and asset address is built against it.
+      # Served from the root of the custom domain in the repository's Pages
+      # settings (the origin in nuxt.config.ts), so no base path is set.
       - name: Generate
         run: pnpm generate
-        env:
-          NUXT_APP_BASE_URL: /${{ github.event.repository.name }}/
 
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

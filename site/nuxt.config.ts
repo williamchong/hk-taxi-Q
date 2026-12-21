@@ -1,7 +1,7 @@
-// The site's address. GitHub Pages serves a project site under the repository's
-// name, so the workflow sets NUXT_APP_BASE_URL to /hk-taxi-Q/; a custom domain
-// would change the origin here and drop that variable, and nothing else.
-const origin = 'https://williamchong.github.io'
+// The site's address: a custom domain on GitHub Pages, set in the repository's
+// Pages settings, so the site is served from the root. NUXT_APP_BASE_URL is
+// only for a build that is to be served under a path.
+const origin = 'https://hktaxiq.williamchong.cloud'
 const base = (process.env.NUXT_APP_BASE_URL ?? '/').replace(/\/?$/, '/')
 const siteUrl = origin + base.replace(/\/$/, '')
 
