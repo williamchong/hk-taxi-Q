@@ -35,7 +35,7 @@ import json
 import logging
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -95,6 +95,11 @@ _WALL_MAX_UP = 0.1
 # A wall triangle narrower than this in plan is a sliver, not a wall.
 _WALL_MIN_PLAN_M = 0.3
 _GRID_M = 10.0
+# Two walls face the same way past this cosine: a curved facade's next facet
+# does, the wall round the corner does not.
+_SAME_FACING = 0.7
+# A perpendicular lands on a wall, not past its end, within this along it.
+_ON_WALL_M = 0.05
 _URL = re.compile(r"https://[^\s\"<>]+")
 
 
@@ -137,6 +142,10 @@ class SignboardReport:
     facing_named: int = 0
     facing_unmatched: int = 0
     facing_moved: int = 0
+    # A wall or roof board longer than the wall either side of its point: slid
+    # along the wall to fit, or cut to the wall where it could not.
+    slid: int = 0
+    cut: int = 0
     stacked: int = 0
     over_road: int = 0
     # Where each board's colour came from.
@@ -358,6 +367,19 @@ class Walls:
         out.sort(key=lambda entry: (entry[1], entry[0]))
         return out
 
+    def backs(self, point: np.ndarray, normal: np.ndarray, reach_m: float) -> bool:
+        """Whether a wall facing `normal` passes within `reach_m` of the point:
+        the perpendicular from the point must land on the wall itself, not on
+        its clamped end, so it is judged along that wall's own run."""
+        for index, _, foot in self.near(float(point[0]), float(point[1]), reach_m):
+            facing = self.normal[index]
+            if float(np.dot(facing, normal)) <= _SAME_FACING:
+                continue
+            along = np.array([-facing[1], facing[0]])
+            if abs(float(np.dot(foot - point, along))) < _ON_WALL_M:
+                return True
+        return False
+
 
 def shipped_walls(city: Config, region_id: str, out_dir: Path) -> tuple[Walls, Faces]:
     """The walls the region's tiles draw, and the ground they draw."""
@@ -451,6 +473,8 @@ def snap(
     report.snap_m.append(distance)
     normal = walls.normal[index]
     tangent = np.array([-normal[1], normal[0]])
+    if board.mount.mount != PROJECTING:
+        board, foot = fit(spec, board, walls, foot, normal, tangent, report)
     ground_y = wall_ground_y(walls, ground, index, foot)
     return Placed(
         board=board,
@@ -460,6 +484,53 @@ def snap(
         ground_y=ground_y,
         wall_top_y=float(walls.high[index]),
     )
+
+
+def _run(
+    spec: Signboards,
+    walls: Walls,
+    foot: np.ndarray,
+    normal: np.ndarray,
+    way: np.ndarray,
+    most_m: float,
+) -> float:
+    """How far the wall runs on from `foot` along `way`, in `wall_step_m`
+    steps, up to `most_m`."""
+    steps = math.ceil(most_m / spec.wall_step_m)
+    for step in range(1, steps + 1):
+        if not walls.backs(foot + way * (step * spec.wall_step_m), normal, spec.wall_reach_m):
+            return (step - 1) * spec.wall_step_m
+    return most_m
+
+
+def fit(
+    spec: Signboards,
+    board: Board,
+    walls: Walls,
+    foot: np.ndarray,
+    normal: np.ndarray,
+    tangent: np.ndarray,
+    report: SignboardReport,
+) -> tuple[Board, np.ndarray]:
+    """A wall or roof board kept on the wall it was snapped to (`Q335`).
+
+    The register publishes a board's length and one point, never its ends, and
+    a board longer than the face it landed on was drawn centred on that point
+    at full length: past the corner, in the air over the road. It is slid
+    along its wall until it fits, and cut to the wall where it cannot."""
+    length = board.length_m or 0.0
+    ahead = _run(spec, walls, foot, normal, tangent, length)
+    behind = _run(spec, walls, foot, normal, -tangent, length)
+    half = 0.5 * length
+    if ahead >= half and behind >= half:
+        return board, foot
+    if ahead + behind >= length:
+        report.slid += 1
+        shift = half - behind if behind < half else ahead - half
+        return board, foot + tangent * shift
+    report.cut += 1
+    cut = max(ahead + behind, spec.wall_step_m)
+    return replace(board, length_m=cut), foot + tangent * (0.5 * (ahead - behind))
 
 
 def wall_ground_y(walls: Walls, ground: Faces, index: int, foot: np.ndarray) -> float:
@@ -877,6 +948,9 @@ def _write_manifest(out_dir: Path, city: Config, region_id: str, report: Signboa
         "facing_named": report.facing_named,
         "facing_unmatched": report.facing_unmatched,
         "facing_moved": report.facing_moved,
+        # Wall and roof boards longer than their wall: slid along it, or cut to it.
+        "slid": report.slid,
+        "cut": report.cut,
         "stacked": report.stacked,
         "over_road": report.over_road,
         # Where each drawn board's colour came from: the survey, or the palette
@@ -919,13 +993,16 @@ def main(argv: list[str] | None = None) -> int:
     report = build_region(city, args.region, sources_root=args.sources_root, out_root=args.out_root)
     log.info(
         "signboards: %d read -> %d drawn (%d unmounted, %d implausible, %d no size, %d no wall), "
-        "%d stacked, %d over the road, %d surveyed colours, %d palette, %d triangles in %d cells",
+        "%d slid and %d cut to their wall, %d stacked, %d over the road, %d surveyed colours, "
+        "%d palette, %d triangles in %d cells",
         report.read,
         report.drawn,
         report.unmounted,
         report.implausible,
         report.no_size,
         report.no_wall,
+        report.slid,
+        report.cut,
         report.stacked,
         report.over_road,
         report.colour_surveyed,

@@ -14,7 +14,14 @@ from pipeline.config_blocks.base import _fields, _measures, _parse_hex, _require
 _ROLES = ("id", "type", "length", "height", "thickness", "facing", "photo", "easting", "northing")
 WALL, PROJECTING, ROOF = "wall", "projecting", "roof"
 _MOUNTS = (WALL, PROJECTING, ROOF)
-_SIZES = ("max_snap_m", "max_dimension_m", "default_thickness_m", "cell_m")
+_SIZES = (
+    "max_snap_m",
+    "max_dimension_m",
+    "default_thickness_m",
+    "cell_m",
+    "wall_step_m",
+    "wall_reach_m",
+)
 _MARGINS = (
     "outset_m",
     "stack_radius_m",
@@ -123,6 +130,12 @@ class Signboards:
     max_snap_m: float
     # A published length or height past this is a typo, not a board: refused.
     max_dimension_m: float
+    # A wall or roof board is kept on its wall (`Q335`): the wall is walked
+    # either way from the board's point in `wall_step_m` steps, and it runs on
+    # while a wall facing the same way stands within `wall_reach_m` of the
+    # board's line. A board longer than that run is slid, then cut.
+    wall_step_m: float
+    wall_reach_m: float
     # The thickness a board without a published one is drawn at.
     default_thickness_m: float
     # A wall board stands this far off its wall.

@@ -146,8 +146,9 @@ Phase 3 — `B2` and the road
   viewpoint +20,438 primitives and +10 draws for both, the lettering since switched off
   (`text.lettered: false`, colour only, the user's call 2026-11-20); two authored LED screens (East Point Centre,
   Times Square) on a generic animated shader; a neon tube round every board's face but a screen's at night
-  in the board's own hue (+4,874 triangles in Wan Chai, 2026-11-22) — owed: the user's look, the
-  handset, the screens' heights.
+  in the board's own hue (+4,874 triangles in Wan Chai, 2026-11-22); a wall or roof board longer
+  than its wall is slid along it or cut to it (277 and 121 in Wan Chai, `Q335`, on a player's report
+  of one over Yee Wo Street) — owed: the user's look, the handset, the screens' heights.
 - `P3-107` 🟡 MTR exit portals (`Q269`): each `station_exit` is drawn as a street entrance on the
   shipped wall nearest it facing its road — a black fascia `灣仔站 Wan Chai Station`, jambs in the
   station's colour round a dark doorway, the exit letter white on blue beside it, no logo; Wan
@@ -262,7 +263,9 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   instrument, not a wider `levels`.
 - `Q14` Stands carry operating hours `P1-5` discards. Deferred.
 - `Q19` Solid geometry in the carriageway. Left: the building half, a drive of `e99` and of
-  `e207` (carved 2026-11-18), the carve-wall arm (`Q104`).
+  `e207` (carved 2026-11-18), the carve-wall arm (`Q104`), and Causeway Bay's Tung Lo Wan Drive
+  ramp (e8, e46), reported broken by a player 2026-12-22: structure up to +0.78 m proud in the
+  ribbon and no carve entry for the region — the user's call.
 - `Q21` Should level −1 be drawn at all? 11 of 30 ends clipped at the region boundary.
 - `Q22` Off-grade carriageway hangs past its structure; no width rule reaches the rest.
 - `Q24` The road is a plane and the ground is not. Three mechanisms, none assigned

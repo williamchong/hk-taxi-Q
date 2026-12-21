@@ -339,6 +339,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q332`](decisions/Q332.md) — A shader's varyings are counted, and the vehicle's are packed
 - [`Q333`](decisions/Q333.md) — Android draws without occlusion culling until the engine's overread is fixed
 - [`Q334`](decisions/Q334.md) — The landing page is a static Nuxt site in `site/`, and it sends players to the two stores only
+- [`Q335`](decisions/Q335.md) — A wall signboard stays on the wall it was snapped to
 
 ## Tasks
 

@@ -39,6 +39,10 @@ their two faces lit at night, lettered with a generic shop name — **off** (`te
 - **Facing**: the board turns to the named street (`facing_weight_m`) when that wall is within
   reach. 613 of 2,031 boards in Wan Chai move. A change to the weight is judged on a plan or a
   frame on a corner, not on the count.
+- **A wall or roof board stays on its wall** (`Q335`, `fit`): slid along it, then cut to it; the
+  line prints `slid` and `cut` (Wan Chai 277 and 121). A change to `wall_step_m` or `wall_reach_m`
+  recounts the boards with over 3 m of span over the carriageway (12, each on a wall over the
+  road) and the boards cut under 1 m (5), and is judged on a frame of Yee Wo Street's podium.
 - **Heights are config** (`mounts:` `base_m`, `road_base_m`): a canopy stage will lift them. A
   blade over the drawn carriageway is raised to `road_base_m` above the ground (a double-decker is
   4.4 m). Nothing collides (`verify_signboards.gd`).

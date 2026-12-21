@@ -35,6 +35,13 @@ signboards:
   # East Point Centre's board is 73.45 x 20.70 m and real; past 80 m a row is
   # a typo.
   max_dimension_m: 80.0
+  # A wall or roof board stays on the wall it was snapped to (`Q335`): the
+  # register gives a length and one point, and a board longer than its face
+  # hung past the corner over the road. The wall is walked from the point in
+  # `wall_step_m` steps and runs on while a wall facing the same way is within
+  # `wall_reach_m` of the board's line, a recess or a curve's sagitta.
+  wall_step_m: 0.25
+  wall_reach_m: 1.0
   default_thickness_m: 0.2
   outset_m: 0.05
   stack_radius_m: 1.0

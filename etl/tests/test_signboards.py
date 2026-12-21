@@ -176,6 +176,51 @@ def test_a_board_turns_to_the_street_it_faces(spec) -> None:
     assert (unnamed.facing_unmatched, unnamed.facing_moved) == (1, 0)
 
 
+def test_a_board_longer_than_the_wall_beside_its_point_is_slid_back_onto_it(spec) -> None:
+    """The south face runs x 0..20; a 6 m board at x 19 would end at x 22."""
+    report = SignboardReport()
+    item = _place(spec, _board(spec, 19.0, 9.8, length=6.0), report=report)
+    assert item.board.length_m == pytest.approx(6.0)
+    np.testing.assert_allclose(item.foot, [17.0, 10.0], atol=spec.wall_step_m)
+    assert item.foot[0] + 3.0 <= 20.0 + 1e-9
+    assert (report.slid, report.cut) == (1, 0)
+
+
+def test_a_board_longer_than_its_wall_is_cut_to_it(spec) -> None:
+    report = SignboardReport()
+    item = _place(spec, _board(spec, 15.0, 9.8, length=30.0), report=report)
+    assert item.board.length_m == pytest.approx(20.0, abs=2 * spec.wall_step_m)
+    assert item.foot[0] - 0.5 * item.board.length_m >= -1e-9
+    assert item.foot[0] + 0.5 * item.board.length_m <= 20.0 + 1e-9
+    assert (report.slid, report.cut) == (0, 1)
+
+
+def test_a_board_runs_on_round_a_curve_and_stops_at_a_corner(spec) -> None:
+    """A facade of two facets 15 degrees apart, x 0..10 at z = 10 and on from
+    there; the board's line leaves the second facet by a quarter metre a metre."""
+    turn = np.radians(15.0)
+    end = (10.0 + 10.0 * np.cos(turn), 10.0 - 10.0 * np.sin(turn))
+    first = _wall((0.0, 10.0), (10.0, 10.0), (0.0, 1.0))
+    second = _wall((10.0, 10.0), end, (np.sin(turn), np.cos(turn)))
+    walls = Walls(np.concatenate([first[0], second[0]]), np.concatenate([first[1], second[1]]))
+    report = SignboardReport()
+    item = snap(spec, _board(spec, 8.0, 9.9, length=6.0), walls, _ground(), {}, report)
+    np.testing.assert_allclose(item.foot, [8.0, 10.0])
+    assert item.board.length_m == pytest.approx(6.0)
+    assert (report.slid, report.cut) == (0, 0)
+
+
+def test_a_board_that_fits_and_a_blade_are_left_where_they_landed(spec) -> None:
+    report = SignboardReport()
+    item = _place(spec, _board(spec, 5.0, 9.6), report=report)
+    np.testing.assert_allclose(item.foot, [5.0, 10.0])
+    blade = _board(spec, 19.5, 9.8, kind="PROJECTING SIGNBOARD", length=30.0)
+    item = _place(spec, blade, report=report)
+    np.testing.assert_allclose(item.foot, [19.5, 10.0])
+    assert item.board.length_m == pytest.approx(30.0)
+    assert (report.slid, report.cut) == (0, 0)
+
+
 # --------------------------------------------------------------------------
 # Stacking and the road
 # --------------------------------------------------------------------------
