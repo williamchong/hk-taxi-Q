@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "title": "香港的士車神：在你熟悉的港島街頭開的士",
+    "description": "在真實香港街道上開的士的街機遊戲。駕駛紅色市區的士穿梭灣仔和銅鑼灣，街道全部按香港政府開放地圖數據建成。支援 iPhone、iPad 及 Android。"
+  },
+  "name": "香港的士車神",
+  "nav": {
+    "city": "城市",
+    "shift": "特更",
+    "next": "下一站",
+    "get": "下載遊戲",
+    "source": "GitHub 原始碼",
+    "language": "語言",
+    "sections": "章節"
+  },
+  "hero": {
+    "edition": "港島試駕版",
+    "tagline": "在你熟悉的港島街頭開的士",
+    "lede": "在真實香港街道上開的士的街機遊戲。在灣仔和銅鑼灣接客，趕在乘客等得不耐煩之前送他們到目的地。",
+    "more": "看看這個城市"
+  },
+  "stats": {
+    "districts": "個港島地區",
+    "area": "平方公里的真實街道",
+    "shift": "分鐘開完一更",
+    "hours": "由日頭開到入黑",
+    "label": "四個數字看遊戲"
+  },
+  "city": {
+    "title": "認得條街",
+    "body": "街道、大廈、天橋、電車路軌、路面標記、路牌和的士站，全部按政府開放地圖數據建成，不是憑印象畫出來。行慣這一帶的話，不用看地圖也認得路。",
+    "points": {
+      "names": {
+        "title": "都在原本的位置",
+        "body": "軒尼詩道、駱克道、告士打道、堅拿道天橋，街名牌上寫的是真實街名。"
+      },
+      "traffic": {
+        "title": "街上車水馬龍",
+        "body": "電車、巴士、小巴和私家車都守交通規則——你就不必了。"
+      },
+      "harbour": {
+        "title": "海港對岸",
+        "body": "望向海港對岸，是九龍的天際線，入夜後亮起一片燈火。"
+      }
+    },
+    "alt": "的士停在灣仔海旁，對岸是九龍"
+  },
+  "shift": {
+    "title": "接客 趕路 交更",
+    "body": "一更由早上七時開到晚上九時，實際玩十四分鐘。乘客在的士站或路邊截車，交更時的總收入就是你的成績。",
+    "points": {
+      "meter": {
+        "title": "真實收費",
+        "body": "咪錶按真實市區的士收費跳錶，由起錶計起。"
+      },
+      "tip": {
+        "title": "送得快有小費",
+        "body": "早到目的地，乘客會多付一點。"
+      },
+      "patience": {
+        "title": "乘客會等得不耐煩",
+        "body": "等太久，乘客就會走數。"
+      }
+    },
+    "alt": "片段：的士載着乘客沿莊士敦道駛過電車，咪錶正在跳錶"
+  },
+  "ace": {
+    "title": "香港街頭甩尾",
+    "body": "操控手感取自真車。開得夠車神就有額外小費，撞到東西就要扣錢。",
+    "skills": {
+      "drift": "甩尾",
+      "miss": "貼身過車",
+      "fast": "高速飛馳",
+      "jump": "飛越天橋"
+    },
+    "alt": "片段：的士在黃格路口甩尾，輪胎冒煙"
+  },
+  "night": {
+    "title": "由日開到夜",
+    "body": "同一條街，日頭和入黑之後。臨近交更，街燈、車頭燈、舖面和對岸的天際線逐一亮起。",
+    "day": "日",
+    "night": "夜",
+    "slider": "拖動以顯示更多日間或夜間畫面",
+    "alt": "從的士後方看軒尼詩道，左邊是日間，右邊是夜間"
+  },
+  "free": {
+    "title": "自由兜風",
+    "body": "兜風模式不計時，不計分，想去哪裏就去哪裏。可選全日白晝、全日黑夜，或由日轉夜。",
+    "alt": "片段：的士在夜間的街道上行駛，兩旁是亮着的招牌"
+  },
+  "also": {
+    "title": "更多",
+    "touch": {
+      "title": "雙手拇指操控",
+      "body": "一邊轉軚，另一邊油門和煞車。"
+    },
+    "tilt": {
+      "title": "體感操控",
+      "body": "擺動手機轉軚和望四周。"
+    },
+    "lang": {
+      "title": "兩種語言",
+      "body": "繁體中文及英文，連街名牌也是。"
+    },
+    "music": {
+      "title": "原創配樂",
+      "body": "隨時段轉換，花式連得越多，音樂越豐富。"
+    },
+    "offline": {
+      "title": "毋須網絡",
+      "body": "不用登記帳戶，沒有廣告。只會傳送匿名使用統計，並可關閉。"
+    },
+    "open": {
+      "title": "開放原始碼",
+      "body": "遊戲和建造城市的程式都放在 GitHub。"
+    }
+  },
+  "made": {
+    "title": "製作過程",
+    "body": "香港政府公開的建築物數據是沒有貼圖的立體方塊，道路數據則是連單程路和禁止轉向都齊全的路網。這本身已經是一個低多邊形城市，所以遊戲的畫風就是數據原本的樣子。",
+    "steps": {
+      "data": {
+        "title": "開放數據",
+        "body": "來自四個政府部門的路網、立體建築物、地形圖、交通標誌、路面標記和街道設施。"
+      },
+      "pipeline": {
+        "title": "一個指令",
+        "body": "程式把這些數據變成大廈、可行駛的路面、行車線、路壆、電車路軌、路牌、交通燈、街燈和樹木。"
+      },
+      "game": {
+        "title": "可以開車的城市",
+        "body": "遊戲內置建好的城市，毋須網絡即可遊玩。目標是讓香港司機不看地圖也認得路。"
+      }
+    },
+    "link": "查看原始碼"
+  },
+  "next": {
+    "title": "下一站",
+    "body": "現在是早期版本，以下是之後的計劃。計劃不是承諾，次序亦可能改變。",
+    "items": {
+      "stores": {
+        "title": "正式上架",
+        "body": "在 App Store 和 Google Play 公開推出。"
+      },
+      "districts": {
+        "title": "更多香港地區",
+        "body": "灣仔和銅鑼灣以外的更多地區，下一個是中環。"
+      },
+      "harbour": {
+        "title": "過海客",
+        "body": "更長途的車程和過海的乘客，待對岸有路可開之後推出。"
+      },
+      "elevated": {
+        "title": "更多天橋",
+        "body": "開放更多天橋和引道，讓你真正開上去。"
+      },
+      "progress": {
+        "title": "進度與細節",
+        "body": "儲存進度和紀錄、更多設定，以及無障礙功能。"
+      }
+    }
+  },
+  "get": {
+    "title": "開工",
+    "body": "支援 iPhone、iPad 及 Android。",
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "on": "下載：",
+    "soon": "即將登陸"
+  },
+  "footer": {
+    "data": "Contains geospatial data from the Lands Department, the Transport Department, the Highways Department and the Leisure and Cultural Services Department of the Government of the Hong Kong Special Administrative Region, obtained via DATA.GOV.HK and the Common Spatial Data Infrastructure (CSDI) Portal. The Government of the HKSAR and the relevant organisations own the intellectual property rights in that data. Used under the DATA.GOV.HK and CSDI Portal Terms and Conditions of Use. The Government of the HKSAR does not endorse this product.",
+    "fonts": "遊戲內的街道名稱採用自由香港楷書（Free HK Kai）© 2016 Free Hong Kong Fonts，按共享創意「署名 4.0 國際」授權使用。本頁標題採用 Knewave © 2010 Tyler Finck 及莫大毛筆字體（Bakudai）© 2020 Chun yu Yao 的子集，均按 SIL Open Font License 1.1 授權使用。",
+    "site": "本頁不會載入任何第三方內容，不設 cookie，亦不統計瀏覽次數。",
+    "privacy": "私隱",
+    "support": "支援",
+    "licence": "授權條款"
+  }
+}

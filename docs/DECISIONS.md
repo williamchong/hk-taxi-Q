@@ -338,6 +338,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q331`](decisions/Q331.md) — The handset's mark stands where the wheel would while the handset steers
 - [`Q332`](decisions/Q332.md) — A shader's varyings are counted, and the vehicle's are packed
 - [`Q333`](decisions/Q333.md) — Android draws without occlusion culling until the engine's overread is fixed
+- [`Q334`](decisions/Q334.md) — The landing page is a static Nuxt site in `site/`, and it sends players to the two stores only
 
 ## Tasks
 

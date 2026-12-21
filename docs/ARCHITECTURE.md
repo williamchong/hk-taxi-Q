@@ -154,6 +154,7 @@ game/tools/                 import script, verify tools, mesh_contract.gd
 tools/                      check.sh, battery.py, sync_generated.sh, export.sh, ios.sh, skidpad.sh,
                             graders, make_* asset scripts; _lib/ is what graders share
 fastlane/                   the App Store and Google Play listings
+site/                       the landing page (Nuxt, static, GitHub Pages; `Q334`): the only Node here
 ```
 
 Stage order (30): `fetch`, `podiums`, `basemap`, `buildings`, `landmarks`, `roads`, `carve`,

@@ -1,0 +1,17 @@
+THIRD-PARTY FONTS, both under the SIL Open Font License 1.1 (OFL-1.1.txt
+beside this file). They are the faces of the game's own menu; the full notes
+are in game/assets/authored/fonts/LICENSE in the repository.
+
+  Knewave-Regular.woff2: Knewave, version 1.001
+  Copyright (c) 2010, Tyler Finck, with Reserved Font Name: "Knewave".
+  Source: https://github.com/google/fonts/tree/main/ofl/knewave
+  CHANGED: the published font, wrapped as WOFF2 and nothing else.
+
+  TaxiAceBrush-Site.woff2: a subset of Bakudai (莫大毛筆字體) Medium, version 1.48
+  Copyright (c) 2020, Chun yu Yao, with Reserved Font Name Bakudai.
+  Bakudai is itself made from Kouzan Brush Font (衡山毛筆フォント) by the
+  calligrapher Aoyagi Kouzan (青柳衡山).
+  Source: https://github.com/max32002/bakudaifont
+  CHANGED: glyphs removed, keeping the characters of this site's headings
+  (tools/site_font.py), and RENAMED to "Taxi Ace Brush", because OFL clause 3
+  bars a Modified Version from carrying a Reserved Font Name.

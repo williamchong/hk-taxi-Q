@@ -43,7 +43,8 @@ hk-taxi-Q/
 ├── etl/           # Python: HK open geodata → game assets (build time)
 ├── game/          # Godot project
 ├── tools/         # check, export, sync and grading scripts
-└── fastlane/      # App Store and Google Play listing text
+├── fastlane/      # App Store and Google Play listing text
+└── site/          # the landing page: Nuxt, published to GitHub Pages
 ```
 
 The ETL runs **at build time only**. The game ships static assets and makes no network calls.
@@ -116,6 +117,10 @@ screenshots and `fastlane metadata` sends both, with an App Store Connect API ke
 environment (see `fastlane/Fastfile`). `fastlane android metadata` sends the same text, with Play's
 own screenshots and feature graphic, to Google Play, and `fastlane android internal` uploads
 `tools/android.sh`'s bundle to Play's internal track.
+
+**The landing page.** `site/` is a Nuxt site, published to GitHub Pages by
+`.github/workflows/pages.yml` on a push to `main` that touches it. `tools/site_media.sh` records
+its clips and stills from the game; [`site/README.md`](site/README.md) has the rest.
 
 ## Documentation
 

@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "title": "Hong Kong Taxi Ace: drive the streets you know",
+    "description": "An arcade taxi game on real Hong Kong streets. Drive a red urban taxi through Wan Chai and Causeway Bay, built from the Hong Kong Government's open map data. For iPhone, iPad and Android."
+  },
+  "name": "Hong Kong Taxi Ace",
+  "nav": {
+    "city": "The city",
+    "shift": "The Shift",
+    "next": "What is next",
+    "get": "Get the game",
+    "source": "Source code on GitHub",
+    "language": "Language",
+    "sections": "Sections"
+  },
+  "hero": {
+    "edition": "Island Test Drive Edition",
+    "tagline": "Drive the streets you know",
+    "lede": "An arcade taxi game on real Hong Kong streets. Pick up passengers in Wan Chai and Causeway Bay and get them where they are going before their patience runs out.",
+    "more": "See the city"
+  },
+  "stats": {
+    "districts": "districts of Hong Kong Island",
+    "area": "square kilometres of real streets",
+    "shift": "minutes to drive a whole shift",
+    "hours": "a day that turns to night",
+    "label": "The game in four numbers"
+  },
+  "city": {
+    "title": "Know this street?",
+    "body": "The streets, buildings, flyovers, tram rails, road markings, signs and taxi stands are built from the Hong Kong Government's open map data, not drawn from memory. If you know the area, you can find your way without the map.",
+    "points": {
+      "names": {
+        "title": "Where they should be",
+        "body": "Hennessy Road, Lockhart Road, Gloucester Road and the Canal Road Flyover, with their real names on the street plate."
+      },
+      "traffic": {
+        "title": "Streets that are alive",
+        "body": "Trams, buses, minibuses and cars keep to the rules of the road. You do not have to."
+      },
+      "harbour": {
+        "title": "The far shore",
+        "body": "Across the harbour, Kowloon's skyline stands on the far shore and lights up at night."
+      }
+    },
+    "alt": "The taxi on the Wan Chai waterfront, with Kowloon across the harbour"
+  },
+  "shift": {
+    "title": "Pick up. Floor it. Cash in.",
+    "body": "A shift runs from 07:00 to 21:00 in fourteen minutes of driving. Passengers hail from taxi stands and from the kerb, and your takings at handover are your score.",
+    "points": {
+      "meter": {
+        "title": "The real tariff",
+        "body": "The meter charges the real urban taxi fare, flagfall and all."
+      },
+      "tip": {
+        "title": "Quick trips tip",
+        "body": "Get there fast and the passenger pays extra."
+      },
+      "patience": {
+        "title": "Patience runs out",
+        "body": "A passenger who runs out of time gets out without paying."
+      }
+    },
+    "alt": "Clip: the taxi carries a passenger along Johnston Road past a tram, with the fare meter running"
+  },
+  "ace": {
+    "title": "Drift on real HK streets",
+    "body": "The taxi handles like a real one, with help you never see. You are paid extra for driving like an ace, and docked for hitting things.",
+    "skills": {
+      "drift": "Drifts",
+      "miss": "Near misses",
+      "fast": "Fast runs",
+      "jump": "Flyover jumps"
+    },
+    "alt": "Clip: the taxi slides sideways across a box junction in a cloud of tyre smoke"
+  },
+  "night": {
+    "title": "Day turns to night",
+    "body": "The same street by day and after dark. Street lamps, head lamps, shop fronts and the skyline across the harbour come on as the shift runs out.",
+    "day": "Day",
+    "night": "Night",
+    "slider": "Show more of the day or the night frame",
+    "alt": "Hennessy Road from behind the taxi, by day on the left and at night on the right"
+  },
+  "free": {
+    "title": "No rush. Just drive the city.",
+    "body": "Free mode has no clock and no score. Drive around by day, by night, or from day to night.",
+    "alt": "Clip: the taxi drives down a street at night under lit shop signs"
+  },
+  "also": {
+    "title": "Also in the cab",
+    "touch": {
+      "title": "Two thumbs",
+      "body": "Steer on one side, throttle and brake on the other."
+    },
+    "tilt": {
+      "title": "Or tilt",
+      "body": "Tilt your phone to steer and to look around."
+    },
+    "lang": {
+      "title": "Two languages",
+      "body": "English and Traditional Chinese, down to the street plates."
+    },
+    "music": {
+      "title": "Original music",
+      "body": "It follows the hour and builds as you chain stunts."
+    },
+    "offline": {
+      "title": "Plays offline",
+      "body": "No account and no ads. Anonymous usage stats only, and you can turn them off."
+    },
+    "open": {
+      "title": "Open source",
+      "body": "The game and the pipeline that builds its city are on GitHub."
+    }
+  },
+  "made": {
+    "title": "A city from open data",
+    "body": "Hong Kong publishes its buildings as plain extruded blocks and its roads as a network with every one-way street and banned turn. That is already a low-poly city, so the look of the game is the shape the data has.",
+    "steps": {
+      "data": {
+        "title": "Open data",
+        "body": "Road network, 3D building blocks, topographic map, traffic signs, road markings and street furniture from four government departments."
+      },
+      "pipeline": {
+        "title": "One command",
+        "body": "A pipeline turns the datasets into building tiles, a drivable road surface, lanes, kerbs, tram rails, signs, signals, lamp posts and trees."
+      },
+      "game": {
+        "title": "A drivable city",
+        "body": "The game ships the finished city and plays offline. The test is whether a Hong Kong driver can find the way from memory."
+      }
+    },
+    "link": "Read the source"
+  },
+  "next": {
+    "title": "Next stop",
+    "body": "This is an early build. Here is what the plan holds from here. These are plans, not promises, and the order can change.",
+    "items": {
+      "stores": {
+        "title": "Out on both stores",
+        "body": "The public release on the App Store and Google Play."
+      },
+      "districts": {
+        "title": "More of Hong Kong",
+        "body": "More districts beyond Wan Chai and Causeway Bay, with Central next on the list."
+      },
+      "harbour": {
+        "title": "Cross-harbour fares",
+        "body": "Longer trips and fares across the harbour, once there is a far side to drive to."
+      },
+      "elevated": {
+        "title": "More flyovers",
+        "body": "More of the elevated roads opened up as roads you drive, ramps and all."
+      },
+      "progress": {
+        "title": "Progress and polish",
+        "body": "Saved runs and records, more settings, and accessibility."
+      }
+    }
+  },
+  "get": {
+    "title": "Your shift starts here",
+    "body": "For iPhone, iPad and Android.",
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "on": "Get it on",
+    "soon": "Coming soon to"
+  },
+  "footer": {
+    "data": "Contains geospatial data from the Lands Department, the Transport Department, the Highways Department and the Leisure and Cultural Services Department of the Government of the Hong Kong Special Administrative Region, obtained via DATA.GOV.HK and the Common Spatial Data Infrastructure (CSDI) Portal. The Government of the HKSAR and the relevant organisations own the intellectual property rights in that data. Used under the DATA.GOV.HK and CSDI Portal Terms and Conditions of Use. The Government of the HKSAR does not endorse this product.",
+    "fonts": "Street names in the game are set in Free HK Kai (自由香港楷書) © 2016 Free Hong Kong Fonts, used under the Creative Commons Attribution 4.0 International licence. Headings here are set in Knewave © 2010 Tyler Finck and in a subset of Bakudai © 2020 Chun yu Yao, both under the SIL Open Font License 1.1.",
+    "site": "This page loads nothing from a third party, sets no cookies and counts no visits.",
+    "privacy": "Privacy",
+    "support": "Support",
+    "licence": "Licences"
+  }
+}

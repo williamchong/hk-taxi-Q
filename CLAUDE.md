@@ -91,7 +91,7 @@ Common emoji for this project:
   config files' in `docs/SETTINGS.md`. Godot's writer drops comments and default values, so the
   files are committed in the writer's own form and an editor save is a no-op. `check.sh` refuses a `;` line in a resource and requires the sidecar.
 - Hand-authored assets go to `game/assets/authored/` and **are** committed.
-- This is not a Node project. Do not run npm/npx/node commands.
+- Node lives only in `site/`, the landing page (`Q334`); run nothing of npm/npx/node elsewhere.
 
 ## Before marking work done
 

@@ -354,7 +354,10 @@ four `InputRouter` signals.
   play, fare aboard and all, survives a kill or END (`Q253`). `P6-3` 🟡 anonymous usage events to
   PostHog with a PRIVACY switch (`Q256`); owed: a device run per store build and the store forms.
 - **Phase 7 — Ship:** free-slice boundary, one-time unlock IAP, store assets, web demo, HK press
-  outreach, legal sight-check of landmark depiction.
+  outreach, legal sight-check of landmark depiction. `P7-1` 🟡 the landing page in `site/`
+  (`Q334`): built, in English and Traditional Chinese; owed: Pages set to deploy from GitHub
+  Actions, the two store addresses in `site/app/app.config.ts` once the game is public, the
+  user's read of the copy, and `marketing_url` pointed at it.
 
 Phases 6 and 7 are not broken down; the slice will change the assumptions.
 

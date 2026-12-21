@@ -17,6 +17,9 @@ from tests.helpers import tracked_files
 ROOT = Path(__file__).resolve().parents[2]
 CEILING = 60_000
 TEXT = (".py", ".gd", ".md", ".gdshader", ".gdshaderinc", ".sh", ".yaml")
+# Written by a tool and read by one: no reader opens a lockfile, so it has no
+# ceiling. The site's is 400 kB of resolved versions.
+MACHINE_WRITTEN = ("site/pnpm-lock.yaml",)
 # Each file's own ceiling in bytes, its size rounded up to 10 kB when listed.
 # `Q316` says why the largest stay whole.
 GRANDFATHERED: dict[str, int] = {
@@ -44,7 +47,8 @@ GRANDFATHERED: dict[str, int] = {
 
 def _sizes() -> dict[str, int]:
     paths = [path for path in tracked_files(TEXT) if path.is_file()]
-    return {str(path.relative_to(ROOT)): path.stat().st_size for path in paths}
+    sizes = {str(path.relative_to(ROOT)): path.stat().st_size for path in paths}
+    return {name: size for name, size in sizes.items() if name not in MACHINE_WRITTEN}
 
 
 def test_no_file_outgrows_its_ceiling() -> None:

@@ -208,6 +208,11 @@ optional. A bundle is therefore a multi-licence artefact:
 | Authored assets | CC BY-SA 4.0, or the store grant |
 | Generated city data | DATA.GOV.HK / CSDI Portal Terms of Use, with attribution |
 
+The landing page in `site/` is the same three: its code is GPL-3.0-or-later, the game's icon on it
+is an authored asset, and its clips and stills are renders of the generated city, published as the
+store screenshots are, with the government attribution in the page's footer (hard rule 6). The
+generated data itself is not in them and stays uncommitted.
+
 **Player count does not consume any government allowance.** The game's one runtime network call is
 anonymous usage events to PostHog (`Q256`), never to a government service (hard rule 2); the ETL
 runs once per developer at build time. Distribution is governed by the re-use grant above, which

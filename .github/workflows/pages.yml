@@ -1,0 +1,89 @@
+# The landing site in site/: checked on every change to it, and published to
+# GitHub Pages from main.
+#
+# Its own workflow, not a job in ci.yml: it needs Node and nothing else the
+# checks there install, and only a change under site/ can move it. The clips
+# and stills it serves are committed (tools/site_media.sh), because this runner
+# has no city to render them from — CI never runs the ETL. Nothing under site/
+# is a Git LFS object, so the checkout takes none.
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  pull_request:
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and a deploy in flight is left to finish: cancelling one
+# half-way can leave Pages serving neither version.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      # The site and nothing else: the game's tree is no part of this build.
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: site
+
+      # The version is the `packageManager` pin in site/package.json.
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # A project site is served under the repository's name, and every link
+      # and asset address is built against it.
+      - name: Generate
+        run: pnpm generate
+        env:
+          NUXT_APP_BASE_URL: /${{ github.event.repository.name }}/
+
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site/.output/public
+
+  deploy:
+    name: Deploy
+    # main only: a run started by hand on another branch builds and stops.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
