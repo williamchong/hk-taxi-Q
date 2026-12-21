@@ -11,6 +11,7 @@
 #   --shots=0.5,4,8                  sim times (s) to capture
 #   --out=dir                        default build/driver/, relative to the repo
 #   --camera=x,y,z --look=x,y,z      place the camera (preview scenes only)
+#   --camera-to=x,y,z                glide it there from --camera over the run
 #   --spawn-fare=wan_chai/f_045      start the drive at that fare node
 #                                    (city_drive only; a scene with no drive
 #                                    harness, or an unknown fare, is refused)

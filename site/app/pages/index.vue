@@ -118,15 +118,9 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
       :points="cityPoints"
     >
       <MediaFrame>
-        <NuxtImg
-          src="/media/harbour.jpg"
-          :alt="t('city.alt')"
-          width="1280"
-          height="720"
-          sizes="sm:100vw lg:700px"
-          format="webp"
-          loading="lazy"
-          class="size-full object-cover"
+        <LoopClip
+          name="city"
+          :label="t('city.alt')"
         />
       </MediaFrame>
     </FeatureSection>

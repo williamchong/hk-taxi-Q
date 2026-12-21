@@ -82,6 +82,11 @@ var _fingers: Array[Finger] = []
 ## second flag and cannot be confused with the origin.
 var _camera_pos: Vector3 = Vector3.INF
 var _look_at: Vector3 = Vector3.INF
+## `--camera-to=x,y,z`: where the camera has glided to by the end of the run,
+## from `--camera` at an even speed, still turned to `--look`. A drone shot.
+var _camera_to: Vector3 = Vector3.INF
+## The camera `_place_camera` placed; null when none was.
+var _camera: Camera3D = null
 ## `--spawn-fare=<region>/<id>`, split. Empty until given, which leaves the
 ## scene's own authored `spawn_fare_id` alone — so a run without the flag is the
 ## run it always was.
@@ -294,6 +299,7 @@ func _drive() -> void:
 		_trace_tick()
 		_apply_holds(t)
 		_apply_fingers(t)
+		_glide_camera(t)
 
 		if not shots.is_empty() and t >= shots[0]:
 			await _capture_next_frame(shots.pop_front())
@@ -578,13 +584,16 @@ func _distinct_colours(image: Image) -> int:
 
 ## Teleports the scene's camera, for framing a screenshot at a chosen spot.
 ##
-## A teleport rather than scripted flying because `free_look_camera.gd` reads
+## Placed by its transform (as `_glide_camera` moves it) rather than flown
+## by its own keys because `free_look_camera.gd` reads
 ## `Input.is_physical_key_pressed` directly rather than the action map, so
 ## `Input.action_press` — which is how everything else here drives the game —
 ## moves it not at all. Only useful in the preview scenes: in `city_drive` the
 ## chase camera rewrites the transform every frame, and this is silently undone.
 func _place_camera(instance: Node) -> void:
 	if not _camera_pos.is_finite():
+		if _camera_to.is_finite():
+			_fail("--camera-to needs --camera, where the glide starts")
 		return
 
 	var found: Array[Node] = instance.find_children("*", "Camera3D", true, false)
@@ -592,11 +601,22 @@ func _place_camera(instance: Node) -> void:
 		_fail("--camera given but %s has no Camera3D" % _scene_path)
 		return
 
-	var camera: Camera3D = found[0] as Camera3D
-	camera.global_position = _camera_pos
+	_camera = found[0] as Camera3D
+	_camera.global_position = _camera_pos
 	if _look_at.is_finite():
-		camera.look_at(_look_at)
-	print("camera:  ", camera.global_position, " -> ", camera.global_basis.z * -1.0)
+		_camera.look_at(_look_at)
+	print("camera:  ", _camera.global_position, " -> ", _camera.global_basis.z * -1.0)
+
+
+## Moves the placed camera along `--camera` to `--camera-to`, the run's length
+## the glide's. Set every tick, so `free_look_camera.gd` turning to a stray
+## mouse cannot hold a frame.
+func _glide_camera(t: float) -> void:
+	if _camera == null or not _camera_to.is_finite():
+		return
+	_camera.global_position = _camera_pos.lerp(_camera_to, clampf(t / _seconds, 0.0, 1.0))
+	if _look_at.is_finite():
+		_camera.look_at(_look_at)
 
 
 ## Refuses a `--spawn-fare` naming a region that is not resident or a fare that
@@ -718,6 +738,10 @@ func _parse_args() -> bool:
 			"--camera":
 				_camera_pos = _parse_vector(key, value)
 				if not _camera_pos.is_finite():
+					return false
+			"--camera-to":
+				_camera_to = _parse_vector(key, value)
+				if not _camera_to.is_finite():
 					return false
 			"--look":
 				_look_at = _parse_vector(key, value)

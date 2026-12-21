@@ -32,13 +32,13 @@ CLIPS=(
 	"hero|12|2|--hud=off --spawn-fare=wan_chai/f_016 --autopilot=fares --day-cycle=off"
 	"shift|12|1|--mode=shift --spawn-fare=wan_chai/f_018 --autopilot=fares --fare-seed=7 --day-cycle=off"
 	"drift|4|1.8|--day-cycle=off --hold=accelerate@0.3+5.7 --hold=steer_right@3.0+1.5 --hold=handbrake@3.0+1.5"
+	"city|9|2.5|--hud=off --scene=res://scenes/dev/city_preview.tscn --time-of-day=0.86 --camera=440,125,180 --camera-to=720,135,200 --look=520,45,640"
 	"night|10|2|--hud=off --time-of-day=0.95 --spawn-fare=wan_chai/f_017 --autopilot=fares --day-cycle=off"
 )
 # name | the frame's time | the run
 STILLS=(
 	"street_day|5|--hud=off --time-of-day=0.174 --spawn-fare=wan_chai/f_016 --seconds=6 --hold=accelerate@0.5+5.5 --traffic=off --trams=off"
 	"street_night|5|--hud=off --time-of-day=0.95 --spawn-fare=wan_chai/f_016 --seconds=6 --hold=accelerate@0.5+5.5 --traffic=off --trams=off"
-	"harbour|5|--hud=off --seconds=6 --hold=accelerate@0.5+5.5"
 )
 
 wanted() {
@@ -65,10 +65,14 @@ for clip in "${CLIPS[@]}"; do
 	read -r -a run_args <<<"$PINS $run"
 	avi="$RAW/$name.avi"
 	seconds="$(awk "BEGIN { print $keep + $skip }")"
-	# Godot's exit code says little (drive.sh has the story), so the log decides.
-	"$GODOT" --resolution "$WINDOW" --write-movie "$avi" --fixed-fps 30 \
-		--path "$ROOT/game" --script "$SKILL/driver.gd" -- "${run_args[@]}" \
-		--seconds="$seconds" --shots="$skip" --out="$RAW/$name" >"$RAW/$name.log" 2>&1 || true
+	# Godot's exit code says little (drive.sh has the story), so the log decides;
+	# tried three times, as a capture stalls now and then.
+	for _ in 1 2 3; do
+		"$GODOT" --resolution "$WINDOW" --write-movie "$avi" --fixed-fps 30 \
+			--path "$ROOT/game" --script "$SKILL/driver.gd" -- "${run_args[@]}" \
+			--seconds="$seconds" --shots="$skip" --out="$RAW/$name" >"$RAW/$name.log" 2>&1 || true
+		grep -q 'DRIVER OK' "$RAW/$name.log" && break
+	done
 	grep -q 'DRIVER OK' "$RAW/$name.log" || {
 		echo "$name did not drive; see $RAW/$name.log" >&2
 		exit 1
