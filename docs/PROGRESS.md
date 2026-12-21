@@ -28,7 +28,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
 - **Phase 6:** `P6-1` (menu, options, credits and licences, pause, RESET CAR) built early;
   `P6-2` saves the run in play for CONTINUE (`Q253`).
 - **Phase 7:** `P7-1` 🟡 the landing page is built in `site/` and not yet live (`Q334`): Pages is
-  to be switched on, and both store buttons read "coming soon" until the public addresses exist.
+  to be switched on; the App Store button links to the live page, and Google Play reads "coming
+  soon" while it is in closed testing.
 - **Phase 4:** `P4-1` done; the 15 tunnels stay shut. **Phase 5:** all built but `P5-8` (content)
   and `P5-14`. The runtime holds `wan_chai` + `causeway_bay` across a seam; `mong_kok` and
   `sha_tin` are built for measurement only.
