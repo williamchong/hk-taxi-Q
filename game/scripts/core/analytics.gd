@@ -70,6 +70,16 @@ static func track(event: String, properties: Dictionary = {}) -> void:
 		client.call(&"capture", event, properties)
 
 
+## Send what is queued now, if the client is running: for an event tracked as
+## the app leaves the screen (`Q339`). The client flushes once a backgrounding,
+## which may have been at the focus lost before it; without this the event
+## could wait on disk for the next open. Best effort, as the client's own is.
+static func flush() -> void:
+	var client: Node = _client() if _started else null
+	if client != null:
+		client.call(&"flush")
+
+
 static func _apply(on: bool) -> void:
 	var client: Node = _client()
 	if not on:

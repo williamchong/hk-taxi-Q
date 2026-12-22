@@ -1,7 +1,8 @@
 class_name FrameTally
 extends Node
-## The frame rate of a run in play, for `run_ended` (`Q326`): how fast the
-## handsets players own draw the game, which no two test phones can say.
+## The frame rate of a run in play, for `run_ended` (`Q326`) and for
+## `run_frames` as the app leaves the screen (`Q339`): how fast the handsets
+## players own draw the game, which no two test phones can say.
 ##
 ## A histogram, not a series: a shift at 120 fps is 100,000 frames, and two
 ## percentiles need only the count in each `BIN_MS` of frame time.
@@ -82,8 +83,14 @@ func fps_at(slowest_share: float) -> int:
 	return 0
 
 
-## `run_ended`'s two numbers, or nothing on a run too short to say.
+## Whether a run is being counted: from `begin` to `end`, the pause included.
+func counting() -> bool:
+	return is_processing()
+
+
+## The event's numbers — the two rates and the frames they are read off — or
+## nothing on a run too short to say.
 func properties() -> Dictionary:
 	if _frames < MIN_FRAMES:
 		return {}
-	return {"fps_p50": fps_at(0.5), "fps_p05": fps_at(0.05)}
+	return {"fps_p50": fps_at(0.5), "fps_p05": fps_at(0.05), "frames": _frames}

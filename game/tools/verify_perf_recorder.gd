@@ -101,10 +101,29 @@ func _check_frame_tally() -> void:
 		"frame tally",
 		"median 60 fps, slowest twentieth 30 (got %s)" % said
 	)
+	_expect(
+		int(said.get("frames", 0)) == 300,
+		"frame tally",
+		"the event says the 300 frames its rates are read off (got %s)" % said
+	)
+	_expect(not tally.counting(), "frame tally", "no run is counted before begin()")
 	tally.begin()
 	for frame: int in 300:
 		tally.add(1000.0 / 120.0)
 	_expect(tally.fps_at(0.5) == 120, "frame tally", "begin() counts from nothing: 120 fps")
+	# `run_frames` (`Q339`): a run in play says its rate so far and goes on
+	# counting; a run that is over says nothing as the app leaves the screen.
+	_expect(
+		tally.counting() and int((tally.properties() as Dictionary).get("frames", 0)) == 300,
+		"frame tally",
+		"a run in play is counted, and read without being ended"
+	)
+	tally.end()
+	_expect(
+		not tally.counting() and int((tally.properties() as Dictionary).get("fps_p50", 0)) == 120,
+		"frame tally",
+		"end() stops the count and keeps what was counted"
+	)
 	# The frame after a hold is measured from nothing, never across it.
 	tally._last_us = 1
 	tally.notification(Node.NOTIFICATION_UNPAUSED)

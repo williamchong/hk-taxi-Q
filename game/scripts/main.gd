@@ -67,7 +67,7 @@ var _autosave: Timer = null
 var _run_id: String = ""
 var _pauses: int = 0
 var _resets: int = 0
-## The run in play's frame rate, for `run_ended` (`Q326`).
+## The run in play's frame rate, for `run_ended` (`Q326`) and `run_frames`.
 var _frames: FrameTally = null
 ## `Time.get_ticks_msec` as the boot's cover went up, for `menu_ready`.
 var _cover_from_ms: int = 0
@@ -132,6 +132,8 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			pause(false)
+			if what == NOTIFICATION_APPLICATION_PAUSED:
+				_track_run_frames()
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			_save_run()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -275,6 +277,23 @@ func _track_run_ended(report: StartMenu.Report, mode: DayClock.Mode, finished: b
 	Analytics.track("run_ended", properties)
 
 
+## The run's frame rate so far, as the app leaves the screen (`Q339`): a run
+## left there and never ended sends no `run_ended`, and its frame rate went
+## with it. Counted since the run was begun or continued, so the last one of a
+## `run_id` is the one to read. Never `run_ended` itself: a run with no end is
+## the abandonment (`Q278`). Sent again by a second leaving under one pause,
+## the same numbers.
+func _track_run_frames() -> void:
+	if _frames == null or not _frames.counting():
+		return
+	var properties: Dictionary = _frames.properties()
+	if properties.is_empty():
+		return
+	properties["run_id"] = _run_id
+	Analytics.track("run_frames", properties)
+	Analytics.flush()
+
+
 ## A fare's end as an event (`Q256`): delivered or walked, its kind, and what it
 ## paid in whole dollars — never where it went.
 func _track_fare(fare: Fare, delivered: bool) -> void:
@@ -299,9 +318,13 @@ func _driven_s() -> float:
 
 
 ## `run_started`'s properties (`Q278`): the run, and the options it is driven
-## with — every one a choice from a fixed list, as the menu offers them.
+## with — every one a choice from a fixed list, as the menu offers them. And
+## what the frame rate is read against (`Q339`): the window in real pixels
+## (the SDK's `$screen_width` is the stretched canvas), the share of it the 3D
+## scene is drawn at, and the screen's refresh rate, -1 where it does not say.
 func _run_properties(mode: DayClock.Mode, continued: bool) -> Dictionary:
 	var touch: bool = HudLayout.is_touch()
+	var window: Vector2i = DisplayServer.window_get_size()
 	var properties: Dictionary = {
 		"run_id": _run_id,
 		"mode": _mode_name(mode),
@@ -309,6 +332,10 @@ func _run_properties(mode: DayClock.Mode, continued: bool) -> Dictionary:
 		"language": Locale.language(),
 		"camera": ControlOptions.camera(),
 		"frame_cap": ControlOptions.frame_cap(),
+		"window_w": window.x,
+		"window_h": window.y,
+		"scale_3d": snappedf(get_viewport().scaling_3d_scale, 0.01),
+		"refresh_hz": roundi(DisplayServer.screen_get_refresh_rate()),
 		"touch": touch,
 	}
 	if touch:
