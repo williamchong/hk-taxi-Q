@@ -297,6 +297,18 @@ def read(out_dir: Path, region_id: str) -> Region:
     return Region(whole=whole, shapes=shapes, stations=stations, islands=islands)
 
 
+@dataclass(frozen=True)
+class Hung:
+    """What makes an area triangle a drop from a structure and not a slope (`Q338`)."""
+
+    max_grade: float
+    max_rise_m: float
+    # A flag per centreline vertex, by owner: where that road is on its structure.
+    structure: Mapping[Key, np.ndarray] = field(default_factory=dict)
+    # A flag per station of each of `areas`' `rails`, in their order.
+    rails: Sequence[np.ndarray] = ()
+
+
 def _heights(
     centreline: np.ndarray, plan: np.ndarray, values: np.ndarray | None = None
 ) -> np.ndarray:
@@ -352,24 +364,22 @@ def areas(
     kerb_width_m: float = 0.0,
     tolerance_m: float = 0.0,
     island_band: BaseGeometry | None = None,
-    drop: tuple[float, float] | None = None,
-    structure: Mapping[Key, np.ndarray] | None = None,
-    rails_on_structure: Sequence[np.ndarray] | None = None,
+    hung: Hung | None = None,
 ) -> tuple[np.ndarray, list[np.ndarray], int]:
     """`R - ribbons` as `(n, 3, 3)` triangles, each wound to face up — and the
     KERB LINES of it: `(N, 3)` polylines along every stretch of R's own boundary
     that an area meets, walked with the road on the RIGHT — and how many of the
-    triangles `drop` laid flat.
+    triangles `hung` laid flat.
 
     `ribbons` are the plan outlines of every level-0 ribbon, the neighbour's
     included; `centrelines` the `(N, 3)` polyline each owner's height is read
     from; `rails` the drawn rails' `(N, 3)` positions.
 
-    🔴 **A triangle hung from a structure, steeper than `drop`'s grade and taller
-    than its rise, is laid flat at its lowest corner** (`Q338`). Hung is a
-    corner whose owner is on its structure there (`structure`, a flag per
-    centreline vertex) or one pinned to a rail station that is
-    (`rails_on_structure`, a flag per station of `rails`): a ramp crossing over
+    🔴 **A triangle hung from a structure (`hung`), steeper than its grade and
+    taller than its rise, is laid flat at its lowest corner** (`Q338`). Hung is
+    a corner whose owner is on its structure there, read generously: anywhere
+    on a centreline segment with a structure vertex at either end. Or it is a
+    corner pinned to a rail station that is: a ramp crossing over
     a street pins a vertex in the street's territory. Two owners at nearly one
     height meet in a slope and should; a ramp on its structure and the street
     beside it meet in a drop, and the triangle between them was drawn as a slab
@@ -429,14 +439,15 @@ def areas(
     owners, tree = _owners(region, centrelines)
     found, owner = tree.query(shapely.points(at), predicate="dwithin", distance=2.0 * _GRID_M)
     total, count = np.zeros(len(at)), np.zeros(len(at))
-    hung = np.zeros(len(at), dtype=bool)
+    structure = hung.structure if hung is not None else {}
+    dropped = np.zeros(len(at), dtype=bool)
     for index in np.unique(owner):
         rows = found[owner == index]
         total[rows] += _heights(centrelines[owners[index]], at[rows])
         count[rows] += 1.0
-        if structure is not None and owners[index] in structure:
+        if owners[index] in structure:
             flags = np.asarray(structure[owners[index]], dtype=np.float64)
-            hung[rows] |= _heights(centrelines[owners[index]], at[rows], flags) > 0.0
+            dropped[rows] |= _heights(centrelines[owners[index]], at[rows], flags) > 0.0
     # A crumb of R no territory claims takes the nearest owner's height.
     for row in np.flatnonzero(count == 0.0):
         nearest = owners[int(tree.nearest(shapely.points(at[row])))]
@@ -447,23 +458,30 @@ def areas(
         rail = np.vstack(rails)
         pinned = {tuple(k): y for k, y in zip(_key_of(rail[:, [0, 2]]), rail[:, 1], strict=True)}
         on_deck = set()
-        if rails_on_structure is not None:
-            flags = np.concatenate(rails_on_structure).astype(bool)
+        if hung is not None and len(hung.rails):
+            flags = np.concatenate(hung.rails).astype(bool)
             on_deck = set(map(tuple, _key_of(rail[flags][:, [0, 2]])))
         for index, k in enumerate(map(tuple, keys)):
             if k in pinned:
                 flat[index] = pinned[k]
-                hung[group[index]] |= k in on_deck
+                dropped[group[index]] |= k in on_deck
     corners = flat.reshape(-1, 3)
     steep = np.zeros(len(corners), dtype=bool)
-    if drop is not None:
-        max_grade, max_rise_m = drop
+    if hung is not None:
         steep = (
-            hung[group].reshape(-1, 3).any(axis=1)
-            & (np.ptp(corners, axis=1) > max_rise_m)
-            & (grades(np.stack([plan[:, :, 0], corners, plan[:, :, 1]], axis=2)) > max_grade)
+            dropped[group].reshape(-1, 3).any(axis=1)
+            & (np.ptp(corners, axis=1) > hung.max_rise_m)
+            & (grades(np.stack([plan[:, :, 0], corners, plan[:, :, 1]], axis=2)) > hung.max_grade)
         )
     corners[steep] = corners[steep].min(axis=1, keepdims=True)
+    # `corners` is a view of `flat`, so a position now has two heights where a
+    # laid-flat triangle meets one left alone. A kerb there takes the lower: it
+    # stands on the ground, not on the deck's edge. Taking the higher was run
+    # too and trades one stepped kerb for another (Wan Chai 11 places for 10,
+    # Causeway Bay 24 for 25).
+    lowest = np.full(len(at), np.inf)
+    np.minimum.at(lowest, group, flat)
+    kerb_heights = lowest[group]
     out = _face_up(np.stack([plan[:, :, 0], corners, plan[:, :, 1]], axis=2))
     clip = shapely.box(0.0, 0.0, *high) if high is not None else None
     drawn_kerbs = (
@@ -487,7 +505,7 @@ def areas(
             clip,
             drawn_kerbs,
             keys,
-            flat,
+            kerb_heights,
             tolerance_m,
             region.islands,
             island_band if island_band is not None else island_rings(region),

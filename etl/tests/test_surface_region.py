@@ -182,8 +182,9 @@ class TestADropIsNotASlope:
         region = surface_region.Region(
             whole=self.ROAD, shapes={(False, 1): self.WEST, (False, 2): self.EAST}, stations={}
         )
-        structure = {(False, 2): np.array([True, True])} if hung else None
-        return surface_region.areas(region, [], centres, [], drop=drop, structure=structure)
+        structure = {(False, 2): np.array([True, True])} if hung else {}
+        rule = surface_region.Hung(*drop, structure=structure) if drop else None
+        return surface_region.areas(region, [], centres, [], hung=rule)
 
     def test_a_slab_between_a_deck_and_the_street_is_laid_flat_at_the_street(self) -> None:
         triangles, _, flattened = self._areas(9.0, (0.3, 1.0))
@@ -210,7 +211,11 @@ class TestADropIsNotASlope:
         rail = np.array([(10.0, 9.0, -5.0), (10.0, 9.0, 5.0)])
         for flags, laid in (([True, True], True), ([False, False], False)):
             triangles, _, flattened = surface_region.areas(
-                region, [], centres, [rail], drop=(0.3, 1.0), rails_on_structure=[np.array(flags)]
+                region,
+                [],
+                centres,
+                [rail],
+                hung=surface_region.Hung(0.3, 1.0, rails=[np.array(flags)]),
             )
             assert (flattened == len(triangles)) == laid
             assert bool(np.ptp(triangles[:, :, 1]) == 0.0) == laid

@@ -51,10 +51,12 @@ PLACE_M = 25.0
 # Places still standing, as built 2026-12-22, none of them hung from a
 # structure: two roads on the ground at two heights (Wan Chai's CROSS HARBOUR
 # TUNNEL approach in its cutting, Causeway Bay's hillside) and ribbons whose own
-# centreline steps (KA NING PATH). Before the hung areas were laid flat: 28 and 26.
+# centreline steps (KA NING PATH), and one 1.1 m kerb at Tung Lo Wan Drive that
+# climbs from the ground under the ramp back to its deck. Before the hung areas
+# were laid flat: 28 and 26.
 EXPECT = {
     "wan_chai": 10,
-    "causeway_bay": 24,
+    "causeway_bay": 25,
 }
 
 

@@ -413,20 +413,20 @@ def build_region(
             for index, edge in enumerate(every_edge)
             if edge.level == 0 and len(edge.points) >= 2
         }
-        # Where each owned road is on its structure, by the nearest published
-        # vertex: a flag per centreline vertex, and one per rail station.
-        hung, hung_rails = {}, []
-        for index, edge in level0:
-            if index >= len(edges):
-                continue
-            published = np.asarray(graph["edges"][index]["polyline"])[:, [0, 2]]
-            flags = np.asarray(graph["edges"][index]["on_structure"], dtype=bool)
-            at_points, at_stations = (
-                flags[np.linalg.norm(plan[:, None] - published[None], axis=2).argmin(axis=1)]
-                for plan in (edge.points[:, [0, 2]], edge.ribbon[:, [0, 2]])
-            )
-            hung[(False, ids[index])] = at_points
-            hung_rails += [at_stations, at_stations]
+        # Where each level-0 road is on its structure: `edge.points` and the
+        # ribbon carry inserted stations the graph has no flag for, so each takes
+        # its nearest published vertex's. A graph that disagrees with itself about
+        # the polyline hangs nothing, as `_clamped_rails` cuts nothing.
+        published_edges = [*graph["edges"], *foreign_published]
+
+        def on_structure(index: int, plan: np.ndarray) -> np.ndarray:
+            vertices = np.asarray(published_edges[index]["polyline"])[:, [0, 2]]
+            flags = np.asarray(published_edges[index].get("on_structure") or [], dtype=bool)
+            if len(flags) != len(vertices):
+                return np.zeros(len(plan), dtype=bool)
+            return flags[np.linalg.norm(plan[:, None] - vertices[None], axis=2).argmin(axis=1)]
+
+        owned = [(index, edge) for index, edge in level0 if index < len(edges)]
         # Built once: the buffer is 0.3 s, and both `areas` and the loop below want it.
         rings = surface_region.island_rings(region)
         report.area_triangles, area_kerbs, report.area_flattened = surface_region.areas(
@@ -437,8 +437,7 @@ def build_region(
             centrelines,
             [
                 _lift(rail, edge.ribbon, 0.0)
-                for index, edge in level0
-                if index < len(edges)
+                for _, edge in owned
                 for rail in (edge.left, edge.right)
             ],
             city.region_high(region_id),
@@ -453,12 +452,20 @@ def build_region(
             style.kerb_width_m,
             rail_tolerance_m,
             rings,
-            (
-                city.carriageway_region.area_max_grade_pct / 100.0,
-                city.carriageway_region.area_max_rise_m,
+            hung=surface_region.Hung(
+                max_grade=city.carriageway_region.area_max_grade_pct / 100.0,
+                max_rise_m=city.carriageway_region.area_max_rise_m,
+                structure={
+                    (index >= len(edges), ids[index]): on_structure(index, edge.points[:, [0, 2]])
+                    for index, edge in level0
+                },
+                # Twice a road: once for each rail, in the order they are passed above.
+                rails=[
+                    flags
+                    for index, edge in owned
+                    for flags in [on_structure(index, edge.ribbon[:, [0, 2]])] * 2
+                ],
             ),
-            hung,
-            hung_rails,
         )
         for line in area_kerbs:
             report.area_kerb_m += _draw_area_kerb(

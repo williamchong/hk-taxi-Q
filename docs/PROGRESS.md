@@ -268,7 +268,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   Wan Drive ramps (e8, e46), re-heighted and carved 2026-12-22 on a player's report (`Q336`): a
   seam along the centre line and a ragged outer kerb are left. The slab an area drew from a
   ramp's deck to the street beside it is laid flat (`Q338`); `tools/road_slabs.py` holds what
-  still stands, 10 places in Wan Chai and 24 in Causeway Bay, none hung from a structure.
+  still stands, 10 places in Wan Chai and 25 in Causeway Bay: none a slab hung from a structure,
+  one a kerb that climbs 1.1 m from under the Tung Lo Wan Drive ramp back to its deck.
 - `Q21` Should level −1 be drawn at all? 11 of 30 ends clipped at the region boundary.
 - `Q22` Off-grade carriageway hangs past its structure; no width rule reaches the rest.
 - `Q24` The road is a plane and the ground is not. Three mechanisms, none assigned
