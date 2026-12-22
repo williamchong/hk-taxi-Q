@@ -42,7 +42,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   `Q239`, `Q230`, `Q241`, and `Q251`'s spin or slide, the spin now raw at `spin_curve` 1.0;
   `Q255`'s wheel arrows lit amber on the side turned, from any input; `Q276`'s CONTROL SIZE). Also a look at traffic
   changing lanes: it is drawn turned 6–7° now (`Q244`), and on a slope it is drawn pitched
-  (`Q258`); its wheels turn as it rolls (`Q279`).
+  (`Q258`); its wheels turn as it rolls (`Q279`); through a junction it rides the roads it crosses
+  rather than sinking under a crest, as a knocked car rides the road it slides onto (`Q340`).
 - `P0-3b`: FPS on an A13, an Android build, then `P2-6` and the handset re-take of `traffic.tres`
   `cars`.
 - The Phase 3 gate: `P3-9` is marked passed and the user calls the driving fun (both

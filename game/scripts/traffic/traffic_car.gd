@@ -70,6 +70,9 @@ var join_m: float = 0.0
 var turning: bool = false
 var turn_u: float = 0.0
 var turn_len: float = 0.0
+## The road's heights under the turn, `(share of the way, height)`; empty where
+## the curve's own are kept (a knocked car's curve back to its lane).
+var turn_heights := PackedVector2Array()
 ## The turn's `TrafficTurns.turn_curve`.
 var curve: PackedVector3Array
 var pose: Transform3D

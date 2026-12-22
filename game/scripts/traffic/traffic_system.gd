@@ -177,6 +177,8 @@ const STRUCK_SLACK_M: float = 0.5
 ## A knocked car's sweep is tested this far above the road, so the road it
 ## slides on is not what stops it.
 const SWEEP_LIFT_M: float = 0.3
+## How far apart a turn's heights are read off the roads it crosses.
+const TURN_HEIGHT_STEP_M: float = 2.0
 ## Under this spin, in rad/s, a knocked car under `STOPPED_MPS` has settled.
 const STILL_SPIN: float = 0.05
 ## A drawn step longer than this, in metres, is a car put down somewhere new,

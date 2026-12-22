@@ -121,7 +121,16 @@ static func _slide(system: TrafficSystem, car: TrafficSystem.Car, delta: float) 
 				if into < 0.0:
 					car.slide -= normal * into
 	var turned: Basis = (Basis(Vector3.UP, car.spin * delta) * car.pose.basis).orthonormalized()
-	car.pose = Transform3D(turned, car.pose.origin + motion)
+	var slid: Vector3 = car.pose.origin + motion
+	# It slides in plan, so its height is the road's it slid onto: the nearest
+	# on its own level, or the one it had where none is within reach.
+	if motion.length_squared() > 0.0:
+		var under: RoadGraph.Hit = system.graph.nearest_edge(
+			slid, Vector3.ZERO, profile.recover_radius_m
+		)
+		if under.edge_id >= 0 and absf(under.point.y - slid.y) <= RoadGraph.LEVEL_REACH_M:
+			slid.y = under.point.y
+	car.pose = Transform3D(turned, slid)
 	if (
 		car.slide.length() >= TrafficSystem.STOPPED_MPS
 		or absf(car.spin) >= TrafficSystem.STILL_SPIN
@@ -259,6 +268,7 @@ static func _try_recover(system: TrafficSystem, car: TrafficSystem.Car) -> bool:
 		0 if absf(aside) < TrafficSystem.RECOVER_STRAIGHT_M else (1 if aside > 0.0 else -1)
 	)
 	car.curve = curve
+	car.turn_heights = PackedVector2Array()
 	car.turn_len = TrafficTurns.curve_length(curve)
 	car.turn_u = 0.0
 	car.turning = true

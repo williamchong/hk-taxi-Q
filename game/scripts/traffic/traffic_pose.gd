@@ -98,8 +98,77 @@ static func _steer(system: TrafficSystem, car: TrafficSystem.Car, metres: float)
 static func _start_turn(system: TrafficSystem, car: TrafficSystem.Car) -> void:
 	car.curve = _turn_curve(system, car, car.lane)
 	car.turn_len = TrafficTurns.curve_length(car.curve)
+	car.turn_heights = _turn_heights(system, car)
 	car.turn_u = 0.0
 	car.turning = true
+
+
+## The road's own heights under `car`'s next turn, `(share of the way, height)`
+## from its mouth through the junction's inside roads to its join. The curve
+## carries only its two ends' heights, and a turn across a stub runs tens of
+## metres: from Leighton Road over node 172's crest to edge 203 it drew a car
+## 0.65 m under the road (2026-12-22).
+static func _turn_heights(system: TrafficSystem, car: TrafficSystem.Car) -> PackedVector2Array:
+	var graph: RoadGraph = system.graph
+	var heights := PackedVector2Array([Vector2(0.0, car.curve[0].y)])
+	var walked: float = _add_heights(
+		heights, graph, car.edge, car.along, car.leave_m, car.length_m, 0.0
+	)
+	for move: Vector2i in car.via:
+		walked = _add_heights(
+			heights, graph, move.x, move.y == 1, 0.0, graph.plan_length_of(move.x), walked
+		)
+	walked = _add_heights(heights, graph, car.next_edge, car.next_along, 0.0, car.join_m, walked)
+	if walked <= 0.0:
+		return PackedVector2Array()
+	for index: int in heights.size():
+		heights[index] = Vector2(heights[index].x / walked, heights[index].y)
+	# The join is the curve's own end, in its lane.
+	heights[heights.size() - 1] = Vector2(1.0, car.curve[3].y)
+	return heights
+
+
+## Add `edge`'s heights from `from_m` to `to_m` of travel to `heights`, each at
+## its metres past `walked`, and return the metres walked with them.
+static func _add_heights(
+	heights: PackedVector2Array,
+	graph: RoadGraph,
+	edge: int,
+	along: bool,
+	from_m: float,
+	to_m: float,
+	walked: float
+) -> float:
+	var span_m: float = to_m - from_m
+	var length_m: float = graph.plan_length_of(edge)
+	if span_m <= 0.0 or length_m <= 0.0:
+		return walked
+	var steps: int = ceili(span_m / TrafficSystem.TURN_HEIGHT_STEP_M)
+	for step: int in range(1, steps + 1):
+		var past_m: float = span_m * float(step) / steps
+		heights.append(
+			Vector2(
+				walked + past_m,
+				graph.point_at(edge, _edge_m(from_m + past_m, length_m, along) / length_m).y
+			)
+		)
+	return walked + span_m
+
+
+## The point `u` of the way along `car`'s turn: its curve in plan, at the road's
+## height where the turn carries one (`_turn_heights`), else the curve's.
+static func _turn_point(car: TrafficSystem.Car, u: float) -> Vector3:
+	var point: Vector3 = TrafficTurns.curve_point(car.curve, u)
+	var heights: PackedVector2Array = car.turn_heights
+	if heights.is_empty():
+		return point
+	var index: int = 1
+	while index < heights.size() - 1 and heights[index].x < u:
+		index += 1
+	var a: Vector2 = heights[index - 1]
+	var b: Vector2 = heights[index]
+	point.y = lerpf(a.y, b.y, clampf(inverse_lerp(a.x, b.x, u), 0.0, 1.0)) if b.x > a.x else b.y
+	return point
 
 
 ## The `TrafficTurns.turn_curve` `car`'s next move drives, leaving its road at
@@ -167,8 +236,8 @@ static func _pitch_on_edge(system: TrafficSystem, car: TrafficSystem.Car) -> flo
 ## The grade under `car` on its turn's curve, nose-up positive.
 static func _pitch_on_turn(car: TrafficSystem.Car) -> float:
 	var u: float = clampf(car.turn_u / car.turn_len, 0.0, 1.0) if car.turn_len > 0.0 else 1.0
-	var ahead: Vector3 = TrafficTurns.curve_point(car.curve, minf(u + 0.05, 1.0))
-	var behind: Vector3 = TrafficTurns.curve_point(car.curve, maxf(u - 0.05, 0.0))
+	var ahead: Vector3 = _turn_point(car, minf(u + 0.05, 1.0))
+	var behind: Vector3 = _turn_point(car, maxf(u - 0.05, 0.0))
 	return _grade(ahead - behind)
 
 
@@ -179,7 +248,7 @@ static func _grade(rise: Vector3) -> float:
 
 static func _pose_on_turn(car: TrafficSystem.Car) -> Transform3D:
 	var u: float = clampf(car.turn_u / car.turn_len, 0.0, 1.0) if car.turn_len > 0.0 else 1.0
-	var at: Vector3 = TrafficTurns.curve_point(car.curve, u)
+	var at: Vector3 = _turn_point(car, u)
 	var ahead: Vector3 = TrafficTurns.curve_point(car.curve, minf(u + 0.05, 1.0))
 	var behind: Vector3 = TrafficTurns.curve_point(car.curve, maxf(u - 0.05, 0.0))
 	var dir := Vector3(ahead.x - behind.x, 0.0, ahead.z - behind.z)

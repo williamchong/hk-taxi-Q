@@ -136,4 +136,7 @@ By `verify_traffic` line:
 - `knock:` (`Q180`) — a knocked car is an obstacle at any heading and is skipped by every rule that
   reads a car's lane; once still it is a `Parked` footprint (`_stand_wreck`). It never reverses to
   recover.
+- **A car's height is the graph's** (`Q340`): on its edge `lane_at`'s, in a turn the roads it
+  crosses (`_turn_heights`: the curve carries only its mouths' and sank a car 0.65 m at node
+  172), knocked the nearest road's on its level. The curve and `turn_len` stay as they were.
 - A staged `TrafficSystem` in a verify tool leaves with `free()`, not `queue_free()`.
