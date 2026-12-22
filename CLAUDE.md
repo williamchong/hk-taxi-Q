@@ -112,6 +112,8 @@ Common emoji for this project:
   the import, the GDScript warnings sweep and the verify tools. **Do not run those by hand
   and read the output** — Godot exits `0` even when a script fails to parse, so only the script's
   exit code means anything. See `docs/ARCHITECTURE.md` "Checks".
+- A new region, or one that looks unlike Wan Chai: the `add-region` skill — the hand-run inputs,
+  region-keyed lists and ratchets a build passes without.
 - Update `docs/PROGRESS.md` — task status, metrics, risks, and the open questions.
 - Record any new decision, or any question that closes, in `docs/decisions/<ID>.md`, then run
   `tools/decisions_index.py` —

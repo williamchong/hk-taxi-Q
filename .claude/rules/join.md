@@ -9,6 +9,8 @@ paths:
 
 # The seam between regions — before marking work done
 
+- **A new entry under `regions:`**: the `add-region` skill holds the steps the pipeline does not
+  run for itself (the photo survey's sheets, region-keyed lists and ratchets).
 - **`join.reach_m`, `Config.neighbours` / `read_*`, a region's `bounds`, or anything that moves
   where a crossing road is cut or who owns it** (`Q116`): `tools/join_seam.py --region-a wan_chai
   --region-b causeway_bay` before and after, both regions' sheet lists, and a byte-identical
