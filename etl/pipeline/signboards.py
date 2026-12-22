@@ -57,6 +57,7 @@ from pipeline.config_blocks.base import _parse_hex
 from pipeline.config_blocks.signboards import PROJECTING, ROOF
 from pipeline.documents import read_document, write_document
 from pipeline.fetch import cached_source, read_feature_collection, source_dir
+from pipeline.fingerprints import warn_if_moved
 from pipeline.gltf import MeshData, Texture, write_glb
 from pipeline.meshbuild import Cell, ColouredBuilder, cell_name, face
 from pipeline.railings import facing_away
@@ -613,7 +614,9 @@ def read_survey(spec: Signboards, *, sources_root: Path | None = None) -> dict |
     if not path.exists():
         log.warning("signboards: no colour survey at %s; every board takes the palette", path)
         return None
-    document = json.loads(path.read_text(encoding="utf-8"))
+    data = path.read_bytes()
+    warn_if_moved(path, data, root=sources_root)
+    document = json.loads(data)
     if document.get("schema_version") != COLOUR_SURVEY_SCHEMA:
         raise ValueError(
             f"{path} is schema {document.get('schema_version')}, not {COLOUR_SURVEY_SCHEMA}. "

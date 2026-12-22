@@ -144,6 +144,7 @@ one (`Q263`). A new check that replaces a warning shrinks the warning to a point
 | No source or doc file over 60 kB but the listed ones, each under its own ceiling (`Q319`) | `test_file_sizes.py` |
 | A config block has one file | `config.read_document` |
 | A sync never drops a region by omission | `sync_generated.sh` (`--drop`) |
+| A survey table on disk is the one recorded (`Q342`) | `check.sh` `surveys`, `survey_fingerprint.py --write` |
 | An export names missing templates | `export.sh` |
 | Text only: bundle size from a PCK, schema bumps, "Crazy Taxi", the hand-read trigger table in `docs/RULES.md` | — |
 

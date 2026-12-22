@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "tables": {
+    "facade_colour/facade_lab.11-SE-11A.json": {
+      "bytes": 210130,
+      "rows": 393,
+      "sha256": "d617ef037b0e635bb5efa5c9a624b97b8504dea8e6d66cdd467b67616f109a4f"
+    },
+    "facade_colour/facade_lab.11-SE-11B.json": {
+      "bytes": 3232,
+      "rows": 9,
+      "sha256": "58bc43a8c6141e3e4e7d405dbdbc12bd4ff69bdd693ec5314701095907460712"
+    },
+    "facade_colour/facade_lab.11-SE-6C.json": {
+      "bytes": 124045,
+      "rows": 237,
+      "sha256": "c78d97f9034bd3f4679fe6dd30008dde133a3181ab315dc3f6849214e9111d80"
+    },
+    "facade_colour/facade_lab.11-SE-6D.json": {
+      "bytes": 13478,
+      "rows": 27,
+      "sha256": "83a850e6b28ff059a01856b965cb2d20ccf88ad49cb4d9fbc9102ef0819311c2"
+    },
+    "facade_colour/facade_lab.11-SW-10C.json": {
+      "bytes": 81476,
+      "rows": 151,
+      "sha256": "3cb437f0a7bc9bfe463ac1af75d78ad62abd766efe10670c488dcf70b8275737"
+    },
+    "facade_colour/facade_lab.11-SW-10D.json": {
+      "bytes": 173502,
+      "rows": 317,
+      "sha256": "e725e323b6e206c3da7fbdf98a297258cf560b0ea7faf18e42e912fb3db480d8"
+    },
+    "facade_colour/facade_lab.11-SW-14B.json": {
+      "bytes": 402338,
+      "rows": 733,
+      "sha256": "507b645c165952f7ef6ce831a2aa0b5a401f5dbd9ac1eb4f06b2aa3213443820"
+    },
+    "facade_colour/facade_lab.11-SW-15A.json": {
+      "bytes": 287447,
+      "rows": 515,
+      "sha256": "e7a3fecad7ee038ba15694d9c0a6920b556b740e43842dd30354f0e9b68000b8"
+    },
+    "facade_colour/facade_lab.11-SW-15B.json": {
+      "bytes": 240141,
+      "rows": 438,
+      "sha256": "9b4147addfa760f03029d2bab3faf37a5e7a92fb2d8d6b2e10134f96ce71e87b"
+    },
+    "facade_colour/facade_lab.11-SW-9D.json": {
+      "bytes": 27271,
+      "rows": 59,
+      "sha256": "7121c79377c07e6112fb2871a78ee193c0bbbd4aa091e7cade29d04a45510540"
+    },
+    "facade_colour/facade_lab.json": {
+      "bytes": 1563042,
+      "rows": 2879,
+      "sha256": "275159a7121f9b73016d0c2d26f11b172beb2b16414db499243484ada7a3fbeb"
+    },
+    "signboard_colour/signboard_colour.json": {
+      "bytes": 353945,
+      "rows": 3455,
+      "sha256": "cb4a7b3040cf914699e5b65d191f000ee16355aab8ba8231037e88275429ad55"
+    }
+  }
+}

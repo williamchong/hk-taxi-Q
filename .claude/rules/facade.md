@@ -23,6 +23,8 @@ paths:
 
 - **Height ramp or façade survey**: `tools/ring_weights.py`, paste what it derives. The surveyed
   material weights are authored against both and no check sees them go stale (`Q34′`).
+- **Any survey run**: `tools/survey_fingerprint.py --write` and commit the record (`Q342`);
+  `check.sh`'s `surveys` step fails until then.
 - **Façade survey or `facade_hue.strength`**: `tools/facade_chroma.py`, paste its table into
   `docs/ART_DESIGN.md` (`Q30`'s argument holds only while it describes the shipped survey).
 - **`materials:` colours, a material's `bounds:`, the rigs' `exposure_anchor`** (`Q38`, `P5-28c`):

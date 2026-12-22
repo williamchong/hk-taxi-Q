@@ -33,6 +33,10 @@ missing. Do all three before judging a frame.
 | Signboard colour (`Q260`) | `tools/signboard_colour.py --regions <every driven region>`, then rebuild `signboards`. | `signboards.json`'s `colour_surveyed` against `drawn`. |
 | Traffic census (`Q186`, `Q198`) | Add TD's counting stations and detectors inside the new bounds to `traffic_census.yaml`, run `tools/traffic_census.py`, paste its tables into `traffic.tres`. | The tool's station list names the new ones. |
 
+After any of them: `tools/survey_fingerprint.py --write`, and commit `etl/survey_fingerprints.json`
+with the change (`Q342`). The tables stay out of git; the record is how git knows one moved, and
+`check.sh` fails until it is written.
+
 ## 3. Region-keyed config
 
 - `carve.yaml` `edges.<r>` — a region absent carves nothing. Run `tools/carriageway_occupancy.py

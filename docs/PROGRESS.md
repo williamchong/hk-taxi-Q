@@ -553,7 +553,8 @@ Plan, in order, each graded on the 18-seed table before and after:
 - **`facade_lab.json` is an uncommitted input** — Low. Gitignored and hand-run; it carries the
   bands and `noise_l` (`Q197`, `Q240`), so a podium change wants `facade_survey.py --regions`
   re-run. A region's photo sheets are downloaded by hand: Causeway Bay went unsurveyed from
-  2026-09-07 to 2026-12-23 (`Q341`); the buildings stage's `facade hue` line now says the reach.
+  2026-09-07 to 2026-12-23 (`Q341`); the buildings stage's `facade hue` line now says the reach, and
+  `etl/survey_fingerprints.json` records each table's hash and rows (`Q342`).
 - **A test depends on the developer's fetched sources** — Low. Run the suite with
   `pipeline.fetch.SOURCES_ROOT` at an empty directory (`CONTRIBUTING.md`).
 - **`tools/collider_offset.py --sweep` crashes** — Low. Its scratch build lacks `basemap.json`;

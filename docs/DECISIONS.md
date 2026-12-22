@@ -346,6 +346,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q339`](decisions/Q339.md) — `run_frames` says a run's frame rate as the app leaves the screen, and `run_started` says what it was drawn at
 - [`Q340`](decisions/Q340.md) — A turning car rides the roads it crosses, and a knocked car the road it slides onto
 - [`Q341`](decisions/Q341.md) — Causeway Bay's façades were never surveyed: the photo sheets are fetched by hand
+- [`Q342`](decisions/Q342.md) — The survey tables' fingerprints are committed, since the tables cannot be
 
 ## Tasks
 

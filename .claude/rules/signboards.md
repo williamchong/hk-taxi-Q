@@ -29,6 +29,8 @@ their two faces lit at night, lettered with a generic shop name — **off** (`te
   inward; `test_every_face_is_wound_the_way_it_is_lit_and_only_the_faces_glow` does, per mount.
 - 🔴 **Never a real name, logo or lettering.** The database names no shop and nothing from a
   photo but one colour ships.
+- **After a colour survey run**: `tools/survey_fingerprint.py --write` and commit the record
+  (`Q342`); `check.sh`'s `surveys` step fails until then.
 - **The colour survey is build time and separate**: `tools/signboard_colour.py` downloads only
   under `PHOTO_PREFIX` into `etl/sources/signboard_colour/` and writes `signboard_colour.json`.
   Rerun it when a region is added (`--regions`), and look at `--sheet` before trusting a change to

@@ -28,6 +28,7 @@ from pipeline.config import (
 )
 from pipeline.documents import read_document
 from pipeline.fetch import artefact_path, cached_tiles, source_dir
+from pipeline.fingerprints import warn_if_moved
 from pipeline.gltf import (
     Bounds,
     MeshData,
@@ -224,10 +225,11 @@ def facade_hue(style: BuildingStyle, *, root: Path | None = None) -> dict[str, H
         return {}
     path = source_dir(HUE_SOURCE_ID, root=root) / style.facade_hue_source
     try:
-        text = path.read_text()
+        text = path.read_bytes()
     except FileNotFoundError:
         log.info("no facade hue survey at %s — colouring from height bands", path)
         return {}
+    warn_if_moved(path, text, root=root)
     limit = style.facade_hue_vegetation_max
     try:
         table = json.loads(text)

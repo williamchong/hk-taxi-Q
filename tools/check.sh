@@ -221,6 +221,22 @@ VERIFY_JOB='
 	echo $? >"$2/$3.status"
 '
 
+# The survey tables under etl/sources/ are gitignored, so the only thing git
+# holds of them is etl/survey_fingerprints.json (`Q342`). A table on this
+# machine that is not the recorded one fails here; a clone with no tables has
+# nothing to compare and passes.
+# Asked only where there is a sources tree: CI's Godot job has neither one nor
+# the ETL's Python stack, and with no table there is nothing to compare.
+echo "==> surveys"
+if [[ ! -d "$ROOT/etl/sources" ]]; then
+	echo "  ok    no etl/sources on this machine, so no survey table to compare"
+elif survey_out="$("${PYTHON:-$ROOT/.venv/bin/python}" "$ROOT/tools/survey_fingerprint.py" 2>&1)"; then
+	echo "  ok    $(grep -c '^  ok' <<<"$survey_out") survey tables match their fingerprints, $(grep -c '^  absent' <<<"$survey_out") absent"
+else
+	echo "$survey_out" >&2
+	failed=1
+fi
+
 # The root CLAUDE.md loads into every session whole, and it grew 12k -> 150k
 # chars in a month at a bullet per closed question until the harness refused it.
 # A checklist belongs in .claude/rules/<name>.md, which loads with the files in
