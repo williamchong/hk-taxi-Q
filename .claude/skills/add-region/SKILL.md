@@ -73,6 +73,10 @@ tools/check.sh
 Then drive it: a fare spawn in the new region, the seam crossed both ways, and a frame of its
 tallest street by day. Bundle size is measured from a PCK.
 
+A frame shot straight after a sync can be Godot's cached import: the re-surveyed Causeway Bay
+came out grey and pixel-identical until `godot --headless --path game --import` ran. Compare the
+`distinct colours` figure `drive.sh` prints (195 before, 238 after) before reading a frame.
+
 ## 7. Record
 
 `docs/PROGRESS.md` (the region's counters, what is owed), a `docs/decisions/<ID>.md` for any call
