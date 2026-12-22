@@ -278,6 +278,10 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 - `Q24` The road is a plane and the ground is not. Three mechanisms, none assigned
   (`ground_clearance.py`).
 - `Q30` Shipped façade palette exceeds `ART_DESIGN.md`, on purpose; `strength` cannot fix it.
+- `Q341` Causeway Bay's façades surveyed (2026-12-23, the user's question about the Central
+  Library): 539 of 549 buildings carry a measured colour, was 47. Open: the user's look at the
+  library, an ochre tower over an orange podium at strength 3.0; `ring_weights.py`'s warm bin
+  re-derives 0.45 / 0.21 / 0.34 against the shipped 0.46 / 0.18 / 0.36, not moved.
 - `Q31` The value range has an empty middle; needs a sky-visibility bake. `Q39` (`wall_sky_tint`
   uniform) is free once that exists.
 - `Q35` Per-building material draw gives a salt-and-pepper skyline. Candidates: spatial hash,
@@ -548,7 +552,8 @@ Plan, in order, each graded on the 18-seed table before and after:
   (`CONTRIBUTING.md`); no retrofit once an outside contributor declines.
 - **`facade_lab.json` is an uncommitted input** — Low. Gitignored and hand-run; it carries the
   bands and `noise_l` (`Q197`, `Q240`), so a podium change wants `facade_survey.py --regions`
-  re-run.
+  re-run. A region's photo sheets are downloaded by hand: Causeway Bay went unsurveyed from
+  2026-09-07 to 2026-12-23 (`Q341`); the buildings stage's `facade hue` line now says the reach.
 - **A test depends on the developer's fetched sources** — Low. Run the suite with
   `pipeline.fetch.SOURCES_ROOT` at an empty directory (`CONTRIBUTING.md`).
 - **`tools/collider_offset.py --sweep` crashes** — Low. Its scratch build lacks `basemap.json`;

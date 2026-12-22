@@ -122,7 +122,7 @@ uses **red urban taxis**; green (NT) or blue (Lantau) livery there reads as wron
   (CSDI `landsd_rcd_1671676915450_88604`, `layer_name=Individualised_models`).
 - Same sheets and geometry as the non-textured set (12 of 12 sampled match), plus `TEXCOORD_0` and
   photo atlases. The download differs by one path segment: `…/3d-zip/GLTF0/…` non-textured,
-  `…/3d-zip/GLTF/…` individualised (753 MB a sheet). Model IDs share a stem, suffix `…C0`
+  `…/3d-zip/GLTF/…` individualised (0.6 to 9.0 GB a sheet). Model IDs share a stem, suffix `…C0`
   non-textured / `…A0` individualised — a stable cross-dataset building key.
 - **Use:** nothing ships. A landmark whose `source_paint` sets `reference_texture` samples the
   `…A0` atlas in `pipeline/landmarks.py`; the sheet zip is downloaded by hand to
@@ -130,7 +130,8 @@ uses **red urban taxis**; green (NT) or blue (Lantau) livery there reads as wron
   (`tools/facade_survey.py` and siblings) read it into `etl/sources/facade_colour/` and
   `facade_grammar/`.
 - **Textures cannot ship**: `mesh.collapse` takes UVs from a cluster representative and
-  `mesh.merge` refuses textured meshes. Wan Chai is 5.86 GB zipped, 93–96% texture.
+  `mesh.merge` refuses textured meshes. Wan Chai is 5.86 GB zipped, 93–96% texture;
+  Causeway Bay's four sheets are 17.2 GB (`Q341`).
 - Imagery covers a median 14.3% of a building's wall area, biased to street faces (`Q37`), and
   2,429 of 3,203 atlases hold a grey filler colour over ≥ 20% of texels; the guard that rejects
   such a colour is a floor (`Q55`).

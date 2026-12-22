@@ -65,8 +65,8 @@ white tram.
   test the scale factor, not equality.
 - **`facade_hue.strength` ships 3.0**, the user's pick on a sweep (`P5-28d`). At 3.0 one façade in
   three exceeds `C*` 20 and 7.8% are outside sRGB; the mint, teal, lilac and peach blocks are the
-  palette, not a fault. "Too grey or too candy" is not one axis (`Q30`): 24.8% sit under `C*` 8
-  and 35.2% over 20 at once, and no value of this dial fills the middle. Re-run
+  palette, not a fault. "Too grey or too candy" is not one axis (`Q30`): 25.5% sit under `C*` 8
+  and 35.3% over 20 at once, over both regions' 2,833 surveyed buildings (`Q341`), and no value of this dial fills the middle. Re-run
   `tools/facade_chroma.py` when strength or survey moves (`.claude/rules/facade.md`).
 
 ## Buildings
