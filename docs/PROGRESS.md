@@ -521,6 +521,10 @@ Plan, in order, each graded on the 18-seed table before and after:
 - **Android draws without occlusion culling** — Medium. Off there since `Q333` for an engine fault
   that felled the game on start; a desk lap and Hennessy Road draw 4 to 8% more calls without it, and no Android
   frame time is measured. Back on with the first Godot release that carries the fix.
+- **An Adreno 618 loses its Vulkan device on start** — High. A Samsung A71's one trace is the
+  engine's own crash on `VK_ERROR_DEVICE_LOST` from `vkQueueSubmit`, a second fault the cull
+  override does not reach; cause unknown, no event ever left the handset, and the Adreno 618 is
+  `P0-3b`'s Android floor. Next: a logcat off it (`Q333`).
 - **The tyre model is unpriced on the floor handsets** — Medium. ~216 µs a tick on the desk, eight
   substeps a wheel; the lever is `substeps`; there is no other car to fall back to (`Q152`).
 - **Web artefact and product render differently** — Medium. The web runs Compatibility and crushes
