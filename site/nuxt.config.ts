@@ -3,20 +3,30 @@
 // only for a build that is to be served under a path.
 const origin = 'https://hktaxiq.williamchong.cloud'
 const base = (process.env.NUXT_APP_BASE_URL ?? '/').replace(/\/?$/, '/')
-const siteUrl = origin + base.replace(/\/$/, '')
 
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxt/image', '@nuxtjs/i18n'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxt/image', '@nuxtjs/i18n', '@nuxtjs/seo'],
 
   app: {
     head: {
       // The page is the game's night street: one dark theme, no switch.
       htmlAttrs: { class: 'dark' },
+      // The title already opens with the game's name, so Nuxt SEO's
+      // "| site name" after it is off.
+      titleTemplate: '%s',
       link: [{ rel: 'icon', href: `${base}favicon.ico`, sizes: '48x48' }],
     },
   },
 
   css: ['~/assets/css/main.css'],
+
+  // Nuxt SEO's modules read the address from here. The name is the default
+  // the module asks for: each language's own name and description are under
+  // nuxtSiteConfig in its locale file.
+  site: {
+    url: origin,
+    name: 'Hong Kong Taxi Ace',
+  },
 
   ui: {
     colorMode: false,
@@ -25,16 +35,17 @@ export default defineNuxtConfig({
     experimental: { componentDetection: true },
   },
 
-  runtimeConfig: {
-    public: { siteUrl },
-  },
-
   compatibilityDate: '2026-12-01',
 
   nitro: {
     preset: 'github_pages',
     prerender: { crawlLinks: true, routes: ['/', '/zh-hant'] },
   },
+
+  // Nuxt SEO's llms.txt would add little to one page. The other two modules
+  // that are off, ogImage and skewProtection, are at the end of the file: the
+  // nuxt/nuxt-config-keys-order lint rule fixes the order of the keys.
+  aiReady: false,
 
   eslint: {
     config: { stylistic: true },
@@ -67,4 +78,14 @@ export default defineNuxtConfig({
     quality: 78,
     format: ['webp'],
   },
+
+  // The share cards are frames from the game (public/media/og-*.jpg), not
+  // generated.
+  ogImage: false,
+
+  // The page always sets its title, so the fallback title's code is not needed.
+  seo: { fallbackTitle: false },
+
+  // Skew protection needs a server that keeps old builds; Pages has none.
+  skewProtection: false,
 })

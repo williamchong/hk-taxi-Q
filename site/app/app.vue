@@ -3,22 +3,21 @@ const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const localePath = useLocalePath()
 const { repo } = useAppConfig()
-const { siteUrl } = useRuntimeConfig().public
 
 const head = useLocaleHead()
 useHead({
-  htmlAttrs: { lang: () => head.value.htmlAttrs?.lang },
   link: () => head.value.link ?? [],
   meta: () => head.value.meta ?? [],
 })
 
-const image = computed(() => `${siteUrl}/media/og-${locale.value}.jpg`)
+// Nuxt SEO makes the card's path a full address, and sets the canonical link,
+// og:url, og:site_name and og:type itself.
+const image = computed(() => `/media/og-${locale.value}.jpg`)
 useSeoMeta({
   title: () => t('meta.title'),
   description: () => t('meta.description'),
   ogTitle: () => t('meta.title'),
   ogDescription: () => t('meta.description'),
-  ogType: 'website',
   ogImage: image,
   ogImageWidth: 1024,
   ogImageHeight: 500,
@@ -26,23 +25,23 @@ useSeoMeta({
   themeColor: '#101115',
 })
 
-useHead({
-  script: [{
-    type: 'application/ld+json',
-    innerHTML: () => JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'VideoGame',
-      'name': t('name'),
-      'description': t('meta.description'),
-      'image': image.value,
-      'url': (siteUrl + localePath('/')).replace(/\/$/, ''),
-      'genre': ['Arcade', 'Driving'],
-      'gamePlatform': ['iOS', 'Android'],
-      'inLanguage': ['en', 'zh-Hant-HK'],
-      'applicationCategory': 'Game',
-    }),
-  }],
-})
+// Nuxt SEO writes the JSON-LD into the generated page and ships none of it to
+// the browser, so this runs at generation only.
+if (import.meta.server) {
+  // The page's own address, without the home page's trailing slash.
+  const pageUrl = createSitePathResolver({ absolute: true, withBase: true })(computed(() => localePath('/')))
+  useSchemaOrg([{
+    '@type': 'VideoGame',
+    'name': () => t('name'),
+    'description': () => t('meta.description'),
+    'image': image,
+    'url': () => pageUrl.value.replace(/\/$/, ''),
+    'genre': ['Arcade', 'Driving'],
+    'gamePlatform': ['iOS', 'Android'],
+    'inLanguage': ['en', 'zh-Hant-HK'],
+    'applicationCategory': 'Game',
+  }])
+}
 
 const other = computed(() => locales.value.find(l => l.code !== locale.value)!)
 const footerLinks = computed(() => [

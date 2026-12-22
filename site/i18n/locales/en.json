@@ -4,6 +4,10 @@
     "description": "An arcade taxi game on real Hong Kong streets. Drive a red urban taxi through Wan Chai and Causeway Bay, built from the Hong Kong Government's open map data. For iPhone, iPad and Android."
   },
   "name": "Hong Kong Taxi Ace",
+  "nuxtSiteConfig": {
+    "name": "@:name",
+    "description": "@:meta.description"
+  },
   "nav": {
     "city": "The city",
     "shift": "The Shift",

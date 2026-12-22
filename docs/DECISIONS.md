@@ -341,6 +341,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q334`](decisions/Q334.md) — The landing page is a static Nuxt site in `site/`, and it sends players to the two stores only
 - [`Q335`](decisions/Q335.md) — A wall signboard stays on the wall it was snapped to
 - [`Q336`](decisions/Q336.md) — A lifted ramp follows its structure to the foot, and Tung Lo Wan Drive is carved
+- [`Q337`](decisions/Q337.md) — The landing page takes Nuxt SEO for robots.txt, the sitemap and Schema.org, and nothing that generates or serves
 
 ## Tasks
 

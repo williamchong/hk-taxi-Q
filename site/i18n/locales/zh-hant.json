@@ -4,6 +4,10 @@
     "description": "在真實香港街道上開的士的街機遊戲。駕駛紅色市區的士穿梭灣仔和銅鑼灣，街道全部按香港政府開放地圖數據建成。支援 iPhone、iPad 及 Android。"
   },
   "name": "香港的士車神",
+  "nuxtSiteConfig": {
+    "name": "@:name",
+    "description": "@:meta.description"
+  },
   "nav": {
     "city": "城市",
     "shift": "特更",

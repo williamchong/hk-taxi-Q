@@ -29,7 +29,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   `P6-2` saves the run in play for CONTINUE (`Q253`).
 - **Phase 7:** `P7-1` 🟡 the landing page in `site/` is live at `hktaxiq.williamchong.cloud`
   (`Q334`); the App Store button links to the live page, and Google Play reads "coming
-  soon" while it is in closed testing.
+  soon" while it is in closed testing. Nuxt SEO writes its `robots.txt`, sitemap and Schema.org
+  graph (`Q337`).
 - **Phase 4:** `P4-1` done; the 15 tunnels stay shut. **Phase 5:** all built but `P5-8` (content)
   and `P5-14`. The runtime holds `wan_chai` + `causeway_bay` across a seam; `mong_kok` and
   `sha_tin` are built for measurement only.
