@@ -51,6 +51,8 @@ log pixel count has to be re-fitted, not carried over.
 
 Run:  .venv/bin/python tools/facade_survey.py 11-SW-9D --regions wan_chai causeway_bay
       .venv/bin/python tools/facade_survey.py --all --merge --regions wan_chai causeway_bay
+      .venv/bin/python tools/facade_survey.py 11-SE-6C --merge --regions wan_chai causeway_bay
+          (a new region's sheets alone: --merge keeps the sheets surveyed before)
       .venv/bin/python tools/facade_survey.py --all --filler-report
 """
 
@@ -271,13 +273,32 @@ def claim_stems(merged: dict, rows: dict, sheet: str) -> None:
     """Refuse a stem surveyed on two sheets, before `rows` joins `merged`.
 
     A duplicate stem is a survey defect to raise on, never a row to silently
-    overwrite. ⚠️ Lives here rather than in its one caller
-    (`facade_glazing.py`) because it is the *contract* every merge writer owes,
-    and it had two callers until `Q102` withdrew the second.
+    overwrite. The *contract* every merge writer owes: this tool's and
+    `facade_glazing.py`'s, each for the sheets it reads and the ones it keeps
+    (`keep_earlier`).
     """
     clash = merged.keys() & rows.keys()
     if clash:
         raise ValueError(f"{sheet}: {len(clash)} stems already surveyed, e.g. {min(clash)}")
+
+
+def keep_earlier(merged: dict, out_dir: Path, read: set[str], table: str = TABLE_STEM) -> None:
+    """Fold into `merged` every sheet table in `out_dir` this run did not read.
+
+    `table` is the table's filename stem; the glazing survey passes its own.
+
+    A region added later surveys its own sheets and the merged table still
+    holds the others. Without this a run over the new sheets alone wrote a
+    merged table that dropped every older region.
+    """
+    for earlier in sorted(out_dir.glob(f"{table}.*.json")):
+        sheet = earlier.stem.removeprefix(f"{table}.")
+        if sheet in read:
+            continue
+        rows = json.loads(earlier.read_text())
+        claim_stems(merged, rows, sheet)
+        merged.update(rows)
+        log.info("%s: %d rows kept from an earlier run", sheet, len(rows))
 
 
 def sheet_documents(bundle: zipfile.ZipFile) -> dict[str, str]:
@@ -1027,7 +1048,9 @@ def main(argv: list[str] | None = None) -> int:
         help="the built regions whose podium lines cut the bands, e.g. wan_chai causeway_bay",
     )
     parser.add_argument(
-        "--merge", action="store_true", help="also write the merged facade_lab.json"
+        "--merge",
+        action="store_true",
+        help="also write the merged facade_lab.json, with every sheet surveyed before",
     )
     parser.add_argument(
         "--filler-report",
@@ -1071,14 +1094,11 @@ def main(argv: list[str] | None = None) -> int:
     for archive in archives:
         rows = survey_sheet(archive, lines, min_tower_m)
         write(f"{TABLE_STEM}.{archive.stem}.json", rows, archive.stem)
-        clash = merged.keys() & rows.keys()
-        if clash:
-            raise ValueError(
-                f"{archive.stem}: {len(clash)} stems already surveyed, e.g. {min(clash)}"
-            )
+        claim_stems(merged, rows, archive.stem)
         merged.update(rows)
 
     if arguments.merge:
+        keep_earlier(merged, out_dir, {archive.stem for archive in archives})
         write(f"{TABLE_STEM}.json", merged, "merged")
     return 0
 

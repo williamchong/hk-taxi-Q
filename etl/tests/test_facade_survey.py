@@ -8,6 +8,9 @@ that had nothing to match.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 from facade_survey import (
@@ -28,6 +31,7 @@ from facade_survey import (
     face_of,
     filler_colours,
     is_filler,
+    keep_earlier,
     photographic,
 )
 
@@ -314,3 +318,27 @@ class TestBandNoise:
         walls = [np.array([50.0, 0.0, 0.0])] * count
         assert FALLBACK_SPREAD_L > 0.0
         assert band_noise_l(walls) == pytest.approx(FALLBACK_SPREAD_L**2 / max(1, count))
+
+
+class TestMergeKeepsEarlierSheets:
+    """A new region's sheets are surveyed alone; the merged table keeps the rest."""
+
+    def test_a_sheet_not_read_this_run_is_folded_in(self, tmp_path: Path) -> None:
+        (tmp_path / "facade_lab.11-SW-9D.json").write_text(json.dumps({"B1": {"lab": [1, 2, 3]}}))
+        (tmp_path / "facade_lab.11-SE-6C.json").write_text(json.dumps({"B2": {"lab": [0, 0, 0]}}))
+        (tmp_path / "facade_lab.json").write_text(json.dumps({"B9": {}}))
+        merged = {"B2": {"lab": [4, 5, 6]}}
+        keep_earlier(merged, tmp_path, {"11-SE-6C"})
+        assert merged == {"B1": {"lab": [1, 2, 3]}, "B2": {"lab": [4, 5, 6]}}
+
+    def test_another_table_reads_its_own_sheets(self, tmp_path: Path) -> None:
+        (tmp_path / "facade_lab.11-SW-9D.json").write_text(json.dumps({"B1": {}}))
+        (tmp_path / "facade_glazing.11-SW-9D.json").write_text(json.dumps({"B3": {}}))
+        merged: dict = {}
+        keep_earlier(merged, tmp_path, set(), "facade_glazing")
+        assert merged == {"B3": {}}
+
+    def test_a_stem_on_two_sheets_is_refused(self, tmp_path: Path) -> None:
+        (tmp_path / "facade_lab.11-SW-9D.json").write_text(json.dumps({"B1": {}}))
+        with pytest.raises(ValueError, match="already surveyed"):
+            keep_earlier({"B1": {}}, tmp_path, {"11-SE-6C"})

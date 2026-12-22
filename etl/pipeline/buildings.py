@@ -307,6 +307,14 @@ class BuildReport:
     # band, which the survey decided, not a staleness.
     banded: set[str] = field(default_factory=set)
     band_line_stale: set[str] = field(default_factory=set)
+    # Stems placed in the region per class, and those of them the photo survey
+    # holds a row for (`facade_hue`), when a survey is loaded. The survey reads
+    # hand-downloaded sheets, so a region added after it was run has rows only
+    # where its sheets overlap an older region's: Causeway Bay shipped 47 of 546
+    # buildings surveyed and nothing said so. The survey reads buildings alone,
+    # so another class's 0 of n is what it should read.
+    hue_asked: dict[str, set[str]] = field(default_factory=dict)
+    hue_surveyed: dict[str, set[str]] = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------------
@@ -765,6 +773,10 @@ def build_region(
                 buckets.setdefault(tile, {}).setdefault(class_id, []).append(piece)
             if placements:
                 kept += 1
+                if hue:
+                    report.hue_asked.setdefault(class_id, set()).add(key)
+                    if key in hue:
+                        report.hue_surveyed.setdefault(class_id, set()).add(key)
             else:
                 report.clipped += 1
         log.info("  %-12s %4d kept", sheet_id, kept)
@@ -1399,6 +1411,12 @@ def _write_manifest(
             "podium_lines": len(report.podium_lines),
             # Stems drawn in more than one colour up their walls (`Q197`).
             "banded": len(report.banded),
+            # Stems placed per class, and those the photo survey has a row for;
+            # both empty where no survey is loaded.
+            "hue_asked": {name: len(stems) for name, stems in sorted(report.hue_asked.items())},
+            "hue_surveyed": {
+                name: len(report.hue_surveyed.get(name, ())) for name in sorted(report.hue_asked)
+            },
         },
     )
 
@@ -1491,6 +1509,13 @@ def main(argv: list[str] | None = None) -> int:
         report.replaced,
         len(report.tiles),
     )
+    for name, stems in sorted(report.hue_asked.items()):
+        log.info(
+            "  facade hue: %s %d of %d surveyed",
+            name,
+            len(report.hue_surveyed.get(name, ())),
+            len(stems),
+        )
     style = city.buildings
     for level, cell_m in enumerate(style.lod_cell_sizes_m):
         # Named per class where they differ, because "LOD1 (1.5 m cells)" is a

@@ -425,6 +425,10 @@ class TestBuildRegion:
         )
         report = build_region(hong_kong, "wan_chai", sources_root=root, out_root=out)
         assert report.banded == {"B20002"} and not report.band_line_stale
+        # The survey's reach is counted per class: both placed stems asked,
+        # both with a row.
+        both = {"BUILDING": {"B10001", "B20002"}}
+        assert report.hue_asked == both and report.hue_surveyed == both
         tiles = out / "wan_chai" / "tiles"
         for level in range(len(hong_kong.buildings.lod_cell_sizes_m)):
             [tile] = read_render(tiles / f"t_00_00_lod{level}.glb")

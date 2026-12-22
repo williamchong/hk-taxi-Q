@@ -79,6 +79,7 @@ from facade_survey import (  # noqa: E402
     assigned_faces,
     claim_stems,
     decode_textures,
+    keep_earlier,
     load_building,
     photographic,
     sheet_documents,
@@ -446,6 +447,7 @@ def main(argv: list[str] | None = None) -> int:
         merged.update(table)
 
     if arguments.merge:
+        keep_earlier(merged, out_dir, {archive.stem for archive in archives}, TABLE_STEM)
         write(f"{TABLE_STEM}.json", merged, "merged")
     return 0
 
