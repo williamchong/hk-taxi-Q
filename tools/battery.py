@@ -604,6 +604,7 @@ TRIGGERS: dict[str, Trigger] = {
             Tool("lane_paint.py", (*_GENERATED, "--sweep")),
             Tool("box_extent.py", (*_GENERATED, *_SOURCES, *_OUT)),
             Tool("paint_clearance.py", _GENERATED),
+            Tool("road_slabs.py", _GENERATED),
             Report("fence.json", ("fenced_edges",)),
             Report("roadmarks.json", ("drawn_by_id", "drawn_m_by_id")),
         ),

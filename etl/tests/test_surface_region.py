@@ -128,7 +128,7 @@ class TestAreas:
     def test_it_is_R_less_every_ribbon_and_faces_up(self) -> None:
         ribbon = np.array([(20.0, -5.0), (80.0, -5.0), (80.0, 5.0), (20.0, 5.0)])
         centre = np.array([(0.0, 7.0, 0.0), (100.0, 7.0, 0.0)])
-        triangles, _ = surface_region.areas(
+        triangles, _, _ = surface_region.areas(
             self._region({(False, 1): self.ROAD}), [ribbon], {(False, 1): centre}, []
         )
         area = sum(abs(_shoelace(tri)) / 2.0 for tri in triangles)
@@ -143,7 +143,7 @@ class TestAreas:
             (False, 1): np.array([(0.0, 10.0, 0.0), (50.0, 10.0, 0.0)]),
             (False, 2): np.array([(50.0, 12.0, 0.0), (100.0, 12.0, 0.0)]),
         }
-        triangles, _ = surface_region.areas(
+        triangles, _, _ = surface_region.areas(
             self._region({(False, 1): west, (False, 2): east}), [], centres, []
         )
         by_x = {round(x): set() for x in (0, 100)}
@@ -159,12 +159,67 @@ class TestAreas:
         ribbon = np.array([(20.0, -5.0), (100.0, -5.0), (100.0, 5.0), (20.0, 5.0)])
         rail = np.array([(20.0, 9.5, -5.0), (20.0, 9.5, 5.0)])
         centre = np.array([(0.0, 7.0, 0.0), (100.0, 7.0, 0.0)])
-        triangles, _ = surface_region.areas(
+        triangles, _, _ = surface_region.areas(
             self._region({(False, 1): self.ROAD}), [ribbon], {(False, 1): centre}, [rail]
         )
         flat = triangles.reshape(-1, 3)
         assert flat[np.isclose(flat[:, 0], 20.0), 1] == pytest.approx(9.5)
         assert flat[np.isclose(flat[:, 0], 0.0), 1] == pytest.approx(7.0)
+
+
+class TestADropIsNotASlope:
+    """`Q338`: an area between a ramp on its structure and the street below."""
+
+    ROAD = Polygon([(0, -5), (10, -5), (10, 5), (0, 5)])
+    WEST = Polygon([(0, -5), (5, -5), (5, 5), (0, 5)])
+    EAST = Polygon([(5, -5), (10, -5), (10, 5), (5, 5)])
+
+    def _areas(self, high: float, drop, hung: bool = True):
+        centres = {
+            (False, 1): np.array([(0.0, 5.0, 0.0), (5.0, 5.0, 0.0)]),
+            (False, 2): np.array([(5.0, high, 0.0), (10.0, high, 0.0)]),
+        }
+        region = surface_region.Region(
+            whole=self.ROAD, shapes={(False, 1): self.WEST, (False, 2): self.EAST}, stations={}
+        )
+        structure = {(False, 2): np.array([True, True])} if hung else None
+        return surface_region.areas(region, [], centres, [], drop=drop, structure=structure)
+
+    def test_a_slab_between_a_deck_and_the_street_is_laid_flat_at_the_street(self) -> None:
+        triangles, _, flattened = self._areas(9.0, (0.3, 1.0))
+        assert flattened == len(triangles) > 0
+        assert surface_region.grades(triangles) == pytest.approx(0.0)
+        assert triangles[:, :, 1].min() == pytest.approx(5.0)
+
+    def test_unasked_it_is_left_a_slope(self) -> None:
+        triangles, _, flattened = self._areas(9.0, None)
+        assert flattened == 0
+        assert surface_region.grades(triangles).max() > 0.3
+
+    def test_a_steep_area_beside_a_road_on_the_ground_is_left_a_slope(self) -> None:
+        """A tunnel approach in its cutting: paint lies on that slope."""
+        triangles, _, flattened = self._areas(9.0, (0.3, 1.0), hung=False)
+        assert flattened == 0
+        assert surface_region.grades(triangles).max() > 0.3
+
+    def test_a_ramp_rail_crossing_a_streets_territory_hangs_what_it_pins(self) -> None:
+        """Owned by the street alone, pinned to the ramp's rail overhead."""
+        street = Polygon([(0, -5), (10, -5), (10, 5), (0, 5)])
+        region = surface_region.Region(whole=street, shapes={(False, 1): street}, stations={})
+        centres = {(False, 1): np.array([(0.0, 5.0, 0.0), (10.0, 5.0, 0.0)])}
+        rail = np.array([(10.0, 9.0, -5.0), (10.0, 9.0, 5.0)])
+        for flags, laid in (([True, True], True), ([False, False], False)):
+            triangles, _, flattened = surface_region.areas(
+                region, [], centres, [rail], drop=(0.3, 1.0), rails_on_structure=[np.array(flags)]
+            )
+            assert (flattened == len(triangles)) == laid
+            assert bool(np.ptp(triangles[:, :, 1]) == 0.0) == laid
+
+    def test_two_streets_at_nearly_one_height_still_meet_in_a_slope(self) -> None:
+        """Steep and short: 0.5 m in under 5 m is a bump the car rides."""
+        triangles, _, flattened = self._areas(5.5, (0.05, 1.0))
+        assert flattened == 0
+        assert np.ptp(triangles[:, :, 1]) == pytest.approx(0.5)
 
 
 def test_drawn_surface_reads_the_areas_as_cap_class() -> None:

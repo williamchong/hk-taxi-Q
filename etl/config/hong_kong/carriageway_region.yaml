@@ -70,3 +70,9 @@ carriageway_region:
   #   causeway_bay  0.05 1.7/33    0.10 1.8/42    0.15 1.9/46    0.25 2.6/46     0.40 49/70
   # Past 0.25 the largest piece is 8-26 m2: that is a real gap, not a seam.
   seam_m: 0.10
+  # An area triangle hung from a road on its structure, steeper than the grade
+  # AND taller than the rise, is laid flat at its lowest corner: a drop, not a
+  # slope (Q338). No street here climbs at 30%; under a metre is a bump the car
+  # rides. Laid flat, hung only, at 30%: wan_chai 102, causeway_bay 5.
+  area_max_grade_pct: 30.0
+  area_max_rise_m: 1.0

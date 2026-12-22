@@ -58,6 +58,12 @@ A territory is a share, never a `width_m`, a corridor or a carriageway (`Q57`). 
     end of the edge is left alone. `carriageway_region.json` is never rewritten.
   - `rail_tolerance_m` is triangles (226,824 unpruned against 79,790). Areas are triangulated
     whole, never per owner.
+  - An area hung from a road on its structure (its owner there, or a rail station that pins it),
+    steeper than `area_max_grade_pct` and taller than `area_max_rise_m`, is laid flat at its
+    lowest corner (`Q338`); the stage prints `laid flat`, and `tools/road_slabs.py` ratchets the
+    places still standing (in the battery). Measured shut: not every steep area — laid flat
+    beside a road on the ground it cuts a cliff under the paint, and `verify_roadtext` and
+    `verify_roadmarks` fail on triangles stood on edge (Wan Chai's tunnel approach).
   - Seam (`Q116`): a run's ribbon is its owner's, whole; the rest of R is drawn by the region
     whose rectangle holds it. A change there owes `tools/join_seam.py`'s carriageway line.
   - `carriageway[]` at a vertex inside a junction trim publishes the width at the trim.

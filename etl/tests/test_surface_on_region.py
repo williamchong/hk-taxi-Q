@@ -42,6 +42,8 @@ SPEC = CarriagewayRegion(
     rail_tolerance_m=0.1,
     rail_opening_m=20.0,
     seam_m=0.1,
+    area_max_grade_pct=30.0,
+    area_max_rise_m=0.3,
 )
 
 # The carriageway as a publisher would draw it. The east-west road is 16 m wide
@@ -188,7 +190,9 @@ class TestEverythingElseOfRIsArea:
 
         city, tmp_path = regionville
         monkeypatch.setattr(
-            surface_region, "areas", lambda *_, **__: (np.zeros((0, 3, 3)), np.zeros((0, 2, 3)))
+            surface_region,
+            "areas",
+            lambda *_, **__: (np.zeros((0, 3, 3)), np.zeros((0, 2, 3)), 0),
         )
         build_region(city, "middle", out_root=tmp_path / "out")
         mesh = _mesh(tmp_path)

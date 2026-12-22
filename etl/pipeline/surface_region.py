@@ -31,7 +31,7 @@ levels and the cities that never build a region.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from pathlib import Path
@@ -297,14 +297,17 @@ def read(out_dir: Path, region_id: str) -> Region:
     return Region(whole=whole, shapes=shapes, stations=stations, islands=islands)
 
 
-def _heights(centreline: np.ndarray, plan: np.ndarray) -> np.ndarray:
+def _heights(
+    centreline: np.ndarray, plan: np.ndarray, values: np.ndarray | None = None
+) -> np.ndarray:
     """The owner's centreline height under each plan point — flat across the road,
-    which is the cross-section every ribbon here already has."""
+    which is the cross-section every ribbon here already has. `values`, one per
+    centreline vertex, are read in the heights' place."""
     step = np.diff(centreline[:, [0, 2]], axis=0)
     along = np.r_[0.0, np.cumsum(np.hypot(step[:, 0], step[:, 1]))]
     line = shapely.LineString(centreline[:, [0, 2]])
     at = shapely.line_locate_point(line, shapely.points(plan))
-    return np.interp(at, along, centreline[:, 1])
+    return np.interp(at, along, centreline[:, 1] if values is None else values)
 
 
 def _key_of(plan: np.ndarray) -> np.ndarray:
@@ -318,6 +321,15 @@ def _face_up(triangles: np.ndarray) -> np.ndarray:
     twice = (x * np.roll(z, -1, axis=1) - np.roll(x, -1, axis=1) * z).sum(axis=1)
     triangles[twice > 0.0] = triangles[twice > 0.0][:, ::-1]
     return triangles
+
+
+def grades(triangles: np.ndarray) -> np.ndarray:
+    """The rise over run of each `(n, 3, 3)` triangle's own plane; infinite for
+    one standing on edge."""
+    normal = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    level = np.abs(normal[:, 1])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(level > 0.0, np.hypot(normal[:, 0], normal[:, 2]) / level, np.inf)
 
 
 def _owners(
@@ -340,14 +352,32 @@ def areas(
     kerb_width_m: float = 0.0,
     tolerance_m: float = 0.0,
     island_band: BaseGeometry | None = None,
-) -> tuple[np.ndarray, list[np.ndarray]]:
+    drop: tuple[float, float] | None = None,
+    structure: Mapping[Key, np.ndarray] | None = None,
+    rails_on_structure: Sequence[np.ndarray] | None = None,
+) -> tuple[np.ndarray, list[np.ndarray], int]:
     """`R - ribbons` as `(n, 3, 3)` triangles, each wound to face up — and the
     KERB LINES of it: `(N, 3)` polylines along every stretch of R's own boundary
-    that an area meets, walked with the road on the RIGHT.
+    that an area meets, walked with the road on the RIGHT — and how many of the
+    triangles `drop` laid flat.
 
     `ribbons` are the plan outlines of every level-0 ribbon, the neighbour's
     included; `centrelines` the `(N, 3)` polyline each owner's height is read
     from; `rails` the drawn rails' `(N, 3)` positions.
+
+    🔴 **A triangle hung from a structure, steeper than `drop`'s grade and taller
+    than its rise, is laid flat at its lowest corner** (`Q338`). Hung is a
+    corner whose owner is on its structure there (`structure`, a flag per
+    centreline vertex) or one pinned to a rail station that is
+    (`rails_on_structure`, a flag per station of `rails`): a ramp crossing over
+    a street pins a vertex in the street's territory. Two owners at nearly one
+    height meet in a slope and should; a ramp on its structure and the street
+    beside it meet in a drop, and the triangle between them was drawn as a slab
+    from the deck to the ground. Each bar is needed: a hill street's areas are
+    tall and not steep, a sliver between a rail and a mean is steep and
+    millimetres tall, and a steep area beside a road on the ground (a tunnel
+    approach in its cutting) carries paint, which a cliff cut under it would
+    stand on edge.
 
     🔴 **A vertex standing on a drawn rail takes THAT rail's height**, and one
     shared by two owners' pieces takes the mean of theirs. Two owners at
@@ -376,7 +406,7 @@ def areas(
         if part.geom_type == "Polygon" and part.area > _MIN_PIECE_M2
     ]
     if not pieces:
-        return np.zeros((0, 3, 3)), []
+        return np.zeros((0, 3, 3)), [], 0
     # 🔴 **Triangulated WHOLE, not per owner.** Cut by territory first, every
     # boundary between two owners arrives carrying a vertex per Voronoi site —
     # 272,248 triangles on Wan Chai where the surface it replaces had 32,177 —
@@ -387,7 +417,7 @@ def areas(
     )
     plan = np.asarray([np.asarray(tri.exterior.coords)[:3] for tri in triangles])
     if not len(plan):
-        return np.zeros((0, 3, 3)), []
+        return np.zeros((0, 3, 3)), [], 0
 
     # One height per plan position: the mean of every owner whose territory
     # reaches it, so two owners at different heights meet in a shared vertex
@@ -399,10 +429,14 @@ def areas(
     owners, tree = _owners(region, centrelines)
     found, owner = tree.query(shapely.points(at), predicate="dwithin", distance=2.0 * _GRID_M)
     total, count = np.zeros(len(at)), np.zeros(len(at))
+    hung = np.zeros(len(at), dtype=bool)
     for index in np.unique(owner):
         rows = found[owner == index]
         total[rows] += _heights(centrelines[owners[index]], at[rows])
         count[rows] += 1.0
+        if structure is not None and owners[index] in structure:
+            flags = np.asarray(structure[owners[index]], dtype=np.float64)
+            hung[rows] |= _heights(centrelines[owners[index]], at[rows], flags) > 0.0
     # A crumb of R no territory claims takes the nearest owner's height.
     for row in np.flatnonzero(count == 0.0):
         nearest = owners[int(tree.nearest(shapely.points(at[row])))]
@@ -412,10 +446,25 @@ def areas(
     if rails:
         rail = np.vstack(rails)
         pinned = {tuple(k): y for k, y in zip(_key_of(rail[:, [0, 2]]), rail[:, 1], strict=True)}
+        on_deck = set()
+        if rails_on_structure is not None:
+            flags = np.concatenate(rails_on_structure).astype(bool)
+            on_deck = set(map(tuple, _key_of(rail[flags][:, [0, 2]])))
         for index, k in enumerate(map(tuple, keys)):
             if k in pinned:
                 flat[index] = pinned[k]
-    out = _face_up(np.stack([plan[:, :, 0], flat.reshape(-1, 3), plan[:, :, 1]], axis=2))
+                hung[group[index]] |= k in on_deck
+    corners = flat.reshape(-1, 3)
+    steep = np.zeros(len(corners), dtype=bool)
+    if drop is not None:
+        max_grade, max_rise_m = drop
+        steep = (
+            hung[group].reshape(-1, 3).any(axis=1)
+            & (np.ptp(corners, axis=1) > max_rise_m)
+            & (grades(np.stack([plan[:, :, 0], corners, plan[:, :, 1]], axis=2)) > max_grade)
+        )
+    corners[steep] = corners[steep].min(axis=1, keepdims=True)
+    out = _face_up(np.stack([plan[:, :, 0], corners, plan[:, :, 1]], axis=2))
     clip = shapely.box(0.0, 0.0, *high) if high is not None else None
     drawn_kerbs = (
         shapely.union_all([shapely.LineString(run) for run in kerbed if len(run) >= 2]).buffer(
@@ -430,17 +479,21 @@ def areas(
         nearest = owners[int(tree.nearest(shapely.points(plan[0])))]
         return _heights(centrelines[nearest], plan)
 
-    return out, _kerb_lines(
-        region.whole,
-        shapely.multipolygons(pieces),
-        clip,
-        drawn_kerbs,
-        keys,
-        flat,
-        tolerance_m,
-        region.islands,
-        island_band if island_band is not None else island_rings(region),
-        road_height,
+    return (
+        out,
+        _kerb_lines(
+            region.whole,
+            shapely.multipolygons(pieces),
+            clip,
+            drawn_kerbs,
+            keys,
+            flat,
+            tolerance_m,
+            region.islands,
+            island_band if island_band is not None else island_rings(region),
+            road_height,
+        ),
+        int(steep.sum()),
     )
 
 

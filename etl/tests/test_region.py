@@ -31,6 +31,8 @@ SPEC = CarriagewayRegion(
     rail_tolerance_m=0.1,
     rail_opening_m=30.0,
     seam_m=0.1,
+    area_max_grade_pct=30.0,
+    area_max_rise_m=0.3,
 )
 CLIP = shapely.box(-100.0, -100.0, 200.0, 100.0)
 

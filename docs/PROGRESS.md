@@ -266,7 +266,9 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 - `Q19` Solid geometry in the carriageway. Left: the building half, a drive of `e99` and of
   `e207` (carved 2026-11-18), the carve-wall arm (`Q104`), and a drive of Causeway Bay's Tung Lo
   Wan Drive ramps (e8, e46), re-heighted and carved 2026-12-22 on a player's report (`Q336`): a
-  seam along the centre line and a ragged outer kerb are left.
+  seam along the centre line and a ragged outer kerb are left. The slab an area drew from a
+  ramp's deck to the street beside it is laid flat (`Q338`); `tools/road_slabs.py` holds what
+  still stands, 10 places in Wan Chai and 24 in Causeway Bay, none hung from a structure.
 - `Q21` Should level −1 be drawn at all? 11 of 30 ends clipped at the region boundary.
 - `Q22` Off-grade carriageway hangs past its structure; no width rule reaches the rest.
 - `Q24` The road is a plane and the ground is not. Three mechanisms, none assigned

@@ -413,9 +413,23 @@ def build_region(
             for index, edge in enumerate(every_edge)
             if edge.level == 0 and len(edge.points) >= 2
         }
+        # Where each owned road is on its structure, by the nearest published
+        # vertex: a flag per centreline vertex, and one per rail station.
+        hung, hung_rails = {}, []
+        for index, edge in level0:
+            if index >= len(edges):
+                continue
+            published = np.asarray(graph["edges"][index]["polyline"])[:, [0, 2]]
+            flags = np.asarray(graph["edges"][index]["on_structure"], dtype=bool)
+            at_points, at_stations = (
+                flags[np.linalg.norm(plan[:, None] - published[None], axis=2).argmin(axis=1)]
+                for plan in (edge.points[:, [0, 2]], edge.ribbon[:, [0, 2]])
+            )
+            hung[(False, ids[index])] = at_points
+            hung_rails += [at_stations, at_stations]
         # Built once: the buffer is 0.3 s, and both `areas` and the loop below want it.
         rings = surface_region.island_rings(region)
-        report.area_triangles, area_kerbs = surface_region.areas(
+        report.area_triangles, area_kerbs, report.area_flattened = surface_region.areas(
             region,
             # Every level-0 ribbon, the neighbour's included: its ribbon is its
             # owner's to draw, so it is subtracted here exactly as an owned one.
@@ -439,6 +453,12 @@ def build_region(
             style.kerb_width_m,
             rail_tolerance_m,
             rings,
+            (
+                city.carriageway_region.area_max_grade_pct / 100.0,
+                city.carriageway_region.area_max_rise_m,
+            ),
+            hung,
+            hung_rails,
         )
         for line in area_kerbs:
             report.area_kerb_m += _draw_area_kerb(
@@ -520,14 +540,16 @@ def main(argv: list[str] | None = None) -> int:
         log.info(
             "  region: %d level-0 ribbons take their territory as their rails, %d published "
             "stations with none keep the plain ribbon (a run past its rectangle, Q116); %d painted "
-            "lane counts cut to what the share carries; %d area triangles outside every ribbon, "
-            "%.0f m of kerb drawn along their edges, %d islands ringed and topped; %d edges whose "
+            "lane counts cut to what the share carries; %d area triangles outside every ribbon, %d "
+            "of them laid flat beside a road on its structure, %.0f m of kerb drawn along their "
+            "edges, %d islands ringed and topped; %d edges whose "
             "territory does not index their polyline drawn plain (must be 0), %d with no "
             "territory at all drawn plain",
             report.territory_edges,
             report.territory_fallback_stations,
             report.territory_lanes_capped,
             len(report.area_triangles),
+            report.area_flattened,
             report.area_kerb_m,
             report.islands,
             report.territory_mismatched_edges,

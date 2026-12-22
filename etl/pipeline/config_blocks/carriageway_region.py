@@ -45,6 +45,11 @@ class CarriagewayRegion:
     # SEAM and not a kerb. The publisher tiles the carriageway and its tiles do
     # not always meet; the union is closed by this much before anything reads it.
     seam_m: float
+    # An area triangle both steeper than the grade and taller than the rise is
+    # laid flat at its lowest corner: it joins a road on a structure to the
+    # ground beside it, which is a drop and not a slope (`Q338`).
+    area_max_grade_pct: float
+    area_max_rise_m: float
 
 
 def _carriageway_region(body: Any, where: str) -> CarriagewayRegion | None:
@@ -64,6 +69,8 @@ def _carriageway_region(body: Any, where: str) -> CarriagewayRegion | None:
                 "rail_tolerance_m",
                 "rail_opening_m",
                 "seam_m",
+                "area_max_grade_pct",
+                "area_max_rise_m",
             ),
             signed=(),
         )
