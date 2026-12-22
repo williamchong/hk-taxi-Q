@@ -368,6 +368,11 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
   fits Play's 500 characters (one that does not goes up with none); `status:draft` while Play
   still holds the app as a draft, which refuses a completed release. An upload is tagged
   `play/<version>-<version code>` by hand on the commit the bundle was built from, and pushed.
+- `fastlane android promote code:<version code>` copies that bundle from the internal track to
+  the closed test (`alpha`; `to:<track>` for another) with the release notes as they stand.
+  `fastlane ios submit build:<number> replace:true` withdraws a version still waiting for review,
+  sends the text again and submits it with that build; it gives up the version's place in the
+  queue.
 
 ### Looking at it
 

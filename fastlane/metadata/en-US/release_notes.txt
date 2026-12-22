@@ -1,7 +1,7 @@
+• Causeway Bay's buildings take their real colours, the Central Library's sandstone among them
 • Look around as you drive: drag from the taxi to turn the view, or down to look behind
-• Tilt controls: steer and look by moving your phone, each with a switch under OPTIONS → CONTROLS
-• The first PLAY asks how you steer and which camera you want
-• Traffic no longer locks up at junctions or behind parked vehicles, and passes parked cars where there is room
-• No oncoming cars meeting mid-road on flyovers
+• Tilt controls, with switches under OPTIONS → CONTROLS
+• Traffic no longer locks up at junctions or behind parked vehicles
+• Mended the broken ramps on Tung Lo Wan Drive, and cars sinking into the road at junctions
 • Buses are no longer blocked at their stops
 • Privacy policy linked from the Privacy page

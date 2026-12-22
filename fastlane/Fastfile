@@ -47,7 +47,39 @@ def review_information
   }
 end
 
+# Each locale's release notes as supply reads them, <locale>/changelogs/default.txt
+# under build/play/release: the notes it gives a release when no file is named
+# for the bundle's version code. One over Play's limit goes up with none.
+def play_release_notes(root)
+  out = File.join(root, "build", "play", "release")
+  FileUtils.rm_rf(out)
+  # With every locale over the limit supply would find no folder and stop.
+  FileUtils.mkdir_p(out)
+  PLAY_LOCALES.each do |play, store|
+    notes = File.read(File.join(root, "fastlane", "metadata", store, "release_notes.txt")).strip
+    if notes.length > PLAY_NOTES_MAX
+      UI.important("#{store}/release_notes.txt is #{notes.length} characters, over Play's #{PLAY_NOTES_MAX}: #{play} goes up with no notes")
+      next
+    end
+    dir = File.join(out, play, "changelogs")
+    FileUtils.mkdir_p(dir)
+    File.write(File.join(dir, "default.txt"), notes)
+  end
+  out
+end
+
 platform :ios do
+  # The app, for a lane that calls Spaceship directly. The token is set here:
+  # the action reads the .p8 and its IDs, not the .json key deliver takes.
+  def connect_app
+    if ENV["APP_STORE_CONNECT_API_KEY_PATH"]
+      Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from_json_file(ENV["APP_STORE_CONNECT_API_KEY_PATH"])
+    else
+      app_store_connect_api_key
+    end
+    Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+  end
+
   desc "Send the name, description, release notes, keywords, URLs, categories, age rating, review notes and screenshots to App Store Connect"
   lane :metadata do
     # With no .json key, the action reads the .p8 and its two IDs from the
@@ -75,15 +107,32 @@ platform :ios do
     )
   end
 
-  desc "Submit the version for App Store review with an uploaded build (build:<number>, default the latest); the metadata lane sets the release to be by hand"
+  desc "Submit the version for App Store review with an uploaded build (build:<number>, default the latest); replace:true first withdraws a submission still waiting and sends fastlane/metadata's text again, the release notes with it, but not the screenshots, age rating or review notes; the metadata lane sets the release to be by hand"
   lane :submit do |options|
     app_store_connect_api_key unless ENV["APP_STORE_CONNECT_API_KEY_PATH"]
+    replace = options[:replace].to_s == "true"
+    if replace
+      # deliver withdraws the submission before it looks for the build, so a
+      # mistyped number or a build still processing would cost the version
+      # its place in the queue and submit nothing.
+      number = options[:build].to_s
+      UI.user_error!("replace:true wants build:<number>, the one to submit") if number.empty?
+      builds = Spaceship::ConnectAPI::Build.all(app_id: connect_app.id, version: APP_VERSION, sort: "-uploadedDate", limit: 20)
+      found = builds.find { |build| build.version == number }
+      UI.user_error!("no build #{number} of #{APP_VERSION} on App Store Connect") unless found
+      UI.user_error!("build #{number} is #{found.processing_state}, not VALID yet") unless found.processing_state == "VALID"
+    end
     deliver(
       app_identifier: APP_IDENTIFIER,
       app_version: APP_VERSION,
       build_number: options[:build],
       skip_binary_upload: true,
-      skip_metadata: true,
+      # A version waiting for review takes no edit, so the text can only
+      # follow the withdrawal, in the same run.
+      reject_if_possible: replace,
+      skip_metadata: !replace,
+      metadata_path: "fastlane/metadata",
+      automatic_release: false,
       skip_screenshots: true,
       submit_for_review: true,
       submission_information: {
@@ -98,14 +147,7 @@ platform :ios do
 
   desc "Tag each version live on the App Store v<version>, on the commit its build's testflight/<version>-<build> tag (tools/ios.sh) names, and push the new tags"
   lane :tag_released do
-    # Spaceship is called directly, so the token is set here: the action
-    # reads the .p8 and its IDs, not the .json key deliver takes.
-    if ENV["APP_STORE_CONNECT_API_KEY_PATH"]
-      Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from_json_file(ENV["APP_STORE_CONNECT_API_KEY_PATH"])
-    else
-      app_store_connect_api_key
-    end
-    app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+    app = connect_app
     versions = app.get_app_store_versions(includes: "build", filter: { appStoreState: RELEASED_STATES.join(",") })
     versions.each do |version|
       tag = "v#{version.version_string}"
@@ -172,20 +214,7 @@ platform :android do
     UI.user_error!("status must be completed or draft: #{status}") unless %w[completed draft].include?(status)
     UI.user_error!("no bundle at #{aab}: run tools/android.sh") unless File.file?(aab)
 
-    # supply reads a release's notes from <locale>/changelogs/default.txt when
-    # no file is named for the bundle's version code.
-    out = File.join(root, "build", "play", "release")
-    FileUtils.rm_rf(out)
-    PLAY_LOCALES.each do |play, store|
-      notes = File.read(File.join(root, "fastlane", "metadata", store, "release_notes.txt")).strip
-      if notes.length > PLAY_NOTES_MAX
-        UI.important("#{store}/release_notes.txt is #{notes.length} characters, over Play's #{PLAY_NOTES_MAX}: #{play} goes up with no notes")
-        next
-      end
-      dir = File.join(out, play, "changelogs")
-      FileUtils.mkdir_p(dir)
-      File.write(File.join(dir, "default.txt"), notes)
-    end
+    out = play_release_notes(root)
     upload_to_play_store(
       package_name: APP_IDENTIFIER,
       aab: aab,
@@ -194,6 +223,25 @@ platform :android do
       release_status: status,
       metadata_path: out,
       # The listing is the metadata lane's.
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc "Promote a bundle on Play's internal track to another (code:<version code>, to:<track>, default alpha, the closed test), with the release notes as they stand now"
+  lane :promote do |options|
+    code = options[:code].to_s
+    UI.user_error!("code:<version code> names the bundle, as tools/android.sh printed it") if code.empty?
+    upload_to_play_store(
+      package_name: APP_IDENTIFIER,
+      track: "internal",
+      track_promote_to: options[:to] || "alpha",
+      track_promote_release_status: "completed",
+      version_code: code.to_i,
+      metadata_path: play_release_notes(File.expand_path("..", __dir__)),
+      skip_upload_apk: true,
+      skip_upload_aab: true,
       skip_upload_metadata: true,
       skip_upload_images: true,
       skip_upload_screenshots: true
