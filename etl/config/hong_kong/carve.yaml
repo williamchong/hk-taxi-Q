@@ -91,8 +91,8 @@ carve:
       - [1134, 0] # e99 FLEMING ROAD, on the user's call
       - [2198, 0] # e207 CANAL ROAD EAST, on the user's call
     causeway_bay:
-      - [455, 0] # e8 TUNG LO WAN DRIVE, the up ramp (Q336)
-      - [2581, 0] # e46 TUNG LO WAN DRIVE, the down ramp (Q336)
+      - [455, 0] # e8 TUNG LO WAN DRIVE, the up ramp, on the user's call (Q336)
+      - [2581, 0] # e46 TUNG LO WAN DRIVE, the down ramp, on the user's call (Q336)
 
   # How finely the ribbon is walked; the prism is rebuilt per station, so this
   # is how closely the cut follows a ramp's curve. Half `carriageway`'s own 4 m
