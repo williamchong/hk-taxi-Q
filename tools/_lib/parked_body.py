@@ -12,19 +12,6 @@ from functools import partial
 from itertools import pairwise
 
 import numpy as np
-from make_vehicle import (
-    AMBER,
-    DARK,
-    GLASS,
-    GLINT_FOOT,
-    GLINT_LEAN,
-    KERB_SIDE,
-    LAMP,
-    RED,
-    SILVER,
-    _rake_run_m,
-    _wheel,
-)
 from pipeline.gltf import MeshData
 from pipeline.mesh import merge
 from primitives import (
@@ -64,6 +51,21 @@ from _lib.parked_shape import (
     Shape,
     _Glazing,
     _glazing,
+)
+from _lib.vehicle_body import (
+    _wheel,
+)
+from _lib.vehicle_model import (
+    AMBER,
+    DARK,
+    GLASS,
+    GLINT_FOOT,
+    GLINT_LEAN,
+    KERB_SIDE,
+    LAMP,
+    RED,
+    SILVER,
+    _rake_run_m,
 )
 
 # --------------------------------------------------------------------------

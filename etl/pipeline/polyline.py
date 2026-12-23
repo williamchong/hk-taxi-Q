@@ -14,7 +14,7 @@ reach it.** `carriageway.py` is a second implementation of
 `carriageway_margin.py`'s *measurement* and must stay one; a vectorised
 point-to-polyline snap grades nothing, so a second copy would be cost with no
 check bought. The precedent is `arrows.axis_residual_deg` and
-`railings.AT_GRADE`, both "imported rather than restated".
+`gdb.AT_GRADE`, both "imported rather than restated".
 
 ⚠️ **Not `geometry.py`.** That module's contract is plan polygons, shape
 `(n, 2)`; everything here takes a 3-D polyline `(n, 3)` and drops the height
@@ -381,7 +381,7 @@ def directed_residual_deg(a: float, b: float) -> float:
     ⚠️ **Public because `pipeline/signs.py` reads it too.** These three — this,
     `axis_residual_deg` and `ccw` — are the canonical statement of conventions
     more than one stage shares, so they are imported rather than restated, the
-    way `railings.AT_GRADE` and `ArrowReport.measured` already are.
+    way `gdb.AT_GRADE` and `ArrowReport.measured` already are.
     """
     return abs((a - b + 180.0) % 360.0 - 180.0)
 

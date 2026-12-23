@@ -486,7 +486,8 @@ def _width_bounds(body: Any, where: str) -> WidthBounds | None:
 
 
 # A publisher's null level, as the readers meet it once a column is text —
-# `railings.AT_GRADE`'s spellings, which this module cannot import.
+# `gdb.AT_GRADE`'s spellings, which this module cannot import: the reader loads
+# OGR, and every stage's process reads the config.
 _NULL_LEVELS = ("", "none", "null", "<na>")
 
 

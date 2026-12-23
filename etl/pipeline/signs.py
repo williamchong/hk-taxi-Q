@@ -120,16 +120,6 @@ import numpy as np
 import shapely
 
 from pipeline import gdb, hongkong
-
-# ⚠️ **Three imports from sibling stages rather than three copies.** `AT_GRADE`
-# is the source's own encoding of "no structure" and is not config; `facing_away`
-# asks whether winding agrees with the given normal, which is the question a
-# *vertical* surface needs and `surface.downward_facing` cannot answer; and
-# `ccw`, `axis_residual_deg` and `report.tail_of` are the canonical
-# statements of conventions this stage shares with the arrows. ⚠️ The two
-# heading residuals moved to `polyline.py` in `Q94` — `carriageway.py` needs
-# them and cannot import `arrows` — so they arrive from there now.
-from pipeline.arrows import ccw
 from pipeline.config import (
     SIGN_BACK_COLOUR,
     SIGN_RANK_SUPPLEMENTARY,
@@ -143,6 +133,17 @@ from pipeline.config import (
 from pipeline.documents import read_document, write_document
 from pipeline.drawnroad import Ribbon, drawn_carriageway, kerbed_ribbons
 from pipeline.fetch import cached_source, source_reads
+from pipeline.gdb import AT_GRADE
+
+# ⚠️ **Imports rather than copies.** `gdb.AT_GRADE` is the source's own
+# encoding of "no structure" and is not config; `railings.facing_away`
+# asks whether winding agrees with the given normal, which is the question a
+# *vertical* surface needs and `surface.downward_facing` cannot answer; and
+# `ccw`, `axis_residual_deg` and `report.tail_of` are the canonical
+# statements of conventions this stage shares with the arrows. ⚠️ The two
+# heading residuals moved to `polyline.py` in `Q94` — `carriageway.py` needs
+# them and cannot import `arrows` — so they arrive from there now.
+from pipeline.geometry import ccw
 from pipeline.gltf import MeshData, Texture
 from pipeline.mesh import select_triangles
 from pipeline.meshbuild import MIN_TWICE_AREA_M2, ColouredBuilder, strut
@@ -155,7 +156,7 @@ from pipeline.polyline import (
     game_heading_deg,
     plan_lengths,
 )
-from pipeline.railings import AT_GRADE, facing_away
+from pipeline.railings import facing_away
 from pipeline.report import tail_of
 from pipeline.roads import ROADGRAPH_NAME, read_graph
 from pipeline.sign_glyphs import disc, layer_polygons, plate_extent_m

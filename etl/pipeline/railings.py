@@ -108,28 +108,19 @@ from pipeline.placements import (
     write_placements,
 )
 from pipeline.railing_mesh import (  # noqa: F401
-    _UNIT_FACING,
     _Builder,
-    _run_uvs,
     _unit,
     facing_away,
 )
 from pipeline.railing_report import ClassReport, RailingReport
 from pipeline.railing_ribbons import (  # noqa: F401
-    _NEAR,
-    _OFF,
-    AT_GRADE,
     Ribbon,
     _kerbs_at,
-    _own_places,
     _sides,
-    _station,
-    _stationed,
     read_lines,
     ribbons,
 )
 from pipeline.railing_runs import (  # noqa: F401
-    _bridged_m,
     _distinct,
     _draw_run,
     _facing,

@@ -28,15 +28,7 @@ from pipeline.surface import (
 # same geodatabase, that `arrows.py` and `boxjunctions.py` read, and the same
 # reading: the column is a structure identifier (`A01`, `A03`) and null is the
 # ground. 1,737 of the region's 1,753 railings are null and 16 carry `A01`.
-#
-# ⚠️ Not config, for `arrows._AT_GRADE`'s stated reason: it is the source's own
-# encoding of "no structure", not a threshold anyone may tune.
-#
-# Public where its two siblings are private, because `tools/railing_error.py`
-# has to admit the same features this stage does to grade it, and the
-# alternative is a second copy of the publisher's encoding in a file whose
-# whole job is to disagree with this one.
-AT_GRADE = ("", "none", "null", "<na>")
+AT_GRADE = gdb.AT_GRADE
 
 
 @dataclass(frozen=True)

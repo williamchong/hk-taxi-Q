@@ -24,10 +24,7 @@ from pipeline.polyline import game_heading_deg
 # same geodatabase, that `arrows.py` reads, and the same reading: the column is
 # a structure identifier (`A01`, `A03`) and null is the ground. 19 of the
 # region's 20 boxes are null and one is the empty string.
-#
-# ⚠️ Not config, for `arrows._AT_GRADE`'s stated reason: it is the source's own
-# encoding of "no structure", not a threshold anyone may tune.
-_AT_GRADE = ("", "none", "null", "<na>")
+_AT_GRADE = gdb.AT_GRADE
 
 
 class BoxCounters(Protocol):

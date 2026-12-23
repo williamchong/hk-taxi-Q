@@ -67,9 +67,10 @@ from pipeline import gdb  # noqa: E402
 from pipeline.config import Config, load_config  # noqa: E402
 from pipeline.documents import read_document  # noqa: E402
 from pipeline.fetch import source_reads  # noqa: E402
+from pipeline.gdb import AT_GRADE  # noqa: E402
 from pipeline.gltf import read_glb  # noqa: E402
 from pipeline.placements import PLACEMENTS_SCHEMA, placed_at  # noqa: E402
-from pipeline.railings import AT_GRADE, RAILINGS_NAME, RAILINGS_PLACEMENTS_NAME  # noqa: E402
+from pipeline.railings import RAILINGS_NAME, RAILINGS_PLACEMENTS_NAME  # noqa: E402
 from pipeline.roads import ROADGRAPH_NAME, read_graph  # noqa: E402
 
 log = logging.getLogger(__name__)

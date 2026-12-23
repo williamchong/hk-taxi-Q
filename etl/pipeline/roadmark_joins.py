@@ -21,12 +21,6 @@ from pipeline.meshbuild import (
     PolygonBuilder,
 )
 from pipeline.polyline import plan_lengths_2d, plan_projections
-
-# `AT_GRADE` rather than a fifth private copy — `railings.py` exports it
-# publicly to stop exactly that, and `signs.py` imports it for the same reason.
-# It is the source's own encoding of "no structure" on the same column of the
-# same geodatabase, not a threshold anyone may tune. 209 of the region's 211
-# parts are null.
 from pipeline.roadmark_bands import (
     _MIN_MARK_M,
     Marking,

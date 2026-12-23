@@ -24,6 +24,7 @@ from pipeline.config import (
     GameTransform,
 )
 from pipeline.fetch import source_reads
+from pipeline.geometry import ccw
 from pipeline.polyline import (
     game_heading_deg,
 )
@@ -32,11 +33,7 @@ from pipeline.polyline import (
 # identifier — `A01`, `A03` — and null is the ground. 1,328 of the region's 1,365
 # symbols are null; the rest are on a structure — `A01` the decks, stood by
 # `stand_on_decks` since `P3-37b`, `A03` the bores `Q21` keeps shut.
-#
-# ⚠️ Not config. It is the source's own encoding of "no structure", not a
-# threshold anyone may tune, and a city whose publisher spells it differently
-# needs a reader change rather than a number.
-_AT_GRADE = ("", "none", "null", "<na>")
+_AT_GRADE = gdb.AT_GRADE
 
 
 @dataclass(frozen=True)
@@ -238,17 +235,3 @@ def glyph_polygons(spec: Arrows, movements: tuple[str, ...], length_m: float) ->
             )
         )
     return polygons
-
-
-def ccw(points: list[tuple[float, float]] | np.ndarray) -> np.ndarray:
-    """The polygon, wound counter-clockwise.
-
-    Winding is corrected rather than hand-kept per shape: a turn head is the
-    mirror of its opposite, so half of them come out reversed from the same
-    expression, and a reversed one renders as **nothing** under `cull_back`
-    rather than as anything a frame would show (`Q58`).
-    """
-    ring = np.asarray(points, dtype=np.float64)
-    shifted = np.roll(ring, -1, axis=0)
-    twice_area = float(np.sum(ring[:, 0] * shifted[:, 1] - shifted[:, 0] * ring[:, 1]))
-    return ring if twice_area > 0.0 else ring[::-1]

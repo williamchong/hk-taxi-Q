@@ -8,8 +8,8 @@ of the footway's extent, and are not this stage's.
 
 The shape is `boxjunctions.py`'s — a surveyed polygon drawn where it was
 surveyed, never registered to the ribbon, each vertex at the drawn road's own
-height through `DrawnSurface` — and `_place` is that stage's, imported rather
-than restated. Three things are this layer's own:
+height through `DrawnSurface` — and `_place` is `paintplace.place`, the one
+that stage lays its boxes with. Three things are this layer's own:
 
 - **A stripe is a FACE of the feature's lines, not a ring.** 715 of Wan Chai's
   parts are closed rings; 367 are loose edges, and 777 m of their 999 close into
@@ -43,12 +43,12 @@ import shapely
 from shapely.ops import polygonize
 
 from pipeline import gdb
-from pipeline.boxjunctions import _place
 from pipeline.config import Config, Crossings, GameTransform, load_config
 from pipeline.config_blocks.base import SourceLayer
 from pipeline.documents import read_document, write_document
 from pipeline.drawnsurface import DrawnSurface
 from pipeline.fetch import source_reads
+from pipeline.gdb import AT_GRADE
 from pipeline.geometry import orient, twice_area, wound_up
 from pipeline.gltf import write_glb
 from pipeline.meshbuild import (
@@ -57,8 +57,9 @@ from pipeline.meshbuild import (
     cell_meshes,
     import_quantum_m,
 )
+from pipeline.paintplace import place as _place
+from pipeline.paintplace import plan_of as _plan
 from pipeline.polyline import Segments, plan_lengths_2d
-from pipeline.railings import AT_GRADE
 from pipeline.region import _box_sides
 from pipeline.report import tail_of
 from pipeline.roads import ROADGRAPH_NAME, read_graph
@@ -139,7 +140,7 @@ class CrossingReport(PaintMeshReport):
     nearest_edge_m: list[float] = field(default_factory=list)
     height_spread_m: list[float] = field(default_factory=list)
 
-    # `boxjunctions._place`'s counters, and its three tripwires — see
+    # `paintplace.place`'s counters, and its three tripwires — see
     # `BoxJunctionReport` for what each can see.
     vertices_drawn: int = 0
     vertices_over_cap: int = 0
@@ -159,11 +160,6 @@ class Crossing:
 
     line_type: str
     lines: tuple[np.ndarray, ...]
-
-
-def _plan(transform: GameTransform, points: np.ndarray) -> np.ndarray:
-    x, _, z = transform.to_game(points[:, 0], points[:, 1])
-    return np.column_stack([x, z])
 
 
 def _read(

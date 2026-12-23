@@ -10,7 +10,7 @@ paths:
 # Bus stop, stand and tram stop paint — before marking work done
 
 `P3-89`, `P3-91`, `Q242`. The shape is `crossings.py`'s: surveyed paint drawn where surveyed, each
-vertex on the drawn road (`boxjunctions._place`, imported, with its tripwires).
+vertex on the drawn road (`paintplace.place`, imported, with its tripwires).
 
 - **`pipeline/stopmarks.py`, the `stop_marks` block, any stop or stand paint**: `tools/battery.py
   stopmarks --region <r> --before <root>`, both regions. From `stopmarks.json` compare the three

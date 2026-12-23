@@ -58,6 +58,7 @@ from pipeline.crossings import CrossingReport, read_crossings
 from pipeline.documents import read_document, write_document
 from pipeline.drawnroad import Ribbon, kerbed_ribbons, nearside
 from pipeline.fetch import source_reads
+from pipeline.gdb import AT_GRADE
 from pipeline.placements import placement, write_placements
 from pipeline.polyline import (
     Segments,
@@ -68,7 +69,6 @@ from pipeline.polyline import (
     plan_projections,
     plan_steps_2d,
 )
-from pipeline.railings import AT_GRADE
 from pipeline.roadmarks import (
     Network,
     RoadMarkReport,

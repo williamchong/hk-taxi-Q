@@ -54,59 +54,34 @@ from pipeline.meshbuild import (
     cell_name,
 )
 from pipeline.polyline import Segments
-
-# `AT_GRADE` rather than a fifth private copy — `railings.py` exports it
-# publicly to stop exactly that, and `signs.py` imports it for the same reason.
-# It is the source's own encoding of "no structure" on the same column of the
-# same geodatabase, not a threshold anyone may tune. 209 of the region's 211
-# parts are null.
 from pipeline.roadmark_bands import (  # noqa: F401
-    _MIN_MARK_M,
     ROADMARKS_MATERIAL,
     ROADMARKS_MESH_NAME,
     DeckReport,
-    Host,
     Marking,
     Network,
     RoadMarkReport,
-    _apex,
-    _band_quad,
     _check_marks_clear_the_lattice,
     _cuts,
     _deck_runs,
     _drawn_widths,
     _import_quantum_m,
-    _length,
-    _length_along,
     _on_its_own_carriageway,
     _place,
-    _point_at,
     _runs,
-    _under_a_deck,
     band_quads,
     read_markings,
     transverse_host,
 )
 from pipeline.roadmark_decks import (  # noqa: F401
     _deck_document,
-    _metres_under,
     _place_on_deck,
     draw_decks,
 )
 from pipeline.roadmark_joins import (  # noqa: F401
-    Join,
     _check_join_partition,
-    _closed,
     _covered,
-    _drawn_centreline,
     _gaps_between,
-    _join_runs,
-    _merged,
-    _Nearest,
-    _nearest_on,
-    _overlap_m,
-    _plan_of,
-    _slice,
     draw_opposed_joins,
     opposed_joins,
 )

@@ -64,25 +64,18 @@ from pathlib import Path
 
 import numpy as np
 
-from pipeline.arrow_glyphs import (  # noqa: F401
-    _AT_GRADE,
-    _SIDES,
+from pipeline.arrow_glyphs import (
     Symbol,
-    ccw,
     glyph_polygons,
     read_symbols,
 )
 from pipeline.arrow_report import ArrowReport, DeckArrowReport
-from pipeline.arrow_rows import (  # noqa: F401
-    _along,
+from pipeline.arrow_rows import (
     _count_overlapping,
     _count_rows,
     _count_stacked,
     _grade_against_the_graph,
     _Laid,
-    _offset,
-    _row_reading,
-    _runs,
 )
 from pipeline.config import (
     ArrowGlyph,

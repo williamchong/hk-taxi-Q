@@ -1,6 +1,6 @@
 """The `TEXCOORD_1` marking codec has three copies, and this is the diff (`P5-11`).
 
-`etl/pipeline/surface.py` packs it, `game/assets/shaders/road_markings.gdshader`
+`etl/pipeline/surface_codec.py` holds it, `game/assets/shaders/road_markings.gdshader`
 decodes it, and `game/tools/verify_road_surface.gd` grades it — three spellings
 of one contract that `docs/ARCHITECTURE.md`'s channel table tie-breaks. A
 constant edited in one is a road that draws wrong while every check passes,
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline import surface
+from pipeline import surface_codec as surface
 
 ROOT = Path(__file__).resolve().parents[2]
 SHADER = ROOT / "game" / "assets" / "shaders" / "road_markings.gdshader"
@@ -91,7 +91,7 @@ def test_every_copy_agrees_with_the_pipeline(path, pattern, names) -> None:
         for name in names
         if declared[name] != _expected(names[name])
     }
-    assert not disagreeing, f"{path.name} disagrees with surface.py: {disagreeing}"
+    assert not disagreeing, f"{path.name} disagrees with surface_codec.py: {disagreeing}"
 
 
 def test_the_derived_ceiling_is_derived_on_every_side() -> None:

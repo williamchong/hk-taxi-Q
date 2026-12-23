@@ -1723,11 +1723,7 @@ def _license(edge, span: float, own: float, bounds: WidthBounds) -> tuple[float 
 # enumerable rather than a shrug. `CarriagewayReport.lane_rows` publishes this
 # side of it so the gap can be read rather than assumed.
 
-# ⚠️ **A private copy, and it cannot be the shared `railings.AT_GRADE`**:
-# `railings` imports `roads`, and `roads` imports this module — the same wall as
-# the clustering above, and the one `kerbside._plan_lengths` documents. Named so
-# the next reader does not delete it as an oversight.
-_AT_GRADE = ("", "none", "null", "<na>")
+_AT_GRADE = gdb.AT_GRADE
 
 
 @dataclass(frozen=True)

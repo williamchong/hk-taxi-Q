@@ -157,6 +157,9 @@ from _lib.bundle import (  # noqa: E402
     nearest,
     structure_faces,
 )
+from _lib.occupancy import (  # noqa: E402
+    SPACING_M as OCCUPANCY_SPACING_M,
+)
 from _lib.ribbon import (  # noqa: E402
     drawn_offsets,
     half_width_at,
@@ -166,9 +169,6 @@ from _lib.ribbon import (  # noqa: E402
     walk_width,
 )
 from _lib.streets import edges_argument, edges_label, road_names  # noqa: E402
-from carriageway_occupancy import (  # noqa: E402
-    SPACING_M as OCCUPANCY_SPACING_M,
-)
 from pipeline.carriageway import (  # noqa: E402
     DECK_ACROSS_M,
     DECK_BRIDGE_M,

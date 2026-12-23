@@ -73,17 +73,12 @@ from pipeline.config import (
 from pipeline.crs import GameTransform, GeodeticBounds
 from pipeline.documents import read_document, round_position, write_document
 from pipeline.facade import (  # noqa: F401
-    _PHASES,
-    _VARIANT_SUFFIX,
     HUE_SOURCE_ID,
     PODIUM_NO_LINE,
     PODIUM_STEP_M,
     Banding,
     BandTables,
-    Hue,
     _material_seed,
-    _phase,
-    _rgba,
     _seed,
     along_m,
     band_colours,

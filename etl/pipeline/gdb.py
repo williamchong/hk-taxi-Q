@@ -34,6 +34,17 @@ import numpy as np
 import pyogrio
 from pyogrio.raw import read as _ogr_read
 
+# What a level column says when a feature is at grade (`Q345`): the publishers'
+# `ELEVATION` is a structure identifier (`A01`, `A03`) and null is the ground,
+# and these are the spellings a null arrives in once the column is text.
+#
+# ⚠️ Not config. It is the source's own encoding of "no structure", not a
+# threshold anyone may tune, and a publisher who spells it differently needs a
+# reader change rather than a number. One copy, here, where every stage that
+# reads a level already imports from; `config_blocks/carriageway_survey.py`
+# keeps the one other, because the config is read without this module's OGR.
+AT_GRADE = ("", "none", "null", "<na>")
+
 # ---- the read cache ----
 #
 # A region build asks OGR for the same clipped layers over and over: `roads`

@@ -20,7 +20,7 @@ features), and each is drawn where it was filed.
   (`bearing_tolerance_deg` refuses, counted as `off_axis`).
 - **The rest is `stopmarks.py`'s shape**: a legend belongs to the region its
   middle is in, every triangle stands on the drawn road through
-  `boxjunctions._place`, a triangle over nothing drawn is refused
+  `paintplace.place`, a triangle over nothing drawn is refused
   (`off_road_m2`), and a deck legend (`deck_codes`, `Q134`) is hosted among
   off-grade edges and stood on that level's drawn surface.
 """
@@ -41,13 +41,12 @@ from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
 
 from pipeline import gdb
-from pipeline.boxjunctions import _place
 from pipeline.config import Config, GameTransform, RoadText, load_config
-from pipeline.crossings import _plan
 from pipeline.documents import read_document, write_document
 from pipeline.drawnroad import flows_along
 from pipeline.drawnsurface import DrawnSurface
 from pipeline.fetch import cached_source, source_reads
+from pipeline.gdb import AT_GRADE
 from pipeline.geometry import twice_area, wound_up
 from pipeline.gltf import MeshData, write_glb
 from pipeline.mesh import weld
@@ -57,6 +56,9 @@ from pipeline.meshbuild import (
     cell_meshes,
     import_quantum_m,
 )
+from pipeline.paintplace import bearing_of as _bearing
+from pipeline.paintplace import place as _place
+from pipeline.paintplace import plan_of as _plan
 from pipeline.polyline import (
     Segments,
     axis_residual_deg,
@@ -64,10 +66,8 @@ from pipeline.polyline import (
     frame,
     game_heading_deg,
 )
-from pipeline.railings import AT_GRADE
 from pipeline.report import tail_of
 from pipeline.roads import ROADGRAPH_NAME, read_graph
-from pipeline.stopmarks import _bearing
 from pipeline.surface import SURFACE_MANIFEST_NAME, SURFACE_MANIFEST_SCHEMA
 
 log = logging.getLogger(__name__)
@@ -127,7 +127,7 @@ class RoadTextReport(PaintMeshReport):
     off_road_m2: float = 0.0
     height_spread_m: list[float] = field(default_factory=list)
 
-    # `boxjunctions._place`'s counters — see `BoxJunctionReport`.
+    # `paintplace.place`'s counters — see `BoxJunctionReport`.
     vertices_drawn: int = 0
     vertices_over_cap: int = 0
     over_cap_rise_m: list[float] = field(default_factory=list)

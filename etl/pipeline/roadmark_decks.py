@@ -20,12 +20,6 @@ from pipeline.meshbuild import (
     PolygonBuilder,
 )
 from pipeline.polyline import Segments
-
-# `AT_GRADE` rather than a fifth private copy — `railings.py` exports it
-# publicly to stop exactly that, and `signs.py` imports it for the same reason.
-# It is the source's own encoding of "no structure" on the same column of the
-# same geodatabase, not a threshold anyone may tune. 209 of the region's 211
-# parts are null.
 from pipeline.report import tail_of
 from pipeline.roadmark_bands import (
     ROADMARKS_MATERIAL,
@@ -38,23 +32,6 @@ from pipeline.roadmark_bands import (
     _on_its_own_carriageway,
     band_quads,
     transverse_host,
-)
-from pipeline.roadmark_joins import (  # noqa: F401
-    Join,
-    _check_join_partition,
-    _closed,
-    _covered,
-    _drawn_centreline,
-    _gaps_between,
-    _join_runs,
-    _merged,
-    _Nearest,
-    _nearest_on,
-    _overlap_m,
-    _plan_of,
-    _slice,
-    draw_opposed_joins,
-    opposed_joins,
 )
 
 

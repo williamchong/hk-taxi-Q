@@ -45,155 +45,84 @@ from pathlib import Path
 import numpy as np
 
 from pipeline import surface_region
-from pipeline.buildings import Grid, tile_id  # noqa: F401
-from pipeline.config import (  # noqa: F401
-    BOTH,
-    FORWARD,
-    KERB_DOUBLE,
-    KERB_SINGLE,
+from pipeline.buildings import Grid
+from pipeline.config import (
     Config,
-    RoadSurface,
     load_config,
 )
-from pipeline.documents import round_position, write_document  # noqa: F401
-from pipeline.geometry import edge_distances, inside_polygon  # noqa: F401
-from pipeline.gltf import (  # noqa: F401
-    COLLISION_ONLY_SUFFIX,
-    Bounds,
-    MeshData,
-    normalise,
-    read_render,
-    write_glb,
-)
-from pipeline.kerbside import NEARSIDE, OFFSIDE  # noqa: F401
-from pipeline.mesh import merge, select_triangles, weld  # noqa: F401
-from pipeline.meshbuild import MIN_TWICE_AREA_M2, downward_facing  # noqa: F401
+from pipeline.meshbuild import downward_facing
 
-# `dedupe`, `trim`, `point_at` (here `_at`), `mitres`, `boundary` and
-# `MIN_SEGMENT_M` live in `polyline`, and `downward_facing` in `meshbuild`,
-# since 2026-11-22; imported here, so `surface.<name>` still answers every
-# caller that reads them from this module.
-from pipeline.polyline import (  # noqa: F401
-    MIN_SEGMENT_M as _MIN_SEGMENT_M,
-)
+# `dedupe`, `trim`, `mitres` and `boundary` live in `polyline` since
+# 2026-11-22; imported here for the callers that still read them as
+# `surface.<name>`. A name nobody reads from this module is not kept (`Q345`).
 from pipeline.polyline import (  # noqa: F401
     boundary,
     dedupe,
     mitres,
-    plan_lengths,
-    plan_steps,
     trim,
-    true_runs,
 )
-from pipeline.polyline import point_at as _at  # noqa: F401
 from pipeline.roads import ROADGRAPH_NAME, Ownership, read_graph
 from pipeline.surface_codec import (  # noqa: F401
-    _BEND_TURN_DEG,
-    _INSERTED,
     _KERB_LEFT,
-    _KERB_RIGHT,
-    _KERB_STATION_M,
-    _LANE_SPAN_PERCENTILE,
-    _OVERLAP_CELL_M,
     _RIM_LEFT,
     _RIM_RIGHT,
-    _STRAIGHT_M,
-    _THROUGH_TURN_DEG,
-    _WIDTH,
-    MARKING_BUS_LANE,
     MARKING_CENTRE,
-    MARKING_CENTRE_MAX,
     MARKING_CLASS_CAP,
     MARKING_CLASS_CARRIAGEWAY,
     MARKING_CLASS_KERB,
     MARKING_CODE_MAX,
     MARKING_DIRECTION,
-    MARKING_DIRECTIONS,
     MARKING_KERB_ABSENT,
     MARKING_KERB_DOUBLE,
-    MARKING_KERB_KINDS,
-    MARKING_KERB_NEAR,
     MARKING_KERB_NONE,
-    MARKING_KERB_OFF,
     MARKING_KERB_SINGLE,
-    MARKING_KERB_SPAN,
     MARKING_LANES,
-    MARKING_LANES_FORWARD,
-    MARKING_LANES_FORWARD_MAX,
-    MARKING_LANES_MAX,
     MARKING_OFFSIDE_KERB,
-    MARKING_TRAM,
     SURFACE_COLLIDER_NAME,
     SURFACE_DIR,
     SURFACE_MANIFEST_NAME,
     SURFACE_MANIFEST_SCHEMA,
     SURFACE_MATERIAL,
     SURFACE_MESH_NAME,
-    chunk_path,
     read_surface,
 )
 from pipeline.surface_draw import (  # noqa: F401
     _AREA_KERB_CODE,
     _draw_area_kerb,
     _draw_edge,
-    _extent,
     _measure_level_steps,
     _rail_stations,
 )
-from pipeline.surface_junctions import (  # noqa: F401
+from pipeline.surface_junctions import (
     _assign_trims,
     _cap_ring,
-    _corners,
     _ends_by_node_and_level,
-    _far_section,
     _landing_groups,
-    _out,
-    _Section,
     _stub_clusters,
-    _through_corners,
     _through_corridors,
 )
-from pipeline.surface_kerbs import (  # noqa: F401
-    _cells,
+from pipeline.surface_kerbs import (
     _hide_buried_kerbs,
-    _Occluders,
     _record_hidden_kerbs,
     _runs,
-    _surviving_kerb,
 )
 from pipeline.surface_mesh import (  # noqa: F401
     _Builder,
     _lift,
     _Marking,
-    _off_line,
-    _rail_normals,
-    _rgba,
     _shoelace,
-    _turn,
     hull,
 )
 from pipeline.surface_model import (  # noqa: F401
-    _Arm,
     _Cap,
     _Edge,
     _End,
 )
-from pipeline.surface_output import (  # noqa: F401
-    _road_collider,
+from pipeline.surface_output import (
     _write_chunks,
     _write_manifest,
 )
-from pipeline.surface_pairs import (  # noqa: F401
-    _centreline_gap_m,
-    _drawn_width_m,
-    _opposed_gaps,
-    _pair_gap_m,
-    _read_offside,
-    _Ribbon,
-    _ribbon_plan,
-    _u_metres,
-    _Vote,
-)
+from pipeline.surface_pairs import _read_offside
 from pipeline.surface_report import (
     SurfaceReport,
 )
@@ -204,9 +133,7 @@ from pipeline.surface_shape import (  # noqa: F401
     _half_widths,
     _insert_stations,
     _kerbside,
-    _lanes_forward_code,
     _on_structure_length_m,
-    _polyline,
     _prepare,
     _publish_territory_table,
     _shape,

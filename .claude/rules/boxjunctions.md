@@ -5,6 +5,7 @@ paths:
   - "etl/pipeline/drawnsurface.py"
   - "etl/pipeline/boxjunctions.py"
   - "etl/pipeline/boxsource.py"
+  - "etl/pipeline/paintplace.py"
   - "tools/box_extent.py"
   - "tools/paint_clearance.py"
   - "etl/tests/test_boxjunctions.py"

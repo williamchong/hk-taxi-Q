@@ -6,8 +6,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from make_vehicle import DARK, GLASS, _rake_run_m
 from primitives import Colour
+
+from _lib.vehicle_model import (
+    DARK,
+    GLASS,
+    _rake_run_m,
+)
 
 # Liveries. Flat, three to five a vehicle (`ART_DESIGN.md`), each one a
 # vehicle a Hong Kong street actually carries.

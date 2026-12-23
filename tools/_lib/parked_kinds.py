@@ -9,27 +9,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
-from make_vehicle import (
-    AMBER,
-    BODY_MATERIAL,
-    DARK,
-    GLASS,
-    LAMP,
-    MARKER_GLASS,
-    MARKER_LIVERY,
-    MARKER_PAINT,
-    RED,
-    SILVER,
-    WHEEL,
-    Chassis,
-    Proportions,
-    _marked,
-    _wheel,
-    door_hinge,
-    embossed,
-    taxi_door,
-    taxi_parts,
-)
 from pipeline.gltf import MeshData
 from pipeline.mesh import merge
 from primitives import Colour, box_at, hexahedron, loft, polygon_facing, ring
@@ -58,6 +37,33 @@ from _lib.parked_body import (
     _wipers,
 )
 from _lib.parked_shape import FLANK_PROUD_M, STEEL, WHEEL_SEGMENTS, Shape, _glazing
+from _lib.vehicle_body import (
+    _wheel,
+    taxi_parts,
+)
+from _lib.vehicle_flank import (
+    door_hinge,
+    taxi_door,
+)
+from _lib.vehicle_markers import (
+    _marked,
+    embossed,
+)
+from _lib.vehicle_model import (
+    AMBER,
+    BODY_MATERIAL,
+    DARK,
+    GLASS,
+    LAMP,
+    MARKER_GLASS,
+    MARKER_LIVERY,
+    MARKER_PAINT,
+    RED,
+    SILVER,
+    WHEEL,
+    Chassis,
+    Proportions,
+)
 
 # --------------------------------------------------------------------------
 # What makes each kind itself (`P3-75`), read off photographs of the real ones

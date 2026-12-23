@@ -12,7 +12,6 @@ from collections.abc import Callable
 
 import numpy as np
 
-from pipeline.arrows import ccw
 from pipeline.config import (
     SIGN_ARROW_BENT_LEFT,
     SIGN_ARROW_BENT_RIGHT,
@@ -43,6 +42,7 @@ from pipeline.config import (
     SIGN_TRIANGLE_DOWN,
     Signs,
 )
+from pipeline.geometry import ccw
 
 # The prohibition bar's thickness as a fraction of a disc's diameter — on a disc
 # `half_height_m` *is* the radius, so this coefficient is that fraction directly.

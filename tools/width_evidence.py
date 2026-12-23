@@ -61,18 +61,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "etl"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _lib.ribbon import (  # noqa: E402
-    drawn_offsets,
-    half_width_at,
-    half_widths,
-    left_of,
-    offset_at,
-    walk_width,
-)
-from _lib.streets import road_names  # noqa: E402
-from cap_pavement import _Index as _Rings  # noqa: E402
-from cap_pavement import carriageway_polygons  # noqa: E402
-from carriageway_margin import (  # noqa: E402
+from _lib.margin import (  # noqa: E402
     BASIS_DECOMPOSED,
     Openings,
     _away_from_junction,
@@ -86,6 +75,17 @@ from carriageway_margin import (  # noqa: E402
     published_edges,
     survey,
 )
+from _lib.ribbon import (  # noqa: E402
+    drawn_offsets,
+    half_width_at,
+    half_widths,
+    left_of,
+    offset_at,
+    walk_width,
+)
+from _lib.streets import road_names  # noqa: E402
+from cap_pavement import _Index as _Rings  # noqa: E402
+from cap_pavement import carriageway_polygons  # noqa: E402
 from pipeline.arrows import ArrowReport, read_symbols  # noqa: E402
 from pipeline.config import BOTH, Config, WidthBounds, load_config  # noqa: E402
 from pipeline.crs import GameTransform  # noqa: E402

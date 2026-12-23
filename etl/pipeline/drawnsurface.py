@@ -252,7 +252,7 @@ class DrawnSurface:
         """The drawn road at this plan position, and what answered for it.
 
         🔴 **One accessor, because two callers hand-rolling this diverged.** The
-        first version of `Q92` left `boxjunctions._place` taking the cap outright
+        first version of `Q92` left `paintplace.place` taking the cap outright
         where one existed while `height_at` below took the higher of cap and
         ribbon, so on a region with a cap below its arm the two marking stages
         would have placed paint at different heights — and each was documented as
@@ -323,7 +323,7 @@ class DrawnSurface:
     ) -> list[tuple[np.ndarray, np.ndarray, list[DrawnHeight]]]:
         """`split`, then `sample` at every corner of every piece toward that
         piece's centroid — the one way a marking stage places a polygon, so
-        `boxjunctions._place` and `roadmarks._place` cannot drift apart on it.
+        `paintplace.place` and `roadmarks._place` cannot drift apart on it.
         Each piece, its centroid, and its corners' samples in corner order."""
         pieces = []
         for piece in self.split(polygon, thin_m=thin_m):

@@ -1,6 +1,6 @@
 """Edge ends at a node: trims, stubs and clusters, then caps and corridors.
 
-Moved verbatim out of `surface.py` (`Q319`), which still offers every name.
+Moved verbatim out of `surface.py` (`Q319`), which still offers what others import from it.
 """
 
 from __future__ import annotations

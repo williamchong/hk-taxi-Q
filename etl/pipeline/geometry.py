@@ -180,6 +180,20 @@ def points_in_triangles(points: np.ndarray, corners: np.ndarray) -> np.ndarray:
     return inside.any(axis=1)
 
 
+def ccw(points: list[tuple[float, float]] | np.ndarray) -> np.ndarray:
+    """The polygon, wound counter-clockwise.
+
+    Winding is corrected rather than hand-kept per shape: a turn head is the
+    mirror of its opposite, so half of them come out reversed from the same
+    expression, and a reversed one renders as **nothing** under `cull_back`
+    rather than as anything a frame would show (`Q58`).
+    """
+    ring = np.asarray(points, dtype=np.float64)
+    shifted = np.roll(ring, -1, axis=0)
+    twice_area = float(np.sum(ring[:, 0] * shifted[:, 1] - shifted[:, 0] * ring[:, 1]))
+    return ring if twice_area > 0.0 else ring[::-1]
+
+
 def twice_area(ring: np.ndarray) -> float:
     """Shoelace sum in `(x, -z)` — positive when the ring faces `+Y`."""
     shifted = np.roll(ring, -1, axis=0)
@@ -189,7 +203,7 @@ def twice_area(ring: np.ndarray) -> float:
 def wound_up(ring: np.ndarray) -> np.ndarray:
     """The ring, wound so a fan from it faces `+Y`.
 
-    Corrected rather than trusted per feature, for `arrows.ccw`'s reason: WKB
+    Corrected rather than trusted per feature, for `ccw`'s reason: WKB
     fixes outer-ring orientation only per its own convention, and a reversed
     ring renders as **nothing** under `cull_back` rather than as anything a
     frame would show. One definition (`Q100`): `boxjunctions.py` and

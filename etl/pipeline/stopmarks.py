@@ -14,7 +14,7 @@ where it was surveyed:
 
 The shape is `crossings.py`'s: nothing is registered to the ribbon, each
 vertex stands at the drawn road's own height through `DrawnSurface`, and
-`_place` is `boxjunctions._place`, imported. Two things are this layer's own:
+`_place` is `paintplace.place`, imported. Two things are this layer's own:
 
 - **A marking belongs to the region its middle is in.** A box across the seam
   is drawn whole by one region, never cut and never twice.
@@ -40,14 +40,13 @@ from pathlib import Path
 import numpy as np
 
 from pipeline import gdb
-from pipeline.boxjunctions import _place
 from pipeline.config import Config, GameTransform, StopMark, StopMarks, load_config
 from pipeline.config_blocks.stopmarks import BARE, PAINTS
-from pipeline.crossings import _plan
 from pipeline.documents import read_document, write_document
 from pipeline.drawnroad import flows_along
 from pipeline.drawnsurface import DrawnSurface
 from pipeline.fetch import source_reads
+from pipeline.gdb import AT_GRADE
 from pipeline.geometry import wound_up
 from pipeline.gltf import write_glb
 from pipeline.meshbuild import (
@@ -56,8 +55,10 @@ from pipeline.meshbuild import (
     cell_meshes,
     import_quantum_m,
 )
+from pipeline.paintplace import bearing_of as _bearing
+from pipeline.paintplace import place as _place
+from pipeline.paintplace import plan_of as _plan
 from pipeline.polyline import Segments, frame, game_heading_deg, plan_lengths_2d
-from pipeline.railings import AT_GRADE
 from pipeline.report import tail_of
 from pipeline.roads import ROADGRAPH_NAME, read_graph
 from pipeline.surface import SURFACE_MANIFEST_NAME, SURFACE_MANIFEST_SCHEMA
@@ -136,7 +137,7 @@ class StopMarkReport(PaintMeshReport):
     nearest_edge_m: list[float] = field(default_factory=list)
     height_spread_m: list[float] = field(default_factory=list)
 
-    # `boxjunctions._place`'s counters — see `BoxJunctionReport`.
+    # `paintplace.place`'s counters — see `BoxJunctionReport`.
     vertices_drawn: int = 0
     vertices_over_cap: int = 0
     over_cap_rise_m: list[float] = field(default_factory=list)
@@ -298,15 +299,6 @@ def read_symbols(
                     heading = game_heading_deg(bearing) + mark.symbols.turn_deg  # type: ignore[union-attr]
                     symbols.append(Symbol(mark, x, z, heading % 360.0))
     return symbols
-
-
-def _bearing(value: object) -> float | None:
-    """A published angle, or None where it is null or not a number."""
-    try:
-        bearing = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return None
-    return bearing if np.isfinite(bearing) else None
 
 
 def _in_flow_frame(

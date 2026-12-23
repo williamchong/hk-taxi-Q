@@ -31,7 +31,7 @@ paths:
   and `KINDS` in `crossings.py` move together. Meshes are `<kind>_c<i>_r<j>` per 300 m cell
   (`cell_m`, `Q135`); the verifier reads the kind off the name.
 - `lift_m` 0.010 is the lowest paint rung, so a stop line over a stripe stays visible. A burial is
-  never answered by raising it (`boxjunctions` rule). `_place` is `boxjunctions._place`, imported,
+  never answered by raising it (`boxjunctions` rule). `_place` is `paintplace.place`, imported,
   with its tripwires (`vertices_over_cap`, `vertices_over_void`, `polygons_split`).
 - Not this stage's: the look-right/left glyphs (`1135`/`1136`), the footway-extent publishers
   (`P3-27`). The stage reads no signal data.

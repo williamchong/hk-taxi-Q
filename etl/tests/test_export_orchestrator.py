@@ -8,7 +8,7 @@ and the validation.
 from __future__ import annotations
 
 import ast
-import sys
+import functools
 from pathlib import Path
 
 import pytest
@@ -208,8 +208,14 @@ class TestOrchestratorSideBySide:
         races that sibling under `--jobs` and reads the last run's file, which
         usually still "works". A document is read by its `*_NAME` and
         `*_SCHEMA`, so importing either from another stage's module is the
-        read, and the writer must be in this stage's needs, directly or not."""
+        read, and the writer must be in this stage's needs, directly or not.
+
+        The read is looked for in the stage's module and in every module it
+        imports that is no stage of its own, to any depth: a stage split into
+        parts (`Q316`, `Q319`) reads through them, and `clearance`'s graph is
+        named in `clearance_corridor.py`."""
         stage_of = {entry.__module__: name for name, entry in orchestrator.STAGES.items()}
+        root = Path(orchestrator.__file__).resolve().parent
 
         def everything_needed(name: str) -> set[str]:
             found: set[str] = set()
@@ -221,22 +227,46 @@ class TestOrchestratorSideBySide:
                         frontier.append(need)
             return found
 
-        unscheduled: list[str] = []
+        def file_of(module: str) -> Path:
+            return root.joinpath(*module.split(".")[1:]).with_suffix(".py")
+
+        @functools.cache
+        def imports_of(module: str) -> list[ast.ImportFrom]:
+            tree = ast.parse(file_of(module).read_text(encoding="utf-8"))
+            return [node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
+
+        def parts_of(module: str) -> set[str]:
+            """The stage's module and the non-stage modules it reaches."""
+            found = {module}
+            frontier = [module]
+            while frontier:
+                for node in imports_of(frontier.pop()):
+                    # `from pipeline import x` names a module in its aliases.
+                    for name in (node.module, *(f"{node.module}.{a.name}" for a in node.names)):
+                        if name in found or name in stage_of or not name.startswith("pipeline."):
+                            continue
+                        if file_of(name).is_file():
+                            found.add(name)
+                            frontier.append(name)
+            return found
+
+        unscheduled: set[str] = set()
         for module, name in stage_of.items():
-            source = Path(sys.modules[module].__file__).read_text(encoding="utf-8")
             needed = everything_needed(name)
-            for node in ast.walk(ast.parse(source)):
-                if not isinstance(node, ast.ImportFrom) or node.module not in stage_of:
-                    continue
-                writer = stage_of[node.module]
-                documents = [
-                    alias.name
-                    for alias in node.names
-                    if alias.name.endswith(("_NAME", "_SCHEMA")) or alias.name == "read_graph"
-                ]
-                if documents and writer != name and writer not in needed:
-                    unscheduled.append(f"{name} reads {writer}'s {', '.join(documents)}")
-        assert unscheduled == []
+            for part in sorted(parts_of(module)):
+                for node in imports_of(part):
+                    if node.module not in stage_of:
+                        continue
+                    writer = stage_of[node.module]
+                    documents = [
+                        alias.name
+                        for alias in node.names
+                        if alias.name.endswith(("_NAME", "_SCHEMA")) or alias.name == "read_graph"
+                    ]
+                    if documents and writer != name and writer not in needed:
+                        where = "" if part == module else f" in {part}"
+                        unscheduled.add(f"{name} reads {writer}'s {', '.join(documents)}{where}")
+        assert sorted(unscheduled) == []
 
     def test_every_report_counter_is_read_somewhere(self) -> None:
         """A counter that is incremented and never read is one nobody can see

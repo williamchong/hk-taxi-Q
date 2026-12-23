@@ -1,6 +1,6 @@
 """Opposed pairs: `_read_offside`, `_opposed_gaps` and the gap between two ribbons.
 
-Moved verbatim out of `surface.py` (`Q319`), which still offers every name.
+Moved verbatim out of `surface.py` (`Q319`), which still offers what others import from it.
 """
 
 from __future__ import annotations

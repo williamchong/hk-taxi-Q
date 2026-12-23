@@ -19,19 +19,16 @@ from pipeline import gdb
 from pipeline.config import Config, GameTransform, RoadMark, RoadMarks
 from pipeline.drawnsurface import DrawnSurface
 from pipeline.fetch import source_reads
+
+# `gdb.AT_GRADE` on the same column of the same geodatabase the other layers
+# read: 209 of the region's 211 parts are null.
+from pipeline.gdb import AT_GRADE
 from pipeline.geometry import wound_up
 from pipeline.meshbuild import (
     PolygonBuilder,
     import_quantum_m,
 )
 from pipeline.polyline import Segments, plan_lengths_2d, plan_projections
-
-# `AT_GRADE` rather than a fifth private copy — `railings.py` exports it
-# publicly to stop exactly that, and `signs.py` imports it for the same reason.
-# It is the source's own encoding of "no structure" on the same column of the
-# same geodatabase, not a threshold anyone may tune. 209 of the region's 211
-# parts are null.
-from pipeline.railings import AT_GRADE
 from pipeline.report import tail_of
 from pipeline.roads import clip
 
@@ -1075,7 +1072,7 @@ def _place(
 ) -> list[float]:
     """One band quad onto the road under it, each vertex at its own drawn height.
 
-    `boxjunctions._place`, for this layer: the same `DrawnSurface.sample` per
+    `paintplace.place`, for this layer: the same `DrawnSurface.sample` per
     vertex (`Q92`), the same counters, and 🔴 **the same cut along the road's
     creases first** — a quad across a station line on the `e311` ramp chorded
     10-18 mm under it on the shipped bundle with every corner right, and the

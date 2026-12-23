@@ -11,7 +11,7 @@ paths:
 
 `P3-21`, `Q262`. TD's `DTAD_RD_MARK_ANNO` strings (`CENTRAL 中區`, `BEWARE OF PED 小心行人`) laid
 into their filed rectangles in Noto Sans HK. The shape is `stopmarks.py`'s: each triangle on the
-drawn road through `boxjunctions._place`, refused over nothing drawn.
+drawn road through `paintplace.place`, refused over nothing drawn.
 
 - **Any change**: `tools/battery.py roadtext --region <r> --before <root>`, both regions. From
   `roadtext.json` compare the two partitions (`features`; `candidates + deck_candidates`),

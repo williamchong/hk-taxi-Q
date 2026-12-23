@@ -60,8 +60,7 @@ from pipeline.direction_signs import (
     DIRECTION_SIGNS_MANIFEST_SCHEMA,
 )
 from pipeline.documents import read_document, round_position, write_document
-from pipeline.export_checks import (  # noqa: F401
-    _TOLERANCE_M,
+from pipeline.export_checks import (
     _check_bounds,
     _check_fares,
     _check_files,
@@ -69,7 +68,6 @@ from pipeline.export_checks import (  # noqa: F401
     _check_identity,
     _check_landmarks,
     _check_tiles,
-    _outside,
 )
 from pipeline.export_documents import (  # noqa: F401
     Box,
@@ -79,7 +77,6 @@ from pipeline.export_documents import (  # noqa: F401
 )
 from pipeline.export_shipped import (  # noqa: F401
     CITY_NAME,
-    DOCUMENT_KEYS,
     LANDMARKS_NAME,
     LANDMARKS_SCHEMA,
     OPTIONAL_ASSET_KEYS,

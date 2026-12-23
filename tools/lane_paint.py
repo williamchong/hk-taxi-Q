@@ -76,9 +76,11 @@ sys.path.insert(0, str(ROOT / "etl"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from _lib.bundle import bundle_arguments, load_bundle, log_bundle  # noqa: E402
+from _lib.margin import (  # noqa: E402
+    lane_bracket,
+)
 from _lib.ribbon import half_width_at, half_widths  # noqa: E402
 from _lib.streets import road_names  # noqa: E402
-from carriageway_margin import lane_bracket  # noqa: E402
 from centreline_error import station_weights  # noqa: E402
 from pipeline.config import WidthBounds, load_config  # noqa: E402
 

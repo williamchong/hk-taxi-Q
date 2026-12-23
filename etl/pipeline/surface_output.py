@@ -1,6 +1,6 @@
 """The surface stage's output: the chunk files, the collider and the manifest.
 
-Moved verbatim out of `surface.py` (`Q319`), which still offers every name.
+Moved verbatim out of `surface.py` (`Q319`), which still offers what others import from it.
 """
 
 from __future__ import annotations
