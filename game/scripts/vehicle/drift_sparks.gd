@@ -41,9 +41,9 @@ func _ready() -> void:
 
 
 func _setup() -> void:
-	var car := get_parent() as VehicleController
+	var car: VehicleController = VehicleController.above(self)
 	if car == null:
-		push_error("DriftSparks: not a child of a VehicleController; no spark will show.")
+		push_error("DriftSparks: not under a VehicleController; no spark will show.")
 		return
 	_wheels = car.rear_wheels()
 	for _wheel: VehicleWheel3D in _wheels:

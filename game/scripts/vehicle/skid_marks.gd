@@ -53,9 +53,9 @@ func _ready() -> void:
 
 
 func _setup() -> void:
-	_car = get_parent() as TyreVehicleController
+	_car = VehicleController.above(self) as TyreVehicleController
 	if _car == null:
-		push_error("SkidMarks: not a child of a TyreVehicleController; no mark will show.")
+		push_error("SkidMarks: not under a TyreVehicleController; no mark will show.")
 		return
 	_wheels = _car.tyre_wheels()
 	if _wheels.is_empty():
