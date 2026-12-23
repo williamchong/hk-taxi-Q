@@ -63,6 +63,7 @@ const PINNED: Dictionary = {
 	"display/window/stretch/mode": "canvas_items",
 	"rendering/occlusion_culling/use_occlusion_culling": true,
 	"rendering/occlusion_culling/use_occlusion_culling.android": false,
+	"display/window/frame_pacing/android/swappy_mode": 0,
 }
 
 ## The rig's exposure, declared as a global shader parameter (`P5-28b`).

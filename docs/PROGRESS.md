@@ -249,7 +249,7 @@ Phase 4–6
   `Q326` adds `fps_p50` / `fps_p05` to `run_ended` and Performance Data to the privacy manifest;
   the App Store label has the row and Play's Data Safety form already had it (2026-12-20).
   `Q339` adds `run_frames` as the app leaves the screen and the window, 3D scale and refresh rate
-  to `run_started`; owed: both seen in PostHog from a handset.
+  to `run_started`; the second is seen from two handsets (2026-12-24), owed: `run_frames` seen.
   `Q278` adds `run_id`, run and fare lengths, options, `menu_ready` and `$app_build`; owed: those
   properties seen in PostHog from a played run and a stamped build.
 
@@ -521,8 +521,11 @@ Plan, in order, each graded on the 18-seed table before and after:
 - **Building meshes blow the triangle budget** — High. `wan_chai` 128%, `mong_kok` 184% of 300k;
   LOD0 carries 84–91%. The lever is LOD0's cell and radius (`P4-5`), not the LOD1 ratio.
 - **Perf misses 60 fps on the device floor** — Medium. Only an iPhone Air has run it (`P2-6`).
-  A player's Galaxy Z Flip8 is reported under 60 and a Sony `XQ-DE72` ran a median of 30 at cap
-  60 on build 29964399; the cause is unmeasured, and `Q339`'s events are what will say.
+  A player's Galaxy Z Flip8 is reported under 60; a Sony `XQ-DE72` and a Samsung `SM-S9260` each
+  ran a median of exactly 30 at cap 60, the second with the occlusion cull still on and fewer 3D
+  pixels than the iPhone Air. No `run_frames` has arrived (read 2026-12-24). Likely Swappy's
+  automatic rate, the engine's default `swappy_mode` 2; set to 0 on trial, in no build yet, and
+  owed a handset read with it (`Q339`).
 - **A shader the desk compiles fails on a handset** — Medium. An Adreno gives a shader 13 varyings
   where Apple gives 16, and the batched vehicles' 14 drew white and fell over on a player's
   handset; packed to 8 and counted by `check.sh`'s `shaders` step (`Q332`). Owed: a start and a
