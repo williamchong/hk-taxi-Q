@@ -1,7 +1,6 @@
 • Causeway Bay's buildings take their real colours, the Central Library's sandstone among them
 • Look around as you drive: drag from the taxi to turn the view, or down to look behind
 • Tilt controls, with switches under OPTIONS → CONTROLS
-• Traffic no longer locks up at junctions or behind parked vehicles
+• Traffic no longer locks up at junctions or behind parked vehicles, and buses reach their stops
 • Mended the broken ramps on Tung Lo Wan Drive, and cars sinking into the road at junctions
-• Buses are no longer blocked at their stops
-• Privacy policy linked from the Privacy page
+• Android: frame pacing changed to stop the game settling at 30 fps

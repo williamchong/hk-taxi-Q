@@ -524,8 +524,8 @@ Plan, in order, each graded on the 18-seed table before and after:
   A player's Galaxy Z Flip8 is reported under 60; a Sony `XQ-DE72` and a Samsung `SM-S9260` each
   ran a median of exactly 30 at cap 60, the second with the occlusion cull still on and fewer 3D
   pixels than the iPhone Air. No `run_frames` has arrived (read 2026-12-24). Likely Swappy's
-  automatic rate, the engine's default `swappy_mode` 2; set to 0 on trial, in no build yet, and
-  owed a handset read with it (`Q339`).
+  automatic rate, the engine's default `swappy_mode` 2; set to 0 on trial in 29967463 on
+  Play's closed test, and owed a handset read with it (`Q339`).
 - **A shader the desk compiles fails on a handset** — Medium. An Adreno gives a shader 13 varyings
   where Apple gives 16, and the batched vehicles' 14 drew white and fell over on a player's
   handset; packed to 8 and counted by `check.sh`'s `shaders` step (`Q332`). Owed: a start and a

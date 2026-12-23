@@ -22,7 +22,7 @@ any key equal to its default; such a key stays in force.
 | `application/run/max_fps.mobile` | `60` | Desktop uncapped. The player's FRAME RATE pick replaces it on a phone (`Q223`) |
 | `display/window/size`, `stretch/mode`, `stretch/aspect` | 1920 × 1080, `canvas_items`, `expand` | Resolution-independent UI over the HUD's design frame |
 | `display/window/handheld/orientation` | `4` (sensor landscape) | Either landscape, never portrait (`Q224`); `HudLayout.inset_for_safe_area` gives both sides the larger inset |
-| `display/window/frame_pacing/android/swappy_mode` | `0` (`pipeline_forced_on`) | On trial. The engine's default 2 lets Swappy choose the rate, and a game between 40 and 60 on a 60 Hz screen is held at a steady 30: two players' handsets ran a median of exactly 30 at cap 60. 0 holds `Engine.max_fps`. Unmeasured on a handset (`Q339`) |
+| `display/window/frame_pacing/android/swappy_mode` | `0` (`pipeline_forced_on`) | On trial. The engine's default 2 lets Swappy choose the rate, and a game between 40 and 60 on a 60 Hz screen is held at a steady 30: two players' handsets ran a median of exactly 30 at cap 60. 0 holds `Engine.max_fps`. In 29967463, unmeasured on a handset (`Q339`) |
 | `rendering/renderer/rendering_method` | `mobile` | Locked decision. `.web` is `gl_compatibility` by engine default: absent from the file, asserted anyway |
 | `rendering/textures/vram_compression/import_etc2_astc` | `true` | Required to export any arm64 target |
 | `rendering/anti_aliasing/quality/msaa_3d` | `2` (4x) | A sub-pixel stripe breaks into dashes without it (`Q91`). Fill-rate cost, invisible to draw-call counts. Never 8x: WebGL2 `MAX_SAMPLES` is 4 |
