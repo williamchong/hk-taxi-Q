@@ -126,15 +126,17 @@ func stand(
 
 
 ## A lamp's pools of light, stood as `transforms` in `columns`' order and drawn
-## by `nodes`: hidden with their column.
+## by `nodes`: hidden with their column. The last `columnless` pools are the
+## refused columns' (`LampPools.POOLS_KEY`), which have nothing to fall with.
 func pools(
 	columns: Array[Post],
 	transforms: Array[Transform3D],
+	columnless: int,
 	nodes: Array[MultiMeshInstance3D],
 	cells: PropCellProfile
 ) -> void:
-	if columns.size() != transforms.size():
-		push_error("%d pools for %d columns" % [transforms.size(), columns.size()])
+	if columns.size() != transforms.size() - columnless:
+		push_error("%d pools for %d columns" % [transforms.size() - columnless, columns.size()])
 		return
 	var slots: Array[Vector2i] = PropBatch.slots(transforms, cells)
 	for index: int in columns.size():

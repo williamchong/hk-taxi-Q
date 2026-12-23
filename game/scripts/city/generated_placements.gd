@@ -90,13 +90,16 @@ static func tint_of(entry: Dictionary) -> Variant:
 ## entry tints; an untinted entry there is white), `no_mesh` (entries
 ## naming a mesh the library lacks), `no_transform` (entries `placement_of`
 ## refused) and `unstood` (library meshes no entry names). The two readers
-## decide what to do with the counts; neither recomputes them.
-static func group(document: Dictionary, library: Dictionary[String, Mesh]) -> Dictionary:
+## decide what to do with the counts; neither recomputes them. `key` names a
+## second list of entries in the document (`LampPools.POOLS_KEY`).
+static func group(
+	document: Dictionary, library: Dictionary[String, Mesh], key: String = "placements"
+) -> Dictionary:
 	var transforms: Dictionary[String, Array] = {}
 	var tints: Dictionary[String, PackedColorArray] = {}
 	var no_mesh: int = 0
 	var no_transform: int = 0
-	for entry: Dictionary in document.get("placements", []) as Array:
+	for entry: Dictionary in document.get(key, []) as Array:
 		var mesh_name: String = String(entry.get("mesh", ""))
 		if not library.has(mesh_name):
 			no_mesh += 1

@@ -52,7 +52,9 @@ The stage grades itself: every failure renders as a well-drawn lamp post or as n
 - **Light** (`Q160`): the lantern is lit at night only — `lantern_glow` times the rig's
   `night_lights`, on faces the ETL marks with `COLOR_0` alpha 0 (`library_lit_vertices`);
   `lamp_pools.tres` throws the pool. Do not raise `sheeting_glow`: it lights the whole column at
-  noon.
+  noon. A refused column keeps its pool (`Q344`): the document's `pools`, counted by
+  `pools_without_column`, `pools_merged` and `pools_off_ground`. A change to a refusal moves
+  them; `placements` must not move with them.
 - The colour is in `materials:` (`Q33`). The shader is shared with the signs: render both and
   `grep -i "shader error"`.
 - **Import** (`Q82`): mesh compression is off in `project.godot`'s `[importer_defaults]`, pinned by

@@ -286,7 +286,7 @@ and writer are `pipeline/placements.py`'s.
 |---|---|---|
 | `arrows_placements.json` | `arrows.glb`, one glyph per `RM` code | `pitch_deg` |
 | `signs_placements.json` | `signs.glb`: a mesh per face variant (mirrored boards are their own mesh), a unit `pole`, a `signs_text_<code>` quad per lettered code | `scale` (never negative) |
-| `lamps_placements.json` | `lamps.glb`, one mesh per drawn kind; `rot_y_deg` is the arm's bearing | |
+| `lamps_placements.json` | `lamps.glb`, one mesh per drawn kind; `rot_y_deg` is the arm's bearing | Top-level `pools` (`Q344`): the stands of refused columns, same entry shape with an optional `scale`, lit as a pool and never drawn |
 | `railings_placements.json` | `railings.glb`, one unit panel per class (`railings`, `bollards`, `barriers`) | `pitch_deg` |
 | `trees_placements.json` | `trees.glb`: `broadleaf`, `palm`, `fan_palm`, `conifer` | `scale` (3 axes), `tint`, and a `trunks` table (radius and bare-trunk height per kind) |
 | `parked_placements.json` | Committed `res://assets/authored/vehicles/parked.glb` (`tools/make_parked.py`) | `kind`, `source`, `hours` (`[from_h, to_h]` or null), `chance`, `edge` |

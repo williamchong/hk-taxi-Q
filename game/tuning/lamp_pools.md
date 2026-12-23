@@ -3,7 +3,8 @@
 Rationale for `game/tuning/lamp_pools.tres` (`Q119`).
 
 The light a street lamp throws on the road (`Q160`), drawn by `lamp_pool.gdshader` on a cylinder of
-air under every lantern, stood by `scripts/city/lamp_pools.gd` on the lamps' own cells.
+air under every lantern, stood by `scripts/city/lamp_pools.gd` on the lamps' own cells. A column
+the ETL refused is lit all the same, with nothing drawn (`Q344`).
 
 Not a light: Forward Mobile pairs 8 spot lights with an object and the taxis' beams already ration
 them (`beams.md`). The pool adds to the frame already drawn wherever the depth buffer puts

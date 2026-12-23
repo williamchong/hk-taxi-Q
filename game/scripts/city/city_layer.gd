@@ -246,6 +246,9 @@ func _place(library: Node3D) -> Dictionary:
 	var posted: int = 0
 	var triangles: int = 0
 	var batches: int = 0
+	var columnless: Dictionary[String, Array] = {}
+	if layer == GeneratedLayer.LAMPS:
+		columnless = _columnless_lamps(document, meshes)
 	var cells := load(PropCellProfile.PATH) as PropCellProfile
 	if cells == null or layer not in cells.layers:
 		cells = null
@@ -308,7 +311,9 @@ func _place(library: Node3D) -> Dictionary:
 				add_child(body)
 		triangles += batch.size() * MeshMeasure.mesh_triangles(mesh)
 		if layer == GeneratedLayer.LAMPS:
-			batches += _stand_pools(mesh, batch, mesh_name, cells, stood)
+			var no_column: Array[Transform3D] = []
+			no_column.assign(columnless.get(mesh_name, []))
+			batches += _stand_pools(mesh, batch, no_column, mesh_name, cells, stood)
 	if posts and posted == 0:
 		push_error("%s: posts is on and no library mesh stands on a post" % layer)
 	if breakaway_posts != null:
@@ -350,10 +355,13 @@ func _stand_trunks(
 ## own cells, and how many batches that added. Nothing — and a warning — for a
 ## library mesh that marks no lantern, or with the pools' material missing.
 ## `columns_posts`, the columns as `BreakawayPosts` stood them, takes each
-## pool to hide with its column.
+## pool to hide with its column. `no_column` are the refused columns' stands:
+## lit the same and drawn in the same batches, AFTER the columns so a column's
+## pool keeps its index, with nothing to fall.
 func _stand_pools(
 	mesh: Mesh,
 	columns: Array[Transform3D],
+	no_column: Array[Transform3D],
 	mesh_name: String,
 	cells: PropCellProfile,
 	columns_posts: Array[BreakawayPosts.Post]
@@ -364,7 +372,7 @@ func _stand_pools(
 		push_warning("%s: %s throws no pool of light at night" % [layer, mesh_name])
 		return 0
 	var pools: Array[Transform3D] = LampPools.stand(
-		columns, lantern, material.get_shader_parameter(&"drop_m")
+		columns + no_column, lantern, material.get_shader_parameter(&"drop_m")
 	)
 	var stood: Array[MultiMeshInstance3D] = PropBatch.batches(
 		LampPools.cylinder(material), pools, mesh_name + "_pool", cells
@@ -374,8 +382,27 @@ func _stand_pools(
 		LightingRig.show_at_night(node)
 		add_child(node)
 	if breakaway_posts != null:
-		breakaway_posts.pools(columns_posts, pools, stood, cells)
+		breakaway_posts.pools(columns_posts, pools, no_column.size(), stood, cells)
 	return stood.size()
+
+
+## The stands of the columns the ETL refused and still lights
+## (`LampPools.POOLS_KEY`), by library mesh: each is the stand its column would
+## have had, so its pool hangs off the same lantern. Empty for a bundle from
+## before the key.
+func _columnless_lamps(
+	document: Dictionary, meshes: Dictionary[String, Mesh]
+) -> Dictionary[String, Array]:
+	var joined: Dictionary = GeneratedPlacements.group(document, meshes, LampPools.POOLS_KEY)
+	if int(joined["no_mesh"]) + int(joined["no_transform"]) > 0:
+		push_error(
+			(
+				"%s: %d pools name no library mesh and %d carry no usable transform"
+				% [layer, joined["no_mesh"], joined["no_transform"]]
+			)
+		)
+	var transforms: Dictionary[String, Array] = joined["transforms"]
+	return transforms
 
 
 ## The library's meshes by the name the ETL gave each — the importer has

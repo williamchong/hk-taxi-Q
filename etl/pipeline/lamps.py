@@ -134,9 +134,12 @@ from pipeline.documents import read_document, write_document
 from pipeline.drawnroad import Ribbon, drawn_carriageway, kerbed_ribbons, nearside, ribbons
 from pipeline.fetch import source_reads
 from pipeline.gltf import MeshData
+from pipeline.lamppools import POOLS_KEY, Unstood, open_ground
+from pipeline.lamppools import stand as column_stand
+from pipeline.lamppools import stands as pool_stands
 from pipeline.meshbuild import ColouredBuilder, strut
-from pipeline.placements import Placement, placement, stand_library
-from pipeline.polyline import Segments, Snap, bearing_deg
+from pipeline.placements import Placement, stand_library
+from pipeline.polyline import Segments, Snap
 from pipeline.railings import facing_away
 from pipeline.report import tail_of
 from pipeline.roads import ROADGRAPH_NAME, read_graph
@@ -312,6 +315,10 @@ class LampReport:
     aabb: list[list[float]] = field(default_factory=list)
     placements: int = 0
     placements_refused: int = 0
+    # Refused columns lit all the same (`lamppools.py`).
+    pools_without_column: int = 0
+    pools_off_ground: int = 0
+    pools_merged: int = 0
     library_meshes: int = 0
     library_triangles: int = 0
     library_vertices: int = 0
@@ -577,7 +584,7 @@ def build_region(
     road = drawn_carriageway(city, out_dir, region_id)
     deck_ribbon_by_edge = ribbons(graph, surface, elevated=True)
     # Everything the bundle draws that is not ground, the trees' own reading.
-    _, structure = shipped_faces(city, region_id, out_dir)
+    ground, structure = shipped_faces(city, region_id, out_dir)
 
     # ⚠️ **Sorted, and the sort is not cosmetic.** `_merge` below is greedy and
     # first-wins, so a mesh built from an unsorted read is not reproducible
@@ -587,6 +594,7 @@ def build_region(
     report.spacing_surveyed_m = _spacing_m([(lamp.x, lamp.z) for lamp in lamps])
 
     placements: list[_Placed] = []
+    unlit: list[Unstood] = []  # `Q344`
     for lamp in lamps:
         snap = segments.nearest(lamp.x, lamp.z)
         nearest_off_grade = off_grade.nearest(lamp.x, lamp.z)
@@ -613,6 +621,12 @@ def build_region(
             # on. Refused rather than guessed at: without a host edge there is no
             # kerb side, and without a kerb side there is no arm direction.
             report.too_far += 1
+            floor = open_ground(ground, structure, lamp.x, lamp.z)
+            if floor is None:
+                report.pools_off_ground += 1
+            else:
+                arm = -math.copysign(1.0, snap.offset_m) * nearside(snap.heading_deg)
+                unlit.append(Unstood(lamp.kind, lamp.x, lamp.z, floor, arm))
             continue
         ribbon = host_ribbons.get(snap.edge)
         if ribbon is None:
@@ -625,6 +639,8 @@ def build_region(
         )
         if registered is None:
             report.over_shift += 1
+            arm = -ribbon.kerb_target(snap, spec.outset_m)[0] * nearside(snap.heading_deg)
+            unlit.append(Unstood(lamp.kind, lamp.x, lamp.z, snap.y, arm))
             continue
         placed, side = registered
 
@@ -649,8 +665,11 @@ def build_region(
         # one edit from making it reachable — what is corrected here is the claim.
         settled = hosts.nearest(float(placed[0]), float(placed[1]))
         settled_ribbon = host_ribbons.get(settled.edge)
+        arm = -side * nearside(snap.heading_deg)
+        undrawn = Unstood(lamp.kind, float(placed[0]), float(placed[1]), snap.y, arm)
         if settled_ribbon is not None and settled_ribbon.past_kerb_m(settled) < 0.0:
             report.in_carriageway += 1
+            unlit.append(undrawn)
             continue
         # 🔴 **And the asphalt itself, because a ribbon's kerb is not the road's
         # in a junction.** The test above asks the nearest edge's kerb stations,
@@ -665,6 +684,7 @@ def build_region(
         ):
             report.in_carriageway += 1
             report.in_carriageway_area += 1
+            unlit.append(undrawn)
             continue
 
         # 🔴 **No column through a deck or a roof.** A face the bundle draws over
@@ -682,6 +702,7 @@ def build_region(
             height_m = float(inside.min()) - snap.y - spec.soffit_gap_m
             if height_m < spec.min_column_height_m:
                 report.under_structure += 1
+                unlit.append(replace(undrawn, height_m=height_m))
                 continue
 
         # ⚠️ **`settled_ribbon` where it exists, the host ribbon otherwise.** The
@@ -708,7 +729,7 @@ def build_region(
                 # centreline (`-0.0 >= 0.0` is true and `-0.0 > 0.0` is false), so
                 # the column would be placed on the nearside and reach away from
                 # the road. `signs.py` records the same trap on a facing.
-                arm=-side * nearside(snap.heading_deg),
+                arm=arm,
                 arm_reach_m=spec.arm_reach_m,
                 kerb_offset_m=graded_offset_m,
                 half_width_m=graded_half_m,
@@ -737,17 +758,9 @@ def build_region(
                 f"{post.kind} reaches {post.arm_reach_m} m at ({post.x:.1f}, {post.z:.1f}) "
                 f"and {reach_by_kind[post.kind]} m in the library"
             )
-        short = 0.0 < post.height_m < spec.column_height_m
-        stands.append(
-            placement(
-                post.kind,
-                (post.x, post.y, post.z),
-                bearing_deg(post.arm),
-                scale=(1.0, post.height_m / spec.column_height_m, 1.0) if short else None,
-            )
-        )
+        stands.append(column_stand(post, spec.column_height_m))
         report.drawn += 1
-        if short:
+        if "scale" in stands[-1]:
             report.shortened += 1
         if post.on_deck:
             report.on_deck += 1
@@ -764,6 +777,8 @@ def build_region(
     report.spacing_drawn_m = _spacing_m([(post.x, post.z) for post in kept])
     report.gaps_over_report_m = sum(1 for gap in report.spacing_drawn_m if gap > spec.gap_report_m)
     report.refused_by_kind = dict(sorted(report.refused_by_kind.items()))
+    pools, report.pools_merged = pool_stands(unlit, kept, structure, spec)
+    report.pools_without_column = len(pools)
 
     # A library mesh is named after the kind it draws — `LPO` — so a city
     # declaring two kinds ships two meshes and an artist replacing one replaces one.
@@ -784,7 +799,14 @@ def build_region(
             int(np.count_nonzero(mesh.colours[:, 3] == LANTERN_LIT_ALPHA)) for mesh in meshes
         )
         library.require_every_stand(report.drawn, f"{report.drawn} columns")
-        report.bytes = library.write(out_dir, LAMPS_NAME, LAMPS_PLACEMENTS_NAME, city.id, region_id)
+        report.bytes = library.write(
+            out_dir,
+            LAMPS_NAME,
+            LAMPS_PLACEMENTS_NAME,
+            city.id,
+            region_id,
+            extra={POOLS_KEY: pools},
+        )
 
     _write_manifest(out_dir, city, region_id, report)
     return report
@@ -1032,6 +1054,9 @@ def _write_manifest(out_dir: Path, city: Config, region_id: str, report: LampRep
         # Of `drawn`: stood shorter than the library's, under a deck or a roof.
         "shortened": report.shortened,
         "merged": report.merged,
+        "pools_without_column": report.pools_without_column,
+        "pools_off_ground": report.pools_off_ground,
+        "pools_merged": report.pools_merged,
         # Of `drawn`: stood on the deck whose drawn ribbon they were surveyed in.
         "on_deck": report.on_deck,
         # ⚠️ `Q78`'s branch: columns that kept the point LandsD surveyed because

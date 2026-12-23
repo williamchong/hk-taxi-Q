@@ -154,9 +154,30 @@ func _check(scene_root: Node3D) -> PackedStringArray:
 			library
 		)
 	)
+	problems.append_array(_check_columnless_pools(library))
 	problems.append_array(_check_has_no_collision(scene_root))
 	problems.append_array(VerifyLayer.check_posts(GeneratedLayer.LAMPS, library))
 	problems.append_array(VerifyLayer.check_breakaway(GeneratedLayer.LAMPS, 1))
+	return problems
+
+
+## The refused columns' pools (`LampPools.POOLS_KEY`): each must stand off a
+## library mesh, or `city_layer.gd` has no lantern to hang it from and the
+## street it was kept for is dark. A bundle from before the key carries none.
+func _check_columnless_pools(library: Dictionary[String, Mesh]) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var document: Dictionary = GeneratedPlacements.load_placements(
+		GeneratedLayer.placements_path(GeneratedLayer.LAMPS),
+		GeneratedLayer.noun(GeneratedLayer.LAMPS)
+	)
+	var pools: Array = document.get(LampPools.POOLS_KEY, []) as Array
+	var joined: Dictionary = GeneratedPlacements.group(document, library, LampPools.POOLS_KEY)
+	if int(joined["no_mesh"]) > 0:
+		problems.append("%d pools name a mesh the library does not carry" % joined["no_mesh"])
+	if int(joined["no_transform"]) > 0:
+		problems.append("%d pools carry no usable transform" % joined["no_transform"])
+	if problems.is_empty():
+		print("  ok: %d pools of light stand with no column" % pools.size())
 	return problems
 
 

@@ -14,6 +14,11 @@ const MATERIAL_PATH: String = "res://tuning/lamp_pools.tres"
 ## 255 everywhere else (`etl/pipeline/lamps.py::LANTERN_LIT_ALPHA`).
 const LIT_BELOW_ALPHA: float = 0.5
 
+## The placements document's key for the columns the ETL refused and still
+## lights: their stands, in `placements`' shape, drawn as a pool alone
+## (`etl/pipeline/lamppools.py::POOLS_KEY`, `Q344`).
+const POOLS_KEY: String = "pools"
+
 ## Flat sides to a pool's cylinder.
 const SIDES: int = 12
 

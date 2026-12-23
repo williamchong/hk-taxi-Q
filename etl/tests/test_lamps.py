@@ -24,6 +24,8 @@ import yaml
 
 from pipeline.arrows import Ribbon
 from pipeline.config import _LAMP_MEASURES, load_config
+from pipeline.lamppools import Unstood, open_ground
+from pipeline.lamppools import stands as pool_stands
 from pipeline.lamps import (
     LAMPS_MATERIAL,
     LANTERN_LIT_ALPHA,
@@ -41,6 +43,7 @@ from pipeline.placements import PLACEMENT_DP, placement, stood_positions
 from pipeline.polyline import bearing_deg
 from pipeline.railings import facing_away
 from pipeline.signs import disc
+from pipeline.trees import Faces
 from tests.helpers import CITY_YAML
 
 # The shipped block's shape with the region's own values, so a test that pins a
@@ -413,6 +416,68 @@ class TestTheColumnStandsOnTheDeck:
         # otherwise get wrong by 13%, and because nothing published constrains it
         # either way (the dimension is authored).
         assert low[0] == pytest.approx(-spec.column_radius_m * math.cos(math.pi / 6), abs=1e-6)
+
+
+def unstood(
+    x: float = 0.0, z: float = 0.0, height_m: float | None = None, kind: str = "LPO"
+) -> Unstood:
+    """A refused column's stand, the full height by default."""
+    return Unstood(kind, x, z, 2.0, np.array([1.0, 0.0]), height_m)
+
+
+class TestARefusedColumnStillLightsItsStreet:
+    """The pool of light is kept where the column is refused (`Q344`)."""
+
+    COLUMN = (placed(0.0, 0.0),)
+    NOTHING = Faces(np.zeros((0, 3, 3)))
+
+    def test_a_refused_column_is_a_pool_where_it_would_have_stood(self, spec):
+        pools, merged = pool_stands([unstood(30.0, 4.0)], list(self.COLUMN), self.NOTHING, spec)
+
+        assert [pool["transform"]["pos"] for pool in pools] == [[30.0, 2.0, 4.0]]
+        assert pools[0]["mesh"] == "LPO"
+        assert pools[0]["transform"]["rot_y_deg"] == pytest.approx(
+            bearing_deg(np.array([1.0, 0.0]))
+        )
+        assert "scale" not in pools[0]
+        assert merged == 0
+
+    def test_one_under_a_soffit_hangs_at_the_height_that_fits(self, spec):
+        pools, _ = pool_stands([unstood(30.0, 0.0, 3.0)], list(self.COLUMN), self.NOTHING, spec)
+
+        assert pools[0]["scale"] == pytest.approx([1.0, 1.0 / 3.0, 1.0], abs=1e-4)
+
+    def test_one_beside_a_standing_column_adds_no_second_light(self, spec):
+        assert pool_stands([unstood(0.4, 0.0)], list(self.COLUMN), self.NOTHING, spec) == ([], 1)
+
+    def test_two_on_one_point_are_one_pool(self, spec):
+        twice = [unstood(30.0, 0.0), unstood(30.1, 0.0)]
+        pools, merged = pool_stands(twice, list(self.COLUMN), self.NOTHING, spec)
+
+        assert (len(pools), merged) == (1, 1)
+
+    def test_a_kind_no_column_was_drawn_in_throws_none(self, spec):
+        # The game hangs the pool off the library mesh's lantern.
+        other = [unstood(30.0, 0.0, kind="XXX")]
+        assert pool_stands(other, list(self.COLUMN), self.NOTHING, spec) == ([], 0)
+
+    def test_one_under_a_deck_it_never_met_is_hung_under_it(self, spec):
+        # An `over_shift` or `in_carriageway` refusal leaves before the stage's
+        # own soffit test: full height, its pool would light the deck's top.
+        deck = Faces(np.array([[[20.0, 8.0, -9.0], [40.0, 8.0, -9.0], [30.0, 8.0, 9.0]]]))
+        pools, _ = pool_stands([unstood(30.0, 0.0)], list(self.COLUMN), deck, spec)
+
+        fits = (8.0 - 2.0 - spec.soffit_gap_m) / spec.column_height_m
+        assert pools[0]["scale"] == pytest.approx([1.0, fits, 1.0], abs=1e-4)
+
+    def test_a_far_lamp_is_lit_only_on_open_ground(self):
+        def tile(y: float) -> np.ndarray:
+            return np.array([[[-9.0, y, -9.0], [9.0, y, -9.0], [0.0, y, 9.0]]])
+
+        nothing = Faces(np.zeros((0, 3, 3)))
+        assert open_ground(Faces(tile(4.0)), nothing, 0.0, 0.0) == pytest.approx(4.0)
+        assert open_ground(Faces(tile(4.0)), Faces(tile(12.0)), 0.0, 0.0) is None
+        assert open_ground(nothing, nothing, 0.0, 0.0) is None
 
 
 class TestTheMergeFoldsOnlyWhatTheMoveBroughtTogether:
