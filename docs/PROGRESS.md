@@ -50,7 +50,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   2026-12-20); 60 fps on the device floor is still owed.
 - Not started: `P3-1b` (with the new regions), `P4-5`, `P5-8`, `P5-14`.
 - Known gaps: signal heads at 16 of Wan Chai's 72 staged junctions and 7 of Causeway Bay's 21 do
-  not show every stage (`P3-3e`); a new driver cut (below).
+  not show every stage (`P3-3e`): 12 for want of a published post, 11 for a post refused, most
+  on a stub inside the junction (`Q343`); a new driver cut (below).
 
 **Driver artefact.** Host: <https://williamchong.itch.io/hong-kong-taxi-q>. The last named cut is
 `r5` (`build/hk-taxi-q-p39a-r5-itch.zip`); it predates `P3-26` onward. Rules for any cut
@@ -283,6 +284,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   Library): 539 of 549 buildings carry a measured colour, was 47. Open: the user's look at the
   library, an ochre tower over an orange podium at strength 3.0; `ring_weights.py`'s warm bin
   re-derives 0.45 / 0.21 / 0.34 against the shipped 0.46 / 0.18 / 0.36, not moved.
+- `Q343` The signal heads' 23 short junctions, traced (2026-12-24). Open: the user's call on a
+  post that stands on a stub (30 posts at 7 junctions), and on the 12 the survey leaves short.
 - `Q31` The value range has an empty middle; needs a sky-visibility bake. `Q39` (`wall_sky_tint`
   uniform) is free once that exists.
 - `Q35` Per-building material draw gives a salt-and-pepper skyline. Candidates: spatial hash,
