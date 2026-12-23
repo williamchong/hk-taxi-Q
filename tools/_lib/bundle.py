@@ -36,6 +36,29 @@ GENERATED_DIR = GAME_DIR / "assets" / "generated"
 GENERATED_RES_ROOT = "res://assets/generated/"
 
 
+# What a grader exits with when it could not measure at all. A grader that
+# gates and fails exits 1, and that is its answer; a bare `SystemExit(message)`
+# is a 1 as well, so `battery.py` counted a grader that refused a stale bundle
+# as one that ran.
+REFUSED = 3
+
+
+class Refusal(SystemExit):
+    """The bundle cannot be opened: the reason on stderr, and exit `REFUSED`.
+
+    Raised by `load_bundle` alone. It prints as it is made, so it is not for a
+    refusal a caller catches (`ground_clearance.py` catches `structure_faces`').
+    """
+
+    def __init__(self, message: str) -> None:
+        print(message, file=sys.stderr)
+        super().__init__(REFUSED)
+        self.message = message
+
+    def __str__(self) -> str:
+        return self.message
+
+
 def synced_region_dir() -> Path:
     """The frame region's synced bundle — the first `regions.json` lists — or the
     bare generated root where no list was written, which is a tree synced before
@@ -238,7 +261,7 @@ def load_bundle(generated: Path, lod: int) -> tuple[dict[str, Any], list[Path]]:
     try:
         manifest = json.loads((generated / "city.json").read_text())
     except FileNotFoundError:
-        raise SystemExit(
+        raise Refusal(
             f"no city.json under {generated}. Build the region first:\n"
             f"  cd etl && python -m pipeline --region <region>"
         ) from None
@@ -248,14 +271,14 @@ def load_bundle(generated: Path, lod: int) -> tuple[dict[str, Any], list[Path]]:
     # `overhang.py` and `ground_clearance.py` import this loader.
     version = manifest.get("schema_version")
     if version != CITY_SCHEMA:
-        raise SystemExit(
+        raise Refusal(
             f"{generated / 'city.json'} declares schema_version {version}, these tools "
             f"grade {CITY_SCHEMA}. Rebuild the region first."
         )
 
     tiers = min(len(tile["lods"]) for tile in manifest["tiles"])
     if not 0 <= lod < tiers:
-        raise SystemExit(f"--lod {lod}: this bundle ships tiers 0 to {tiers - 1}")
+        raise Refusal(f"--lod {lod}: this bundle ships tiers 0 to {tiers - 1}")
     return manifest, [generated / tile["lods"][lod] for tile in manifest["tiles"]]
 
 

@@ -29,9 +29,8 @@
 # Exists for the same reason tools/check.sh does: Godot exits 0 when a script
 # fails to parse, so quit(1) in the driver never runs and a broken driver
 # reports success. The exit code below comes from reading the output, not from
-# trusting the engine. tools/check.sh is the source of truth for that pattern
-# and for the FATAL list — if a new exits-zero failure string turns up there,
-# it belongs here too.
+# trusting the engine: tools/godot_run.sh judges it, and limits the run's time
+# (GODOT_TIMEOUT, an hour here; 0 for none).
 #
 # Override GODOT= if yours is not on PATH. Needs a real window — a --headless
 # run has no rasteriser, and the driver refuses to screenshot without one.
@@ -119,7 +118,10 @@ case " $* " in
 *) set -- "$@" --day-cycle=off ;;
 esac
 
-FATAL='Parse Error|SCRIPT ERROR|Failed to load script|Failed to compile'
+# shellcheck source=tools/godot_run.sh
+source "$ROOT/tools/godot_run.sh"
+# A drive is as long as its --seconds, and a hands-on one as long as the hands.
+GODOT_TIMEOUT="${GODOT_TIMEOUT:-3600}"
 
 # `--window=WxH` is the engine's, not the driver's: the window's size from boot,
 # before any layout resolves — a handset's aspect at a desk, with `--safe-area=`
@@ -142,34 +144,5 @@ set -- "${DRIVER_ARGS[@]}"
 LOG="$(mktemp -t hk-taxi-drive)"
 trap 'rm -f "$LOG"' EXIT
 
-"$GODOT" ${ENGINE[@]+"${ENGINE[@]}"} --path "$ROOT/game" --script "$DRIVER" -- "$@" 2>&1 | tee "$LOG"
-status=${PIPESTATUS[0]}
-
-if grep -qE "$FATAL" "$LOG"; then
-	echo >&2
-	echo "FAILED — a script error, and Godot still exited 0." >&2
-	# Same hint tools/skidpad.sh carries, for the same reason: this is a --script
-	# run, so Godot instantiates the autoloads, and they name class_name globals
-	# that resolve only out of the gitignored game/.godot/. On a clone nobody has
-	# imported, that is a wall of parse errors naming scripts a drive never
-	# touches (Q119). Named rather than pre-checked — it only refines a message on
-	# a run that is already failing, so it can never wave one through. The wording
-	# hedges because a missing cache cannot tell a fresh clone from an interrupted
-	# import, and the remedy is the same either way.
-	if [[ ! -f "$ROOT/game/.godot/global_script_class_cache.cfg" ]]; then
-		echo "         No class_name cache here, so this clone looks unimported or" >&2
-		echo "         half-imported and the autoloads cannot parse. Run tools/check.sh," >&2
-		echo "         or godot --headless --path \"$ROOT/game\" --import." >&2
-	fi
-	exit 1
-fi
-if ((status != 0)); then
-	echo >&2
-	echo "FAILED — driver exited $status." >&2
-	exit "$status"
-fi
-if ! grep -q 'DRIVER OK' "$LOG"; then
-	echo >&2
-	echo "FAILED — the driver never reported DRIVER OK; it died before finishing." >&2
-	exit 1
-fi
+godot_timed "$LOG" "$GODOT" ${ENGINE[@]+"${ENGINE[@]}"} --path "$ROOT/game" --script "$DRIVER" -- "$@"
+godot_judge "$ROOT" "$LOG" "$godot_status" "the driver" "DRIVER OK"

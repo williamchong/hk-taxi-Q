@@ -349,6 +349,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q342`](decisions/Q342.md) — The survey tables' fingerprints are committed, since the tables cannot be
 - [`Q343`](decisions/Q343.md) — Why 23 signalled junctions miss a stage's head: 12 for want of a published post, 11 for a refusal
 - [`Q344`](decisions/Q344.md) — A refused lamp column still lights its street
+- [`Q345`](decisions/Q345.md) — A name nobody imports is not kept: the splits' re-exports, forwarders and copies cut
 
 ## Tasks
 

@@ -129,8 +129,7 @@
 # script fails to parse, so quit(1) never runs and a broken tool reports success.
 # The ablation's own `_printed_rows` guard cannot cover that case — on a parse
 # error _finish never runs at all. The exit code below comes from reading the
-# output. tools/check.sh is the source of truth for the FATAL list; if a new
-# exits-zero failure string turns up there, it belongs here too.
+# output, by tools/godot_run.sh, which also limits the run's time.
 #
 # Headless on purpose: nothing is captured, and the dummy rasteriser is faster
 # and works over SSH. Override GODOT= if yours is not on PATH.
@@ -149,7 +148,7 @@
 # Needs an imported project: like every --script run, this one loads the
 # autoloads, and they name class_name globals that resolve only out of the
 # gitignored game/.godot/. On a fresh clone run tools/check.sh first. The failure
-# is loud rather than silent — the FATAL grep below catches it — and it names
+# is loud rather than silent — godot_run.sh's grep catches it — and it names
 # itself.
 
 set -uo pipefail
@@ -163,49 +162,17 @@ if ! command -v "$GODOT" >/dev/null 2>&1; then
 	exit 1
 fi
 
-FATAL='Parse Error|SCRIPT ERROR|Failed to load script|Failed to compile'
+# shellcheck source=tools/godot_run.sh
+source "$ROOT/tools/godot_run.sh"
 
 LOG="$(mktemp -t hk-taxi-skidpad)"
 trap 'rm -f "$LOG"' EXIT
 
 # ⚠️ The car's own scripts spray SCRIPT ERROR under --script — vehicle_lamps.gd
 # resolves its controller by class, which is exactly the lookup that cannot work
-# here — so the FATAL grep would fire on every healthy run. Filtered to lines the
+# here — so the fatal grep would fire on every healthy run. Filtered to lines the
 # ablation itself is responsible for: anything naming the tool, and the
 # parse/compile failures, which name a file either way. (wheel_visual.gd was the
 # other one until Q50 deleted it: a VehicleWheel3D moves its own mesh.)
-"$GODOT" --headless --fixed-fps 60 --path "$ROOT/game" --script "$TOOL" -- "$@" 2>&1 | tee "$LOG"
-status=${PIPESTATUS[0]}
-
-if grep -E "$FATAL" "$LOG" | grep -qv 'vehicle_lamps.gd'; then
-	echo >&2
-	echo "FAILED — a script error, and Godot still exited 0." >&2
-	# ⚠️ A clone that has never been imported fails here, and without this hint it
-	# fails as a wall of parse errors naming scripts this tool never touches. A
-	# class_name resolves out of .godot/global_script_class_cache.cfg, which only
-	# the import scan writes, and the autoloads Godot instantiates around any
-	# --script run name four globals between them — the defect tools/check.sh hit
-	# at Q119. Named rather than pre-checked: this only refines the message on a
-	# run that is already failing, so it can never wave one through.
-	#
-	# ⚠️ The wording hedges on purpose. A missing cache file cannot tell a fresh
-	# clone from an import that was interrupted, or from a Godot that names the
-	# file something else — and the remedy is the same either way, so the hint
-	# points at it without claiming to know which.
-	if [[ ! -f "$ROOT/game/.godot/global_script_class_cache.cfg" ]]; then
-		echo "         No class_name cache here, so this clone looks unimported or" >&2
-		echo "         half-imported and the autoloads cannot parse. Run tools/check.sh," >&2
-		echo "         or godot --headless --path \"$ROOT/game\" --import." >&2
-	fi
-	exit 1
-fi
-if ((status != 0)); then
-	echo >&2
-	echo "FAILED — the ablation exited $status." >&2
-	exit "$status"
-fi
-if ! grep -q 'ABLATION OK' "$LOG"; then
-	echo >&2
-	echo "FAILED — no ABLATION OK; it died before finishing." >&2
-	exit 1
-fi
+godot_timed "$LOG" "$GODOT" --headless --fixed-fps 60 --path "$ROOT/game" --script "$TOOL" -- "$@"
+godot_judge "$ROOT" "$LOG" "$godot_status" "the ablation" "ABLATION OK" 'vehicle_lamps.gd'

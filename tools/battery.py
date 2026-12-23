@@ -689,7 +689,8 @@ def run_item(item: Item, side: Side, region: str, sources_root: Path, python: st
     # by tool, so both are kept — stdout first, because that is the table.
     text = done.stdout + done.stderr
     # A grader exits 1 when it gates and the bundle fails; that is its answer.
-    # What means "did not run" is a crash, argparse's 2, and a signal's negative.
+    # What means "did not run" is a crash, argparse's 2, a signal's negative, and
+    # the 3 of a bundle the shared loader refused (`_lib.bundle.Refusal`).
     crashed = done.returncode not in (0, 1) or "Traceback (most recent call last)" in done.stderr
     return Outcome(text + f"\n[exit {done.returncode}]\n", ran=not crashed, code=done.returncode)
 

@@ -114,6 +114,21 @@ class TestWhatCountsAsRan:
         tool = _script(tmp_path, "raise RuntimeError('no bundle')")
         assert not run_item(tool, _side(tmp_path), "r", tmp_path, sys.executable).ran
 
+    def test_a_refused_bundle_did_not_run(self, tmp_path: Path) -> None:
+        """A grader handed a bundle of another schema, or none, measured nothing.
+        The refusal was a bare `SystemExit(message)`, which is exit 1 and read
+        as a grader that gated and failed."""
+        body = (
+            "import sys\n"
+            f"sys.path.insert(0, {str(TOOLS)!r})\n"
+            "from pathlib import Path\n"
+            "from _lib.bundle import load_bundle\n"
+            "load_bundle(Path(sys.argv[0]).parent / 'no_bundle', 0)\n"
+        )
+        outcome = run_item(_script(tmp_path, body), _side(tmp_path), "r", tmp_path, sys.executable)
+        assert not outcome.ran and outcome.code == 3
+        assert "no city.json" in outcome.text
+
     def test_a_refused_flag_did_not_run(self, tmp_path: Path) -> None:
         tool = _script(tmp_path, "import argparse; argparse.ArgumentParser().parse_args()")
         assert not run_item(tool, _side(tmp_path), "r", tmp_path, sys.executable).ran

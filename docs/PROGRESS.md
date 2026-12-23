@@ -331,6 +331,10 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   and Play internal 29961312 from `d23ea568`. CI's pin and `config/features` followed on
   2026-12-20, and the records and the plan were read against 4.8's notes: nothing reverses.
   Owed: a handset drive of the 4.8 build and its frame rate.
+- `Q345` the splits' unread names cut and their copies made one (2026-12-24): dead re-exports,
+  forwarders and 26 manifest getters gone, seven shared homes for copied code, the driver's
+  record out of `Settings`, and 18 behaviour numbers moved to their `.tres` at the same values.
+  Every output byte-identical; the traffic's tick within 1 %.
 - `Q319` the docs and the largest files cut to what one reader can hold (2026-12-20): the
   decisions log is a record a file, `CLAUDE.md` 24k → 13.5k characters, the city config a block a
   file, eight more Python files and five verify tools split by verbatim moves, every output
