@@ -115,6 +115,10 @@ const PATH: String = "res://tuning/menu.tres"
 ## besides the pause and every fare's start and end: what a kill with no
 ## notice can lose.
 @export var autosave_s: float
+## Game seconds between a run in play's `run_frames` (`Q339`,
+## `Main._track_run_frames`), besides the one as the app leaves the screen; 0
+## sends that one alone.
+@export var frames_report_s: float
 
 @export_group("Boot cover")
 ## The cover over the menu's first seconds (`ShaderWarmup`): how many frames it

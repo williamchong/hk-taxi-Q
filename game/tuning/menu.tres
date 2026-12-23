@@ -111,6 +111,7 @@ card_pad_px = 64
 card_feather_px = 64
 pause_fps = 30
 autosave_s = 30.0
+frames_report_s = 60.0
 cover_wait_frames = 600
 cover_settle_frames = 30
 cover_warm_frames = 2

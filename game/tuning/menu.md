@@ -110,6 +110,11 @@ brush is thin (`button_size_zh`, `heading_size_zh`), the 黑體 dense (`body_siz
   foreground app. Half a minute of driving is the most the player can lose; one save is a small
   `ConfigFile` write (`RunSave`), so a shorter step costs little but buys nothing a player feels.
   0 is refused as a zero dial.
+- `frames_report_s` 60 (`Q339`): game seconds between a run in play's `run_frames`. The app
+  leaving the screen sends one too, but an event sent then reached PostHog within a minute 11
+  times in 20 on Android and 300 in 641 on iOS, where a fare's, sent mid-run, did 13 in 13 and
+  706 in 735. A minute is a first guess: a 13-minute drive sends 13 small events, each the whole
+  run's rate so far, so only the last of a `run_id` is read. 0 sends at the leaving alone.
 
 ## The boot cover
 

@@ -250,6 +250,7 @@ Phase 4–6
   the App Store label has the row and Play's Data Safety form already had it (2026-12-20).
   `Q339` adds `run_frames` as the app leaves the screen and the window, 3D scale and refresh rate
   to `run_started`; the second is seen from two handsets (2026-12-24), owed: `run_frames` seen.
+  It is sent every 60 s of a run too, an event at the leaving arriving late half the time.
   `Q278` adds `run_id`, run and fare lengths, options, `menu_ready` and `$app_build`; owed: those
   properties seen in PostHog from a played run and a stamped build.
 

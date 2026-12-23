@@ -21,6 +21,7 @@ const SettingsScript = preload("res://scripts/core/settings.gd")
 const RunSaveScript = preload("res://scripts/core/run_save.gd")
 const AnalyticsScript = preload("res://scripts/core/analytics.gd")
 const StartMenuScript = preload("res://scripts/ui/start_menu.gd")
+const MenuProfileScript = preload("res://scripts/ui/menu_profile.gd")
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const SETTINGS_PATH: String = "user://verify_boot_settings.cfg"
 const RUN_PATH: String = "user://verify_boot_run.cfg"
@@ -82,6 +83,20 @@ func _run() -> void:
 	_expect(not bool(car.get("parked")), "play", "the car is handed over, out of the showroom")
 	var hud := main.get("hud") as CanvasLayer
 	_expect(hud != null and hud.visible, "play", "the HUD shows")
+	# `run_frames` on a timer (`Q339`): what this run sends is nothing, so the
+	# timer running at the table's step and wired to the send is what is held.
+	var report := main.get_node_or_null(^"FramesReport") as Timer
+	var step: float = float(load(MenuProfileScript.PATH).get("frames_report_s"))
+	_expect(
+		(
+			report != null
+			and not report.is_stopped()
+			and is_equal_approx(report.wait_time, step)
+			and report.timeout.is_connected(Callable(main, "_track_run_frames"))
+		),
+		"play",
+		"the run_frames timer runs every %.0f s and calls the send" % step
+	)
 	await _drive(car)
 	main.queue_free()
 	await process_frame

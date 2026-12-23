@@ -69,6 +69,9 @@ var _pauses: int = 0
 var _resets: int = 0
 ## The run in play's frame rate, for `run_ended` (`Q326`) and `run_frames`.
 var _frames: FrameTally = null
+## Sends `run_frames` every `MenuProfile.frames_report_s` of game time; a
+## child, held under the pause as `_autosave` is.
+var _frames_report: Timer = null
 ## `Time.get_ticks_msec` as the boot's cover went up, for `menu_ready`.
 var _cover_from_ms: int = 0
 
@@ -133,7 +136,11 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			pause(false)
 			if what == NOTIFICATION_APPLICATION_PAUSED:
+				# The client flushes once a backgrounding, which may have been
+				# at the focus lost before this: without a second the event
+				# could wait on disk for the next open.
 				_track_run_frames()
+				Analytics.flush()
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			_save_run()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -277,12 +284,25 @@ func _track_run_ended(report: StartMenu.Report, mode: DayClock.Mode, finished: b
 	Analytics.track("run_ended", properties)
 
 
+## Count a run's frames from nothing, and its `run_frames` from now: the timer
+## has run under the menu, and a first one a few seconds into the drive would
+## fall under `FrameTally.MIN_FRAMES` and be lost.
+func _begin_frames() -> void:
+	_frames.begin()
+	if _frames_report != null:
+		_frames_report.start()
+
+
 ## The run's frame rate so far, as the app leaves the screen (`Q339`): a run
 ## left there and never ended sends no `run_ended`, and its frame rate went
 ## with it. Counted since the run was begun or continued, so the last one of a
 ## `run_id` is the one to read. Never `run_ended` itself: a run with no end is
 ## the abandonment (`Q278`). Sent again by a second leaving under one pause,
 ## the same numbers.
+##
+## And on `_frames_report`'s timer while the run is in play: an event sent as
+## the app leaves reaches the server within a minute about half the time, one
+## sent mid-run nearly always.
 func _track_run_frames() -> void:
 	if _frames == null or not _frames.counting():
 		return
@@ -291,7 +311,6 @@ func _track_run_frames() -> void:
 		return
 	properties["run_id"] = _run_id
 	Analytics.track("run_frames", properties)
-	Analytics.flush()
 
 
 ## A fare's end as an event (`Q256`): delivered or walked, its kind, and what it
@@ -435,7 +454,7 @@ func _on_started(mode: DayClock.Mode) -> void:
 	level.play(mode)
 	if is_instance_valid(hud):
 		hud.visible = true
-	_frames.begin()
+	_begin_frames()
 	Analytics.track("run_started", _run_properties(mode, false))
 
 
@@ -449,7 +468,7 @@ func _on_continued(run: RunSave) -> void:
 	level.continue_run(run)
 	if is_instance_valid(hud):
 		hud.visible = true
-	_frames.begin()
+	_begin_frames()
 	Analytics.track("run_started", _run_properties(run.mode, true))
 
 
@@ -529,7 +548,8 @@ func _save_run() -> void:
 
 
 ## The saves a run in play takes besides the pause's: a fare's start and end,
-## and the timer. A table with no step saves at those alone, and says so.
+## and the timer. A table with no step saves at those alone, and says so. And
+## the timer its `run_frames` go out on (`Q339`).
 func _follow_run() -> void:
 	if not _records_run():
 		return
@@ -539,6 +559,14 @@ func _follow_run() -> void:
 	level.fares.delivered.connect(_track_fare.bind(true))
 	level.fares.bailed.connect(_track_fare.bind(false))
 	var profile: MenuProfile = load(MenuProfile.PATH) as MenuProfile
+	if profile != null and profile.frames_report_s > 0.0:
+		_frames_report = Timer.new()
+		_frames_report.name = "FramesReport"
+		_frames_report.wait_time = profile.frames_report_s
+		_frames_report.process_callback = Timer.TIMER_PROCESS_PHYSICS
+		_frames_report.timeout.connect(_track_run_frames)
+		add_child(_frames_report)
+		_frames_report.start()
 	if profile == null or profile.autosave_s <= 0.0:
 		push_warning(
 			(
