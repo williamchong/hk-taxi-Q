@@ -202,6 +202,24 @@ class TestHeadsBlock:
         assert spec.heads.is_head("P01")
         assert not spec.heads.is_head("PBUTT")
 
+    def test_a_post_is_for_vehicles_unless_every_code_is_pedestrian(self) -> None:
+        spec = _signals(self._block(pedestrian_codes=["P24", "P21"]), "x")
+        assert spec is not None
+        assert spec.heads is not None
+        assert spec.heads.for_vehicles(("P01",))
+        assert spec.heads.for_vehicles(("P01", "P24"))
+        assert not spec.heads.for_vehicles(("P21", "P24"))
+
+    def test_no_pedestrian_codes_leaves_every_post_for_vehicles(self) -> None:
+        spec = _signals(self._block(), "x")
+        assert spec is not None
+        assert spec.heads is not None
+        assert spec.heads.for_vehicles(("P24",))
+
+    def test_a_pedestrian_code_the_gate_refuses_is_dead_config(self) -> None:
+        with pytest.raises(ValueError):
+            _signals(self._block(pedestrian_codes=["PBUTT"]), "x")
+
     def test_a_lower_case_prefix_is_refused(self) -> None:
         # It would load clean and admit nothing.
         with pytest.raises(ValueError):
@@ -631,6 +649,7 @@ class TestBindHeads:
             layer=SourceLayer("L", {"code": "C", "level": "E"}),
             head_prefixes=("P", "S"),
             refuse_codes=(),
+            pedestrian_codes=("P24",),
             max_offset_m=25.0,
             assembly_merge_m=1.0,
             outset_m=0.45,
@@ -657,6 +676,17 @@ class TestBindHeads:
             report,
         )
         return bound, report
+
+    def test_a_post_of_pedestrian_codes_alone_is_refused(self) -> None:
+        # Where `P01` binds as a primary below.
+        bound, report = self._bind([Post(-10.0, -7.0, ("P24", "P24"))])
+        assert bound == []
+        assert report.bind_pedestrian == 1
+
+    def test_a_post_with_a_vehicle_code_beside_a_pedestrian_one_stands(self) -> None:
+        (head,), report = self._bind([Post(-10.0, -7.0, ("P01", "P24"))])
+        assert (head.edge, head.along, head.primary) == (20, True, True)
+        assert report.bind_pedestrian == 0
 
     def test_a_nearside_head_before_the_junction_is_its_approachs_primary(self) -> None:
         # Eastbound on 20: the nearside (left of travel) is -z.

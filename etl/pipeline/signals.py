@@ -163,6 +163,8 @@ class SignalReport:
     #     head_posts == bound_primary + bound_secondary + every bind_* refusal
     bound_primary: int = 0
     bound_secondary: int = 0
+    # A post of pedestrian codes alone (`signals.heads.pedestrian_codes`, `Q343`).
+    bind_pedestrian: int = 0
     bind_no_host: int = 0
     bind_no_ribbon: int = 0
     bind_over_shift: int = 0
@@ -708,6 +710,10 @@ def bind_heads(
       ONE stage. `light_at` reads only the stage, so the nearest-heading one
       stands for them.
 
+    A post of pedestrian codes alone faces a crossing and shows no vehicle
+    stage (`Q343`): refused first, whatever it stands on. It still witnessed
+    its junction (`host_heads`), which a signalled crossing is.
+
     Never a dark head (`Q77`): everything else is refused and counted. The
     head looks back along its approach, so a lamp and its facing cannot
     disagree. The post is registered to the kerb as the signs are (`Q60`,
@@ -723,6 +729,9 @@ def bind_heads(
     bound: list[Bound] = []
     shown: dict[int, set[int]] = defaultdict(set)
     for post in posts:
+        if not spec.for_vehicles(post.codes):
+            report.bind_pedestrian += 1
+            continue
         snap = segments.nearest(post.x, post.z)
         if snap.distance_m > spec.max_offset_m:
             report.bind_no_host += 1
@@ -1148,7 +1157,7 @@ def main(argv: list[str] | None = None) -> int:
         "(%d no host, %d at a dead end, %d hosted); junctions by stop line %d, heads %d, "
         "both %d; heads-only by posts %s; stops by source %s, moved back p50 %.1f max %.1f m; "
         "held clear of another stage's flow %d (p50 %.1f max %.1f m, %d unclearable); "
-        "bound %d primary + %d secondary (%d no host, %d no ribbon, %d over shift, "
+        "bound %d primary + %d secondary (%d pedestrian, %d no host, %d no ribbon, %d over shift, "
         "%d in a carriageway, %d on a stub, %d unstaged, %d no straight, %d ambiguous) %s, "
         "shift p90 %.2f max %.2f m, every stage shown at %d of %d",
         report.stop_lines,
@@ -1187,6 +1196,7 @@ def main(argv: list[str] | None = None) -> int:
         report.stops_unclearable,
         report.bound_primary,
         report.bound_secondary,
+        report.bind_pedestrian,
         report.bind_no_host,
         report.bind_no_ribbon,
         report.bind_over_shift,

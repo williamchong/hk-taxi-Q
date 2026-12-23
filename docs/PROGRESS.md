@@ -287,8 +287,11 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   Library): 539 of 549 buildings carry a measured colour, was 47. Open: the user's look at the
   library, an ochre tower over an orange podium at strength 3.0; `ring_weights.py`'s warm bin
   re-derives 0.45 / 0.21 / 0.34 against the shipped 0.46 / 0.18 / 0.36, not moved.
-- `Q343` The signal heads' 23 short junctions, traced (2026-12-24). Open: the user's call on a
-  post that stands on a stub (30 posts at 7 junctions), and on the 12 the survey leaves short.
+- `Q343` The signal heads' 23 short junctions, traced (2026-12-24); posts of pedestrian codes
+  alone no longer stand as vehicle heads (Wan Chai 368 to 310, Causeway Bay 64 to 59, no stage
+  lost). Open: the user's call on `ANGLE` for the posts the kerb's side refuses (61 of 72
+  junctions against 56, about one head in six on another stage's light), and on the 12 the
+  survey leaves short.
 - `Q31` The value range has an empty middle; needs a sky-visibility bake. `Q39` (`wall_sky_tint`
   uniform) is free once that exists.
 - `Q35` Per-building material draw gives a salt-and-pepper skyline. Candidates: spatial hash,

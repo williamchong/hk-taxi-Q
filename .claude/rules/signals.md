@@ -50,6 +50,10 @@ Paste the stage's `bound` clause for both regions and `verify_signals`' `heads:`
 - **The binding is the kerb's side, never `ANGLE` or the code** (`Q76`, `signs.facing_from_side`).
 - **Never a dark head**: an entry the plan does not hold at its junction and stage is refused and
   counted.
+- **A post of `pedestrian_codes` alone is refused, and still witnesses its junction** (`Q343`):
+  a code joins the list on the symbol layer's drawing or a facing-pair count, never on its
+  letter. `ANGLE` is a facing by code and was measured worse than the kerb's side as the
+  binding (44 of 72 against 56): do not swap them.
 - **The circuit is `UV.x`** (`Q226`: Compatibility read `COLOR_0` alpha as 0; a batch with custom
   data owes a white instance colour). A shader change owes a frame on BOTH renderers (`GODOT=` a
   wrapper adding `--rendering-method gl_compatibility`) and `grep -i "shader error"`.

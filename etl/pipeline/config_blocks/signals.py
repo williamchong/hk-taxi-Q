@@ -128,6 +128,10 @@ class SignalHeads(LayerSpec):
 
     head_prefixes: tuple[str, ...]
     refuse_codes: tuple[str, ...]
+    # Codes of a head that faces a crossing, not a road (`Q343`): the symbol
+    # layer draws them with sound arcs and their `ANGLE` points across the
+    # road at a partner. A post of these alone shows no vehicle stage.
+    pedestrian_codes: tuple[str, ...]
     # How far a head may stand from its nearest level-0 edge and still be hosted.
     max_offset_m: float
     # Two points closer than this are one post: 470 of Wan Chai's 913 sit within
@@ -145,6 +149,10 @@ class SignalHeads(LayerSpec):
 
     def is_head(self, code: str) -> bool:
         return is_signal_head(code, self.head_prefixes, self.refuse_codes)
+
+    def for_vehicles(self, codes: tuple[str, ...]) -> bool:
+        """Whether a post carrying `codes` holds a head a driver reads."""
+        return any(code not in self.pedestrian_codes for code in codes)
 
 
 def _heads(body: Any, where: str) -> SignalHeads | None:
@@ -169,10 +177,19 @@ def _heads(body: Any, where: str) -> SignalHeads | None:
     if dead:
         # The spelling already refuses it; listing it is dead config.
         raise ValueError(f"{where}:refuse_codes {dead} are already refused by head_prefixes")
+    pedestrian = body.get("pedestrian_codes") or []
+    if not isinstance(pedestrian, list):
+        raise ValueError(f"{where}:pedestrian_codes must be a list")
+    pedestrian = tuple(str(code) for code in pedestrian)
+    dead = [code for code in pedestrian if not is_signal_head(code, prefixes, refused)]
+    if dead:
+        # The gate never admits it, so no post can carry it.
+        raise ValueError(f"{where}:pedestrian_codes {dead} are not heads the gate admits")
     return SignalHeads(
         **_spec_header(body, where, _HEAD_ROLES),
         head_prefixes=prefixes,
         refuse_codes=refused,
+        pedestrian_codes=pedestrian,
         library=str(_require(body, "library", where)),
         drawing=_drawing(_require(body, "drawing", where), f"{where}:drawing"),
         **_measures(

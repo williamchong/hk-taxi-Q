@@ -150,6 +150,15 @@ signals:
     # within 2.57 m of a head are left out as a judgement.
     head_prefixes: [P, S]
     refuse_codes: []
+    # A head that faces a crossing, not a road (Q343). Nothing publishes the
+    # domain, so each is here on evidence: DTAD_TRAFFIC_LIGHT_LINE draws P21,
+    # P24 and P26 with sound arcs where P01 is a post and an arrowhead, and
+    # ANGLE + 90 is the bearing to the nearest same-code partner 4-30 m away
+    # for 63% of Wan Chai's P24 and 64% of Causeway Bay's P23 (P01: 1%, 0%).
+    # A post of these alone is refused; one that also carries a vehicle code
+    # stands. P25 is drawn the same way and surveyed as no point in either
+    # region, so it is not listed.
+    pedestrian_codes: [P21, P23, P24, P26]
     # P3-17's value: past it a head addresses no street the graph draws.
     max_offset_m: 25.0
     # 470 of 913 points sit within 0.05 m of another; at 1 m, 553 posts of 1-5
