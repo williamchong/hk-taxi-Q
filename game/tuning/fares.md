@@ -39,3 +39,6 @@ radius, bar or rate (all but `street_share`).
 - `street_share` 0.75 (the user's call): the share of draws taken from `fares.json`'s street spots
   rather than the published stands and PUDO points. No published figure splits stand from street.
   0 is the off switch (published points alone), the one key not refused at zero.
+- `near_radius_min_m` 12, `near_radius_max_m` 60, `near_parked_half_m` 6 (`Q345`): the disc the
+  parked roster is asked for bodies in each tick, moved unchanged out of `fare_system.gd`. Never
+  under a car length, never past the look at top speed, plus half a bus.

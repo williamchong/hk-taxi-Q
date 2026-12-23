@@ -25,3 +25,5 @@ a `brake_max_mps2` not over `brake_mps2`.
   `verify_trams` prints the joins.
 - `bell_voices = 3`, `bell_range_m = 110.0`, `bell_repeat_s = 4.0`: three rings at once is a busy
   street; four seconds is impatient without being an alarm.
+- `arrive_mps = 1.0`, `look_step_m = 1.5` (`Q345`): moved unchanged out of `tram_system.gd`. The
+  step is under a car's width, so nothing on the rails is stepped over.

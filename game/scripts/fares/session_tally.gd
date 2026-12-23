@@ -2,7 +2,7 @@ class_name SessionTally
 extends RefCounted
 ## A driver's ledger (`P3-76`, `Q169`): what a run did and what it banked, kept
 ## apart from the fare in flight. `FareSystem` writes one per run; the 成績表
-## reads it, and `Settings` sums it into the lifetime record, which is the same
+## reads it, and `DriverRecord` sums it into the lifetime record, which is the same
 ## shape.
 ##
 ## **An award is not money banked.** A walked fare forfeits its awards, the tip
@@ -35,7 +35,7 @@ const BONUSES: Array[Fare.Skill] = [
 ]
 const PENALTIES: Array[Fare.Skill] = [Fare.Skill.BUMP, Fare.Skill.CRASH]
 ## The fields that add up and the fields that are weighed, by name: the one list
-## `add`, `take_unsaved` and `Settings`' record walk. `verify_menu` fails a name
+## `add`, `take_unsaved` and `DriverRecord`'s walk. `verify_menu` fails a name
 ## here that is no field.
 const SUMS: PackedStringArray = [
 	"meter_hkd", "time_hkd", "floored_hkd", "forfeited_hkd", "deliveries", "bails"
@@ -183,7 +183,7 @@ func add(other: SessionTally) -> void:
 
 
 ## This run's books as plain values, for a saved run (`Q253`). An untried
-## `closest_pass_m` is left out, as `Settings` leaves it off the record.
+## `closest_pass_m` is left out, as `DriverRecord` leaves it off the record.
 func to_dict() -> Dictionary:
 	var saved: Dictionary = {
 		"counts": Array(counts),

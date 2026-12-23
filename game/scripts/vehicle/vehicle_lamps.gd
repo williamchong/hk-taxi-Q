@@ -66,16 +66,6 @@ enum Lighting {
 	DARK,
 }
 
-## Once a turn is counted, the lock has to fall to this fraction of
-## `steer_threshold` before it stops counting.
-##
-## ⚠️ **Without hysteresis the hold below can never complete near the
-## threshold.** A single frame at 0.349 restarts it, so a driver holding steady
-## lock right about the line — which analogue steering does constantly — resets
-## the timer for ever and the indicator that `steer_hold_s` exists to earn is the
-## one thing that never comes on.
-const TURN_RELEASE: float = 0.75
-
 ## The rig's dials — the indicators, the roof sign, the light probe and the
 ## thrown beams' side-lamp share. Assigned in `taxi.tscn`; the values and their
 ## reasons are `tuning/vehicle_lamps.md`'s. ⚠️ Read through `usable()` before
@@ -224,7 +214,7 @@ func _ready() -> void:
 ## (`sun_probe_m`, `cover_probe_m`). Loud on every call by design — a missing
 ## key is a build defect, not a state to remember quietly — and pure over
 ## `profile`, so `verify_vehicle.gd` can ask it of a car that never entered a
-## tree and again after swapping a zeroed table in. The nine keys whose export
+## tree and again after swapping a zeroed table in. The keys whose export
 ## floor is 0.0 are not in the table: a chosen zero there is legal, so a missing
 ## one cannot be told from it (`tuning/vehicle_lamps.md`).
 func usable() -> bool:
@@ -360,8 +350,8 @@ func _physics_process(delta: float) -> void:
 	# A boarding's hazards end a drop-off's hold: off at the boarding means off.
 	_hazards_hold_s = 0.0 if hazards else maxf(_hazards_hold_s - delta, 0.0)
 	var hazard: bool = hazards or _hazards_hold_s > 0.0
-	# The threshold to start turning; TURN_RELEASE's share of it to stop.
-	var leaving: float = profile.steer_threshold * TURN_RELEASE
+	# The threshold to start turning; `turn_release`'s share of it to stop.
+	var leaving: float = profile.steer_threshold * profile.turn_release
 	var side: int = 0
 	if _car.steer_ratio > (leaving if _turn_side > 0 else profile.steer_threshold):
 		side = 1

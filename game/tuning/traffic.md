@@ -166,3 +166,9 @@ ring mid-dwell and driven stop to stop on the legal router's arcs.
   quarter of those stops ignore the restriction. Wandering vehicles only.
 - `wander_liveries = {minibus: red}`, `route_liveries = {minibus: green}`: the colour is the
   licence (`Q167`). `parked.tres`'s own two `minibus` colours. The bus wears none.
+- `spawn_along = (0.2, 0.6)`, `spawn_speed_share = 0.5`, `spawn_look_share = 0.25`,
+  `mouth_share_max = 0.4`, `sight_height_m = 1.5`, `struck_slack_m = 0.5`, `still_spin = 0.05`,
+  `recover_straight_m = 0.5`, `horn_pitch_stir = 2.4` (`Q345`): the values the scripts held as
+  literals and constants, moved here unchanged on the user's instruction and never tuned as a
+  table's. One more roll on the spawn is not one of them: the roll is the same one, on the same
+  ends. `verify_traffic`'s 24 outputs are byte-identical across the move.

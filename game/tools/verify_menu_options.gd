@@ -4,6 +4,7 @@
 extends "res://tools/verify_tool.gd"
 
 const SettingsScript = preload("res://scripts/core/settings.gd")
+const RecordScript = preload("res://scripts/fares/driver_record.gd")
 const StartMenuScript = preload("res://scripts/ui/start_menu.gd")
 const DayClockScript = preload("res://scripts/world/day_clock.gd")
 const ControlOptionsScript = preload("res://scripts/input/control_options.gd")
@@ -174,7 +175,7 @@ func _check_groups() -> void:
 	var pages: Dictionary = StartMenuScript.Page
 	var desk: StartMenuScript = await _menu_for(false, false, false)
 	_expect(
-		desk._shown_groups == [pages.SOUND, pages.DISPLAY, pages.LANGUAGE, pages.PRIVACY],
+		desk.shown_groups == [pages.SOUND, pages.DISPLAY, pages.LANGUAGE, pages.PRIVACY],
 		"groups",
 		"a desk lists SOUND, DISPLAY, LANGUAGE and PRIVACY"
 	)
@@ -199,7 +200,7 @@ func _check_groups() -> void:
 		"a desk's boot DISPLAY is the camera alone: no frame cap, no hour"
 	)
 	await _check_camera(desk)
-	desk._show(pages.SOUND)
+	desk.show_page(pages.SOUND)
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
 	cancel.pressed = true
@@ -238,7 +239,7 @@ func _check_groups() -> void:
 	desk._open_url = func(url: String) -> Error:
 		opened.append(url)
 		return OK
-	desk._show(pages.PRIVACY)
+	desk.show_page(pages.PRIVACY)
 	await process_frame
 	await _tap(desk._pages[pages.PRIVACY].get_node("Policy/Button"))
 	var metadata: String = (
@@ -265,7 +266,7 @@ func _check_groups() -> void:
 	var phone: StartMenuScript = await _menu_for(true, true, false)
 	_expect(
 		(
-			phone._shown_groups
+			phone.shown_groups
 			== [pages.SOUND, pages.CONTROLS, pages.DISPLAY, pages.LANGUAGE, pages.PRIVACY]
 		),
 		"groups",
@@ -374,7 +375,7 @@ func _check_groups() -> void:
 		controls.get_node_or_null("GyroSteerSensesLine/GyroSteerSenses") == null
 		and controls.get_node_or_null("GyroLookSensesLine/GyroLookSenses") == null
 	)
-	phone._option_pages._gyro_sense(
+	phone.option_pages._gyro_sense(
 		controls.get_node("WheelsLine").get_parent(),
 		"GyroSteerSenses",
 		"gyro_steer_sense",
@@ -406,7 +407,7 @@ func _check_groups() -> void:
 
 	var held: StartMenuScript = await _menu_for(true, true, true)
 	_expect(
-		held._shown_groups == [pages.SOUND, pages.CONTROLS, pages.DISPLAY],
+		held.shown_groups == [pages.SOUND, pages.CONTROLS, pages.DISPLAY],
 		"groups",
 		"a phone's pause lists SOUND, CONTROLS and DISPLAY, never LANGUAGE"
 	)
@@ -431,12 +432,12 @@ func _check_groups() -> void:
 	held.queue_free()
 
 	var held_desk: StartMenuScript = await _menu_for(false, false, true, true)
-	held_desk._show(held_desk._options_page())
+	held_desk.show_page(held_desk.options_page())
 	var held_on_list: bool = held_desk._page == pages.OPTIONS
-	held_desk._show(held_desk._back_of(held_desk._page))
+	held_desk.show_page(held_desk.back_of(held_desk._page))
 	_expect(
 		(
-			held_desk._shown_groups == [pages.SOUND, pages.DISPLAY]
+			held_desk.shown_groups == [pages.SOUND, pages.DISPLAY]
 			and held_on_list
 			and held_desk._page == pages.PAUSE
 			and held_desk._pages[pages.DISPLAY].get_node_or_null("TimesLine/Times") == null
@@ -452,7 +453,7 @@ func _check_groups() -> void:
 	var display_page: Node = touch_shift._pages.get(pages.DISPLAY)
 	_expect(
 		(
-			touch_shift._shown_groups == [pages.SOUND, pages.CONTROLS, pages.DISPLAY]
+			touch_shift.shown_groups == [pages.SOUND, pages.CONTROLS, pages.DISPLAY]
 			and display_page != null
 			and display_page.get_node_or_null("TouchSizesLine/TouchSizes") != null
 			and display_page.get_node_or_null("FrameCapsLine/FrameCaps") == null
@@ -474,7 +475,7 @@ func _check_pause_hour() -> void:
 	var changes: Array[int] = [0]
 	held.free_time_changed.connect(func() -> void: changes[0] += 1)
 	_expect(
-		held._shown_groups == [pages.SOUND, pages.DISPLAY],
+		held.shown_groups == [pages.SOUND, pages.DISPLAY],
 		"hour",
 		"a desk's free pause lists SOUND and DISPLAY"
 	)
@@ -523,7 +524,7 @@ func _check_free_page() -> void:
 	var menu: StartMenuScript = await _menu_for(false, false, false)
 	var modes: Array[int] = []
 	menu.started.connect(func(mode: int) -> void: modes.append(mode))
-	menu._show(pages.PLAY)
+	menu.show_page(pages.PLAY)
 	(menu._pages[pages.PLAY].get_node("Free/Button") as Button).pressed.emit()
 	var free: Control = menu._pages.get(pages.FREE)
 	_expect(
@@ -531,7 +532,7 @@ func _check_free_page() -> void:
 			menu._page == pages.FREE
 			and modes.is_empty()
 			and free.get_node_or_null("Cycle/Button") != null
-			and menu._first.get(pages.FREE) == free.get_node("Day/Button")
+			and menu.first.get(pages.FREE) == free.get_node("Day/Button")
 		),
 		"free",
 		"FREE opens the hours, starts nothing, and focuses the saved ALWAYS DAY"
@@ -541,12 +542,12 @@ func _check_free_page() -> void:
 	cancel.pressed = true
 	menu._unhandled_input(cancel)
 	var back_on_play: bool = menu._page == pages.PLAY
-	menu._show(pages.FREE)
+	menu.show_page(pages.FREE)
 	(free.get_node("Back/Button") as Button).pressed.emit()
 	_expect(
 		back_on_play and menu._page == pages.PLAY, "free", "the cancel key and BACK lead to PLAY"
 	)
-	menu._show(pages.FREE)
+	menu.show_page(pages.FREE)
 	(free.get_node("Night/Button") as Button).pressed.emit()
 	_expect(
 		(
@@ -561,7 +562,7 @@ func _check_free_page() -> void:
 	await process_frame
 	var again: StartMenuScript = await _menu_for(false, false, false)
 	_expect(
-		again._first.get(pages.FREE) == again._pages[pages.FREE].get_node("Night/Button"),
+		again.first.get(pages.FREE) == again._pages[pages.FREE].get_node("Night/Button"),
 		"free",
 		"the next FREE focuses the hour last picked"
 	)
@@ -576,7 +577,7 @@ func _check_free_page() -> void:
 func _check_go_back() -> void:
 	var pages: Dictionary = StartMenuScript.Page
 	var menu: StartMenuScript = await _menu_for(false, false, false)
-	menu._show(pages.NOTICES)
+	menu.show_page(pages.NOTICES)
 	var steps: Array[int] = []
 	var moved: Array[bool] = []
 	for i: int in 3:
@@ -629,7 +630,7 @@ func _check_touch_focus() -> void:
 	var menu: StartMenuScript = await _menu_for(false, false, false)
 	await process_frame
 	_expect(
-		root.gui_get_focus_owner() == menu._first[pages.HOME],
+		root.gui_get_focus_owner() == menu.first[pages.HOME],
 		"touch",
 		"with no finger down HOME opens with its first choice lit"
 	)
@@ -642,7 +643,7 @@ func _check_touch_focus() -> void:
 		"a finger on OPTIONS opens the page and lights none of its choices"
 	)
 	var display: Button = menu._pages[pages.OPTIONS].get_node("Display/Button")
-	_point_at(_centre(menu._first[pages.OPTIONS]), InputEvent.DEVICE_ID_EMULATION)
+	_point_at(_centre(menu.first[pages.OPTIONS]), InputEvent.DEVICE_ID_EMULATION)
 	await process_frame
 	_expect(
 		root.gui_get_focus_owner() == null,
@@ -665,7 +666,7 @@ func _check_touch_focus() -> void:
 		"a finger's pick is saved, and the page it rebuilds lights no first choice"
 	)
 
-	var first: Button = menu._first[pages.DISPLAY]
+	var first: Button = menu.first[pages.DISPLAY]
 	await _key(KEY_DOWN, true)
 	await _key(KEY_DOWN, false)
 	_expect(

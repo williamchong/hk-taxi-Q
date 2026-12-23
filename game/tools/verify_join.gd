@@ -4,7 +4,7 @@
 ## Python one is the reference: `reachability.py --graph-dir` routes across it,
 ## and `join.json` records what it did. So this reads the regions the sync
 ## listed — every one of `regions.json`, folded in its order — through
-## `RoadGraph.merged_inputs`, reads `etl/out/<frame>+<other>[+…]/` beside the
+## `RoadMerge.inputs_of`, reads `etl/out/<frame>+<other>[+…]/` beside the
 ## project, and diffs them:
 ##
 ## * `join.json`'s counters, every one;
@@ -43,6 +43,7 @@ const MinimapMeshScript = preload("res://scripts/ui/minimap_mesh.gd")
 const RouterDiff = preload("res://tools/router_diff.gd")
 const FareSystemScript = preload("res://scripts/fares/fare_system.gd")
 const RoadJoin = preload("res://scripts/city/road_join.gd")
+const Merge = preload("res://scripts/city/road_merge.gd")
 
 const TOLERANCE_M: float = 0.001
 ## A stop's road point against its kerbside `pos`: ~10 m at worst when right.
@@ -87,17 +88,17 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var inputs: Dictionary = Graph.merged_inputs(regions)
-	if inputs.has("error"):
-		_problem("the runtime merge refused: %s" % inputs["error"])
+	var inputs: Merge.Inputs = Merge.inputs_of(regions)
+	if not inputs.error.is_empty():
+		_problem("the runtime merge refused: %s" % inputs.error)
 		_end(regions)
 		return
-	var merged: Dictionary = inputs["document"]
-	_check_report(inputs["report"], report)
+	var merged: Dictionary = inputs.document
+	_check_report(inputs.report, report)
 	_check_nodes(merged.get("nodes", []), reference.get("nodes", []))
 	_check_edges(merged.get("edges", []), reference.get("edges", []))
 	_check_turns(merged.get("turn_restrictions", []), reference.get("turn_restrictions", []))
-	_check_clearance(inputs["manifest"], clearance.get("clearance", []))
+	_check_clearance(inputs.manifest, clearance.get("clearance", []))
 	var graph: RoadGraph = Graph.resident(regions)
 	if graph.edge_count() != (reference.get("edges", []) as Array).size():
 		_problem(
@@ -110,11 +111,11 @@ func _init() -> void:
 	_check_fare_points(graph, regions)
 	_check_foreign_aliases(graph, merged, regions)
 	_check_minimap(graph, regions)
-	_check_router(graph, inputs["manifest"], out, regions)
+	_check_router(graph, inputs.manifest, out, regions)
 
 	var dump: String = CommandLine.value("--dump=")
 	if not dump.is_empty():
-		_dump(dump, merged, inputs["manifest"], clearance)
+		_dump(dump, merged, inputs.manifest, clearance)
 	_end(regions)
 
 

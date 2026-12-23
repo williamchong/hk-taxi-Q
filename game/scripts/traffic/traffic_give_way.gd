@@ -11,12 +11,6 @@ extends RefCounted
 ## into a local where a function names one twice: none is assigned after `setup`.
 
 
-## Travel metres from `car`'s front to the line it gives way at — where its
-## turn begins — negative once its front is past it.
-static func to_give_way_m(car: TrafficSystem.Car) -> float:
-	return car.leave_m - car.s - car.half_length
-
-
 ## Whether `car` is in the junction as far as giving way goes: turning, its
 ## tail not yet out of the turn it finished (seeds 4 and 7: a car crossed the
 ## mouth a car had just joined by), or too near its line to stop for it even
@@ -37,8 +31,11 @@ static func _tail_in(car: TrafficSystem.Car) -> bool:
 static func _past_stopping(system: TrafficSystem, car: TrafficSystem.Car) -> bool:
 	if car.next_edge < 0:
 		return false
-	return not TrafficFollow.must_stop(
-		SignalController.Light.AMBER, to_give_way_m(car), car.speed, system.profile.brake_max_mps2
+	return not TrafficShared.must_stop(
+		SignalController.Light.AMBER,
+		TrafficShared.to_give_way_m(car),
+		car.speed,
+		system.profile.brake_max_mps2
 	)
 
 
@@ -65,7 +62,7 @@ static func _stopping_for_light(system: TrafficSystem, car: TrafficSystem.Car) -
 	var stop: float = system.stop_travel_m(car)
 	if stop < 0.0:
 		return false
-	return TrafficFollow.must_stop(
+	return TrafficShared.must_stop(
 		system.signals.state_of(car.edge, car.along),
 		stop - car.s - car.half_length,
 		car.speed,
@@ -102,7 +99,7 @@ static func _give_way_gap(system: TrafficSystem, car: TrafficSystem.Car) -> floa
 	var profile: TrafficProfile = system.profile
 	if car.turning or car.next_edge < 0:
 		return INF
-	var to_line: float = to_give_way_m(car)
+	var to_line: float = TrafficShared.to_give_way_m(car)
 	if to_line > profile.give_way_look_m or _past_stopping(system, car):
 		return INF
 	var past_join: TrafficSystem.Car = _queued_past_join(system, car)
@@ -176,7 +173,7 @@ static func _queues_with(
 ) -> bool:
 	if other.edge != car.edge or other.along != car.along:
 		return false
-	if not TrafficFollow.same_lane(other.lane, car.lane):
+	if not TrafficShared.same_lane(other.lane, car.lane):
 		return false
 	if not committed(system, other):
 		return true
@@ -191,7 +188,7 @@ static func _joins_behind(car: TrafficSystem.Car, other: TrafficSystem.Car) -> b
 		other.turning
 		and other.next_edge == car.edge
 		and other.next_along == car.along
-		and TrafficFollow.same_lane(other.next_lane, car.lane)
+		and TrafficShared.same_lane(other.next_lane, car.lane)
 		and other.join_m < car.s
 	)
 
@@ -207,7 +204,7 @@ static func _coming_first(
 		other.held == TrafficSystem.Held.NONE
 		and other.next_edge >= 0
 		and goes_first(other.turn_side, other.id, car.turn_side, car.id)
-		and to_give_way_m(other) <= system.profile.give_way_look_m
+		and TrafficShared.to_give_way_m(other) <= system.profile.give_way_look_m
 		and not _stopping_for_light(system, other)
 	)
 
@@ -229,7 +226,7 @@ static func _queued_past_join(system: TrafficSystem, car: TrafficSystem.Car) -> 
 		if (
 			edge != car.next_edge
 			or along != car.next_along
-			or not TrafficFollow.same_lane(lane, car.next_lane)
+			or not TrafficShared.same_lane(lane, car.next_lane)
 		):
 			continue
 		if other.turning or other.s - other.half_length < room:
@@ -296,7 +293,10 @@ static func _turn_path(system: TrafficSystem, car: TrafficSystem.Car) -> PackedV
 		not car.turning
 		and (
 			not behind_it
-			or car.next_edge >= 0 and to_give_way_m(car) <= system.profile.give_way_look_m
+			or (
+				car.next_edge >= 0
+				and TrafficShared.to_give_way_m(car) <= system.profile.give_way_look_m
+			)
 		)
 	)
 	car.path.resize((TrafficTurns.CURVE_SAMPLES + 2) * (int(behind_it) + int(ahead)))
@@ -305,7 +305,7 @@ static func _turn_path(system: TrafficSystem, car: TrafficSystem.Car) -> PackedV
 		at = _write_curve(car.path, at, car.curve, from_u, car.half_length)
 	if ahead:
 		_write_curve(
-			car.path, at, TrafficPose._turn_curve(system, car, car.lane_out), 0.0, car.half_length
+			car.path, at, TrafficShared._turn_curve(system, car, car.lane_out), 0.0, car.half_length
 		)
 	car.plan_bounds = TrafficTurns.write_plan(car.path, car.plan, car.plan_dirs)
 	return car.path

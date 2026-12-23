@@ -52,7 +52,7 @@ extends CanvasLayer
 ## **This script is the node and the way round it** (`Q319`): which page is
 ## up, the way back, the focus, what a choice hands `Main`. The pages are built
 ## by the scripts `_ready` makes, each a `MenuWidgets` handed this menu and
-## building under `_root`: `MenuHome` (HOME, PLAY, FREE), `MenuOptions`
+## building under `root`: `MenuHome` (HOME, PLAY, FREE), `MenuOptions`
 ## (OPTIONS and its groups), `MenuSheets` (GUIDE, CREDITS, NOTICES),
 ## `MenuReport` (REPORT, RECORD, the 成績表), `MenuPause` (PAUSE, END) and
 ## `MenuSetup` (SETUP, the first PLAY's three picks, `Q322`).
@@ -174,31 +174,31 @@ var phone: bool = false
 var _profile: MenuProfile = null
 var _style: HudStyle = null
 var _text: MenuText = null
-var _language: String = Locale.DEFAULT
+var language: String = Locale.DEFAULT
 ## The 黑體 the menu's running text and tables are set in, the brush for the
 ## headings and the choices, and its heavier cut for the game's name (`Q218`).
-var _font_hei: Font = null
-var _font_brush: Font = null
-var _font_title: Font = null
+var font_hei: Font = null
+var font_brush: Font = null
+var font_title: Font = null
 ## The same two lines in the English menu: a Latin brush (`Q218`).
-var _font_brush_en: Font = null
-var _font_title_en: Font = null
-var _root: Control = null
+var font_brush_en: Font = null
+var font_title_en: Font = null
+var root: Control = null
 var _page: Page = Page.HOME
 var _pages: Dictionary[int, Control] = {}
 ## Where the focus lands when a page opens, so a pad or the keys can drive it.
-var _first: Dictionary[int, Button] = {}
+var first: Dictionary[int, Button] = {}
 ## OPTIONS' groups on this device, in this menu (`_groups`), read at build.
-var _shown_groups: Array[Page] = []
+var shown_groups: Array[Page] = []
 ## Opens a web address in the system's browser; `verify_menu` swaps it to see
 ## what a tap opens without a browser.
 var _open_url: Callable = OS.shell_open
 ## The run HOME offers to CONTINUE, read as HOME was built; null for none.
-var _saved: RunSave = null
+var saved_run: RunSave = null
 ## The notices' label, filled on the first visit: the text is the engine's and
 ## costs a build, so neither boot nor a language change pays for a page the
 ## player may never open.
-var _notices_label: RichTextLabel = null
+var notices_label: RichTextLabel = null
 ## Whether the last press was a finger (`Q281`): then nothing takes the focus but the
 ## choice it taps, so the lit choice is the one touched, never a page's first
 ## or one a finger last left the pointer over. A key or a pad's button wakes
@@ -207,9 +207,9 @@ var _touching: bool = false
 ## The scripts that build the pages (`Q319`), made once the tables load and
 ## held here: a connection to one's method keeps no reference to it.
 var _home_pages: MenuHome = null
-var _option_pages: MenuOptions = null
+var option_pages: MenuOptions = null
 var _sheet_pages: MenuSheets = null
-var _report_pages: MenuReport = null
+var report_pages: MenuReport = null
 var _pause_pages: MenuPause = null
 var _setup_pages: MenuSetup = null
 
@@ -227,12 +227,12 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		queue_free()
 		return
-	_language = Locale.language()
+	language = Locale.language()
 	_touching = HudLayout.is_touch()
 	_home_pages = MenuHome.new(self)
-	_option_pages = MenuOptions.new(self)
+	option_pages = MenuOptions.new(self)
 	_sheet_pages = MenuSheets.new(self)
-	_report_pages = MenuReport.new(self)
+	report_pages = MenuReport.new(self)
 	_pause_pages = MenuPause.new(self)
 	_setup_pages = MenuSetup.new(self)
 	var wanted_page: String = Cmdline.value(PAGE_ARG).to_upper()
@@ -253,8 +253,8 @@ func _ready() -> void:
 		# `--mode=free` shoots a free drive's report; anything else a shift's.
 		if Cmdline.value(DayClock.MODE_ARG).to_lower() == "free":
 			report.mode = DayClock.Mode.FREE
-		report.best_hkd = Settings.best_shift_hkd()
-		var shown: SessionTally = _shown_tally(report.tally)
+		report.best_hkd = DriverRecord.best_shift_hkd()
+		var shown: SessionTally = shown_tally(report.tally)
 		report.tally = shown
 		report.total_hkd = shown.total_hkd()
 		report.deliveries = shown.deliveries
@@ -281,15 +281,15 @@ func _load() -> bool:
 func _build() -> void:
 	stacked = stacked or HudLayout.is_touch()
 	phone = phone or ControlOptions.caps_frames()
-	_root = HudLayout.safe_root(self)
+	root = HudLayout.safe_root(self)
 	_load_faces()
 	_pages.clear()
-	_first.clear()
-	_shown_groups = _groups()
+	first.clear()
+	shown_groups = _groups()
 	_pages[Page.GUIDE] = _sheet_pages._guide()
-	_pages[Page.OPTIONS] = _option_pages._options()
-	for group: Page in _shown_groups:
-		_pages[group] = _option_pages._group(group)
+	_pages[Page.OPTIONS] = option_pages._options()
+	for group: Page in shown_groups:
+		_pages[group] = option_pages._group(group)
 	if pausing:
 		# The pages a pause reaches, and no more: built on the tap's frame, with
 		# the language and the thumbs' sides left out by construction.
@@ -301,54 +301,54 @@ func _build() -> void:
 		_pages[Page.FREE] = _home_pages._free()
 		_pages[Page.CREDITS] = _sheet_pages._credits()
 		_pages[Page.NOTICES] = _sheet_pages._notices()
-		_pages[Page.REPORT] = _report_pages._report()
-		_pages[Page.RECORD] = _report_pages._record()
+		_pages[Page.REPORT] = report_pages._report()
+		_pages[Page.RECORD] = report_pages._record()
 		_pages[Page.SETUP] = _setup_pages._setup()
 	# The HUD's glass (`Q163`): the drive's brackets, so the menu and the drive
 	# are one display. Last, over the pages' backdrops, and unshaded — the
 	# backdrops shade the text.
-	_root.add_child(HeadUpFrame.styled(_style, false))
+	root.add_child(HeadUpFrame.styled(_style, false))
 	# A page this menu did not build — a group this device has nothing for,
 	# named by the flag — is the page the menu starts from.
 	if not _pages.has(_page):
-		_page = _home_page()
-	_show(_page)
+		_page = home_page()
+	show_page(_page)
 
 
 ## The faces the page's language draws with, loaded the first time it is built
 ## in that language: an English menu never reads the Chinese files, nor a
 ## Chinese one the Latin brush.
 func _load_faces() -> void:
-	if _language != Locale.CHINESE:
-		if _font_brush_en == null:
-			_font_brush_en = StreetPlate.load_font_brush_en("menu")
-			_font_title_en = StreetPlate.load_font_brush_en("menu", true)
-	elif _font_hei == null:
-		_font_hei = StreetPlate.load_font_hei("menu")
-		_font_brush = StreetPlate.load_font_brush("menu")
-		_font_title = StreetPlate.load_font_brush("menu", true)
+	if language != Locale.CHINESE:
+		if font_brush_en == null:
+			font_brush_en = StreetPlate.load_font_brush_en("menu")
+			font_title_en = StreetPlate.load_font_brush_en("menu", true)
+	elif font_hei == null:
+		font_hei = StreetPlate.load_font_hei("menu")
+		font_brush = StreetPlate.load_font_brush("menu")
+		font_title = StreetPlate.load_font_brush("menu", true)
 
 
 ## Rebuild in the other language, on the same page: every label is set from
 ## the table at build, so a rebuild is the one switch and nothing is missed.
-func _relabel() -> void:
-	_root.free()
+func relabel() -> void:
+	root.free()
 	_build()
 
 
-func _show(page: Page) -> void:
+func show_page(page: Page) -> void:
 	var moved: bool = page != _page
 	_page = page
 	for key: int in _pages:
 		_pages[key].visible = key == page
 	if moved:
 		page_shown.emit(shot())
-	if page == Page.NOTICES and _notices_label.text.is_empty():
-		_notices_label.text = EngineNotices.compose()
-	if _first.has(page) and not _touching:
+	if page == Page.NOTICES and notices_label.text.is_empty():
+		notices_label.text = EngineNotices.compose()
+	if first.has(page) and not _touching:
 		# Deferred: the page has just been shown and focus needs a laid-out
 		# control.
-		_first[page].grab_focus.call_deferred()
+		first[page].grab_focus.call_deferred()
 
 
 ## The camera's place round the parked car for the page up now.
@@ -378,17 +378,17 @@ func _input(event: InputEvent) -> void:
 		and not event.is_echo()
 	):
 		_touching = false
-		if not _first.has(_page) or get_viewport().gui_get_focus_owner() != null:
+		if not first.has(_page) or get_viewport().gui_get_focus_owner() != null:
 			return
-		_first[_page].grab_focus()
+		first[_page].grab_focus()
 		# The press that wakes the focus shows where it is and does no more;
 		# `ui_cancel` passes, for `_unhandled_input`'s way back.
-		if _first[_page].has_focus() and not event.is_action_pressed(&"ui_cancel"):
+		if first[_page].has_focus() and not event.is_action_pressed(&"ui_cancel"):
 			get_viewport().set_input_as_handled()
 
 
 ## The pointer over `control` lights it, unless it is a finger's.
-func _hover(control: Control) -> void:
+func hover(control: Control) -> void:
 	if not _touching:
 		control.grab_focus()
 
@@ -404,29 +404,29 @@ func _unhandled_input(event: InputEvent) -> void:
 func go_back() -> bool:
 	if _page == Page.PAUSE:
 		# The key that paused the drive resumes it.
-		_on_resume()
+		on_resume()
 		return true
 	if _page in [Page.HOME, Page.REPORT]:
 		return false
-	_show(_back_of(_page))
+	show_page(back_of(_page))
 	return true
 
 
 ## Where a way back lands: HOME, or PAUSE over a paused drive.
-func _home_page() -> Page:
+func home_page() -> Page:
 	return Page.PAUSE if pausing else Page.HOME
 
 
 ## One step back from `page`: the notices hang off the credits and a group off
 ## OPTIONS' list, where there is a list.
-func _back_of(page: Page) -> Page:
+func back_of(page: Page) -> Page:
 	if page == Page.NOTICES:
 		return Page.CREDITS
 	if page == Page.FREE:
 		return Page.PLAY
-	if page in _shown_groups and _shown_groups.size() > 1:
+	if page in shown_groups and shown_groups.size() > 1:
 		return Page.OPTIONS
-	return _home_page()
+	return home_page()
 
 
 ## OPTIONS' groups for this device and this menu, in `GROUPS`' order.
@@ -446,29 +446,29 @@ func _groups() -> Array[Page]:
 
 
 ## Whether this is the pause over a free drive, whose hour can change.
-func _pausing_free() -> bool:
+func pausing_free() -> bool:
 	return pausing and not pausing_shift
 
 
 ## Where the OPTIONS choice leads: the list, or the one group there is.
-func _options_page() -> Page:
-	return Page.OPTIONS if _shown_groups.size() > 1 else _shown_groups[0]
+func options_page() -> Page:
+	return Page.OPTIONS if shown_groups.size() > 1 else shown_groups[0]
 
 
 ## Free mode's hours in `Settings.FREE_TIMES`' order.
-static func _free_times() -> Array[DayClock.FreeTime]:
+static func free_times() -> Array[DayClock.FreeTime]:
 	var times: Array[DayClock.FreeTime] = []
 	for code: String in Settings.FREE_TIMES:
 		times.append(DayClock.free_time_of(code))
 	return times
 
 
-func _open_link(url: String) -> void:
+func open_link(url: String) -> void:
 	_open_url.call(url)
 
 
 ## `time` saved as free mode's hour; a `--day-cycle=` flag beats it this run.
-func _save_time(time: DayClock.FreeTime) -> void:
+func save_time(time: DayClock.FreeTime) -> void:
 	Settings.set_free_time(DayClock.free_time_code(time))
 	if not Cmdline.value(DayClock.CYCLE_ARG).is_empty():
 		push_warning("menu: --day-cycle= pins the hour this run; the choice is saved for the next")
@@ -476,7 +476,7 @@ func _save_time(time: DayClock.FreeTime) -> void:
 
 ## The press: the sheet drawn and saved, and the button saying which. The
 ## focus goes back where it was: disabling the button dropped it.
-func _save_sheet(sheet: Control, button: Button) -> void:
+func save_sheet(sheet: Control, button: Button) -> void:
 	var focused: bool = button.has_focus()
 	button.disabled = true
 	var image: Image = await SheetImage.shoot(self, sheet, _profile, _style)
@@ -484,7 +484,7 @@ func _save_sheet(sheet: Control, button: Button) -> void:
 	if not is_instance_valid(button):
 		return
 	var saved: bool = not SheetImage.save(image).is_empty()
-	button.text = _text.say("sheet_saved" if saved else "sheet_save_failed", _language)
+	button.text = _text.say("sheet_saved" if saved else "sheet_save_failed", language)
 	button.disabled = false
 	if focused:
 		button.grab_focus()
@@ -502,20 +502,20 @@ static func duration_text(seconds: float) -> String:
 
 
 ## What a 成績表 shows: `tally`, or a filled sheet under `SAMPLE_ARG`.
-func _shown_tally(tally: SessionTally) -> SessionTally:
+func shown_tally(tally: SessionTally) -> SessionTally:
 	return SessionTally.sample() if Cmdline.value(SAMPLE_ARG) == "on" else tally
 
 
 ## HOME's PLAY: the two modes, by way of the setup page until its DONE has
 ## been pressed once (`Q322`). Read at the press, so the same button leads
 ## straight to PLAY from then on.
-func _on_play() -> void:
-	_show(Page.PLAY if Settings.setup_seen() else Page.SETUP)
+func on_play() -> void:
+	show_page(Page.PLAY if Settings.setup_seen() else Page.SETUP)
 
 
 ## The setup page's DONE: never shown again, the picks counted — each is saved
 ## already, by the pick — and on to the modes.
-func _on_setup_done() -> void:
+func on_setup_done() -> void:
 	Settings.set_setup_seen(true)
 	var picks: Dictionary = {
 		"wheel": ControlOptions.wheel(),
@@ -525,59 +525,59 @@ func _on_setup_done() -> void:
 		"touch": stacked,
 	}
 	Analytics.track("setup_done", picks)
-	_show(Page.PLAY)
+	show_page(Page.PLAY)
 
 
-func _on_start(mode: DayClock.Mode) -> void:
+func on_start(mode: DayClock.Mode) -> void:
 	_leave()
 	started.emit(mode)
 
 
 ## A free drive begun at `time`, saved so the next one offers it first.
-func _on_free(time: DayClock.FreeTime) -> void:
-	_save_time(time)
-	_on_start(DayClock.Mode.FREE)
+func on_free(time: DayClock.FreeTime) -> void:
+	save_time(time)
+	on_start(DayClock.Mode.FREE)
 
 
-func _on_continue() -> void:
+func on_continue() -> void:
 	_leave()
-	continued.emit(_saved)
+	continued.emit(saved_run)
 
 
-func _on_resume() -> void:
+func on_resume() -> void:
 	_leave()
 	resumed.emit()
 
 
-func _on_reset() -> void:
+func on_reset() -> void:
 	_leave()
 	reset.emit()
 
 
-func _on_end() -> void:
+func on_end() -> void:
 	_leave()
 	ended.emit()
 
 
 ## What a pick of `MenuOptions`' tells `Main`, emitted here: a signal is its
 ## own script's to emit, and one no line of this script emits fails the build.
-func _tell_steering() -> void:
+func tell_steering() -> void:
 	steering_changed.emit()
 
 
-func _tell_side() -> void:
+func tell_side() -> void:
 	side_changed.emit()
 
 
-func _tell_camera() -> void:
+func tell_camera() -> void:
 	camera_changed.emit()
 
 
-func _tell_free_time() -> void:
+func tell_free_time() -> void:
 	free_time_changed.emit()
 
 
-func _tell_language(code: String) -> void:
+func tell_language(code: String) -> void:
 	language_changed.emit(code)
 
 

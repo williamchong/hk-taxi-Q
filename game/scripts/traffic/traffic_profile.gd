@@ -176,3 +176,26 @@ const HOURS: int = 24
 @export var wander_liveries: Dictionary[String, PackedColorArray]
 ## The colours a kind wears on a route: a minibus on one is a green one.
 @export var route_liveries: Dictionary[String, PackedColorArray]
+## How far along its road a car is put down, as shares of the road's length:
+## the roll's two ends.
+@export var spawn_along: Vector2
+## The share of its cruise a car put down is taken to hold, in judging the
+## room to stop for what is ahead of it and behind.
+@export_range(0.0, 1.0, 0.01) var spawn_speed_share: float
+## The share of `look_m` added to that room.
+@export_range(0.0, 1.0, 0.01) var spawn_look_share: float
+## The most of an edge a junction's mouth may take, as a share of its length.
+@export_range(0.0, 0.5, 0.01) var mouth_share_max: float
+## A spawn or a car is looked at this high off its road, about its roof (`Q214`).
+@export var sight_height_m: float
+## Centre to centre past touching a car is still the car struck, in plan metres:
+## the box is the mesh's bound, and the contact a tick old.
+@export var struck_slack_m: float
+## Under this spin, in rad/s, a knocked car under `STOPPED_MPS` has settled.
+@export var still_spin: float
+## Under this many metres to one side of where it stands, a rejoin is straight on
+## and winks nothing.
+@export var recover_straight_m: float
+## What a car's id is multiplied by before its sine spreads the horn's pitch:
+## any number that scatters neighbouring ids.
+@export var horn_pitch_stir: float

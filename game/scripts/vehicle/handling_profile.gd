@@ -116,3 +116,12 @@ const PATH: String = "res://tuning/handling.tres"
 @export_range(0.0, 2.0, 0.01, "suffix:s") var collision_align_s: float
 ## Seconds before an upside-down car auto-rights itself.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var auto_right_delay_s: float
+## Clearance given to a righted car so it does not respawn inside whatever it
+## came to rest against (1.5; `Q345` moved these three here unchanged).
+@export_range(0.0, 5.0, 0.05, "suffix:m") var righting_lift_m: float
+## Spin retained after a wall scrape (0.5). A glancing hit must never take control.
+@export_range(0.0, 1.0, 0.01) var scrape_spin_retained: float
+## Fraction of top speed over which the limiter eases the drive to zero where
+## the fade above does not (0.15): the limiter's own shape, not a feel dial —
+## the feel is `drive_fade_*`. ⚠️ Divided by: never zero.
+@export_range(0.01, 1.0, 0.01) var limiter_taper: float

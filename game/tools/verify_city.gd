@@ -115,7 +115,7 @@ func _init() -> void:
 ## definitions drifting in the meantime.
 ## `shared` is one parse while something holds it and a fresh one otherwise,
 ## and `load_manifest` never hands out the shared object — the two facts the
-## runtime readers and `RoadGraph._copy_tables` lean on.
+## runtime readers and `CityManifest.with_own_tables` lean on.
 func _check_shared() -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var first: Manifest = Manifest.shared()

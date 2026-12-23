@@ -36,18 +36,13 @@ const BELL_PATH: String = "res://assets/authored/audio/tram_bell.wav"
 ## What `FareSystem` and `TrafficSystem` find the trams by.
 const GROUP: StringName = &"tram_system"
 ## Under this a tram is stopped.
-const STOPPED_MPS: float = 0.1
+const STOPPED_MPS: float = TrafficShared.STOPPED_MPS
 ## A stop point is aimed this far short of, so float slack never carries it over.
-const STOP_SHORT_M: float = 0.3
+const STOP_SHORT_M: float = TrafficShared.STOP_SHORT_M
 ## Above or below this much, another thing is on another level.
-const LEVEL_APART_M: float = 3.0
+const LEVEL_APART_M: float = TrafficShared.LEVEL_APART_M
 ## What `_gap_on_route` takes for "whatever its heading".
 const ANY_HEADING: float = -1.0
-## Under this a tram short of its stop has arrived and opens its doors.
-const ARRIVE_MPS: float = 1.0
-## How finely a tram reads the rails ahead for what is on them, in metres: under the
-## narrowest thing it stops for, a car's width.
-const LOOK_STEP_M: float = 1.5
 ## Tries for a place on the lines at the start.
 const PLACE_TRIES: int = 16
 
@@ -217,21 +212,18 @@ static func usable(table: TramProfile) -> bool:
 		"bell_voices": float(table.bell_voices),
 		"bell_range_m": table.bell_range_m,
 		"bell_repeat_s": table.bell_repeat_s,
+		"arrive_mps": table.arrive_mps,
+		"look_step_m": table.look_step_m,
 	}
 	return not TuningTable.any_zero(table, required, "TramSystem", "no tram will run")
 
 
 func _load_mesh() -> bool:
-	var packed := load(TrafficSystem.LIBRARY_PATH) as PackedScene
-	if packed == null:
+	var found: Dictionary[String, Mesh] = {}
+	if not VehicleBodyBatch.library_meshes(TrafficSystem.LIBRARY_PATH, found):
 		push_error("TramSystem: %s did not load as a scene" % TrafficSystem.LIBRARY_PATH)
 		return false
-	var library: Node3D = packed.instantiate()
-	var mesh: Mesh = null
-	for node: Node in library.find_children("*", "MeshInstance3D", true, false):
-		if String(node.name) == KIND:
-			mesh = (node as MeshInstance3D).mesh
-	library.free()
+	var mesh: Mesh = found.get(KIND)
 	if mesh == null:
 		push_error("TramSystem: no mesh %s in %s" % [KIND, TrafficSystem.LIBRARY_PATH])
 		return false
@@ -375,7 +367,7 @@ func _run(tram: Tram, delta: float) -> void:
 	var route: TramLines.Route = tram.route
 	if tram.next_stop < route.stops.size():
 		var to_stop: float = route.stops[tram.next_stop].s_m - tram.s
-		if to_stop <= STOP_SHORT_M and tram.speed < ARRIVE_MPS:
+		if to_stop <= STOP_SHORT_M and tram.speed < profile.arrive_mps:
 			tram.speed = 0.0
 			tram.dwell_left = profile.dwell_s
 			tram.held = Held.STOP
@@ -508,19 +500,20 @@ func _gap_on_route(
 		return INF
 	var heading: Vector3 = -other.basis.z
 	var reach: float = half_width + other_half_width
-	var ahead: float = LOOK_STEP_M
+	var step_m: float = profile.look_step_m
+	var ahead: float = step_m
 	while ahead <= look_m:
 		var here: Vector3 = tram.route.at(tram.s + ahead)
 		var off_m: float = RoadGraph.plan_distance(at, here)
 		if off_m <= reach:
-			var next: Vector3 = tram.route.at(tram.s + ahead + LOOK_STEP_M)
+			var next: Vector3 = tram.route.at(tram.s + ahead + step_m)
 			var along := Vector2(next.x - here.x, next.z - here.z).normalized()
 			if along.x * heading.x + along.y * heading.z < follow_cos:
 				return INF
 			return ahead - half_length - other_half_length
 		# A point `d` further along the rails is at most `d` closer: on the same grid,
 		# nothing that could hit is stepped over.
-		ahead += LOOK_STEP_M * maxi(1, floori((off_m - reach) / LOOK_STEP_M))
+		ahead += profile.look_step_m * maxi(1, floori((off_m - reach) / profile.look_step_m))
 	return INF
 
 

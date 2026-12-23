@@ -43,6 +43,22 @@ static var _material: ShaderMaterial = null
 static var _meshes: Dictionary[int, Mesh] = {}
 
 
+## Every mesh of the vehicle library at `path`, by its node's name, put in
+## `into`: what the traffic, the tram and the parked roster each walked for
+## themselves (`Q345`). False where `path` is no scene, which the caller says.
+static func library_meshes(path: String, into: Dictionary[String, Mesh]) -> bool:
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return false
+	var library: Node = packed.instantiate()
+	for node: Node in library.find_children("*", "MeshInstance3D", true, false):
+		var found := node as MeshInstance3D
+		if found.mesh != null:
+			into[String(found.name)] = found.mesh
+	library.free()
+	return true
+
+
 ## `mesh`, or a copy of it whose `vehicle_body.tres` surfaces draw with the
 ## batched material. A mesh with no such surface is returned as it is.
 static func batched(mesh: Mesh) -> Mesh:

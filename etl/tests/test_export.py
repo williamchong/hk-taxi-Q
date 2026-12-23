@@ -800,6 +800,8 @@ def test_the_game_reads_the_same_optional_keys_in_the_same_order() -> None:
     """`CityManifest.OPTIONAL_ASSET_KEYS` mirrors `OPTIONAL_ASSET_KEYS`: a key one
     side lacks is an asset the game never loads, or one it lists and never ships."""
     source = (Path(__file__).parents[2] / "game/scripts/city/city_manifest.gd").read_text()
-    block = source.split("const OPTIONAL_ASSET_KEYS: PackedStringArray = [", 1)[1].split("]", 1)[0]
-    game = [line.strip().strip(",").strip('"') for line in block.splitlines() if line.strip()]
+    table = source.split("const OPTIONAL_ASSET_KEYS: PackedStringArray = [", 1)[1]
+    # Each key's note sits above it as a comment, and a note may hold a bracket.
+    rows = [line.strip() for line in table.split("\n]", 1)[0].splitlines()]
+    game = [row.strip(",").strip('"') for row in rows if row and not row.startswith("#")]
     assert game == list(OPTIONAL_ASSET_KEYS)

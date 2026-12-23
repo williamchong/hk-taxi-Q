@@ -47,3 +47,12 @@ const PATH: String = "res://tuning/fares.tres"
 ## from the street spots rather than the published stands and PUDO points.
 ## 0 draws none: the off switch.
 @export var street_share: float
+## How far round the car the parked roster is asked for bodies each tick
+## (`P3-2a`): the look distance at the car's speed plus a bus's half-length
+## and the car's own, never under a car length — an obstacle that is
+## alongside or ahead in the path is always inside it, so no live approach is
+## dropped — and never past the look at top speed.
+@export var near_radius_min_m: float
+@export var near_radius_max_m: float
+## Half the longest parked vehicle's length, a bus's, in metres.
+@export var near_parked_half_m: float

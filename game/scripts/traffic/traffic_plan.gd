@@ -109,7 +109,7 @@ static func _pick_move(
 
 ## Travel metres from a way's mouth at its entry end (`entry`) or its exit end
 ## to that end: the published `trim_m`, or `turn_span_m` where none is, never
-## past 40% of the edge.
+## past `mouth_share_max` of the edge.
 static func _mouth_m(system: TrafficSystem, edge: int, along: bool, entry: bool) -> float:
 	var graph: RoadGraph = system.graph
 	var trim: Vector2 = graph.trim_of(edge)
@@ -117,27 +117,29 @@ static func _mouth_m(system: TrafficSystem, edge: int, along: bool, entry: bool)
 	var mouth: float = trim.x if at_start else trim.y
 	if mouth <= 0.0:
 		mouth = system.profile.turn_span_m
-	return minf(mouth, graph.plan_length_of(edge) * 0.4)
+	return minf(mouth, graph.plan_length_of(edge) * system.profile.mouth_share_max)
 
 
 ## The lane the car must reach by the mouth and the one it joins the next road
 ## in, by which way the move turns (left-hand traffic: left is nearside).
 static func _pick_lanes(system: TrafficSystem, car: TrafficSystem.Car) -> void:
 	var graph: RoadGraph = system.graph
-	var into: Vector3 = TrafficPose._travel_dir(
+	var into: Vector3 = TrafficShared._travel_dir(
 		system, car.edge, car.leave_m, car.length_m, car.along
 	)
 	var next_length: float = graph.plan_length_of(car.next_edge)
-	var out: Vector3 = TrafficPose._travel_dir(
+	var out: Vector3 = TrafficShared._travel_dir(
 		system, car.next_edge, car.join_m, next_length, car.next_along
 	)
 	var here: int = system.lanes_on(car.edge)
 	var there: int = system.lanes_on(car.next_edge)
 	var mouth: Vector3 = graph.lane_at(
-		car.edge, TrafficPose._edge_m(car.leave_m, car.length_m, car.along), car.along
+		car.edge, TrafficShared._edge_m(car.leave_m, car.length_m, car.along), car.along
 	)
 	var landing: Vector3 = graph.lane_at(
-		car.next_edge, TrafficPose._edge_m(car.join_m, next_length, car.next_along), car.next_along
+		car.next_edge,
+		TrafficShared._edge_m(car.join_m, next_length, car.next_along),
+		car.next_along
 	)
 	var side: int = turn_side(into, out, system.profile.straight_deg, landing - mouth)
 	car.turn_side = side

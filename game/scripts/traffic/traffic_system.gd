@@ -99,6 +99,7 @@ extends Node3D
 ## - `TrafficFollow`: the gap to the car, tram or taxi ahead, and the speed to stop from.
 ## - `TrafficGiveWay`: the give-way at a junction and the turn paths it crosses.
 ## - `TrafficPose`: carrying a car along its edge and turn, its pose, pitch and steer.
+## - `TrafficShared`: the arithmetic two or more parts need, so no part calls through another.
 
 const RoadRouterScript = preload("res://scripts/city/road_router.gd")
 const ParkedRoster = preload("res://scripts/city/parked_roster.gd")
@@ -113,12 +114,12 @@ const LIBRARY_PATH: String = "res://assets/authored/vehicles/parked.glb"
 ## Spawn attempts a tick; a ring with no room waits for the next.
 const SPAWN_TRIES: int = 16
 ## Under this a car is stopped, for the counters.
-const STOPPED_MPS: float = 0.1
+const STOPPED_MPS: float = TrafficShared.STOPPED_MPS
 ## A stop point is aimed this far short of, so float slack never carries a car
 ## a hair over it.
-const STOP_SHORT_M: float = 0.3
+const STOP_SHORT_M: float = TrafficShared.STOP_SHORT_M
 ## A car this far above or below is on another level, not ahead.
-const LEVEL_APART_M: float = 3.0
+const LEVEL_APART_M: float = TrafficShared.LEVEL_APART_M
 ## Added to a reach before a car is refused on one plan axis alone, so that
 ## refusal never differs from the distance test it stands in front of: the
 ## distance is rounded to single precision, an axis is not.
@@ -159,8 +160,6 @@ const LAMP_RIGHT: int = VehicleBodyBatch.LAMP_RIGHT
 const ROOF_SIGN: int = VehicleBodyBatch.ROOF_SIGN
 const FADE_BIT: int = VehicleBodyBatch.FADE_BIT
 const FADE_STEPS: int = VehicleBodyBatch.FADE_STEPS
-## A spawn or a car is looked at this high off its road, about its roof (`Q214`).
-const SIGHT_HEIGHT_M: float = 1.5
 ## What the ETL's colliders import as — a building tile's `<tile>_collision`, a
 ## road chunk's `road_surface_collision` — so the view's ray tells the city from
 ## a car or a parked vehicle in the way (`Q214`).
@@ -171,24 +170,16 @@ const SIGHT_HITS: int = 6
 
 ## What `FareSystem` finds the moving cars by, for the near miss.
 const GROUP: StringName = &"traffic_system"
-## Centre to centre past touching a car is still the car struck, in plan metres:
-## the box is the mesh's bound, and the contact a tick old.
-const STRUCK_SLACK_M: float = 0.5
 ## A knocked car's sweep is tested this far above the road, so the road it
 ## slides on is not what stops it.
 const SWEEP_LIFT_M: float = 0.3
 ## How far apart a turn's heights are read off the roads it crosses.
 const TURN_HEIGHT_STEP_M: float = 2.0
-## Under this spin, in rad/s, a knocked car under `STOPPED_MPS` has settled.
-const STILL_SPIN: float = 0.05
 ## A drawn step longer than this, in metres, is a car put down somewhere new,
 ## not one that rolled there: no car covers a metre in a tick.
 const ROLL_JUMP_M: float = 5.0
 ## Pieces a knocked car's way back to its lane is tested in.
 const RECOVER_SAMPLES: int = 6
-## Under this many metres to one side of where it stands, a rejoin is straight on
-## and winks nothing.
-const RECOVER_STRAIGHT_M: float = 0.5
 
 ## The trams (`P3-4`): a car follows one as it follows a car, and waits behind one
 ## at its stop. A car does not pass a tram: on Hennessy Road nothing lawfully does.
@@ -826,12 +817,12 @@ func _drive(car: Car, delta: float) -> void:
 		# Judged to the LINE, not the aim short of it: a car crawling at its aim
 		# behind a slow leader would read "cannot stop" there, creep on through
 		# the amber and meet the red a hair short (seed 4).
-		and TrafficFollow.must_stop(
+		and TrafficShared.must_stop(
 			light, to_stop + STOP_SHORT_M, car.speed, profile.brake_max_mps2
 		)
 	):
 		for_light = true
-		var limit: float = TrafficFollow.stopping_speed(to_stop, profile.brake_mps2)
+		var limit: float = TrafficShared.stopping_speed(to_stop, profile.brake_mps2)
 		if limit < target:
 			target = limit
 			car.held = Held.LIGHT
@@ -847,7 +838,7 @@ func _drive(car: Car, delta: float) -> void:
 			car.held = Held.DWELL
 	var give_way: float = TrafficGiveWay._give_way_gap(self, car)
 	if give_way < INF:
-		var limit: float = TrafficFollow.stopping_speed(give_way - STOP_SHORT_M, profile.brake_mps2)
+		var limit: float = TrafficShared.stopping_speed(give_way - STOP_SHORT_M, profile.brake_mps2)
 		if limit < STOPPED_MPS:
 			car.waits_on = _blocker
 		if limit < target:
@@ -855,7 +846,7 @@ func _drive(car: Car, delta: float) -> void:
 			car.held = Held.GIVE_WAY
 	var gap: float = TrafficFollow._gap_ahead(self, car)
 	if gap < INF:
-		var limit: float = TrafficFollow.stopping_speed(gap - profile.gap_m, profile.brake_mps2)
+		var limit: float = TrafficShared.stopping_speed(gap - profile.gap_m, profile.brake_mps2)
 		if limit < STOPPED_MPS and car.waits_on < 0:
 			car.waits_on = _blocker
 		if limit < target:
@@ -863,7 +854,7 @@ func _drive(car: Car, delta: float) -> void:
 			car.held = Held.CAR
 	var taxi_gap: float = TrafficFollow._taxi_gap(self, car)
 	if taxi_gap < INF:
-		var limit: float = TrafficFollow.stopping_speed(
+		var limit: float = TrafficShared.stopping_speed(
 			taxi_gap - profile.gap_m, profile.brake_mps2
 		)
 		if limit < target:
@@ -871,7 +862,7 @@ func _drive(car: Car, delta: float) -> void:
 			car.held = Held.TAXI
 	var parked_gap: float = TrafficParkedIndex._parked_gap(self, car)
 	if parked_gap < INF:
-		var limit: float = TrafficFollow.stopping_speed(
+		var limit: float = TrafficShared.stopping_speed(
 			parked_gap - profile.gap_m, profile.brake_mps2
 		)
 		if limit < target:
@@ -930,7 +921,7 @@ func react_to(award: Fare.Award) -> void:
 func _struck(car: Car) -> bool:
 	if not is_instance_valid(vehicle):
 		return false
-	var reach: float = car.half_length + _extents[0].size.z * 0.5 + STRUCK_SLACK_M
+	var reach: float = car.half_length + _extents[0].size.z * 0.5 + profile.struck_slack_m
 	return RoadGraph.plan_distance_sq(car.pose.origin, vehicle.global_position) <= reach * reach
 
 
@@ -987,12 +978,11 @@ func extent_of(car: Car) -> AABB:
 	return _extents[car.kind]
 
 
-# The parts' functions under the names `verify_traffic*.gd`, the other parts and
-# the scene call them by (`Q319`): each is its part's, handed this system.
-
-
-static func usable(table: TrafficProfile) -> bool:
-	return TrafficKinds.usable(table)
+# The parts' functions under the names `verify_traffic*.gd`, the tram and the
+# system's own helpers (`TrafficRouted`, `TrafficKerbside`, `TrafficHorns`) call
+# them by (`Q319`): each is its part's, handed this system. A part calls
+# another part itself, never through here, and a name nobody calls is not kept
+# (`Q345`).
 
 
 func kind_name(car: Car) -> String:
@@ -1122,13 +1112,13 @@ func _unwreck(car: Car) -> void:
 
 
 static func stopping_speed(distance_m: float, brake_mps2: float) -> float:
-	return TrafficFollow.stopping_speed(distance_m, brake_mps2)
+	return TrafficShared.stopping_speed(distance_m, brake_mps2)
 
 
 static func must_stop(
 	light: SignalController.Light, distance_m: float, speed: float, brake_mps2: float
 ) -> bool:
-	return TrafficFollow.must_stop(light, distance_m, speed, brake_mps2)
+	return TrafficShared.must_stop(light, distance_m, speed, brake_mps2)
 
 
 func _gap_ahead(car: Car) -> float:
@@ -1163,12 +1153,8 @@ func _met_past_join(car: Car) -> Car:
 	return TrafficGiveWay._met_past_join(self, car)
 
 
-func _turn_path(car: Car) -> PackedVector3Array:
-	return TrafficGiveWay._turn_path(self, car)
-
-
 static func same_lane(one: float, two: float) -> bool:
-	return TrafficFollow.same_lane(one, two)
+	return TrafficShared.same_lane(one, two)
 
 
 func _advance(car: Car, metres: float) -> void:
@@ -1180,7 +1166,7 @@ static func drawn_pose(car: Car) -> Transform3D:
 
 
 static func _edge_m(travel_m: float, length_m: float, along: bool) -> float:
-	return TrafficPose._edge_m(travel_m, length_m, along)
+	return TrafficShared._edge_m(travel_m, length_m, along)
 
 
 func _pose_on_edge(car: Car) -> Transform3D:

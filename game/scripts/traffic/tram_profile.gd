@@ -47,3 +47,7 @@ const PATH: String = "res://tuning/trams.tres"
 @export var bell_range_m: float
 ## Seconds between rings at something standing in the way.
 @export var bell_repeat_s: float
+## Under this speed at its stop a tram has arrived, in m/s.
+@export var arrive_mps: float
+## The step the rails ahead are walked in for something in the way, in metres.
+@export var look_step_m: float

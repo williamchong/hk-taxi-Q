@@ -141,17 +141,11 @@ func _boot() -> void:
 	if _profile == null or not _usable(_profile):
 		return
 	var library_path: String = String(document.get("library", ""))
-	var packed := load(library_path) as PackedScene
-	if packed == null:
+	if not VehicleBodyBatch.library_meshes(library_path, _meshes):
 		push_error("parked: library %s did not load as a scene" % library_path)
 		return
-	var library: Node3D = packed.instantiate()
-	for node: Node in library.find_children("*", "MeshInstance3D", true, false):
-		var found := node as MeshInstance3D
-		if found.mesh != null:
-			_meshes[String(found.name)] = found.mesh
-			_extents[String(found.name)] = found.mesh.get_aabb()
-	library.free()
+	for kind: String in _meshes:
+		_extents[kind] = _meshes[kind].get_aabb()
 	var wired: Array[Mesh] = []
 	wired.assign(_meshes.values())
 	VehicleLampsProfile.wire_blink(wired)

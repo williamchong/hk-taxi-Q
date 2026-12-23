@@ -20,13 +20,13 @@ var _profile: MenuProfile = null
 var _style: HudStyle = null
 var _text: MenuText = null
 ## The menu's language and its root, read through: both change under a
-## rebuild (`StartMenu._relabel`).
+## rebuild (`StartMenu.relabel`).
 var _language: String:
 	get:
-		return _menu._language
+		return _menu.language
 var _root: Control:
 	get:
-		return _menu._root
+		return _menu.root
 
 
 func _init(menu: StartMenu) -> void:
@@ -154,7 +154,7 @@ func _backdrop(parent: Control) -> ColorRect:
 
 ## A sheet's foot: the way back to `to`, right-aligned. Returned for the focus.
 func _foot(column: VBoxContainer, to: StartMenu.Page = StartMenu.Page.HOME) -> Button:
-	return _button(_foot_row(column), "Back", "back", _menu._show.bind(to))
+	return _button(_foot_row(column), "Back", "back", _menu.show_page.bind(to))
 
 
 ## The foot's row, for a sheet with more than the way back in it.
@@ -220,7 +220,7 @@ func _button(
 	# and there is one highlighted choice at a time. The hover's ink follows
 	# the focus, not the pointer: a finger leaves the pointer over the last
 	# choice it tapped.
-	button.mouse_entered.connect(_menu._hover.bind(button))
+	button.mouse_entered.connect(_menu.hover.bind(button))
 	button.focus_entered.connect(_light.bind(button, stroke, true))
 	button.focus_exited.connect(_light.bind(button, stroke, false))
 	_light(button, stroke, false)
@@ -359,8 +359,8 @@ func _gap(node_name: String, px: int) -> Control:
 ## The brush for the page's language, the heavier cut for the game's name.
 func _brush(title: bool = false) -> Font:
 	if _language == Locale.CHINESE:
-		return _menu._font_title if title else _menu._font_brush
-	return _menu._font_title_en if title else _menu._font_brush_en
+		return _menu.font_title if title else _menu.font_brush
+	return _menu.font_title_en if title else _menu.font_brush_en
 
 
 ## A size for the language: a Chinese face sets larger than the Latin at every
@@ -372,6 +372,6 @@ func _size(control: Control, zh: int, en: int, face: Font = null) -> void:
 	control.add_theme_font_size_override(&"font_size", Locale.pick(zh, en, _language))
 	var font: Font = face
 	if font == null and chinese:
-		font = _menu._font_hei
+		font = _menu.font_hei
 	if font != null:
 		control.add_theme_font_override(&"font", font)

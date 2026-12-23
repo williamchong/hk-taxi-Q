@@ -14,6 +14,7 @@ paths:
   - "game/scripts/traffic/traffic_follow.gd"
   - "game/scripts/traffic/traffic_give_way.gd"
   - "game/scripts/traffic/traffic_pose.gd"
+  - "game/scripts/traffic/traffic_shared.gd"
   - "game/scripts/traffic/traffic_profile.gd"
   - "game/tools/verify_traffic*.gd"
   - "game/tuning/traffic.tres"

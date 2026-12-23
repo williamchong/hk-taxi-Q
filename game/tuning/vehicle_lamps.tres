@@ -7,6 +7,7 @@ script = ExtResource("1_lamps")
 blink_hz = 1.5
 blink_duty = 0.55
 steer_threshold = 0.35
+turn_release = 0.75
 steer_hold_s = 0.3
 alight_hazards_s = 3.0
 sign_lit = 0.45

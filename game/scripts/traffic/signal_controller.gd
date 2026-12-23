@@ -26,9 +26,7 @@ extends Node
 enum Light { NONE, RED, RED_AMBER, GREEN, AMBER }
 
 ## A taxi's middle this far above or below a stop line is on another level.
-const LEVEL_APART_M: float = 3.0
-## Stop lines further than this from the taxi are not tested on a tick.
-const WATCH_M: float = 40.0
+const LEVEL_APART_M: float = TrafficShared.LEVEL_APART_M
 
 ## The player's car, watched for a red; none in a verify tool.
 @export var vehicle: Node3D
@@ -91,6 +89,7 @@ static func usable(table: SignalPlanProfile) -> bool:
 		"amber_s": table.amber_s,
 		"all_red_s": table.all_red_s,
 		"crossing_s": table.crossing_s,
+		"watch_m": table.watch_m,
 	}
 	return not TuningTable.any_zero(table, required, "SignalController", "no signal will run")
 
@@ -142,8 +141,9 @@ func observe(at: Vector3) -> void:
 	_last_at = at
 	if from == Vector3.INF:
 		return
+	var watch_m: float = profile.watch_m
 	for line: StopLine in _lines:
-		if absf(line.centre.x - at.x) > WATCH_M or absf(line.centre.z - at.z) > WATCH_M:
+		if absf(line.centre.x - at.x) > watch_m or absf(line.centre.z - at.z) > watch_m:
 			continue
 		if not line.crossed_by(from, at):
 			continue

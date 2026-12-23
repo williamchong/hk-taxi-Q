@@ -19,3 +19,6 @@ collision_speed_retained = 0.35
 collision_restitution = 0.15
 collision_align_s = 0.3
 auto_right_delay_s = 1.0
+righting_lift_m = 1.5
+scrape_spin_retained = 0.5
+limiter_taper = 0.15

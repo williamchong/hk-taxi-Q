@@ -496,8 +496,8 @@ func _on_shift_over() -> void:
 		hud.visible = false
 	if _gui == null:
 		return
-	report.new_best = Settings.record_shift(report.total_hkd)
-	report.best_hkd = Settings.best_shift_hkd()
+	report.new_best = DriverRecord.record_shift(report.total_hkd)
+	report.best_hkd = DriverRecord.best_shift_hkd()
 	_track_run_ended(report, DayClock.Mode.SHIFT, true)
 	_bank_tally(true)
 	# The shift is over: there is nothing left of it to continue.
@@ -512,7 +512,7 @@ func _on_shift_over() -> void:
 func _bank_tally(shift_finished: bool) -> void:
 	if not _records_run():
 		return
-	Settings.bank_tally(level.fares.tally, shift_finished)
+	DriverRecord.bank_tally(level.fares.tally, shift_finished)
 
 
 ## Whether this run is a player's, whose books and save are written: a menu,

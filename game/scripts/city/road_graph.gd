@@ -55,9 +55,7 @@ extends RefCounted
 ## the number `tools/reachability.py` publishes, which is why a route summed
 ## from it can be diffed against that tool at a millimetre.
 
-const GeneratedRoadGraph = preload("res://scripts/city/generated_road_graph.gd")
 const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
-const RoadJoin = preload("res://scripts/city/road_join.gd")
 
 ## The fewest lanes `lane_offset` will divide a carriageway into (`Q114`).
 ##
@@ -314,119 +312,16 @@ static func shared() -> RoadGraph:
 ## as `shared()` read it before `P5-9d`; an unmergeable pair pushes why and
 ## returns the frame alone, so a drive still has roads under it.
 static func resident(regions: PackedStringArray) -> RoadGraph:
-	var inputs: Dictionary = merged_inputs(regions)
+	var inputs: RoadMerge.Inputs = RoadMerge.inputs_of(regions)
 	var live := RoadGraph.new()
-	live._edge_maps = inputs["edge_maps"]
-	live._offsets = inputs["offsets"]
-	live._join_report = inputs["report"]
-	live._owners = inputs["owners"]
+	live._edge_maps = inputs.edge_maps
+	live._offsets = inputs.offsets
+	live._join_report = inputs.report
+	live._owners = inputs.owners
 	live._frame = regions[0] if not regions.is_empty() else ""
-	live._merged = regions.size() > 1 and not inputs.has("error")
-	live._build(inputs["document"], inputs["manifest"])
+	live._merged = regions.size() > 1 and inputs.error.is_empty()
+	live._build(inputs.document, inputs.manifest)
 	return live
-
-
-## What `resident` builds from, exposed so `verify_join.gd` can diff the merged
-## document and tables against `pipeline/join.py`'s: `document`, `manifest` (the
-## frame's, its three per-station tables re-keyed to merged ids), `edge_maps`
-## (region to its ids' merged ids), `offsets` (region to its place in the frame),
-## `owners` (merged id to the region that owns it) and `report`, plus `error`
-## where a pair would not merge.
-static func merged_inputs(regions: PackedStringArray) -> Dictionary:
-	var frame: String = regions[0] if not regions.is_empty() else ""
-	var manifest: CityManifest = CityManifest.shared(frame)
-	var document: Dictionary = GeneratedRoadGraph.load_graph(
-		manifest.road_graph_path if manifest != null else ""
-	)
-	var owners: Dictionary[int, String] = {}
-	var inputs: Dictionary = {
-		"document": document,
-		"manifest": manifest,
-		"edge_maps": {},
-		"offsets": {frame: Vector3.ZERO},
-		"owners": owners,
-		"report": {},
-	}
-	if regions.size() < 2 or manifest == null or document.is_empty():
-		return inputs
-
-	# The frame's map starts as identity over every id its documents may name,
-	# owned and foreign, and each fold re-points its foreign ids at their owners.
-	var maps: Dictionary = {}
-	var owned_ids: Dictionary = {frame: _owned_ids(document)}
-	var frame_map: Dictionary[int, int] = {}
-	for key: String in ["edges", "foreign_edges"]:
-		for edge: Dictionary in document.get(key, []):
-			frame_map[int(edge["id"])] = int(edge["id"])
-	maps[frame] = frame_map
-	var tables: CityManifest = _copy_tables(manifest)
-	var merged: Dictionary = document
-	for index: int in range(1, regions.size()):
-		var region: String = regions[index]
-		var other: CityManifest = CityManifest.shared(region)
-		var graph: Dictionary = GeneratedRoadGraph.load_graph(
-			other.road_graph_path if other != null else ""
-		)
-		if other == null or graph.is_empty():
-			inputs["error"] = "region %s has no usable graph" % region
-			break
-		var delta: Vector3 = other.city_offset - manifest.city_offset
-		var result: Dictionary = RoadJoin.merge(merged, graph, delta, regions.slice(0, index + 1))
-		if result.has("error"):
-			inputs["error"] = result["error"]
-			break
-		var of_a: Dictionary[int, int] = result["edge_of"][0]
-		var of_b: Dictionary[int, int] = result["edge_of"][1]
-		for earlier: String in maps:
-			var map: Dictionary[int, int] = maps[earlier]
-			for local: int in map:
-				map[local] = of_a.get(map[local], map[local])
-		maps[region] = of_b
-		owned_ids[region] = _owned_ids(graph)
-		inputs["offsets"][region] = delta
-		# Owned rows only: `city.json` publishes no carriageway for a foreign copy.
-		for owned: Dictionary in graph.get("edges", []):
-			var local: int = int(owned["id"])
-			var id: int = of_b[local]
-			for pair: Array in [
-				[tables.carriageway_half_width_m, other.carriageway_half_width_m],
-				[tables.carriageway_offset_m, other.carriageway_offset_m],
-				[tables.carriageway_clear_width_m, other.carriageway_clear_width_m],
-				[
-					tables.carriageway_corridor_half_width_m,
-					other.carriageway_corridor_half_width_m,
-				],
-				[tables.carriageway_trim_m, other.carriageway_trim_m],
-				[tables.carriageway_stub, other.carriageway_stub],
-			]:
-				if (pair[1] as Dictionary).has(local):
-					(pair[0] as Dictionary)[id] = (pair[1] as Dictionary)[local]
-		merged = result["graph"]
-		# Per-fold counters are summed, as `join.py`'s `_SUMMED` are: a clean
-		# last fold must not hide a disagreement in an earlier one.
-		var report: Dictionary = result["report"]
-		for key: String in RoadJoin.SUMMED:
-			report[key] = int(report[key]) + int((inputs["report"] as Dictionary).get(key, 0))
-		inputs["report"] = report
-	if inputs.has("error"):
-		push_error("Road graphs of %s did not merge: %s" % [", ".join(regions), inputs["error"]])
-		return inputs
-	inputs["document"] = merged
-	inputs["manifest"] = tables
-	inputs["edge_maps"] = maps
-	for region: String in owned_ids:
-		var map: Dictionary[int, int] = maps[region]
-		for local: int in owned_ids[region]:
-			owners[map[local]] = region
-	return inputs
-
-
-## The ids of the edges `document` owns, not its foreign copies.
-static func _owned_ids(document: Dictionary) -> PackedInt32Array:
-	var ids := PackedInt32Array()
-	for edge: Dictionary in document.get("edges", []):
-		ids.append(int(edge["id"]))
-	return ids
 
 
 ## The merged id of `local_id` as `region`'s own documents name it — a fare's
@@ -463,27 +358,6 @@ func region_offset(region: String) -> Vector3:
 ## `join.json`'s counters for the merge that built this graph; empty for one region.
 func join_report() -> Dictionary:
 	return _join_report
-
-
-## The frame manifest with its per-station tables copied, so re-keying the
-## neighbour's rows into them never writes through to a cached manifest.
-static func _copy_tables(manifest: CityManifest) -> CityManifest:
-	var copy := CityManifest.new()
-	copy.city_id = manifest.city_id
-	copy.region_id = manifest.region_id
-	copy.directory = manifest.directory
-	copy.city_offset = manifest.city_offset
-	copy.lane_width_m = manifest.lane_width_m
-	copy.car_width_m = manifest.car_width_m
-	copy.carriageway_half_width_m = manifest.carriageway_half_width_m.duplicate()
-	copy.carriageway_offset_m = manifest.carriageway_offset_m.duplicate()
-	copy.carriageway_clear_width_m = manifest.carriageway_clear_width_m.duplicate()
-	copy.carriageway_corridor_half_width_m = (
-		manifest.carriageway_corridor_half_width_m.duplicate()
-	)
-	copy.carriageway_trim_m = manifest.carriageway_trim_m.duplicate()
-	copy.carriageway_stub = manifest.carriageway_stub.duplicate()
-	return copy
 
 
 ## Parse a document directly, for tools that hold their own copy.

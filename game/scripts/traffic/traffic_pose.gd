@@ -79,7 +79,10 @@ static func _steer(system: TrafficSystem, car: TrafficSystem.Car, metres: float)
 		# On its edge the pose stands at its own lane: one `lane_at` gives the step.
 		var lane_step: Vector3 = (
 			system.graph.lane_at(
-				car.edge, _edge_m(car.s, car.length_m, car.along), car.along, car.lane + 1.0
+				car.edge,
+				TrafficShared._edge_m(car.s, car.length_m, car.along),
+				car.along,
+				car.lane + 1.0
 			)
 			- car.pose.origin
 		)
@@ -96,7 +99,7 @@ static func _steer(system: TrafficSystem, car: TrafficSystem.Car, metres: float)
 
 
 static func _start_turn(system: TrafficSystem, car: TrafficSystem.Car) -> void:
-	car.curve = _turn_curve(system, car, car.lane)
+	car.curve = TrafficShared._turn_curve(system, car, car.lane)
 	car.turn_len = TrafficTurns.curve_length(car.curve)
 	car.turn_heights = _turn_heights(system, car)
 	car.turn_u = 0.0
@@ -146,12 +149,8 @@ static func _add_heights(
 	var steps: int = ceili(span_m / TrafficSystem.TURN_HEIGHT_STEP_M)
 	for step: int in range(1, steps + 1):
 		var past_m: float = span_m * float(step) / steps
-		heights.append(
-			Vector2(
-				walked + past_m,
-				graph.point_at(edge, _edge_m(from_m + past_m, length_m, along) / length_m).y
-			)
-		)
+		var at_m: float = TrafficShared._edge_m(from_m + past_m, length_m, along)
+		heights.append(Vector2(walked + past_m, graph.point_at(edge, at_m / length_m).y))
 	return walked + span_m
 
 
@@ -171,51 +170,13 @@ static func _turn_point(car: TrafficSystem.Car, u: float) -> Vector3:
 	return point
 
 
-## The `TrafficTurns.turn_curve` `car`'s next move drives, leaving its road at
-## lane position `lane` — where it is as the turn starts, or the turn's lane
-## when read ahead of it — and joining the next in its join lane.
-static func _turn_curve(
-	system: TrafficSystem, car: TrafficSystem.Car, lane: float
-) -> PackedVector3Array:
-	var graph: RoadGraph = system.graph
-	var next_length: float = graph.plan_length_of(car.next_edge)
-	var p0: Vector3 = graph.lane_at(
-		car.edge, _edge_m(car.leave_m, car.length_m, car.along), car.along, lane
-	)
-	var p2: Vector3 = graph.lane_at(
-		car.next_edge,
-		_edge_m(car.join_m, next_length, car.next_along),
-		car.next_along,
-		car.next_lane
-	)
-	var into: Vector3 = _travel_dir(system, car.edge, car.leave_m, car.length_m, car.along)
-	var out: Vector3 = _travel_dir(system, car.next_edge, car.join_m, next_length, car.next_along)
-	return TrafficTurns.turn_curve(p0, into, p2, out)
-
-
-static func _edge_m(travel_m: float, length_m: float, along: bool) -> float:
-	return travel_m if along else length_m - travel_m
-
-
-static func _travel_dir(
-	system: TrafficSystem, edge: int, travel_m: float, length_m: float, along: bool
-) -> Vector3:
-	var graph: RoadGraph = system.graph
-	var a: Vector3 = graph.point_at(
-		edge, _edge_m(maxf(travel_m - 0.5, 0.0), length_m, along) / length_m
-	)
-	var b: Vector3 = graph.point_at(
-		edge, _edge_m(minf(travel_m + 0.5, length_m), length_m, along) / length_m
-	)
-	var dir := Vector3(b.x - a.x, 0.0, b.z - a.z)
-	return dir.normalized() if dir.length_squared() > 0.0 else Vector3.FORWARD
-
-
 static func _pose_on_edge(system: TrafficSystem, car: TrafficSystem.Car) -> Transform3D:
 	var at: Vector3 = system.graph.lane_at(
-		car.edge, _edge_m(car.s, car.length_m, car.along), car.along, car.lane
+		car.edge, TrafficShared._edge_m(car.s, car.length_m, car.along), car.along, car.lane
 	)
-	return Transform3D(_facing(_travel_dir(system, car.edge, car.s, car.length_m, car.along)), at)
+	return Transform3D(
+		_facing(TrafficShared._travel_dir(system, car.edge, car.s, car.length_m, car.along)), at
+	)
 
 
 ## The grade under `car` on its edge, nose-up positive: the rise between its
@@ -224,11 +185,19 @@ static func _pitch_on_edge(system: TrafficSystem, car: TrafficSystem.Car) -> flo
 	var graph: RoadGraph = system.graph
 	var behind: Vector3 = graph.point_at(
 		car.edge,
-		_edge_m(maxf(car.s - car.half_length, 0.0), car.length_m, car.along) / car.length_m
+		(
+			TrafficShared._edge_m(maxf(car.s - car.half_length, 0.0), car.length_m, car.along)
+			/ car.length_m
+		)
 	)
 	var ahead: Vector3 = graph.point_at(
 		car.edge,
-		_edge_m(minf(car.s + car.half_length, car.length_m), car.length_m, car.along) / car.length_m
+		(
+			TrafficShared._edge_m(
+				minf(car.s + car.half_length, car.length_m), car.length_m, car.along
+			)
+			/ car.length_m
+		)
 	)
 	return _grade(ahead - behind)
 

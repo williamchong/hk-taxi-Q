@@ -56,10 +56,10 @@ static func _room_behind(
 			continue
 		var behind: float = INF
 		if other.edge == edge and other.along == along and other.s <= s:
-			if TrafficFollow.same_lane(other.lane, lane):
+			if TrafficShared.same_lane(other.lane, lane):
 				behind = s - other.s
 		elif other.next_edge == edge and other.next_along == along:
-			if TrafficFollow.same_lane(other.next_lane, lane):
+			if TrafficShared.same_lane(other.next_lane, lane):
 				behind = other.length_m - other.s + s
 		if behind == INF:
 			continue
@@ -143,7 +143,7 @@ static func _try_spawn(system: TrafficSystem, car: TrafficSystem.Car, here: Vect
 	var length_m: float = graph.plan_length_of(edge)
 	if length_m < profile.spawn_clear_m:
 		return
-	var s: float = system._rng.randf_range(0.2, 0.6) * length_m
+	var s: float = system._rng.randf_range(profile.spawn_along.x, profile.spawn_along.y) * length_m
 	var edge_m: float = s if along else length_m - s
 	var at: Vector3 = graph.lane_at(edge, edge_m, along)
 	if not _in_ring_and_clear(system, at, here):
@@ -151,7 +151,11 @@ static func _try_spawn(system: TrafficSystem, car: TrafficSystem.Car, here: Vect
 	# Never where a red ahead could not be stopped for from the spawn speed.
 	var stop: float = system._stop_along_m(edge, along, length_m)
 	var cruise: float = TrafficPlan._cruise_of(system, edge)
-	if stop >= 0.0 and stop - s < (cruise * 0.5) ** 2 / profile.brake_mps2 + profile.look_m * 0.25:
+	var room: float = (
+		(cruise * profile.spawn_speed_share) ** 2 / profile.brake_mps2
+		+ profile.look_m * profile.spawn_look_share
+	)
+	if stop >= 0.0 and stop - s < room:
 		return
 	var lane: float = float(system._rng.randi_range(0, system.lanes_on(edge) - 1))
 	if car.lives > 0:
@@ -159,7 +163,6 @@ static func _try_spawn(system: TrafficSystem, car: TrafficSystem.Car, here: Vect
 	var half_length: float = car.half_length
 	if not _room_behind(system, edge, along, s, half_length, lane):
 		return
-	var room: float = (cruise * 0.5) ** 2 / profile.brake_mps2 + profile.look_m * 0.25
 	if (
 		TrafficParkedIndex._nearest_parked(
 			system,

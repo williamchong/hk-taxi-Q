@@ -93,3 +93,12 @@ wander_liveries = Dictionary[String, PackedColorArray]({
 route_liveries = Dictionary[String, PackedColorArray]({
 "minibus": PackedColorArray(0.09411765, 0.47843137, 0.28235295, 1)
 })
+spawn_along = Vector2(0.2, 0.6)
+spawn_speed_share = 0.5
+spawn_look_share = 0.25
+mouth_share_max = 0.4
+sight_height_m = 1.5
+struck_slack_m = 0.5
+still_spin = 0.05
+recover_straight_m = 0.5
+horn_pitch_stir = 2.4

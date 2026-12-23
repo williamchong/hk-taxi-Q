@@ -117,7 +117,7 @@ Owed: a frame at `--menu=on --seconds=3 --shots=2 --debug-view=off` in each lang
 stalls. A run naming either flag saves no record.
 
 - **A menu flow is tested by TAPPING** (`Q241`): `Input.parse_input_event` on the button's rect,
-  never `_on_start()` or an emitted `started` — a direct call runs at a different point in the
+  never `on_start()` or an emitted `started` — a direct call runs at a different point in the
   frame and hid a restart bug.
 - **Credits wording is a licence term** (hard rule 6): `verify_menu` holds the phrases; clear a
   failing edit with `LICENSING.md`. Engine notices are `Engine.get_copyright_info()` +

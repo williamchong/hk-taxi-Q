@@ -130,13 +130,13 @@ static func _measure_parked(
 					minf(parked.across_against.x, lanes), maxf(parked.across_against.y, lanes)
 				)
 	var length_m: float = graph.plan_length_of(edge)
-	var middle_dir: Vector3 = TrafficPose._travel_dir(system, edge, s, length_m, true)
+	var middle_dir: Vector3 = TrafficShared._travel_dir(system, edge, s, length_m, true)
 	for extent_of_kind: AABB in system._extents:
 		var half_m: float = extent_of_kind.size.z * 0.5
-		var first: Vector3 = TrafficPose._travel_dir(
+		var first: Vector3 = TrafficShared._travel_dir(
 			system, edge, maxf(parked.s_from - half_m, 0.0), length_m, true
 		)
-		var last: Vector3 = TrafficPose._travel_dir(
+		var last: Vector3 = TrafficShared._travel_dir(
 			system, edge, minf(parked.s_to + half_m, length_m), length_m, true
 		)
 		var turned: float = maxf(

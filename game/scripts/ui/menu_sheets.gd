@@ -49,7 +49,7 @@ func _guide() -> Control:
 		body.add_theme_color_override(&"font_color", _style.chip_muted)
 		step.add_child(body)
 
-	_menu._first[StartMenu.Page.GUIDE] = _foot(column, _menu._home_page())
+	_menu.first[StartMenu.Page.GUIDE] = _foot(column, _menu.home_page())
 	return panel
 
 
@@ -87,9 +87,9 @@ func _credits() -> Control:
 		lines.add_child(body)
 
 	var foot: HBoxContainer = _foot_row(column)
-	_button(foot, "Notices", "notices", _menu._show.bind(StartMenu.Page.NOTICES))
-	_menu._first[StartMenu.Page.CREDITS] = _button(
-		foot, "Back", "back", _menu._show.bind(StartMenu.Page.HOME)
+	_button(foot, "Notices", "notices", _menu.show_page.bind(StartMenu.Page.NOTICES))
+	_menu.first[StartMenu.Page.CREDITS] = _button(
+		foot, "Back", "back", _menu.show_page.bind(StartMenu.Page.HOME)
 	)
 	return panel
 
@@ -124,7 +124,7 @@ func _notices() -> Control:
 	text.add_theme_font_size_override(&"normal_font_size", _profile.body_size)
 	text.add_theme_color_override(&"default_color", _style.plate_ink)
 	column.add_child(text)
-	_menu._notices_label = text
+	_menu.notices_label = text
 
-	_menu._first[StartMenu.Page.NOTICES] = _foot(column, StartMenu.Page.CREDITS)
+	_menu.first[StartMenu.Page.NOTICES] = _foot(column, StartMenu.Page.CREDITS)
 	return panel

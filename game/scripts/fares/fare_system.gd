@@ -149,15 +149,6 @@ const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
 const MeshMeasure = preload("res://scripts/city/mesh_measure.gd")
 const ParkedLayer = preload("res://scripts/city/parked_layer.gd")
 
-## How far round the car the parked roster is asked for bodies each tick
-## (`P3-2a`): the look distance at the car's speed plus a bus's half-length
-## and the car's own, never under a car length — an obstacle that is
-## alongside or ahead in the path is always inside it, so no live approach is
-## dropped — and never past the look at top speed.
-const NEAR_RADIUS_MAX_M: float = 60.0
-const NEAR_RADIUS_MIN_M: float = 12.0
-const LONGEST_PARKED_HALF_M: float = 6.0
-
 ## `--fares=off` frees this node. Read by prefix, like `--hud=`.
 const FARES_ARG: String = "--fares="
 ## `--fare-seed=<int>` seeds the destination draw; absent, it is randomised.
@@ -344,6 +335,9 @@ func setup(
 		"live_pickups": float(profile.live_pickups),
 		"place_m": profile.place_m,
 		"retire_m": profile.retire_m,
+		"near_radius_min_m": profile.near_radius_min_m,
+		"near_radius_max_m": profile.near_radius_max_m - profile.near_radius_min_m,
+		"near_parked_half_m": profile.near_parked_half_m,
 	}
 	if TuningTable.any_zero(profile, required, "FareSystem", "nothing will be hailed"):
 		return
@@ -698,9 +692,9 @@ static func obstacles_near(
 ## The disc the roster is asked for, at this speed.
 func _near_radius_m(speed_mps: float) -> float:
 	var look_m: float = (
-		speed_mps * _near.look_s() + LONGEST_PARKED_HALF_M + _near.car_half_length_m()
+		speed_mps * _near.look_s() + _profile.near_parked_half_m + _near.car_half_length_m()
 	)
-	return clampf(look_m, NEAR_RADIUS_MIN_M, NEAR_RADIUS_MAX_M)
+	return clampf(look_m, _profile.near_radius_min_m, _profile.near_radius_max_m)
 
 
 ## The slip the fare pays on: the car's own (`SlipAngle.deg_of`), by the name

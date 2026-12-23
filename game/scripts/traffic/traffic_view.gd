@@ -30,7 +30,7 @@ static func _read_view(system: TrafficSystem) -> void:
 ## either may be gone a moment later, the car driving on, the parked one at its
 ## hour. Never with no camera.
 static func seen(system: TrafficSystem, foot: Vector3, radius_m: float) -> bool:
-	var roof: Vector3 = foot + Vector3.UP * TrafficSystem.SIGHT_HEIGHT_M
+	var roof: Vector3 = foot + Vector3.UP * system.profile.sight_height_m
 	return _in_frustum(system, roof, radius_m) and not _behind_city(system, roof)
 
 
@@ -71,7 +71,7 @@ static func _behind_city(system: TrafficSystem, target: Vector3) -> bool:
 ## where it is not placed. Past the bar no ray is cast: a car fading in behind a
 ## building fades in unseen.
 static func placed_fade(system: TrafficSystem, at: Vector3) -> float:
-	var roof: Vector3 = at + Vector3.UP * TrafficSystem.SIGHT_HEIGHT_M
+	var roof: Vector3 = at + Vector3.UP * system.profile.sight_height_m
 	if not _in_frustum(system, roof, system._reach_m):
 		return 1.0
 	if at.distance_to(system._eye) >= system.profile.spawn_seen_min_m:
@@ -106,7 +106,7 @@ static func _step_view(
 	if (
 		near_far
 		and _in_frustum(
-			system, car.pose.origin + Vector3.UP * TrafficSystem.SIGHT_HEIGHT_M, car.half_length
+			system, car.pose.origin + Vector3.UP * system.profile.sight_height_m, car.half_length
 		)
 	):
 		car.leaving = true
@@ -139,5 +139,5 @@ static func _keeps_answer(system: TrafficSystem, car: TrafficSystem.Car) -> bool
 	if RoadGraph.plan_distance_sq(car.pose.origin, system._eye) <= bar_sq:
 		return false
 	return not _in_frustum(
-		system, car.pose.origin + Vector3.UP * TrafficSystem.SIGHT_HEIGHT_M, car.half_length
+		system, car.pose.origin + Vector3.UP * system.profile.sight_height_m, car.half_length
 	)

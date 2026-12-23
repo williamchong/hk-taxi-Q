@@ -13,16 +13,16 @@ extends MenuWidgets
 func _pause() -> Control:
 	var column: VBoxContainer = _column("Pause")
 	_page_heading(column, _text.say("paused", _language))
-	_menu._first[StartMenu.Page.PAUSE] = _button(column, "Resume", "resume", _menu._on_resume)
-	_button(column, "Reset", "reset_car", _menu._on_reset)
-	_button(column, "Guide", "guide", _menu._show.bind(StartMenu.Page.GUIDE))
-	_button(column, "Options", "options", _menu._show.bind(_menu._options_page()))
+	_menu.first[StartMenu.Page.PAUSE] = _button(column, "Resume", "resume", _menu.on_resume)
+	_button(column, "Reset", "reset_car", _menu.on_reset)
+	_button(column, "Guide", "guide", _menu.show_page.bind(StartMenu.Page.GUIDE))
+	_button(column, "Options", "options", _menu.show_page.bind(_menu.options_page()))
 	if _menu.pause_tally != null:
-		_menu._report_pages._save_button(
-			column, _menu._report_pages._beside(column, _menu.pause_tally)
+		_menu.report_pages._save_button(
+			column, _menu.report_pages._beside(column, _menu.pause_tally)
 		)
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_button(column, "End", _end_key(), _menu._show.bind(StartMenu.Page.END))
+	_button(column, "End", _end_key(), _menu.show_page.bind(StartMenu.Page.END))
 	return column
 
 
@@ -34,10 +34,10 @@ func _end() -> Control:
 	# The heading names what is asked, in the dial's amber over the choice: no
 	# question mark, which neither brush subset draws.
 	_page_heading(column, _text.say(_end_key(), _language))
-	_button(column, "End", _end_key(), _menu._on_end)
+	_button(column, "End", _end_key(), _menu.on_end)
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_menu._first[StartMenu.Page.END] = _button(
-		column, "Back", "back", _menu._show.bind(StartMenu.Page.PAUSE)
+	_menu.first[StartMenu.Page.END] = _button(
+		column, "Back", "back", _menu.show_page.bind(StartMenu.Page.PAUSE)
 	)
 	return column
 

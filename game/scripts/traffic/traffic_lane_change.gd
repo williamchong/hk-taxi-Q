@@ -211,7 +211,7 @@ static func _lane_blocked(system: TrafficSystem, car: TrafficSystem.Car, toward:
 				)
 				and absf(other.next_lane - toward) < 1.0
 				and not (
-					TrafficFollow.same_lane(other.next_lane, car.lane)
+					TrafficShared.same_lane(other.next_lane, car.lane)
 					and other.speed < TrafficSystem.STOPPED_MPS
 				)
 			):

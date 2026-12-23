@@ -115,10 +115,10 @@ const NOT_MEASURED: float = -1.0
 ## ⚠️ **All eight keys are optional and may be null** (nine until `P3-35a`). A city whose estate
 ## publishes no tramway, no marking symbols, no box polygons, no lamp posts, no
 ## railing layer, no sign layer or no transverse markings ships none — so
-## `tramway_path`, `arrows_path`, `boxjunctions_path`, `lamps_path`,
-## `railings_path`, `signs_path` and `roadmarks_path` are empty for such a region and that is the honest answer
+## `tramway`, `arrows`, `boxjunctions`, `lamps`,
+## `railings`, `signs` and `roadmarks` are empty for such a region and that is the honest answer
 ## rather than a missing file.
-## `signs_text_atlas_path` is emptier still: it is null for all of those *and*
+## `signs_text_atlas` is emptier still: it is null for all of those *and*
 ## for a region whose faces carry no lettering.
 ##
 ## 20 since `Q102`: the tiles ship no `TEXCOORD_1` at all. The vision reader
@@ -386,35 +386,153 @@ var basemap_path: String
 
 ## Every optional key `city.json` may name, in `OPTIONAL_ASSET_KEYS`' order in
 ## `etl/pipeline/export.py` — the same names in the same order, held equal by
-## `etl/tests/test_export.py`. A new optional asset is a row here and a getter
-## below; `shipped()` and the loader read this list, never a copy.
+## `etl/tests/test_export.py`. A new optional asset is a row here, with what an
+## empty one means beside it, and a getter below only where a script reads it by
+## name (`Q345`); `shipped()` and the loader read this list, never a copy.
 const OPTIONAL_ASSET_KEYS: PackedStringArray = [
+	# The tramway mesh (`P3-14`), or **empty** where the region ships none.
+	#
+	# Unlike the five required paths above `OPTIONAL_ASSET_KEYS`, this one is
+	# genuinely optional: `Q58` draws it from iB1000's `CartoTransLine` tramway
+	# code, and a city whose estate publishes no such layer declares no `tramway:`
+	# block and exports a null. Callers must
+	# treat empty as "this region has no tramway", never as a build failure.
 	"tramway",
+	# The turn arrows mesh (`P3-15`), or **empty** where the region ships none.
+	#
+	# Optional on the same terms as `tramway`: `Q53` draws these from TD's
+	# published marking symbols, and a city whose estate publishes none declares no
+	# `arrows:` block and exports a null. ⚠️ It is also empty where the block is
+	# declared and **every** symbol failed the join — the stage names its asset from
+	# what it drew, not from a constant — so empty means "no arrows in this
+	# bundle", never "no arrows block".
 	"arrows",
+	# Where the arrow library stands (`P5-4`): `arrows.glb` is one glyph per `RM`
+	# code, and this document is the list of transforms — position, bearing and
+	# pitch — each one is drawn at. Empty on exactly `arrows`'s terms.
 	"arrows_placements",
+	# The yellow box junctions mesh (`P3-18`), or **empty** where the region ships
+	# none.
+	#
+	# Optional on the same terms as `arrows`: drawn from TD's published
+	# `DTAD_YL_BOX_POLY` polygons, and a city whose estate publishes none declares
+	# no `boxjunctions:` block and exports a null. ⚠️ It is also empty where the
+	# block is declared and **every** box failed the join — the stage names its
+	# asset from what it drew, not from a constant — so empty means "no box
+	# junctions in this bundle", never "no boxjunctions block".
 	"boxjunctions",
+	# The pedestrian-crossing stripes mesh (`P3-35g2`), or **empty** where the
+	# region ships none.
+	#
+	# Optional on the same terms as `boxjunctions`: drawn from TD's published
+	# `DTAD_CROSSING_LINE`, named from what the stage drew and never from a constant.
 	"crossings",
+	# The bus stop, stand and tram stop paint (`P3-89`), or **empty** where the
+	# region ships none. Optional on `crossings`'s terms.
 	"stopmarks",
+	# The road lettering (`P3-21`, `Q262`), or **empty** where the region ships
+	# none. Optional on `crossings`'s terms.
 	"roadtext",
+	# The stop furniture library and where it stands (`P3-94`), or **empty** where
+	# the region ships none. Optional on `lamps`'s terms.
 	"stops",
 	"stops_placements",
+	# HyD's roadside planters (`P3-98`, `Q247`), or **empty** where the region
+	# ships none. Optional on `tramway`'s terms.
 	"planters",
+	# The pedestrian lines (`P3-101`, `Q250`), or **empty** where the region ships
+	# none. Optional on `tramway`'s terms.
 	"paths",
+	# The signboards (`P3-103`, `Q260`), or **empty** where the region ships none.
+	# Optional on `tramway`'s terms.
 	"signboards",
+	# The signboards' lettering atlas (`P3-103` step 2), beside `signboards.glb`.
 	"signboards_text_atlas",
+	# TD's gantry boards (`P3-105`, `Q265`), or **empty** where the region hangs
+	# none. Optional on `tramway`'s terms.
 	"direction_signs",
+	# Their faces' atlas, beside `direction_signs.glb`.
 	"direction_signs_text_atlas",
+	# The far shore (`P3-100`, `Q249`), or **empty** where the region ships none.
+	# Optional on `tramway`'s terms.
 	"backdrop",
+	# The lamp-post mesh (`P3-26`), or **empty** where the region ships none.
+	#
+	# Optional on the same terms as `railings`: drawn from LandsD's published
+	# `UtilityPoint`, and a city whose estate publishes none declares no `lamps:`
+	# block and exports a null. ⚠️ It is also empty where the block is declared and
+	# no column cleared the carriageway — the stage names its asset from what it
+	# drew — so empty means "no lamps in this bundle", never "no lamps block".
+	#
+	# ⚠️ **Empty is a LESS ordinary answer here than for `signs`**, and the
+	# difference is the point. `UTILITYPOINTTYPE` **has** a
+	# published domain, stored inside the geodatabase, so a region drawing no lamps
+	# has declared no block or found no kerb — it has not misread a vocabulary.
 	"lamps",
+	# Where the lamp library stands (`P5-3`): `lamps.glb` is one mesh per kind,
+	# and this document is the list of transforms each one is drawn at. Empty on
+	# exactly `lamps`'s terms.
 	"lamps_placements",
+	# The pedestrian railings mesh (`P3-19`), or **empty** where the region ships
+	# none.
+	#
+	# Optional on the same terms as `boxjunctions`: drawn from TD's published
+	# `DTAD_RAILING_LINE`, and a city whose estate publishes none declares no
+	# `railings:` block and exports a null. ⚠️ It is also empty where the block is
+	# declared and no run survived the join — the stage names its asset from what
+	# it drew — so empty means "no railings in this bundle", never "no railings
+	# block".
 	"railings",
+	# Where the railing library stands (`P5-5`): `railings.glb` is one panel per
+	# class, and this document is the list of transforms — position, bearing and
+	# pitch — each panel is stood at along its run. Empty on exactly
+	# `railings`'s terms.
 	"railings_placements",
+	# The traffic-sign mesh (`P3-16`), or **empty** where the region ships none.
+	#
+	# Optional on the same terms as `railings`. ⚠️ **But empty is a more
+	# ordinary answer here than for any other key**: `P3-16` draws only the signs
+	# whose meaning is their *shape*, and 2,364 of Wan Chai's 3,276 are text-faced
+	# and refused on the no-texture contract. A region whose signs are all time plates and parking
+	# legends draws none and is correct to.
 	"signs",
+	# 🔴 **The one image in the bundle** (`Q70`, `Q63`, `P3-20`) — the sign
+	# lettering's atlas — or **empty** where the region baked none.
+	#
+	# ⚠️ **Nothing in the game loads this by path, and it is named anyway.** The
+	# atlas reaches the renderer through `signs.glb`, which references it, and
+	# `tools/generated_scene_import.gd` deliberately reads the texture the importer
+	# already resolved rather than loading a second name for the same file. What
+	# this key is for is `shipped()`: the atlas lives in `game/assets/generated/`,
+	# `sync_generated.sh` deletes everything the manifest does not name, and before
+	# `Q70` this file was not named — so it was swept on every run and
+	# `verify_signs.gd` went red until someone forced a re-import by hand.
+	#
+	# ⚠️ **Emptier than any other optional key.** It is null for every region that
+	# ships no signs at all, *and* for one whose drawn faces carry no lettering —
+	# which is the state `Texture memory: 0` describes and the default `Q63`
+	# insisted stay the default.
 	"signs_text_atlas",
+	# Where the sign library stands (`P5-2`): `signs.glb` is one mesh per face
+	# variant plus a unit pole, and this document is the list of transforms each
+	# one is drawn at. Empty on exactly `signs`'s terms — the two are written
+	# together — and `verify_city.gd` holds the pair against the locator.
 	"signs_placements",
+	# The stop and give-way line mesh (`P3-23`), or **empty** where the region ships
+	# none.
+	#
+	# Optional on the same terms as `boxjunctions`: drawn from TD's published
+	# `DTAD_RD_MARK_LINE`, and a city whose estate publishes no transverse markings
+	# declares no `road_marks:` block and exports a null. ⚠️ It is also empty where
+	# the block is declared and every marking failed the *transverse* join — the
+	# stage names its asset from what it drew, not from a constant — so empty means
+	# "no stop lines in this bundle", never "no road_marks block".
 	"roadmarks",
 	"water",
 	"parked_placements",
+	# The published trees (`P3-77`, `Q171`): a library of kinds and the document
+	# that stands it, with each kind's trunk collider. Empty where the city
+	# declares no `trees:` block or stood none.
 	"trees",
 	"trees_placements",
 	"signals_plan",
@@ -433,238 +551,21 @@ func optional_path(key: String) -> String:
 	return _optional.get(key, "")
 
 
-## The tramway mesh (`P3-14`), or **empty** where the region ships none.
-##
-## Unlike the five required paths above `OPTIONAL_ASSET_KEYS`, this one is
-## genuinely optional: `Q58` draws it from iB1000's `CartoTransLine` tramway
-## code, and a city whose estate publishes no such layer declares no `tramway:`
-## block and exports a null. Callers must
-## treat empty as "this region has no tramway", never as a build failure.
-var tramway_path: String:
-	get:
-		return optional_path("tramway")
-
-## The turn arrows mesh (`P3-15`), or **empty** where the region ships none.
-##
-## Optional on the same terms as `tramway_path`: `Q53` draws these from TD's
-## published marking symbols, and a city whose estate publishes none declares no
-## `arrows:` block and exports a null. ⚠️ It is also empty where the block is
-## declared and **every** symbol failed the join — the stage names its asset from
-## what it drew, not from a constant — so empty means "no arrows in this
-## bundle", never "no arrows block".
-var arrows_path: String:
-	get:
-		return optional_path("arrows")
-
-## The yellow box junctions mesh (`P3-18`), or **empty** where the region ships
-## none.
-##
-## Optional on the same terms as `arrows_path`: drawn from TD's published
-## `DTAD_YL_BOX_POLY` polygons, and a city whose estate publishes none declares
-## no `boxjunctions:` block and exports a null. ⚠️ It is also empty where the
-## block is declared and **every** box failed the join — the stage names its
-## asset from what it drew, not from a constant — so empty means "no box
-## junctions in this bundle", never "no boxjunctions block".
-var boxjunctions_path: String:
-	get:
-		return optional_path("boxjunctions")
-
-## The pedestrian-crossing stripes mesh (`P3-35g2`), or **empty** where the
-## region ships none.
-##
-## Optional on the same terms as `boxjunctions_path`: drawn from TD's published
-## `DTAD_CROSSING_LINE`, named from what the stage drew and never from a constant.
-var crossings_path: String:
-	get:
-		return optional_path("crossings")
-
-## The bus stop, stand and tram stop paint (`P3-89`), or **empty** where the
-## region ships none. Optional on `crossings_path`'s terms.
-var stopmarks_path: String:
-	get:
-		return optional_path("stopmarks")
-
-## The road lettering (`P3-21`, `Q262`), or **empty** where the region ships
-## none. Optional on `crossings_path`'s terms.
-var roadtext_path: String:
-	get:
-		return optional_path("roadtext")
-
-## The stop furniture library and where it stands (`P3-94`), or **empty** where
-## the region ships none. Optional on `lamps_path`'s terms.
-var stops_path: String:
-	get:
-		return optional_path("stops")
-var stops_placements_path: String:
-	get:
-		return optional_path("stops_placements")
-
-## The pedestrian railings mesh (`P3-19`), or **empty** where the region ships
-## none.
-##
-## Optional on the same terms as `boxjunctions_path`: drawn from TD's published
-## `DTAD_RAILING_LINE`, and a city whose estate publishes none declares no
-## `railings:` block and exports a null. ⚠️ It is also empty where the block is
-## declared and no run survived the join — the stage names its asset from what
-## it drew — so empty means "no railings in this bundle", never "no railings
-## block".
-var railings_path: String:
-	get:
-		return optional_path("railings")
-
-## The lamp-post mesh (`P3-26`), or **empty** where the region ships none.
-##
-## Optional on the same terms as `railings_path`: drawn from LandsD's published
-## `UtilityPoint`, and a city whose estate publishes none declares no `lamps:`
-## block and exports a null. ⚠️ It is also empty where the block is declared and
-## no column cleared the carriageway — the stage names its asset from what it
-## drew — so empty means "no lamps in this bundle", never "no lamps block".
-##
-## ⚠️ **Empty is a LESS ordinary answer here than for `signs_path`**, and the
-## difference is the point. `UTILITYPOINTTYPE` **has** a
-## published domain, stored inside the geodatabase, so a region drawing no lamps
-## has declared no block or found no kerb — it has not misread a vocabulary.
-var lamps_path: String:
-	get:
-		return optional_path("lamps")
-
-## The traffic-sign mesh (`P3-16`), or **empty** where the region ships none.
-##
-## Optional on the same terms as `railings_path`. ⚠️ **But empty is a more
-## ordinary answer here than for any other key**: `P3-16` draws only the signs
-## whose meaning is their *shape*, and 2,364 of Wan Chai's 3,276 are text-faced
-## and refused on the no-texture contract. A region whose signs are all time plates and parking
-## legends draws none and is correct to.
-var signs_path: String:
-	get:
-		return optional_path("signs")
-
-## The stop and give-way line mesh (`P3-23`), or **empty** where the region ships
-## none.
-##
-## Optional on the same terms as `boxjunctions_path`: drawn from TD's published
-## `DTAD_RD_MARK_LINE`, and a city whose estate publishes no transverse markings
-## declares no `road_marks:` block and exports a null. ⚠️ It is also empty where
-## the block is declared and every marking failed the *transverse* join — the
-## stage names its asset from what it drew, not from a constant — so empty means
-## "no stop lines in this bundle", never "no road_marks block".
-var roadmarks_path: String:
-	get:
-		return optional_path("roadmarks")
-
 ## The harbour's water plane (`water.glb`, 2026-09-25), or **empty** where the
-## region's frame holds no sea. Optional on `tramway_path`'s terms: named from
+## region's frame holds no sea. Optional on `tramway`'s terms: named from
 ## what `pipeline/basemap.py` drew, never from a constant.
 var water_path: String:
 	get:
 		return optional_path("water")
 
-## 🔴 **The one image in the bundle** (`Q70`, `Q63`, `P3-20`) — the sign
-## lettering's atlas — or **empty** where the region baked none.
-##
-## ⚠️ **Nothing in the game loads this by path, and it is named anyway.** The
-## atlas reaches the renderer through `signs.glb`, which references it, and
-## `tools/generated_scene_import.gd` deliberately reads the texture the importer
-## already resolved rather than loading a second name for the same file. What
-## this key is for is `shipped()`: the atlas lives in `game/assets/generated/`,
-## `sync_generated.sh` deletes everything the manifest does not name, and before
-## `Q70` this file was not named — so it was swept on every run and
-## `verify_signs.gd` went red until someone forced a re-import by hand.
-##
-## ⚠️ **Emptier than any other optional key.** It is null for every region that
-## ships no signs at all, *and* for one whose drawn faces carry no lettering —
-## which is the state `Texture memory: 0` describes and the default `Q63`
-## insisted stay the default.
-var signs_text_atlas_path: String:
-	get:
-		return optional_path("signs_text_atlas")
-
-## Where the sign library stands (`P5-2`): `signs.glb` is one mesh per face
-## variant plus a unit pole, and this document is the list of transforms each
-## one is drawn at. Empty on exactly `signs_path`'s terms — the two are written
-## together — and `verify_city.gd` holds the pair against the locator.
-var signs_placements_path: String:
-	get:
-		return optional_path("signs_placements")
-
-## Where the lamp library stands (`P5-3`): `lamps.glb` is one mesh per kind,
-## and this document is the list of transforms each one is drawn at. Empty on
-## exactly `lamps_path`'s terms.
-var lamps_placements_path: String:
-	get:
-		return optional_path("lamps_placements")
-
-## Where the arrow library stands (`P5-4`): `arrows.glb` is one glyph per `RM`
-## code, and this document is the list of transforms — position, bearing and
-## pitch — each one is drawn at. Empty on exactly `arrows_path`'s terms.
-var arrows_placements_path: String:
-	get:
-		return optional_path("arrows_placements")
-
-## Where the railing library stands (`P5-5`): `railings.glb` is one panel per
-## class, and this document is the list of transforms — position, bearing and
-## pitch — each panel is stood at along its run. Empty on exactly
-## `railings_path`'s terms.
-var railings_placements_path: String:
-	get:
-		return optional_path("railings_placements")
-
 ## Where the parked roster stands (`P3-71`, `Q161`): one placement per
 ## vehicle over the AUTHORED library `assets/authored/vehicles/parked.glb`,
 ## each with the hours it keeps and the chance it is there. Empty where the
 ## city declares no `parked:` block or placed nothing — the honest answer on
-## `tramway_path`'s terms, and `ParkedLayer` says so rather than failing.
+## `tramway`'s terms, and `ParkedLayer` says so rather than failing.
 var parked_placements_path: String:
 	get:
 		return optional_path("parked_placements")
-
-## The published trees (`P3-77`, `Q171`): a library of kinds and the document
-## that stands it, with each kind's trunk collider. Empty where the city
-## declares no `trees:` block or stood none.
-var trees_path: String:
-	get:
-		return optional_path("trees")
-var trees_placements_path: String:
-	get:
-		return optional_path("trees_placements")
-
-## HyD's roadside planters (`P3-98`, `Q247`), or **empty** where the region
-## ships none. Optional on `tramway_path`'s terms.
-var planters_path: String:
-	get:
-		return optional_path("planters")
-
-## The pedestrian lines (`P3-101`, `Q250`), or **empty** where the region ships
-## none. Optional on `tramway_path`'s terms.
-var paths_path: String:
-	get:
-		return optional_path("paths")
-
-## The signboards (`P3-103`, `Q260`), or **empty** where the region ships none.
-## Optional on `tramway_path`'s terms.
-var signboards_path: String:
-	get:
-		return optional_path("signboards")
-## The signboards' lettering atlas (`P3-103` step 2), beside `signboards.glb`.
-var signboards_text_atlas_path: String:
-	get:
-		return optional_path("signboards_text_atlas")
-
-## TD's gantry boards (`P3-105`, `Q265`), or **empty** where the region hangs
-## none. Optional on `tramway_path`'s terms.
-var direction_signs_path: String:
-	get:
-		return optional_path("direction_signs")
-## Their faces' atlas, beside `direction_signs.glb`.
-var direction_signs_text_atlas_path: String:
-	get:
-		return optional_path("direction_signs_text_atlas")
-
-## The far shore (`P3-100`, `Q249`), or **empty** where the region ships none.
-## Optional on `tramway_path`'s terms.
-var backdrop_path: String:
-	get:
-		return optional_path("backdrop")
 
 ## The signalled junctions and their authored stages (`P3-3a`, `Q173`), read by
 ## `SignalPlan`. Empty where the city declares no `signals:` block or staged
@@ -782,6 +683,39 @@ var lane_width_m: float = 0.0
 var car_width_m: float = 0.0
 
 
+## Every per-edge carriageway table above, as one list: what a copy duplicates
+## and `RoadMerge` re-keys a neighbour's rows into. 🔴 A table added above joins
+## this list, or the join of two regions leaves the neighbour's rows behind and
+## nothing says so (`Q345`: the six were listed by hand in three places).
+func carriageway_tables() -> Array[Dictionary]:
+	return [
+		carriageway_half_width_m,
+		carriageway_offset_m,
+		carriageway_clear_width_m,
+		carriageway_corridor_half_width_m,
+		carriageway_trim_m,
+		carriageway_stub,
+	]
+
+
+## This manifest's identity and widths with its carriageway tables copied, so
+## re-keying a neighbour's rows into them never writes through to a cached
+## manifest.
+func with_own_tables() -> CityManifest:
+	var copy := CityManifest.new()
+	copy.city_id = city_id
+	copy.region_id = region_id
+	copy.directory = directory
+	copy.city_offset = city_offset
+	copy.lane_width_m = lane_width_m
+	copy.car_width_m = car_width_m
+	var mine: Array[Dictionary] = carriageway_tables()
+	var theirs: Array[Dictionary] = copy.carriageway_tables()
+	for table: int in mine.size():
+		theirs[table].assign(mine[table])
+	return copy
+
+
 ## Where a region's manifest is; `GeneratedRegions.selected()` for "".
 static func path(region: String = "") -> String:
 	return GeneratedRegions.dir(region) + FILE
@@ -791,13 +725,13 @@ static func path(region: String = "") -> String:
 # the scene's nodes keep it alive and dropping the scene drops it, so an ETL
 # re-run inside the editor is not served a stale manifest. Ten runtime readers
 # opened the same 0.5 MB `city.json` at boot before this existed, and
-# `RoadGraph._copy_tables` already assumed a cached one it must not write to.
+# `with_own_tables` already assumed a cached one it must not write to.
 static var _shared: Dictionary[String, WeakRef] = {}
 
 
 ## The manifest every runtime reader in a scene shares, or null with a pushed
 ## message. ⚠️ Shared, so never written to: a reader that must change a table
-## copies first, as `RoadGraph._copy_tables` does. Verify tools keep
+## copies first, as `with_own_tables` does. Verify tools keep
 ## `load_manifest`, which parses afresh.
 static func shared(region: String = "") -> CityManifest:
 	var key: String = path(region)

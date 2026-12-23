@@ -11,25 +11,6 @@ extends RefCounted
 ## into a local where a function names one twice: none is assigned after `setup`.
 
 
-## The speed a car can still stop from in `distance_m` at `brake_mps2`.
-static func stopping_speed(distance_m: float, brake_mps2: float) -> float:
-	return sqrt(2.0 * brake_mps2 * maxf(distance_m, 0.0))
-
-
-## Whether a car `distance_m` short of its stop point at `speed` must stop for
-## `light`: red and red-and-amber always; amber only where it can stop at
-## `brake_mps2` — one that cannot goes through. The system passes the HARD rate.
-static func must_stop(
-	light: SignalController.Light, distance_m: float, speed: float, brake_mps2: float
-) -> bool:
-	match light:
-		SignalController.Light.RED, SignalController.Light.RED_AMBER:
-			return true
-		SignalController.Light.AMBER:
-			return distance_m >= speed * speed / (2.0 * brake_mps2)
-	return false
-
-
 ## Bumper to bumper to the nearest car ahead, or INF where none is within
 ## `look_m`. Three readings, the least wins:
 ##
@@ -87,7 +68,7 @@ static func _gap_ahead(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 			best = _nearer(system, best, apart - car.half_length - other.half_length, id)
 			continue
 		if _merging(car, other):
-			best = _nearer(system, best, TrafficGiveWay.to_give_way_m(car) + profile.gap_m, id)
+			best = _nearer(system, best, TrafficShared.to_give_way_m(car) + profile.gap_m, id)
 			continue
 		var heading: Vector3 = -other.pose.basis.z
 		if forward.x * heading.x + forward.z * heading.z < follow_cos:
@@ -160,11 +141,11 @@ static func _taxi_gap(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 static func _on_path(car: TrafficSystem.Car, other: TrafficSystem.Car) -> bool:
 	if not car.turning and other.edge == car.edge and other.along == car.along:
 		if other.turning:
-			return same_lane(car.lane, other.lane_out)
+			return TrafficShared.same_lane(car.lane, other.lane_out)
 		return (
 			other.s > car.s
 			and (
-				same_lane(car.lane, other.lane)
+				TrafficShared.same_lane(car.lane, other.lane)
 				or _moving_onto(car, other)
 				or _bound_for_one_lane(car, other)
 			)
@@ -172,7 +153,7 @@ static func _on_path(car: TrafficSystem.Car, other: TrafficSystem.Car) -> bool:
 	if car.next_edge < 0:
 		return false
 	if other.edge == car.next_edge and other.along == car.next_along and not other.turning:
-		return same_lane(car.next_lane, other.lane)
+		return TrafficShared.same_lane(car.next_lane, other.lane)
 	# Both turning into one lane, off this edge or another: the one nearer its
 	# join leads — two approaches can run together on one stage.
 	return (
@@ -180,7 +161,7 @@ static func _on_path(car: TrafficSystem.Car, other: TrafficSystem.Car) -> bool:
 		and other.turning
 		and other.next_edge == car.next_edge
 		and other.next_along == car.next_along
-		and same_lane(car.next_lane, other.next_lane)
+		and TrafficShared.same_lane(car.next_lane, other.next_lane)
 		and other.turn_len - other.turn_u < car.turn_len - car.turn_u
 	)
 
@@ -194,7 +175,7 @@ static func _bound_for_one_lane(car: TrafficSystem.Car, other: TrafficSystem.Car
 		car.next_edge >= 0
 		and other.next_edge == car.next_edge
 		and other.next_along == car.next_along
-		and same_lane(car.next_lane, other.next_lane)
+		and TrafficShared.same_lane(car.next_lane, other.next_lane)
 	)
 
 
@@ -204,7 +185,9 @@ static func _bound_for_one_lane(car: TrafficSystem.Car, other: TrafficSystem.Car
 static func _moving_onto(car: TrafficSystem.Car, other: TrafficSystem.Car) -> bool:
 	return (
 		not is_equal_approx(car.lane, roundf(car.lane))
-		and same_lane(car.lane - car.shift * (1.0 - TrafficSystem.SAME_LANE), other.lane)
+		and TrafficShared.same_lane(
+			car.lane - car.shift * (1.0 - TrafficSystem.SAME_LANE), other.lane
+		)
 	)
 
 
@@ -244,17 +227,13 @@ static func _merging(car: TrafficSystem.Car, other: TrafficSystem.Car) -> bool:
 		and other.turning
 		and other.next_edge == car.next_edge
 		and other.next_along == car.next_along
-		and same_lane(car.next_lane, other.next_lane)
+		and TrafficShared.same_lane(car.next_lane, other.next_lane)
 		and not (
-			other.edge == car.edge and other.along == car.along and same_lane(car.lane, other.lane)
+			other.edge == car.edge
+			and other.along == car.along
+			and TrafficShared.same_lane(car.lane, other.lane)
 		)
 	)
-
-
-## Two lane positions close enough that one car is behind the other: under
-## `SAME_LANE`, so a car part way through a change is in both.
-static func same_lane(one: float, two: float) -> bool:
-	return absf(one - two) < TrafficSystem.SAME_LANE
 
 
 static func _gap_to(

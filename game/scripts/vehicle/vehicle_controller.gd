@@ -32,11 +32,6 @@ const STATIONARY_KPH: float = 1.0
 const WALL_NORMAL_Y: float = 0.5
 ## Body-up alignment below which the car counts as overturned.
 const OVERTURNED_DOT: float = 0.1
-## Clearance given to a righted car so it does not respawn inside whatever it
-## came to rest against.
-const RIGHTING_LIFT_M: float = 1.5
-## Spin retained after a wall scrape. A glancing hit must never take control.
-const SCRAPE_SPIN_RETAINED: float = 0.5
 ## The hardest wall contact since the last `take_impact_mps`, as the speed
 ## INTO the wall in m/s — the pre-slide velocity's component along the
 ## contact normal, less the wall's own (`Q175`), the one number the tiers of
@@ -72,10 +67,6 @@ var step_hit_with: Object = null
 ## How fast the car slid along whatever it touched in the last step, m/s: the
 ## scrape along a wall. 0 off every wall.
 var step_scrape_mps: float = 0.0
-## Fraction of top speed over which the limiter eases the drive to zero where
-## the profile's fade does not (`_limiter_fade`): the limiter's own shape, not
-## a feel dial — the feel is `HandlingProfile.drive_fade_*`.
-const LIMITER_TAPER: float = 0.15
 
 ## Sea-level air, kg/m³: a constant of the world, not a dial on the car.
 const AIR_DENSITY_KG_M3: float = 1.2
@@ -523,12 +514,12 @@ func _drive_fade() -> float:
 	return minf(limiter, pow(ahead, profile.drive_fade_curve))
 
 
-## The limiter alone: the whole drive until the last `LIMITER_TAPER` of the top
+## The limiter alone: the whole drive until the last `limiter_taper` of the top
 ## speed, where it eases to none. What the drive keeps wherever the fade above
 ## stands down, and all there was before the fade.
 func _limiter_fade() -> float:
 	var top_kph: float = top_speed_kph()
-	return clampf((top_kph - speed_kph) / (top_kph * LIMITER_TAPER), 0.0, 1.0)
+	return clampf((top_kph - speed_kph) / (top_kph * profile.limiter_taper), 0.0, 1.0)
 
 
 ## Gravity as this body feels it. Read live off `gravity_scale`, which the
@@ -694,7 +685,9 @@ func _apply_auto_right(delta: float) -> bool:
 	# Keep heading, discard roll and pitch.
 	var heading: float = global_rotation.y
 	place_at(
-		Transform3D(Basis(Vector3.UP, heading), global_position + Vector3.UP * RIGHTING_LIFT_M)
+		Transform3D(
+			Basis(Vector3.UP, heading), global_position + Vector3.UP * profile.righting_lift_m
+		)
 	)
 	return true
 
@@ -841,7 +834,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		struck = true
 	if struck:
 		state.linear_velocity = velocity
-		state.angular_velocity *= SCRAPE_SPIN_RETAINED
+		state.angular_velocity *= profile.scrape_spin_retained
 		if walled and profile.collision_align_s > 0.0:
 			state.angular_velocity.y = _align_yaw_rate(velocity)
 

@@ -706,17 +706,17 @@ func _check_settings() -> void:
 	SettingsScript.set_frame_cap(60)
 	_check_pause_cap()
 	# 特更's best: only a higher total is a record, and it survives a restart.
-	_expect(SettingsScript.best_shift_hkd() == 0.0, "records", "no best with nothing saved")
-	_expect(SettingsScript.record_shift(120.5), "records", "a first shift is a record")
-	_expect(not SettingsScript.record_shift(120.5), "records", "a tie is not a record")
-	_expect(not SettingsScript.record_shift(80.0), "records", "a lower total is not a record")
+	_expect(RecordScript.best_shift_hkd() == 0.0, "records", "no best with nothing saved")
+	_expect(RecordScript.record_shift(120.5), "records", "a first shift is a record")
+	_expect(not RecordScript.record_shift(120.5), "records", "a tie is not a record")
+	_expect(not RecordScript.record_shift(80.0), "records", "a lower total is not a record")
 	SettingsScript.use_file(SETTINGS_PATH)
 	_expect(
-		SettingsScript.best_shift_hkd() == 120.5 and SettingsScript.language() == "zh",
+		RecordScript.best_shift_hkd() == 120.5 and SettingsScript.language() == "zh",
 		"records",
 		"the best reads HK$120.5 after a restart, beside the options"
 	)
-	_expect(SettingsScript.record_shift(200.0), "records", "a higher total is a record")
+	_expect(RecordScript.record_shift(200.0), "records", "a higher total is a record")
 	_forget_settings_file()
 	SettingsScript.use_file(SettingsScript.PATH)
 
@@ -771,8 +771,8 @@ func _check_record() -> void:
 	_forget_settings_file()
 	SettingsScript.use_file(SETTINGS_PATH)
 	# A file from before the record: the best and nothing else.
-	SettingsScript.record_shift(99.0)
-	var old: SessionTallyScript = SettingsScript.lifetime()
+	RecordScript.record_shift(99.0)
+	var old: SessionTallyScript = RecordScript.lifetime()
 	_expect(
 		old.is_empty() and is_zero_approx(old.total_hkd()),
 		"record",
@@ -780,11 +780,11 @@ func _check_record() -> void:
 	)
 
 	var run: SessionTallyScript = SessionTallyScript.new()
-	SettingsScript.bank_tally(run, false)
+	RecordScript.bank_tally(run, false)
 	var disk := ConfigFile.new()
 	disk.load(SETTINGS_PATH)
 	_expect(
-		not disk.has_section_key(SettingsScript.RECORDS, "drift_count"),
+		not disk.has_section_key(RecordScript.RECORDS, "drift_count"),
 		"record",
 		"an empty run writes nothing"
 	)
@@ -799,10 +799,10 @@ func _check_record() -> void:
 	run.closest_pass_m = 0.5
 	run.combo_best[FareScript.Skill.SPEED] = 10
 	run.combo_best_total = 11
-	SettingsScript.bank_tally(run, false)
-	SettingsScript.bank_tally(run, false)
+	RecordScript.bank_tally(run, false)
+	RecordScript.bank_tally(run, false)
 	SettingsScript.use_file(SETTINGS_PATH)
-	var saved: SessionTallyScript = SettingsScript.lifetime()
+	var saved: SessionTallyScript = RecordScript.lifetime()
 	_expect(
 		(
 			saved.counts[FareScript.Skill.DRIFT] == 3
@@ -827,16 +827,16 @@ func _check_record() -> void:
 	run.counts[FareScript.Skill.DRIFT] = 5
 	run.meter_hkd = 70.0
 	run.longest_slide_s = 1.0
-	SettingsScript.bank_tally(run, true)
+	RecordScript.bank_tally(run, true)
 	SettingsScript.use_file(SETTINGS_PATH)
-	saved = SettingsScript.lifetime()
+	saved = RecordScript.lifetime()
 	_expect(
 		saved.counts[FareScript.Skill.DRIFT] == 5 and is_equal_approx(saved.meter_hkd, 70.0),
 		"record",
 		"a later save adds only what is new"
 	)
 	_expect(is_equal_approx(saved.longest_slide_s, 2.0), "record", "a shorter slide keeps the best")
-	_expect(SettingsScript.shifts_finished() == 1, "record", "交更 counts a shift")
+	_expect(RecordScript.shifts_finished() == 1, "record", "交更 counts a shift")
 
 	# A second run on the same books adds, and a tighter pass is the new best.
 	var next: SessionTallyScript = SessionTallyScript.new()
@@ -845,8 +845,8 @@ func _check_record() -> void:
 	next.combo_best[FareScript.Skill.SPEED] = 4
 	next.combo_best[FareScript.Skill.DRIFT] = 6
 	next.combo_best_total = 7
-	SettingsScript.bank_tally(next, false)
-	saved = SettingsScript.lifetime()
+	RecordScript.bank_tally(next, false)
+	saved = RecordScript.lifetime()
 	_expect(
 		(
 			saved.combo_best[FareScript.Skill.SPEED] == 10
@@ -860,18 +860,18 @@ func _check_record() -> void:
 		(
 			saved.counts[FareScript.Skill.DRIFT] == 7
 			and is_equal_approx(saved.closest_pass_m, 0.2)
-			and SettingsScript.shifts_finished() == 1
+			and RecordScript.shifts_finished() == 1
 		),
 		"record",
 		"a new run adds to the lifetime, its pass the tighter, and END SHIFT is no shift"
 	)
 	_expect(
-		is_equal_approx(SettingsScript.best_shift_hkd(), 99.0), "record", "the shift's best is kept"
+		is_equal_approx(RecordScript.best_shift_hkd(), 99.0), "record", "the shift's best is kept"
 	)
 	disk = ConfigFile.new()
 	disk.load(SETTINGS_PATH)
 	_expect(
-		disk.get_value(SettingsScript.RECORDS, "drift_count", -1) == 7,
+		disk.get_value(RecordScript.RECORDS, "drift_count", -1) == 7,
 		"record",
 		"the file keys a count by the skill's name"
 	)
@@ -997,7 +997,7 @@ func _check_continue() -> void:
 	home = menu._pages.get(StartMenuScript.Page.HOME)
 	var button: Button = home.get_node_or_null("Saved/Continue/Button") if home != null else null
 	_expect(
-		button != null and menu._first.get(StartMenuScript.Page.HOME) == button,
+		button != null and menu.first.get(StartMenuScript.Page.HOME) == button,
 		"continue",
 		"a saved run puts CONTINUE first, focused"
 	)

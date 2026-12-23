@@ -145,8 +145,8 @@ func _check_stacked() -> void:
 	root.add_child(report)
 	await process_frame
 	await process_frame
-	var ledger: Control = report._root.get_node_or_null("Ledger")
-	var card: Node = report._root.get_node_or_null(
+	var ledger: Control = report.root.get_node_or_null("Ledger")
+	var card: Node = report.root.get_node_or_null(
 		"Ledger/Pad/Column/%s/%s/Card" % [StartMenuScript.SCROLL, StartMenuScript.GUTTER]
 	)
 	_expect(card != null, "stacked", "REPORT's sheet stands in a scroll")
@@ -188,14 +188,14 @@ func _check_stacked() -> void:
 		"stacked",
 		"the stacked sheet's type is larger than the desk's"
 	)
-	report._show(StartMenuScript.Page.RECORD)
+	report.show_page(StartMenuScript.Page.RECORD)
 	await process_frame
 	await process_frame
 	var record: Control = report._pages[StartMenuScript.Page.RECORD]
 	var record_column: Control = record.get_node(StartMenuScript.SHEET_COLUMN)
 	var foot: Control = record_column.get_node("Foot")
 	_expect(
-		report._root.get_global_rect().grow(1.0).encloses(foot.get_global_rect()),
+		report.root.get_global_rect().grow(1.0).encloses(foot.get_global_rect()),
 		"stacked",
 		"RECORD's buttons stay inside the safe area"
 	)
@@ -230,7 +230,7 @@ func _check_sheet() -> void:
 	root.add_child(report)
 	await process_frame
 	var page: Control = report._pages.get(StartMenuScript.Page.REPORT)
-	var ledger: Node = report._root.get_node_or_null("Ledger")
+	var ledger: Node = report.root.get_node_or_null("Ledger")
 	if ledger == null or page == null or not page.visible:
 		_fail("sheet", "REPORT has no ledger beside its column")
 		report.queue_free()
@@ -306,10 +306,10 @@ func _check_sheet() -> void:
 		"a penalty has no combo column: it ends a combo, never joins one"
 	)
 	_check_image_of(report._profile, report._style, page, ledger.get_node("Pad/Column"), tally)
-	report._show(StartMenuScript.Page.HOME)
+	report.show_page(StartMenuScript.Page.HOME)
 	await process_frame
 	_expect(not (ledger as CanvasItem).visible, "sheet", "the ledger leaves with its page")
-	report._show(StartMenuScript.Page.REPORT)
+	report.show_page(StartMenuScript.Page.REPORT)
 	await process_frame
 	_expect((ledger as CanvasItem).visible, "sheet", "and comes back with it")
 	report.queue_free()
@@ -318,7 +318,7 @@ func _check_sheet() -> void:
 	fresh.report = StartMenuScript.Report.new()
 	root.add_child(fresh)
 	await process_frame
-	var empty: Node = fresh._root.get_node("Ledger/Pad/Column/Card")
+	var empty: Node = fresh.root.get_node("Ledger/Pad/Column/Card")
 	_expect(
 		(
 			(empty.get_node("Books/Bests/Slide/Value") as Label).text == "—"
@@ -346,7 +346,7 @@ func _check_sheet() -> void:
 	_expect(fresh._pages.has(StartMenuScript.Page.RECORD), "sheet", "RECORD is a page off HOME")
 	var record: Control = fresh._pages[StartMenuScript.Page.RECORD]
 	# Shown, so its containers have laid it out: the picture is sized off it.
-	fresh._show(StartMenuScript.Page.RECORD)
+	fresh.show_page(StartMenuScript.Page.RECORD)
 	await process_frame
 	var record_column: Node = record.get_node("Centre/Pad/Column")
 	_expect(
@@ -381,7 +381,7 @@ func _check_sheet() -> void:
 		root.add_child(over)
 		await process_frame
 		_expect(
-			(over._root.get_node_or_null("Ledger") != null) == pausing_free,
+			(over.root.get_node_or_null("Ledger") != null) == pausing_free,
 			"sheet",
 			"a free drive's PAUSE has the sheet; a shift's has not"
 		)
@@ -445,7 +445,7 @@ func _check_free_report(tally: SessionTallyScript, text: MenuTextScript) -> void
 	root.add_child(menu)
 	await process_frame
 	var page: Control = menu._pages.get(StartMenuScript.Page.REPORT)
-	var language: String = menu._language
+	var language: String = menu.language
 	var driven: Label = page.get_node_or_null("Driven") as Label
 	_expect(
 		(
@@ -491,27 +491,27 @@ func _check_fits_glass() -> void:
 		for kind: String in GLASS_MENUS:
 			var pausing: bool = kind != "boot"
 			var menu: StartMenuScript = await _menu_for(true, true, pausing, kind == "shift pause")
-			menu._root.offset_top = viewport_height - canvas_height
-			menu._root.offset_bottom = -home_bar
+			menu.root.offset_top = viewport_height - canvas_height
+			menu.root.offset_bottom = -home_bar
 			await process_frame
 			_expect(
-				is_equal_approx(menu._root.size.y, canvas_height - home_bar),
+				is_equal_approx(menu.root.size.y, canvas_height - home_bar),
 				"glass",
-				"the safe root is the phone's, less its home bar (read %.0f)" % menu._root.size.y
+				"the safe root is the phone's, less its home bar (read %.0f)" % menu.root.size.y
 			)
 			var floor_px: float = menu._profile.margin_px.y / 2.0
 			var checked: Array[int] = []
 			for page: int in menu._pages:
 				var column := menu._pages[page] as VBoxContainer
-				if column == null or column.get_parent() != menu._root:
+				if column == null or column.get_parent() != menu.root:
 					continue
 				checked.append(page)
-				menu._show(page as StartMenuScript.Page)
+				menu.show_page(page as StartMenuScript.Page)
 				# The second: `_fit_height`'s new separation re-sorts deferred.
 				await process_frame
 				await process_frame
 				var top: float = (
-					column.get_global_rect().position.y - menu._root.get_global_rect().position.y
+					column.get_global_rect().position.y - menu.root.get_global_rect().position.y
 				)
 				_expect(
 					top >= floor_px - 1.0,

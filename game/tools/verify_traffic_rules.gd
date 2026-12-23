@@ -91,7 +91,7 @@ func _check_rings() -> void:
 
 
 ## `points` in pairs, a straight curve each, into `car`'s path as
-## `TrafficSystem._turn_path` lays it out: a curve's samples and a point past its end.
+## `TrafficGiveWay._turn_path` lays it out: a curve's samples and a point past its end.
 static func _write_path(car: TrafficSystem.Car, points: Array[Vector3]) -> void:
 	car.path.clear()
 	for start: int in range(0, points.size(), 2):

@@ -47,7 +47,7 @@ func _read() -> void:
 
 
 ## The key `skill` is filed under: its enum name, lower-cased, so an enum
-## reordered later cannot move a row, or a saved count (`Settings`), onto another
+## reordered later cannot move a row, or a saved count (`DriverRecord`), onto another
 ## skill.
 static func key_of(skill: Fare.Skill) -> String:
 	return str(Fare.Skill.find_key(skill)).to_lower()

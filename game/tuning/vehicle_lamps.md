@@ -46,3 +46,6 @@ a zero `blink_hz`, `blink_duty`, `sun_probe_m`, `cover_probe_m` or `probe_hz`
 - `night_energy = 0.4` (`Q160`): a key light under this energy is night. Between the night
   keyframe's moon (0.30) and the dusk sun (0.80), so main beams come on part-way down the dusk.
   `verify_day_cycle.gd` holds the last keyframe under it.
+- `turn_release = 0.75` (`Q345`): the share of `steer_threshold` the lock must fall under before the
+  turn stops counting, moved unchanged out of `vehicle_lamps.gd`. A zero is legal by its floor and
+  holds a turn until the lock crosses centre, so `usable()` does not refuse it.

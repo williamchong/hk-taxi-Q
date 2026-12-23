@@ -133,7 +133,7 @@ static func _slide(system: TrafficSystem, car: TrafficSystem.Car, delta: float) 
 	car.pose = Transform3D(turned, slid)
 	if (
 		car.slide.length() >= TrafficSystem.STOPPED_MPS
-		or absf(car.spin) >= TrafficSystem.STILL_SPIN
+		or absf(car.spin) >= system.profile.still_spin
 	):
 		car.still_s = 0.0
 		return
@@ -207,13 +207,13 @@ static func _try_recover(system: TrafficSystem, car: TrafficSystem.Car) -> bool:
 	if forward.dot(hit.forward) < cos(deg_to_rad(profile.recover_heading_deg)):
 		return false
 	var length_m: float = graph.plan_length_of(edge)
-	var here: float = TrafficPose._edge_m(hit.t * length_m, length_m, along)
+	var here: float = TrafficShared._edge_m(hit.t * length_m, length_m, along)
 	var join: float = here + profile.recover_ahead_m
 	if join > length_m - car.half_length:
 		return false
 	var p0: Vector3 = car.pose.origin
-	var p2: Vector3 = graph.lane_at(edge, TrafficPose._edge_m(join, length_m, along), along, 0.0)
-	var out: Vector3 = TrafficPose._travel_dir(system, edge, join, length_m, along)
+	var p2: Vector3 = graph.lane_at(edge, TrafficShared._edge_m(join, length_m, along), along, 0.0)
+	var out: Vector3 = TrafficShared._travel_dir(system, edge, join, length_m, along)
 	var curve: PackedVector3Array = TrafficTurns.turn_curve(p0, forward, p2, out)
 	var middle: Vector3 = TrafficTurns.curve_point(curve, 0.5)
 	var recover_sq: float = profile.recover_clear_m * profile.recover_clear_m
@@ -265,7 +265,7 @@ static func _try_recover(system: TrafficSystem, car: TrafficSystem.Car) -> bool:
 	car.joined_until_m = 0.0
 	var aside: float = (p2 - p0).dot(RoadGraph.left_of(forward))
 	car.turn_side = (
-		0 if absf(aside) < TrafficSystem.RECOVER_STRAIGHT_M else (1 if aside > 0.0 else -1)
+		0 if absf(aside) < system.profile.recover_straight_m else (1 if aside > 0.0 else -1)
 	)
 	car.curve = curve
 	car.turn_heights = PackedVector2Array()

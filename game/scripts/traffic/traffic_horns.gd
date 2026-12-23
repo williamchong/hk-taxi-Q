@@ -9,9 +9,6 @@ extends RefCounted
 
 ## Why a car honks, each with its own pattern ranges in `traffic.tres`.
 const HORN_REASONS: PackedStringArray = ["stood", "cut", "hit", "close_call"]
-## Spreads the fleet's ids over the horn's pitch range: not a roll, since one more
-## draw on the seeded RNG would move every later car.
-const PITCH_STIR: float = 2.4
 
 
 ## One honk on one voice (`P3-79`): the car, its pattern, where in it the
@@ -143,7 +140,9 @@ func sound(car: TrafficSystem.Car, reason: String) -> void:
 		_streams[kind] = HornSound.stream(kind)
 	var voice: AudioStreamPlayer3D = _voices[slot]
 	voice.stream = _streams[kind]
-	voice.pitch_scale = 1.0 + profile.horn_pitch_spread * sin(float(car.id) * PITCH_STIR)
+	voice.pitch_scale = (
+		1.0 + profile.horn_pitch_spread * sin(float(car.id) * profile.horn_pitch_stir)
+	)
 	var honk := HornCall.new()
 	honk.car = car
 	honk.pattern = pattern

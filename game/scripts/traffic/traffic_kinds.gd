@@ -17,6 +17,12 @@ const ParkedRoster = preload("res://scripts/city/parked_roster.gd")
 ## False, with a pushed reason, where a value is zero or negative.
 static func usable(table: TrafficProfile) -> bool:
 	var required: Dictionary[String, float] = {
+		"spawn_along": table.spawn_along.y,
+		"mouth_share_max": table.mouth_share_max,
+		"sight_height_m": table.sight_height_m,
+		"still_spin": table.still_spin,
+		"recover_straight_m": table.recover_straight_m,
+		"horn_pitch_stir": table.horn_pitch_stir,
 		"cars": float(table.cars),
 		"spawn_min_m": table.spawn_min_m,
 		"spawn_max_m": table.spawn_max_m - table.spawn_min_m,
@@ -105,17 +111,10 @@ static func usable(table: TrafficProfile) -> bool:
 
 static func _load_library(system: TrafficSystem) -> bool:
 	var profile: TrafficProfile = system.profile
-	var packed := load(TrafficSystem.LIBRARY_PATH) as PackedScene
-	if packed == null:
+	var found: Dictionary[String, Mesh] = {}
+	if not VehicleBodyBatch.library_meshes(TrafficSystem.LIBRARY_PATH, found):
 		push_error("TrafficSystem: %s did not load as a scene" % TrafficSystem.LIBRARY_PATH)
 		return false
-	var library: Node3D = packed.instantiate()
-	var found: Dictionary[String, Mesh] = {}
-	for node: Node in library.find_children("*", "MeshInstance3D", true, false):
-		var mesh_node := node as MeshInstance3D
-		if mesh_node.mesh != null:
-			found[String(mesh_node.name)] = mesh_node.mesh
-	library.free()
 	for kind: String in profile.kinds:
 		var by_hour: PackedFloat32Array = profile.kinds[kind]
 		if not found.has(kind) or Array(by_hour).max() <= 0.0:

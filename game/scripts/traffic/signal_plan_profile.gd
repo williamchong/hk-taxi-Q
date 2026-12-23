@@ -26,3 +26,6 @@ const PATH: String = "res://tuning/signal_plan.tres"
 @export var all_red_s: float
 ## A one-axis junction's crossing stage: every approach red, in seconds.
 @export var crossing_s: float
+## Stop lines further than this from the taxi are not tested on a tick, in
+## plan metres each way.
+@export var watch_m: float

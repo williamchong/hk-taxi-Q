@@ -4,21 +4,21 @@ extends MenuWidgets
 ## of groups, a page a group (`Q223`) — SOUND, CONTROLS, DISPLAY, LANGUAGE,
 ## PRIVACY — and what each pick saves and tells. Which groups this device and
 ## this menu list is `StartMenu._groups`; a pick redraws the page through
-## `StartMenu._relabel` and says so on the menu's own signals.
+## `StartMenu.relabel` and says so on the menu's own signals.
 
 
 ## OPTIONS: its groups, a choice each, and the way back (`Q223`).
 func _options() -> Control:
 	var column: VBoxContainer = _column("Options")
 	_page_heading(column, _text.say("options", _language))
-	for group: StartMenu.Page in _menu._shown_groups:
+	for group: StartMenu.Page in _menu.shown_groups:
 		var choice: Button = _button(
-			column, _group_name(group), StartMenu.GROUPS[group], _menu._show.bind(group)
+			column, _group_name(group), StartMenu.GROUPS[group], _menu.show_page.bind(group)
 		)
-		if not _menu._first.has(StartMenu.Page.OPTIONS):
-			_menu._first[StartMenu.Page.OPTIONS] = choice
+		if not _menu.first.has(StartMenu.Page.OPTIONS):
+			_menu.first[StartMenu.Page.OPTIONS] = choice
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_button(column, "Back", "back", _menu._show.bind(_menu._home_page()))
+	_button(column, "Back", "back", _menu.show_page.bind(_menu.home_page()))
 	return column
 
 
@@ -44,12 +44,12 @@ func _group(group: StartMenu.Page) -> Control:
 		StartMenu.Page.PRIVACY:
 			_privacy(column)
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_button(column, "Back", "back", _menu._show.bind(_menu._back_of(group)))
+	_button(column, "Back", "back", _menu.show_page.bind(_menu.back_of(group)))
 	# The focus lands on the first choice that is one: a current choice is a
 	# marker, and BACK is always there to take it.
 	for found: Node in column.find_children("Button", "Button", true, false):
 		if not (found as Button).disabled:
-			_menu._first[group] = found as Button
+			_menu.first[group] = found as Button
 			break
 	return column
 
@@ -85,14 +85,14 @@ func _privacy(column: VBoxContainer) -> void:
 	)
 	var url: String = str(_text.links.get("privacy_policy", ""))
 	if not url.is_empty():
-		_button(column, "Policy", "privacy_policy", _menu._open_link.bind(url))
+		_button(column, "Policy", "privacy_policy", _menu.open_link.bind(url))
 
 
 func _pick_analytics(on: bool) -> void:
 	if on == Settings.analytics_on():
 		return
 	Analytics.set_enabled(on)
-	_menu._relabel.call_deferred()
+	_menu.relabel.call_deferred()
 
 
 ## What is drawn: the drive's camera (`Q274`), a phone's frame cap (`Q223`), a
@@ -127,14 +127,14 @@ func _display(column: VBoxContainer) -> void:
 			sizes,
 			ControlOptions.SIZES.find(ControlOptions.touch_size())
 		)
-	if _menu._pausing_free():
+	if _menu.pausing_free():
 		_time_option(column, "time")
 
 
 ## Free mode's hour as an option line under `column`, named by `label_key`, the
 ## saved hour marked.
 func _time_option(column: VBoxContainer, label_key: String) -> void:
-	var times: Array[DayClock.FreeTime] = StartMenu._free_times()
+	var times: Array[DayClock.FreeTime] = StartMenu.free_times()
 	var rows: Array = []
 	for time: DayClock.FreeTime in times:
 		var code: String = DayClock.free_time_code(time)
@@ -263,84 +263,87 @@ func _pick(code: String) -> void:
 		push_warning("menu: --lang= pins the language this run; the choice is saved for the next")
 	if chosen == _language:
 		return
-	_menu._language = chosen
+	_menu.language = chosen
 	# Deferred: the button asking for this sits under the root being freed, and
 	# a node freed inside its own `pressed` is a use-after-free on return.
-	_menu._relabel.call_deferred()
-	_menu._tell_language(chosen)
+	_menu.relabel.call_deferred()
+	_menu.tell_language(chosen)
+
+
+## What every pick that changes a drive does once it is saved: where the saved
+## choice `holds` this run it is told and the page redrawn so the marker moves;
+## where `flag` pins another, it is said and nothing is told. `holds` is read
+## through `ControlOptions` after the save, never off the pick.
+func _picked(holds: bool, flag: String, what: String, tell: Callable) -> void:
+	if not holds:
+		push_warning("menu: %s pins %s this run; the choice is saved" % [flag, what])
+		return
+	tell.call()
+	_menu.relabel.call_deferred()
 
 
 ## Save the steering thumb's response and say so; the page is redrawn so the
 ## marker moves. Through `ControlOptions`, not the pick: a flag pins it.
 func _pick_steering(choice: String) -> void:
 	Settings.set_steering(choice)
-	if ControlOptions.steering() != choice:
-		push_warning("menu: --touch-steer= pins the steering this run; the choice is saved")
-		return
-	_menu._tell_steering()
-	_menu._relabel.call_deferred()
+	_picked(
+		ControlOptions.steering() == choice, "--touch-steer=", "the steering", _menu.tell_steering
+	)
 
 
 ## Save where the thumbs' controls stand and say so, as the response is said:
 ## the router reads both on the one signal.
 func _pick_anchor(choice: String) -> void:
 	Settings.set_anchor(choice)
-	if ControlOptions.anchor() != choice:
-		push_warning("menu: --touch-anchor= pins the controls this run; the choice is saved")
-		return
-	_menu._tell_steering()
-	_menu._relabel.call_deferred()
+	_picked(
+		ControlOptions.anchor() == choice, "--touch-anchor=", "the controls", _menu.tell_steering
+	)
 
 
 ## Save how the wheel is turned and say so, as the anchor is said.
 func _pick_wheel(choice: String) -> void:
 	Settings.set_wheel(choice)
-	if ControlOptions.wheel() != choice:
-		push_warning("menu: --touch-wheel= pins the wheel this run; the choice is saved")
-		return
-	_menu._tell_steering()
-	_menu._relabel.call_deferred()
+	_picked(ControlOptions.wheel() == choice, "--touch-wheel=", "the wheel", _menu.tell_steering)
 
 
 ## Save how large the thumbs' controls are and say so, as the anchor is said.
 func _pick_touch_size(choice: String) -> void:
 	Settings.set_touch_size(choice)
-	if ControlOptions.touch_size() != choice:
-		push_warning("menu: --touch-size= pins the controls' size this run; the choice is saved")
-		return
-	_menu._tell_steering()
-	_menu._relabel.call_deferred()
+	_picked(
+		ControlOptions.touch_size() == choice,
+		"--touch-size=",
+		"the controls' size",
+		_menu.tell_steering
+	)
 
 
 ## Save the handbrake's side and say so, as the anchor is said.
 func _pick_handbrake(choice: String) -> void:
 	Settings.set_handbrake_side(choice)
-	if ControlOptions.handbrake_on_right() != (choice == ControlOptions.SIDE_RIGHT):
-		push_warning("menu: --touch-handbrake= pins the handbrake this run; the choice is saved")
-		return
-	_menu._tell_steering()
-	_menu._relabel.call_deferred()
+	_picked(
+		ControlOptions.handbrake_on_right() == (choice == ControlOptions.SIDE_RIGHT),
+		"--touch-handbrake=",
+		"the handbrake",
+		_menu.tell_steering
+	)
 
 
 ## Save the steering thumb's side and say so: `Main` builds the zones and the
 ## HUD afresh.
 func _pick_side(on_right: bool) -> void:
 	Settings.set_steer_on_right(on_right)
-	if ControlOptions.steer_on_right() != on_right:
-		push_warning("menu: --touch-side= pins the thumbs' sides this run; the choice is saved")
-		return
-	_menu._tell_side()
-	_menu._relabel.call_deferred()
+	_picked(
+		ControlOptions.steer_on_right() == on_right,
+		"--touch-side=",
+		"the thumbs' sides",
+		_menu.tell_side
+	)
 
 
 ## Save the drive's camera and say so: under the pause the held frame shows it.
 func _pick_camera(choice: String) -> void:
 	Settings.set_camera(choice)
-	if ControlOptions.camera() != choice:
-		push_warning("menu: --camera-view= pins the camera this run; the choice is saved")
-		return
-	_menu._tell_camera()
-	_menu._relabel.call_deferred()
+	_picked(ControlOptions.camera() == choice, "--camera-view=", "the camera", _menu.tell_camera)
 
 
 ## Save a phone's frame cap and set it at once.
@@ -349,7 +352,7 @@ func _pick_frame_cap(fps: int) -> void:
 		return
 	Settings.set_frame_cap(fps)
 	ControlOptions.apply_frame_cap()
-	_menu._relabel.call_deferred()
+	_menu.relabel.call_deferred()
 
 
 ## Save free mode's hour, say so to the drive under the pause, and redraw the
@@ -357,9 +360,9 @@ func _pick_frame_cap(fps: int) -> void:
 func _pick_time(time: DayClock.FreeTime) -> void:
 	if time == DayClock.free_time():
 		return
-	_menu._save_time(time)
-	_menu._tell_free_time()
-	_menu._relabel.call_deferred()
+	_menu.save_time(time)
+	_menu.tell_free_time()
+	_menu.relabel.call_deferred()
 
 
 ## How the steering thumb turns the wheel, and a slid wheel's response.
@@ -422,23 +425,13 @@ func _gyro_sense(
 ## Save a sensitivity and say so, as the anchor is said.
 func _pick_sense(choice: String, shown: Callable, save: Callable) -> void:
 	save.call(choice)
-	if shown.call() != choice:
-		push_warning(
-			"menu: a --gyro-*-sense flag pins the sensitivity this run; the choice is saved"
-		)
-		return
-	_menu._tell_steering()
-	_menu._relabel.call_deferred()
+	_picked(shown.call() == choice, "a --gyro-*-sense flag", "the sensitivity", _menu.tell_steering)
 
 
 ## Save a motion switch and say so, as the anchor is said.
 func _pick_gyro(on: bool, shown: Callable, save: Callable) -> void:
 	save.call(on)
-	if shown.call() != on:
-		push_warning("menu: a --gyro- flag pins the handset's motion this run; the choice is saved")
-		return
-	_menu._tell_steering()
-	_menu._relabel.call_deferred()
+	_picked(shown.call() == on, "a --gyro- flag", "the handset's motion", _menu.tell_steering)
 
 
 ## A switch of the sound's or the music's: `save` it where it differs from
@@ -448,7 +441,7 @@ func _pick_switch(on: bool, saved: Callable, save: Callable) -> void:
 		return
 	save.call(on)
 	Settings.apply_sound()
-	_menu._relabel.call_deferred()
+	_menu.relabel.call_deferred()
 
 
 ## How loud, under `column`: the level `at` named in a line called `node_name`
@@ -474,7 +467,7 @@ func _volume(column: VBoxContainer, node_name: String, at: float, save: Callable
 	slider.add_theme_stylebox_override(&"grabber_area", _track(_style.dial_needle))
 	slider.add_theme_stylebox_override(&"grabber_area_highlight", _track(_style.chip_ink))
 	# Hover IS focus, as on a choice.
-	slider.mouse_entered.connect(_menu._hover.bind(slider))
+	slider.mouse_entered.connect(_menu.hover.bind(slider))
 	slider.value_changed.connect(_on_volume.bind(save, level))
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(slider)

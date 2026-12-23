@@ -31,20 +31,20 @@ func _home() -> Control:
 	column.add_child(subtitle)
 	# No shift best here (`Q283`, the user's call): beside a saved run's line it
 	# was two shift numbers on one page. RECORD's top line and REPORT carry it.
-	_menu._saved = _saved_run()
+	_menu.saved_run = _saved_run()
 	# The gap over the choices, but for a saved run's: its line under CONTINUE
 	# is the row a handset has no room to add over the title.
-	if _menu._saved == null:
+	if _menu.saved_run == null:
 		column.add_child(_gap("Gap", _profile.button_gap_px * 2))
 	else:
-		_saved_choices(column, _menu._saved)
-	var play: Button = _button(column, "Play", "start", _menu._on_play)
+		_saved_choices(column, _menu.saved_run)
+	var play: Button = _button(column, "Play", "start", _menu.on_play)
 	# CONTINUE took the focus where there is a run to continue.
-	_menu._first[StartMenu.Page.HOME] = _menu._first.get(StartMenu.Page.HOME, play)
-	_button(column, "Record", "record", _menu._show.bind(StartMenu.Page.RECORD))
-	_button(column, "Guide", "guide", _menu._show.bind(StartMenu.Page.GUIDE))
-	_button(column, "Options", "options", _menu._show.bind(_menu._options_page()))
-	_button(column, "Credits", "credits", _menu._show.bind(StartMenu.Page.CREDITS))
+	_menu.first[StartMenu.Page.HOME] = _menu.first.get(StartMenu.Page.HOME, play)
+	_button(column, "Record", "record", _menu.show_page.bind(StartMenu.Page.RECORD))
+	_button(column, "Guide", "guide", _menu.show_page.bind(StartMenu.Page.GUIDE))
+	_button(column, "Options", "options", _menu.show_page.bind(_menu.options_page()))
+	_button(column, "Credits", "credits", _menu.show_page.bind(StartMenu.Page.CREDITS))
 	return column
 
 
@@ -55,7 +55,7 @@ func _saved_choices(column: VBoxContainer, saved: RunSave) -> void:
 	block.name = "Saved"
 	block.add_theme_constant_override(&"separation", 0)
 	column.add_child(block)
-	_menu._first[StartMenu.Page.HOME] = _button(block, "Continue", "continue", _menu._on_continue)
+	_menu.first[StartMenu.Page.HOME] = _button(block, "Continue", "continue", _menu.on_continue)
 	var caption: Label = _line("Caption", _saved_caption(saved))
 	_size(caption, _profile.body_size_zh, _profile.body_size)
 	caption.add_theme_color_override(&"font_color", _style.chip_muted)
@@ -67,12 +67,12 @@ func _saved_choices(column: VBoxContainer, saved: RunSave) -> void:
 func _play() -> Control:
 	var column: VBoxContainer = _column("Play")
 	_page_heading(column, _text.say("start", _language))
-	_menu._first[StartMenu.Page.PLAY] = _button(
-		column, "Shift", "shift", _menu._on_start.bind(DayClock.Mode.SHIFT)
+	_menu.first[StartMenu.Page.PLAY] = _button(
+		column, "Shift", "shift", _menu.on_start.bind(DayClock.Mode.SHIFT)
 	)
-	_button(column, "Free", "free", _menu._show.bind(StartMenu.Page.FREE))
+	_button(column, "Free", "free", _menu.show_page.bind(StartMenu.Page.FREE))
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_button(column, "Back", "back", _menu._show.bind(StartMenu.Page.HOME))
+	_button(column, "Back", "back", _menu.show_page.bind(StartMenu.Page.HOME))
 	return column
 
 
@@ -83,15 +83,15 @@ func _play() -> Control:
 func _free() -> Control:
 	var column: VBoxContainer = _column("Free")
 	_page_heading(column, _text.say("time", _language))
-	for time: DayClock.FreeTime in StartMenu._free_times():
+	for time: DayClock.FreeTime in StartMenu.free_times():
 		var code: String = DayClock.free_time_code(time)
 		var choice: Button = _button(
-			column, code.capitalize(), "time_" + code, _menu._on_free.bind(time)
+			column, code.capitalize(), "time_" + code, _menu.on_free.bind(time)
 		)
 		if time == DayClock.free_time():
-			_menu._first[StartMenu.Page.FREE] = choice
+			_menu.first[StartMenu.Page.FREE] = choice
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_button(column, "Back", "back", _menu._show.bind(StartMenu.Page.PLAY))
+	_button(column, "Back", "back", _menu.show_page.bind(StartMenu.Page.PLAY))
 	return column
 
 

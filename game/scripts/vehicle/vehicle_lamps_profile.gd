@@ -30,6 +30,15 @@ const PATH: String = "res://tuning/vehicle_lamps.tres"
 ## speed. See `VehicleController.steer_ratio` — a fraction rather than an angle,
 ## because full lock at 140 km/h is a quarter of full lock parked.
 @export_range(0.0, 1.0, 0.01) var steer_threshold: float
+## Once a turn is counted, the lock has to fall to this fraction of
+## `steer_threshold` before it stops counting.
+##
+## ⚠️ **Without hysteresis the hold below can never complete near the
+## threshold.** A single frame at 0.349 restarts it, so a driver holding steady
+## lock right about the line — which analogue steering does constantly — resets
+## the timer for ever and the indicator that `steer_hold_s` exists to earn is the
+## one thing that never comes on.
+@export_range(0.0, 1.0, 0.01) var turn_release: float
 ## How long lock has to be *held* one way before the indicator comes on.
 @export_range(0.0, 3.0, 0.05) var steer_hold_s: float
 ## How long the hazards flash once a passenger has got out (`hold_hazards`).

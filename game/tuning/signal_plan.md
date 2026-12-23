@@ -17,3 +17,5 @@ a zero. `verify_signals.gd` reads this file.
 - `all_red_s = 2.0`: clearance, so a car that entered on amber clears the box.
 - `crossing_s = 10.0`: a one-axis junction's second stage. Nobody walks yet, so it is only how long
   traffic waits.
+- `watch_m = 40.0` (`Q345`): the box round the taxi whose stop lines are tested for a run on red,
+  moved unchanged out of `signal_controller.gd`. Past any step the taxi makes in a tick.

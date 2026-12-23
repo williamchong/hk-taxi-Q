@@ -22,3 +22,5 @@ seam_heading_deg = 40.0
 bell_voices = 3
 bell_range_m = 110.0
 bell_repeat_s = 4.0
+arrive_mps = 1.0
+look_step_m = 1.5

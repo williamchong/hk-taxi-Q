@@ -5,7 +5,7 @@ extends MenuWidgets
 ## beside or over — stacked into a scroll on a touch screen (`Q206`) — with
 ## its SAVE RESULT. `MenuPause` puts the same sheet beside a free drive's
 ## PAUSE. What a run banked is `StartMenu.Report`, filled by `Main`; the press
-## that saves the picture is `StartMenu._save_sheet`, which waits on the tree.
+## that saves the picture is `StartMenu.save_sheet`, which waits on the tree.
 
 
 ## 交更 (`Q162`): what the shift banked, over the best, and the way to the
@@ -49,10 +49,10 @@ func _report() -> Control:
 	)
 	column.add_child(best)
 	column.add_child(_gap("Gap", _profile.button_gap_px))
-	_menu._first[StartMenu.Page.REPORT] = _button(
-		column, "Again", "again_free" if free else "again", _menu._on_start.bind(shown.mode)
+	_menu.first[StartMenu.Page.REPORT] = _button(
+		column, "Again", "again_free" if free else "again", _menu.on_start.bind(shown.mode)
 	)
-	_button(column, "Menu", "menu", _menu._show.bind(StartMenu.Page.HOME))
+	_button(column, "Menu", "menu", _menu.show_page.bind(StartMenu.Page.HOME))
 	# Only a real report: every other menu builds this page and never shows it.
 	if _menu.report != null:
 		_save_button(column, _beside(column, _menu.report.tally))
@@ -76,21 +76,21 @@ func _record() -> Control:
 	var best: Label = _note(
 		top,
 		"Best",
-		_text.say("best", _language) + FareFace.money(Settings.best_shift_hkd()),
+		_text.say("best", _language) + FareFace.money(DriverRecord.best_shift_hkd()),
 		_style.plate_ink
 	)
 	best.size_flags_horizontal = Control.SIZE_SHRINK_END
 	best.size_flags_vertical = Control.SIZE_SHRINK_END
 	best.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_sheet_type(best)
-	var tally: SessionTally = _menu._shown_tally(Settings.lifetime())
+	var tally: SessionTally = _menu.shown_tally(DriverRecord.lifetime())
 	_sheet_type(
 		_note(
 			column,
 			"Runs",
 			(
 				_text.say("record_runs", _language)
-				% [Settings.shifts_finished(), tally.deliveries, tally.bails]
+				% [DriverRecord.shifts_finished(), tally.deliveries, tally.bails]
 			),
 			_style.chip_muted
 		)
@@ -98,8 +98,8 @@ func _record() -> Control:
 	_scrolled(column, _ledger(tally))
 	var foot: HBoxContainer = _foot_row(column)
 	_save_button(foot, column)
-	_menu._first[StartMenu.Page.RECORD] = _button(
-		foot, "Back", "back", _menu._show.bind(StartMenu.Page.HOME)
+	_menu.first[StartMenu.Page.RECORD] = _button(
+		foot, "Back", "back", _menu.show_page.bind(StartMenu.Page.HOME)
 	)
 	return panel
 
@@ -131,7 +131,7 @@ func _beside(page: Control, tally: SessionTally) -> VBoxContainer:
 	column.add_theme_constant_override(&"separation", _profile.button_gap_px)
 	pad.add_child(column)
 	_sheet_type(_heading(column, "Heading", _text.say("sheet_title", _language)))
-	_scrolled(column, _ledger(_menu._shown_tally(tally)))
+	_scrolled(column, _ledger(_menu.shown_tally(tally)))
 	# A lambda, not `_follow.bind`: the column's backdrop already holds that
 	# connection, and two binds of one method are one connection to Godot.
 	page.visibility_changed.connect(func() -> void: panel.visible = page.visible)
@@ -144,13 +144,13 @@ func _save_button(parent: Control, sheet: Control) -> void:
 	if not SheetImage.offered():
 		return
 	var button: Button = _button(parent, "Save", "sheet_save")
-	button.pressed.connect(_menu._save_sheet.bind(sheet, button))
+	button.pressed.connect(_menu.save_sheet.bind(sheet, button))
 
 
 func _ledger(tally: SessionTally) -> LedgerCard:
 	var card := LedgerCard.new()
 	card.name = "Card"
-	card.build(tally, _text, _profile, _style, _language, _menu._font_hei, _menu.stacked)
+	card.build(tally, _text, _profile, _style, _language, _menu.font_hei, _menu.stacked)
 	return card
 
 

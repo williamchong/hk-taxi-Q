@@ -2,7 +2,7 @@ class_name MenuSetup
 extends MenuWidgets
 ## The first drive's setup page (`Q322`, the user's ask): the one to three
 ## picks a new player should make before driving, each a row of pictured
-## tiles, and a line saying the rest is in OPTIONS. `StartMenu._on_play` leads
+## tiles, and a line saying the rest is in OPTIONS. `StartMenu.on_play` leads
 ## here from HOME's PLAY until DONE has been pressed once.
 ##
 ## Three rows at most, by device: HOW TO STEER and the steering thumb's side
@@ -38,15 +38,15 @@ func _setup() -> Control:
 	_tiles(column, "Cameras", "camera", _cameras())
 	_note(column, "Note", _text.say("setup_note", _language), _style.chip_muted)
 	var foot: HBoxContainer = _foot_row(column)
-	_button(foot, "Back", "back", _menu._show.bind(StartMenu.Page.HOME))
-	_menu._first[StartMenu.Page.SETUP] = _button(foot, "Done", "setup_done", _menu._on_setup_done)
+	_button(foot, "Back", "back", _menu.show_page.bind(StartMenu.Page.HOME))
+	_menu.first[StartMenu.Page.SETUP] = _button(foot, "Done", "setup_done", _menu.on_setup_done)
 	return panel
 
 
 ## HOW TO STEER: the wheel spun, the wheel slid, or — with `tilt_offered`,
 ## where there is a sensor to read or a flag has it on — the handset rolled.
 func _steers(tilt_offered: bool) -> Array:
-	var options: MenuOptions = _menu._option_pages
+	var options: MenuOptions = _menu.option_pages
 	var tilting: bool = ControlOptions.gyro_steer()
 	var wheel: String = ControlOptions.wheel()
 	var steers: Array = [
@@ -84,11 +84,11 @@ func _pick_wheel(choice: String) -> void:
 	Settings.set_gyro_steer(false)
 	if ControlOptions.gyro_steer():
 		push_warning("menu: --gyro-steer= pins the handset's roll this run; the choice is saved")
-	_menu._option_pages._pick_wheel(choice)
+	_menu.option_pages._pick_wheel(choice)
 
 
 func _sides() -> Array:
-	var options: MenuOptions = _menu._option_pages
+	var options: MenuOptions = _menu.option_pages
 	var on_right: bool = ControlOptions.steer_on_right()
 	return [
 		["Left", "side_left", "side_left", not on_right, options._pick_side.bind(false)],
@@ -97,7 +97,7 @@ func _sides() -> Array:
 
 
 func _cameras() -> Array:
-	var options: MenuOptions = _menu._option_pages
+	var options: MenuOptions = _menu.option_pages
 	var cameras: Array = []
 	var current: String = ControlOptions.camera()
 	for code: String in ControlOptions.CAMERAS:
@@ -164,6 +164,6 @@ func _tile(row: HBoxContainer, pick: Array) -> void:
 		label.add_theme_color_override(&"font_color", _style.dial_needle)
 		return
 	button.pressed.connect(pick[PRESSED])
-	button.mouse_entered.connect(_menu._hover.bind(button))
+	button.mouse_entered.connect(_menu.hover.bind(button))
 	button.focus_entered.connect(card.set.bind(&"lit", true))
 	button.focus_exited.connect(card.set.bind(&"lit", false))
