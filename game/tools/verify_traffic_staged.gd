@@ -321,7 +321,10 @@ func _check_licences(graph: RoadGraph, table: TrafficProfile) -> void:
 			var region: String = graph.region_of(car.edge)
 			var mesh: String = system.kind_name(car)
 			worn[mesh] = worn.get(mesh, 0) + 1
-			if not (system.fleet_mix.licence_mixes.get(region, {}) as Dictionary).has(mesh):
+			# A region staged no mix draws the vehicle's first mesh: with three
+			# resident, the third (`central`, `Q346`).
+			var mix: Dictionary = system.fleet_mix.licence_mixes.get(region, {})
+			if mesh != table.taxi_kind if mix.is_empty() else not mix.has(mesh):
 				wrong += 1
 			if region == regions[0]:
 				in_frame += 1

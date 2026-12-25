@@ -70,6 +70,7 @@ from pipeline.config import (
     RegionConfig,
     load_config,
 )
+from pipeline.config_blocks.landmarks import landmark_in_region
 from pipeline.crs import GameTransform, GeodeticBounds
 from pipeline.documents import read_document, round_position, write_document
 from pipeline.facade import (  # noqa: F401
@@ -666,6 +667,18 @@ def build_region(
     replaced_stems = {
         source_id for landmark in city.landmarks for source_id in landmark.replaces_source_ids
     }
+    # The ones whose landmark stands in THIS region. A sheet read past a shared
+    # edge holds a neighbour's hero too (`central`'s hold HKCEC, 8 m into
+    # `wan_chai`): dropped here like any other, and recorded by its own region
+    # alone, or `export` finds an exclusion no landmark of this region claims.
+    high_x, high_z = city.region_high(region_id)
+    transform = city.game_transform(region_id)
+    recorded_stems = {
+        source_id
+        for landmark in city.landmarks
+        if landmark_in_region(landmark, transform, high_x, high_z)
+        for source_id in landmark.replaces_source_ids
+    }
     # Bucketed by tile *and class*, because the two decimate at different cell
     # sizes — see `BuildingStyle.cell_size_m`. Merging still happens per tile;
     # it just happens after the collapse instead of before it.
@@ -722,6 +735,9 @@ def build_region(
                 # mesh has an identity: `merge` erases it — and it is computed
                 # by translating the corners, because `translated` copies the
                 # whole position array to produce a mesh nothing here needs.
+                report.replaced += 1
+                if key not in recorded_stems:
+                    continue
                 low, high = mesh.aabb()
                 box = (
                     tuple(value + offset for value, offset in zip(low, place.offset, strict=True)),
@@ -729,7 +745,6 @@ def build_region(
                 )
                 previous = report.excluded.get(key)
                 report.excluded[key] = box if previous is None else union([previous, box])
-                report.replaced += 1
                 continue
             placed = mesh.translated(place.offset)
             bounds = placed.aabb()

@@ -11,11 +11,11 @@ from collections.abc import Sequence
 
 from pipeline.clearance import CLEARANCE_NAME, NOT_MEASURED
 from pipeline.config import Config
+from pipeline.config_blocks.landmarks import landmark_in_region
 from pipeline.crs import GameTransform
 from pipeline.documents import round_position
 from pipeline.export_shipped import LANDMARKS_SCHEMA
 from pipeline.gltf import Bounds
-from pipeline.landmarks import landmark_in_region
 from pipeline.surface import SURFACE_MANIFEST_NAME
 
 

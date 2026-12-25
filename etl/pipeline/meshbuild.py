@@ -18,6 +18,7 @@ here is only the accumulation arithmetic.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol
@@ -28,6 +29,8 @@ import shapely
 from pipeline.gltf import MeshData
 from pipeline.mesh import select_triangles
 
+log = logging.getLogger(__name__)
+
 # Below this, twice a triangle's area means it has collapsed and it is dropped
 # rather than shipped. Compared against *twice* the area, which is what the
 # cross product's length gives — a square millimetre of road is not road, a
@@ -35,6 +38,15 @@ from pipeline.mesh import select_triangles
 # holes in it, and a zero-area triangle has no normal for `facing_away` to
 # grade, so it would sit in the count forever.
 MIN_TWICE_AREA_M2 = 1e-6
+# How near vertical a painted triangle may stand before it is dropped: the
+# engine's own bar, `MeshContract.MIN_FACING_UP`, which refuses a layer holding
+# one. Paint takes its host's height per vertex, so where the road surface
+# steps — two roads on a hillside at two heights (`road_slabs.py`) — a piece
+# lies down the face of the step. `central` is the first region to have any:
+# three of its road marks, one down a 7 m face on Cotton Tree Drive (`Q346`).
+# Judged on the magnitude, so a triangle wound to face the ground still ships
+# and is still counted `inverted`.
+MIN_FACING_UP = 0.1
 
 
 class SliverReport(Protocol):
@@ -111,11 +123,16 @@ class FlatBuilder:
             triangles=np.vstack(self._triangles).astype(np.uint32),
             material=self._material,
         )
-        twice_area = np.linalg.norm(mesh.triangle_cross(), axis=1)
+        cross = mesh.triangle_cross()
+        twice_area = np.linalg.norm(cross, axis=1)
         thin = thin_in_plan(mesh.positions[mesh.triangles][:, :, [0, 2]], thin_bar_m)
         if report is not None:
             report.slivers_dropped = int(thin.sum())
-        return select_triangles(mesh, (twice_area > MIN_TWICE_AREA_M2) & ~thin)
+        kept = (twice_area > MIN_TWICE_AREA_M2) & ~thin
+        on_edge = kept & (np.abs(cross[:, 1]) < MIN_FACING_UP * twice_area)
+        if on_edge.any():
+            log.info("  %s: %d triangles down a step in the road dropped", name, int(on_edge.sum()))
+        return select_triangles(mesh, kept & ~on_edge)
 
 
 Cell = tuple[int, int]

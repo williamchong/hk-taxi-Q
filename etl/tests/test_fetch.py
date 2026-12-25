@@ -475,9 +475,10 @@ def test_real_index_selects_the_six_documented_sheets_plus_the_reach(hong_kong) 
     docs/DATA_SOURCES.md names six sheets as covering the region. They are not
     configured anywhere — the point is that intersecting the bounds with the
     published index re-derives exactly that list. Since `P5-7c` the selection
-    reaches `join.reach_m` past the edge shared with `causeway_bay`, which adds
-    the two sheets on the far side of that line and nothing else — but only for
-    the reader that asks, so the default selection is still the six.
+    reaches `join.reach_m` past each edge shared with a neighbour, which adds
+    the two sheets on the far side of `causeway_bay`'s line and the two on the
+    far side of `central`'s and nothing else — but only for the reader that
+    asks, so the default selection is still the six.
 
     Through `cached_tiles` because that is what `buildings.py` calls, so this
     exercises the real path rather than an equivalent one assembled here.
@@ -492,7 +493,7 @@ def test_real_index_selects_the_six_documented_sheets_plus_the_reach(hong_kong) 
 
     assert selected() == documented
     assert selected(bounds=hong_kong.read_bounds("wan_chai")) == sorted(
-        [*documented, "11-SE-11A", "11-SE-6C"]
+        [*documented, "11-SE-11A", "11-SE-6C", "11-SW-14A", "11-SW-9C"]
     )
 
 

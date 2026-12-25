@@ -99,8 +99,8 @@ from pipeline.config import (
     Config,
     load_config,
 )
+from pipeline.config_blocks.landmarks import landmark_in_region
 from pipeline.documents import read_document, write_document
-from pipeline.landmarks import landmark_in_region
 from pipeline.roads import ROADGRAPH_NAME, read_graph
 from pipeline.surface import SURFACE_MANIFEST_NAME, SURFACE_MANIFEST_SCHEMA
 

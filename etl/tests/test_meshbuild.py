@@ -98,3 +98,36 @@ class TestTheFanPrecondition:
 
         assert _turns_one_way(pentagram)
         assert downward_facing(built(pentagram))[0] > 0
+
+
+class TestPaintDownAStep:
+    """`MIN_FACING_UP`: a piece laid down the face of a step in the road is not
+    paint, and the engine's `check_faces_up` refuses the layer that holds one."""
+
+    STRIPE = np.array([[0.0, 0.0], [0.6, 0.0], [0.6, -0.15], [0.0, -0.15]])
+
+    def test_a_stripe_down_a_seven_metre_face_is_dropped(self) -> None:
+        """`central`'s Cotton Tree Drive line: 0.6 m in plan, 7 m of drop."""
+        builder = FlatBuilder(MATERIAL)
+        builder.polygon(self.STRIPE, np.array([0.0, -7.0, -7.0, 0.0]))
+
+        mesh = builder.build("step")
+
+        assert mesh is None or mesh.triangle_count == 0
+
+    def test_a_stripe_tilted_short_of_the_bar_ships(self) -> None:
+        """2 m of rise over 0.6 m faces up at 0.29, well past any street and
+        inside the bar: the drop is for a face, never for a slope."""
+        builder = FlatBuilder(MATERIAL)
+        builder.polygon(self.STRIPE, np.array([0.0, 2.0, 2.0, 0.0]))
+
+        mesh = builder.build("slope")
+
+        assert mesh is not None and mesh.triangle_count == 2
+
+    def test_a_fold_still_ships_to_be_counted(self) -> None:
+        """Judged on the magnitude: the reflex quad's inverted triangle is
+        flat, so it stays for `inverted` to count."""
+        shipped = np.array([[0.0, 0.0], [1.2776, 0.0], [1.2895, -0.3], [0.4063, -0.0437]])
+
+        assert downward_facing(built(shipped))[0] == 1

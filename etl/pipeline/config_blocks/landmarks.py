@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pipeline.config_blocks.base import Material, _MaterialTable, _measures, _require
+from pipeline.crs import GameTransform
 
 
 @dataclass(frozen=True)
@@ -310,3 +311,18 @@ def _source_paint(body: dict[str, Any], where: str, table: _MaterialTable) -> So
         reference_texture=reference,
         **thresholds,
     )
+
+
+def landmark_in_region(
+    landmark: Landmark, transform: GameTransform, high_x: float, high_z: float
+) -> bool:
+    """Whether the landmark's authored position stands inside the region.
+
+    One definition on purpose: the landmarks stage decides which models to *build*,
+    `export_documents._landmarks_document` which entries to *place* and the buildings
+    stage which dropped stems to *record*, and two of them disagreeing ships a
+    model nothing places — the exact hole `_check_landmarks` exists to catch,
+    manufactured in-house.
+    """
+    x, _, z = transform.to_game(landmark.easting, landmark.northing, landmark.elevation)
+    return 0.0 <= x <= high_x and 0.0 <= z <= high_z

@@ -54,9 +54,14 @@ PLACE_M = 25.0
 # centreline steps (KA NING PATH), and one 1.1 m kerb at Tung Lo Wan Drive that
 # climbs from the ground under the ramp back to its deck. Before the hung areas
 # were laid flat: 28 and 26.
+# `central` as first built, 2026-12-25: 61, the tallest 13.55 m at (67.6, 404.0).
+# It is the hillside region — Garden Road, Cotton Tree Drive and the streets
+# climbing off Queen's Road Central — and none of the 61 has been looked at
+# (`Q346`): the number is the baseline a fix moves, not a list accepted.
 EXPECT = {
     "wan_chai": 10,
     "causeway_bay": 25,
+    "central": 61,
 }
 
 

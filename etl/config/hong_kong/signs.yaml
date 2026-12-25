@@ -471,6 +471,9 @@ signs:
     # dataset publishes a station's colour. Mong Kok's red is the one a source
     # states (SCMP 2016); Wan Chai's olive is zh.wikipedia's 橄欖綠; every other
     # is read off memory of the platform walls and is a guess.
+    mtr_central: "#a8322c"
+    mtr_hong_kong: "#cfd2d4"
+    mtr_admiralty: "#3f6fb5"
     mtr_wan_chai: "#7a8b2f"
     mtr_exhibition_centre: "#3b8fb0"
     mtr_causeway_bay: "#7a4b9a"

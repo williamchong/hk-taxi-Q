@@ -62,6 +62,12 @@ fares:
   # an exit's nearest station is always listed; a new region whose exit finds no
   # station, or two, stops the build. `at` is lon, lat: the mean of the station's
   # published exits, read 2026-11-22.
+  # ⚠️ Central and Hong Kong are the exception (`Q346`): one concourse, their
+  # exits' means 225 m apart, so at the means half of Central's exits find both
+  # stations and Hong Kong's exit C finds Central. Their `at` is a point placed
+  # to tell them apart, not a mean: every one of Central's 13 exits is within
+  # 215 m of its point and 278 m or more from Hong Kong's, and exit C is 216 m
+  # from Hong Kong's and 281 m from Central's. Read 2026-12-25.
   # Drop-off only: a passenger is set down at the exit and does not hail at one.
   stations:
     source: topography
@@ -83,6 +89,9 @@ fares:
     pickup: false
     dropoff: true
     table:
+      - {en: Central, zh: 中環, at: [114.1591, 22.2814], colour: mtr_central}
+      - {en: Hong Kong, zh: 香港, at: [114.1569, 22.2851], colour: mtr_hong_kong}
+      - {en: Admiralty, zh: 金鐘, at: [114.1655, 22.2789], colour: mtr_admiralty}
       - {en: Wan Chai, zh: 灣仔, at: [114.1731, 22.2775], colour: mtr_wan_chai}
       - {en: Exhibition Centre, zh: 會展, at: [114.1755, 22.2814], colour: mtr_exhibition_centre}
       - {en: Causeway Bay, zh: 銅鑼灣, at: [114.1840, 22.2803], colour: mtr_causeway_bay}

@@ -314,6 +314,10 @@ func _check_against_the_graph(
 			)
 		closed[edge_id] = true
 	for edge_id: int in expected_clipped:
+		# A starved edge's end on the line is closed at its mouth and skipped by
+		# `fence.py` (`blocked`); `central`'s `e598` KENNEDY ROAD is the first.
+		if published.has(edge_id):
+			continue
 		if not published_clipped.has(edge_id):
 			problems.append(
 				(

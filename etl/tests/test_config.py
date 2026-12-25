@@ -147,7 +147,7 @@ def test_unmapped_elevation_level_raises(hong_kong) -> None:
 
 def test_unknown_region_names_the_known_ones(hong_kong) -> None:
     with pytest.raises(KeyError, match="wan_chai"):
-        hong_kong.region("central")
+        hong_kong.region("kennedy_town")
 
 
 def test_schema_version_mismatch_is_rejected(rewrite) -> None:
@@ -560,21 +560,28 @@ class TestRegionJoin:
     """
 
     def test_neighbours_are_derived_from_shared_whole_edges(self, hong_kong) -> None:
-        assert hong_kong.neighbours("wan_chai") == {"east": "causeway_bay"}
+        assert hong_kong.neighbours("wan_chai") == {"west": "central", "east": "causeway_bay"}
         assert hong_kong.neighbours("causeway_bay") == {"west": "wan_chai"}
+        assert hong_kong.neighbours("central") == {"east": "wan_chai"}
         assert hong_kong.neighbours("mong_kok") == {}
 
     def test_the_reach_widens_only_the_shared_side(self, hong_kong) -> None:
         reach = hong_kong.join.reach_m
-        assert hong_kong.read_reach("wan_chai") == {
+        assert hong_kong.read_reach("central") == {
             "west": 0.0,
+            "east": reach,
+            "south": 0.0,
+            "north": 0.0,
+        }
+        assert hong_kong.read_reach("wan_chai") == {
+            "west": reach,
             "east": reach,
             "south": 0.0,
             "north": 0.0,
         }
         assert hong_kong.read_reach("mong_kok") == dict.fromkeys(SIDES, 0.0)
 
-        own, box = hong_kong.projected_bounds("wan_chai"), hong_kong.read_box("wan_chai")
+        own, box = hong_kong.projected_bounds("central"), hong_kong.read_box("central")
         assert box.max_easting == pytest.approx(own.max_easting + reach)
         assert (box.min_easting, box.min_northing, box.max_northing) == (
             own.min_easting,
@@ -586,8 +593,8 @@ class TestRegionJoin:
         assert low == (-reach, 0.0)
         assert high == hong_kong.region_high("causeway_bay")
 
-        lonlat = hong_kong.read_bounds("wan_chai")
-        region = hong_kong.region("wan_chai").bounds
+        lonlat = hong_kong.read_bounds("central")
+        region = hong_kong.region("central").bounds
         assert lonlat.east > region.east
         assert (lonlat.west, lonlat.south, lonlat.north) == (
             region.west,
@@ -601,9 +608,11 @@ class TestRegionJoin:
         convergence, so the box widens only toward the neighbour."""
         wc_high = hong_kong.region_high("wan_chai")
         (low, high) = hong_kong.clip_extent("wan_chai")
+        (ce_low_in_wc, _) = hong_kong.rect_of("central", frame="wan_chai")
         (_, cb_high_in_wc) = hong_kong.rect_of("causeway_bay", frame="wan_chai")
 
-        assert low == (0.0, 0.0)
+        assert low == (ce_low_in_wc[0], 0.0)
+        assert low[0] < 0.0
         assert high == (cb_high_in_wc[0], wc_high[1])
         assert high[0] > wc_high[0]
 
@@ -641,7 +650,7 @@ class TestRegionJoin:
 
         city = load_config(rewrite(drop))
         assert city.join is None
-        assert city.neighbours("wan_chai") == {"east": "causeway_bay"}
+        assert city.neighbours("wan_chai") == {"west": "central", "east": "causeway_bay"}
         assert city.read_box("wan_chai") == city.projected_bounds("wan_chai")
 
     def test_overlapping_regions_are_rejected(self, rewrite) -> None:
@@ -672,7 +681,7 @@ class TestRegionJoin:
             }
 
         city = load_config(rewrite(corner))
-        assert city.neighbours("wan_chai") == {}
+        assert city.neighbours("wan_chai") == {"west": "central"}
 
     def test_a_zero_reach_is_rejected(self, rewrite) -> None:
         def zero(doc: dict[str, Any]) -> None:

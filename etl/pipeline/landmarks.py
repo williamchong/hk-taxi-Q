@@ -37,7 +37,7 @@ import numpy as np
 from pipeline.buildings import COLLISION_SUFFIX, Placement, resolver, stem
 from pipeline.colour import LUMA, srgb_to_linear
 from pipeline.config import Config, Landmark, SourcePaint, load_config
-from pipeline.crs import GameTransform
+from pipeline.config_blocks.landmarks import landmark_in_region
 from pipeline.documents import write_document
 from pipeline.fetch import source_dir
 from pipeline.gltf import MeshData, normalise, read_scene, write_glb
@@ -71,20 +71,6 @@ INDIVIDUALISED_SOURCE_ID = "individualised"
 def asset_relpath(landmark: Landmark) -> str:
     """The manifest-form POSIX path of a mesh-sourced hero's model."""
     return f"{ASSET_DIR}/{landmark.id}.glb"
-
-
-def landmark_in_region(
-    landmark: Landmark, transform: GameTransform, high_x: float, high_z: float
-) -> bool:
-    """Whether the landmark's authored position stands inside the region.
-
-    One definition on purpose: this stage decides which models to *build* and
-    `export._landmarks_document` decides which entries to *place*, and the two
-    disagreeing ships a model nothing places — the exact hole
-    `_check_landmarks` exists to catch, manufactured in-house.
-    """
-    x, _, z = transform.to_game(landmark.easting, landmark.northing, landmark.elevation)
-    return 0.0 <= x <= high_x and 0.0 <= z <= high_z
 
 
 def build_assets(
