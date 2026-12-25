@@ -6,12 +6,17 @@ command line. `--autopilot=fares` drives on the same numbers, and ends a route a
 where a lap passes its stop at `arrive_kph`.
 
 Every key is required: `autopilot_profile.gd` declares no defaults and `usable()` refuses a zero.
-The values were set on the desk lap `verify_autopilot` drives — 3,218 m in 359 s with the traffic
-off — and are first numbers, not a tuned driver: the lap averages 32 kph.
+The values were set on the desk lap `verify_autopilot` drove before `central` — 3,218 m in 359 s
+with the traffic off, to Times Square — and are first numbers, not a tuned driver: that lap
+averaged 32 kph.
 
-- `lap`: the Convention Centre's line (`wan_chai/f_004`, where a run starts) and Times Square
-  (`wan_chai/f_012`), the two ends of `P3-9`'s drive. No legal route joins them either way, so
-  each leg falls back to the player's network (1,501 m).
+- `lap`: the Convention Centre's line (`wan_chai/f_004`, where a run starts) and the Lockhart
+  Road stand (`wan_chai/f_005`): 3,822 m in 418 s with `central` resident (`Q347`). It was Times
+  Square (`wan_chai/f_012`) until then, 1,501 m each way on the player's network for want of a
+  legal route. `central` carries Expo Drive round to the line, so a legal way back exists
+  (2,606 m), and it runs LEIGHTON ROAD e263 into a pier of the Canal Road flyover at (941, 828),
+  where the driver backed and rammed until the bar. ⚠️ A new lap is a new frame-rate reference:
+  a handset log from the old one does not compare.
 - `sample_m = 2.0`: the route's points. Shorter than a parked car, so one in the lane is never
   stepped over.
 - `lookahead_s = 0.8`, `lookahead_min_m = 6.0`, `lookahead_max_m = 18.0`: the point steered at.

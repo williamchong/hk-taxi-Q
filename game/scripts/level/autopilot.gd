@@ -15,9 +15,9 @@ extends Node
 ## off it, and after a reset.
 ##
 ## ⚠️ **Legal where the law reaches, the player's network where it does not.**
-## No legal route joins the Convention Centre's line and Times Square either
-## way (1,501 m on the player's), so a lap on the legal profile alone has no
-## second stop.
+## With two regions no legal route joined the Convention Centre's line and
+## Times Square either way (1,501 m on the player's), so a lap on the legal
+## profile alone had no second stop.
 ##
 ## ⚠️ **It reads no signal and gives way to nothing.** It sees the parked
 ## vehicles, which stand in the nearside lane it drives — the route moves a

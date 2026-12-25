@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_autopilot")
-lap = PackedStringArray("wan_chai/f_004", "wan_chai/f_012")
+lap = PackedStringArray("wan_chai/f_004", "wan_chai/f_005")
 sample_m = 2.0
 lookahead_s = 0.8
 lookahead_min_m = 6.0

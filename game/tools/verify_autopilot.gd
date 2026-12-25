@@ -3,8 +3,8 @@
 ## to drive. `check.sh` hands the flags (`AUTOPILOT_TOOLS`), so the level builds
 ## the driver the way a handset run does; run without them, this fails.
 ##
-## What is held is one whole lap — the Convention Centre's line to Times Square
-## and back — inside a time bar, with no reset and no fall, on a fixed 60 Hz
+## What is held is one whole lap — the Convention Centre's line to the Lockhart
+## Road stand and back — inside a time bar, with no reset and no fall, on a fixed 60 Hz
 ## step with the traffic and the trams off: the lap is then the same drive
 ## every run. With traffic on it meets what is on the road, which is
 ## a measurement and not a gate.
@@ -16,9 +16,9 @@ extends "res://tools/verify_tool.gd"
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 ## Physics ticks left for the car to settle on its wheels and the driver to plan.
 const SETTLE_TICKS: int = 30
-## The longest a lap may take, in physics ticks: 450 s at 60 Hz. It takes 360 with the settle.
+## The longest a lap may take, in physics ticks: 450 s at 60 Hz. It takes 418.
 const LAP_TICKS: int = 27000
-## The least route a lap passes: the two stops are 1,501 m apart each way.
+## The least route a lap passes: it is 3,822 m.
 const ROUTE_M: float = 2900.0
 ## The most the car may have dropped: one with no road under it falls further.
 const FALL_M: float = 3.0
