@@ -255,6 +255,8 @@ Phase 4–6
   `Q339` adds `run_frames` as the app leaves the screen and the window, 3D scale and refresh rate
   to `run_started`; the second is seen from two handsets (2026-12-24), owed: `run_frames` seen.
   It is sent every 60 s of a run too, an event at the leaving arriving late half the time.
+  Read 2026-12-25: no handset has opened 29967463 or 29967486, the emulator alone; its
+  `run_frames` came from the menu with no `run_id`, fixed in `FrameTally` and owed a build.
   `Q278` adds `run_id`, run and fare lengths, options, `menu_ready` and `$app_build`; owed: those
   properties seen in PostHog from a played run and a stamped build.
 
@@ -539,7 +541,7 @@ Plan, in order, each graded on the 18-seed table before and after:
   ran a median of exactly 30 at cap 60, the second with the occlusion cull still on and fewer 3D
   pixels than the iPhone Air. No `run_frames` has arrived (read 2026-12-24). Likely Swappy's
   automatic rate, the engine's default `swappy_mode` 2; set to 0 on trial in 29967463 on
-  Play's closed test, and owed a handset read with it (`Q339`).
+  Play's closed test, and owed a handset read with it (`Q339`): none had opened it by 2026-12-25.
 - **A shader the desk compiles fails on a handset** — Medium. An Adreno gives a shader 13 varyings
   where Apple gives 16, and the batched vehicles' 14 drew white and fell over on a player's
   handset; packed to 8 and counted by `check.sh`'s `shaders` step (`Q332`). Owed: a start and a

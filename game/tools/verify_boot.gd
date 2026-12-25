@@ -78,7 +78,20 @@ func _run() -> void:
 		"boot",
 		"the boot's cover lifts and the menu takes input (%d frames)" % waited
 	)
+	# A menu is not a run (`Q339`). Read on the tally in the tree: the engine
+	# turns `_process` on as a node readies, whatever its `_init` set.
+	var tally: Node = main.get_node_or_null(^"FrameTally")
+	_expect(
+		tally != null and not bool(tally.call("counting")),
+		"boot",
+		"no run's frames are counted under the menu"
+	)
 	await _start_a_shift(menu)
+	_expect(
+		tally != null and bool(tally.call("counting")),
+		"play",
+		"the run's frames are counted from PLAY"
+	)
 	_expect(not is_instance_valid(menu) or menu.is_queued_for_deletion(), "play", "the menu leaves")
 	_expect(not bool(car.get("parked")), "play", "the car is handed over, out of the showroom")
 	var hud := main.get("hud") as CanvasLayer

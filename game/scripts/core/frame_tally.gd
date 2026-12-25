@@ -30,6 +30,12 @@ var _last_us: int = -1
 func _init() -> void:
 	_bins.resize(BINS)
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+
+
+## ⚠️ Here and not in `_init`: the engine turns `_process` on as a node with
+## one readies, whatever `_init` set, and a tally in the tree counted the menu
+## as a run, its `run_frames` sent with no `run_id` (`Q339`).
+func _ready() -> void:
 	set_process(false)
 
 
