@@ -35,8 +35,8 @@ const split = ref(50)
       class="absolute inset-0 size-full object-cover"
       :style="{ clipPath: `inset(0 0 0 ${split}%)` }"
     />
-    <span class="absolute left-3 top-3 rounded-sm bg-asphalt-50 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-asphalt-950">{{ dayLabel }}</span>
-    <span class="absolute right-3 top-3 rounded-sm bg-asphalt-950 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-asphalt-50">{{ nightLabel }}</span>
+    <span class="absolute left-3 top-3 rounded-sm bg-asphalt-50 px-2 py-0.5 text-[0.8125rem] font-bold uppercase tracking-wider text-asphalt-950">{{ dayLabel }}</span>
+    <span class="absolute right-3 top-3 rounded-sm bg-asphalt-950 px-2 py-0.5 text-[0.8125rem] font-bold uppercase tracking-wider text-asphalt-50">{{ nightLabel }}</span>
     <div
       class="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 bg-paint"
       :style="{ left: `${split}%` }"

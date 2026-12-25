@@ -166,7 +166,7 @@
   },
   "get": {
     "title": "開工",
-    "body": "支援 iPhone、iPad 及 Android。",
+    "body": "支援 iPhone 及 iPad，Android 版即將推出。",
     "appStore": "App Store",
     "googlePlay": "Google Play",
     "on": "下載：",

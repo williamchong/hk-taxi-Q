@@ -1,13 +1,20 @@
 <script setup lang="ts">
+import { isIOS } from '@vueuse/core'
+
 const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const localePath = useLocalePath()
-const { repo } = useAppConfig()
+const { repo, stores } = useAppConfig()
 
+// Safari on an iPhone or iPad offers the app in a bar of its own from this.
+const appId = stores.appStore.match(/id(\d+)/)?.[1]
 const head = useLocaleHead()
 useHead({
   link: () => head.value.link ?? [],
-  meta: () => head.value.meta ?? [],
+  meta: () => [
+    ...(head.value.meta ?? []),
+    ...(appId ? [{ name: 'apple-itunes-app', content: `app-id=${appId}` }] : []),
+  ],
 })
 
 // Nuxt SEO makes the card's path a full address, and sets the canonical link,
@@ -55,6 +62,15 @@ const links = computed(() => [
   { label: t('nav.shift'), to: '#shift' },
   { label: t('nav.next'), to: '#next' },
 ])
+
+// The header's button goes to the stores' section, but on a device whose own
+// store has the game it goes straight there. A static page learns the device
+// only in the browser, so the link is the section's until then.
+const ownStore = ref('')
+onMounted(() => {
+  if (isIOS) ownStore.value = stores.appStore
+  else if (/Android/.test(navigator.userAgent)) ownStore.value = stores.googlePlay
+})
 </script>
 
 <template>
@@ -62,7 +78,11 @@ const links = computed(() => [
     <UHeader
       :to="localePath('/')"
       :toggle="false"
-      :ui="{ root: 'bg-asphalt-950/85 border-asphalt-800', title: 'font-brush text-xl text-asphalt-50' }"
+      :ui="{
+        root: 'h-auto bg-asphalt-950/85 border-asphalt-800',
+        container: 'h-(--ui-header-height)',
+        title: 'min-h-11 min-w-11 items-center font-brush text-xl text-asphalt-50',
+      }"
     >
       <template #title>
         <NuxtImg
@@ -99,6 +119,7 @@ const links = computed(() => [
           icon="i-lucide-languages"
           color="neutral"
           variant="ghost"
+          class="max-md:min-h-11"
         />
         <UButton
           :to="repo"
@@ -106,13 +127,32 @@ const links = computed(() => [
           icon="i-simple-icons-github"
           color="neutral"
           variant="ghost"
+          class="max-md:min-h-11 max-md:min-w-11 max-md:justify-center"
         />
         <UButton
-          to="#get"
+          :to="ownStore || '#get'"
           :label="t('nav.get')"
           color="primary"
-          class="font-bold"
+          class="font-bold max-md:min-h-11"
         />
+      </template>
+
+      <!-- Too narrow for the links in the bar: they get a row of their own. -->
+      <template #bottom>
+        <nav
+          class="flex h-(--section-row) items-stretch gap-1 overflow-x-auto border-t border-asphalt-800 px-2 md:hidden"
+          :aria-label="t('nav.sections')"
+        >
+          <UButton
+            v-for="link in links"
+            :key="link.to"
+            :to="link.to"
+            :label="link.label"
+            color="neutral"
+            variant="ghost"
+            class="shrink-0"
+          />
+        </nav>
       </template>
     </UHeader>
 
@@ -137,12 +177,17 @@ const links = computed(() => [
         <p class="max-w-4xl leading-relaxed">
           {{ t('footer.site') }}
         </p>
-        <ul class="flex flex-wrap gap-x-6 gap-y-2 pt-2 font-bold text-asphalt-100">
+        <ul class="flex flex-wrap gap-x-6 font-bold text-asphalt-100">
           <li
             v-for="link in footerLinks"
             :key="link.to"
           >
-            <ULink :to="link.to">{{ link.label }}</ULink>
+            <ULink
+              :to="link.to"
+              class="inline-flex min-h-11 min-w-11 items-center"
+            >
+              {{ link.label }}
+            </ULink>
           </li>
         </ul>
       </UContainer>

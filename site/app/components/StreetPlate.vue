@@ -15,7 +15,7 @@ defineProps<{
     >{{ zh }}</span>
     <span
       lang="en"
-      class="text-[0.7rem] font-bold uppercase leading-tight tracking-wider"
+      class="text-xs font-bold uppercase leading-tight tracking-wider"
     >{{ en }}</span>
   </p>
 </template>

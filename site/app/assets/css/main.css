@@ -55,11 +55,18 @@
 :root {
   --ui-radius: 0.25rem;
   --ui-container: 76rem;
+  /* The row of section links under the header, which only a width too narrow
+     for them in the header itself has: a 44 px link under a 1 px rule. */
+  --section-row: 2.8125rem;
+
+  @variant md {
+    --section-row: 0rem;
+  }
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: calc(5rem + var(--section-row));
 }
 
 @media (prefers-reduced-motion: reduce) {

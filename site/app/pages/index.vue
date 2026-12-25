@@ -44,7 +44,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
     <!-- Hero: the game driving itself down Hennessy Road. -->
     <section
       aria-labelledby="hero-title"
-      class="relative isolate flex min-h-[min(calc(100svh-var(--ui-header-height)),60rem)] items-end overflow-hidden"
+      class="relative isolate flex min-h-[min(calc(100svh-var(--ui-header-height)-var(--section-row)),60rem)] items-end overflow-hidden"
     >
       <div class="absolute inset-0 -z-10">
         <LoopClip
@@ -53,7 +53,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
         />
         <div class="absolute inset-0 bg-linear-to-t from-asphalt-950 via-asphalt-950/55 to-asphalt-950/10" />
       </div>
-      <UContainer class="pb-14 pt-32 sm:pb-20">
+      <UContainer class="pb-14 pt-20 sm:pb-20 sm:pt-32">
         <p class="inline-block bg-paint px-3 py-1 text-sm font-bold uppercase tracking-widest text-asphalt-950">
           {{ t('hero.edition') }}
         </p>
@@ -79,7 +79,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
             color="neutral"
             variant="link"
             size="xl"
-            class="text-asphalt-50"
+            class="min-h-11 text-asphalt-50"
           />
         </div>
       </UContainer>
@@ -224,9 +224,13 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
       class="bg-asphalt-950 py-16 sm:py-24"
     >
       <UContainer>
+        <StreetPlate
+          zh="車上還有"
+          en="On board"
+        />
         <h2
           id="also-title"
-          class="font-brush text-3xl text-asphalt-50 sm:text-4xl"
+          class="mt-6 font-brush text-3xl text-asphalt-50 sm:text-4xl"
         >
           {{ t('also.title') }}
         </h2>
@@ -282,7 +286,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
           color="neutral"
           variant="outline"
           size="lg"
-          class="mt-8"
+          class="mt-8 max-md:min-h-11"
         />
       </UContainer>
     </section>
