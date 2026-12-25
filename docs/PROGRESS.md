@@ -43,8 +43,7 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   frame-rate reference. The rules cost a tick about a third more (Wan Chai, 60 cars in
   view, 1.9 → 2.5 ms on the desk; no handset run yet). Open, each the user's call: 61 steps in the road surface, nothing
   carved, no landmark entries, the three MTR colours unchecked, the census tables (station
-  list in `Q346`) not pasted, `e651`'s 57 m merge hold and the two junctions not yet driven by
-  eye. Surveyed: façades 709 of 746, signboards 624 of 689.
+  list in `Q346`) not pasted, `e651`'s 57 m merge hold (`Q347`). Surveyed: façades 709 of 746, signboards 624 of 689.
 
 **Owed next**
 
