@@ -279,6 +279,13 @@ var _admitted: PackedInt32Array = []
 ## The one-way roads driven in fewer lanes than they publish, and how many
 ## (`TrafficLanes`, `Q310`): the offside lane beside a road coming the other way.
 var _lanes_driven: Dictionary[int, int] = {}
+## Where a signalled approach stops short of its line at a merge, in travel
+## metres by `SignalPlan.key` (`TrafficPriority.merge_holds`).
+var _holds: Dictionary[int, float] = {}
+## Each road's box in plan by edge id, read as asked (`road_box`).
+var _road_boxes: Dictionary[int, Rect2] = {}
+## How far each road's drawn width reaches from its centreline (`road_reach`).
+var _road_reaches: Dictionary[int, float] = {}
 ## Each admitted edge's `_spawn_weight` summed up to and with it: the spawn
 ## picks by where one roll falls among them.
 var _admitted_reach: PackedFloat64Array = []
@@ -482,6 +489,9 @@ func setup(with_graph: RoadGraph, table: TrafficProfile, seed: int) -> bool:
 	# or less moves every car.
 	_lanes_driven = TrafficLanes.driven(
 		graph, router, _admitted, _extents[0].size.x + profile.side_clear_m, _extents[0].size.z
+	)
+	_holds = TrafficPriority.merge_holds(
+		self, _extents[0].size.x + profile.side_clear_m, _extents[0].size.z
 	)
 	beams = TrafficBeams.create(cars.size(), widest_half_m)
 	if beams != null:
@@ -774,12 +784,31 @@ func stop_travel_m(car: Car) -> float:
 	return _stop_along_m(car.edge, car.along, car.length_m)
 
 
+## The box round `edge`'s centreline in plan, kept once read.
+func road_box(edge: int) -> Rect2:
+	if not _road_boxes.has(edge):
+		_road_boxes[edge] = TrafficTurns.plan_bounds(
+			TrafficTurns.plan_points(graph.polyline_of(edge))
+		)
+	return _road_boxes[edge]
+
+
+## How far `edge`'s drawn road reaches from its centreline, kept once read.
+func road_reach(edge: int) -> float:
+	if not _road_reaches.has(edge):
+		_road_reaches[edge] = TrafficLanes._reach(graph, edge)
+	return _road_reaches[edge]
+
+
 func _stop_along_m(edge: int, along: bool, length_m: float) -> float:
 	if signals == null:
 		return -1.0
 	var approach: SignalPlan.Approach = signals.plan.approach_on(edge, along)
 	if approach == null:
 		return -1.0
+	var hold: float = _holds.get(SignalPlan.key(edge, along), -1.0)
+	if hold >= 0.0:
+		return hold
 	return approach.stop_m if along else length_m - approach.stop_m
 
 
@@ -789,6 +818,16 @@ func _drive(car: Car, delta: float) -> void:
 	car.answer_age_s = 0.0
 	car.answered = true
 	var target: float = minf(car.cruise_mps, profile.turn_mps) if car.turning else car.cruise_mps
+	if not car.turning and car.next_edge >= 0:
+		# A slower road next: down to its cruise by where the car leaves this one.
+		# A short slip off a 70 kph road joined its 50 kph one over the cruise
+		# (`central`'s e715 to e446, a van at 12.0 m/s for 11.1, `Q346`).
+		var next_cruise: float = TrafficPlan._cruise_of(self, car.next_edge)
+		if next_cruise < car.cruise_mps:
+			var slowing: float = TrafficShared.stopping_speed(
+				car.leave_m - car.s, profile.brake_mps2
+			)
+			target = minf(target, sqrt(next_cruise * next_cruise + slowing * slowing))
 	car.held = Held.NONE
 	car.waits_on = -1
 	var to_stop: float = INF

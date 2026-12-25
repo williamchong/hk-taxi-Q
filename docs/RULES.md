@@ -43,7 +43,7 @@ carries the same triggers with their commands. `CLAUDE.md` carried both lists un
 | `tiles` | Colliders (`collision_cell_m`, `_collider`, `_road_collider`) and occluders (`occluder_cell_m`, `use_occlusion_culling`), any tile reader |
 | `parked` | `pipeline/parked.py`, the `parked` block, `tools/make_parked.py` and the committed `parked.glb`, `parked_layer.gd` / `parked_roster.gd`, `parked.tres`, `near_miss.gd` and the near-miss bars in `skills.tres` |
 | `signals` | `pipeline/signals.py`, the `signals` block, `surface.py`'s `junctions` key, `roadmarks.transverse_host`, `signal_controller.gd` / `signal_plan.gd`, `signal_plan.tres`, `verify_signals.gd` |
-| `traffic` | `traffic_system.gd`, `traffic.tres`, `verify_traffic.gd` |
+| `traffic` | `traffic_system.gd`, `traffic_priority.gd`, `traffic.tres`, `verify_traffic.gd` |
 | `audio` | `tools/make_vehicle_sounds.py`, `make_bgm.py` and the other sound scripts, the music (`music.tres`, `drive_music.gd`), `game/assets/authored/audio/`, `taxi_audio.gd` / `taxi_audio.tres`, the bus layout, any level or loop |
 | `backdrop` | `pipeline/backdrop.py`, the `backdrop` block (`sea_reach_m`, `triangle_cap`, `min_height_m`, `ground_close_m`, `bands`), a `far_only` region, `backdrop.tres`, `far_view.tres`, `far_shore.gdshaderinc`, the drive camera's `far`, `verify_backdrop.gd`, `regions.json`'s `far` |
 | `basemap` | `pipeline/basemap.py`, `pipeline/shore.py`, the `basemap` block (`seal_m`, `water_level_m`, `seabed_m`, `shoreline.hard_types`, `quay_material`, `land_*`, `water_material`, `park_material`), `shore.cut_sea` and `buildings.paint_parks`, `water.tres`, `harbour_land.tres`, the `Water` node |

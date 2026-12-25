@@ -59,7 +59,11 @@ static func _gap_ahead(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 				id
 			)
 			continue
-		if _on_path(car, other) or _coming_over(car, other):
+		if (
+			_on_path(car, other)
+			or _coming_over(car, other)
+			or TrafficPriority.turns_brush(system, car, other)
+		):
 			# Ahead on its own road it is no farther than the road says: a car out
 			# at a part-lane past a parked row, measured across to the one in the
 			# lane beside, stood half a metre up its flank.

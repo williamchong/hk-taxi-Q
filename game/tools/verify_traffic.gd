@@ -242,6 +242,10 @@ func _run() -> void:
 		system.centre = (
 			_back_street_centre(system) if back_street else _signal_centre(system.signals.plan)
 		)
+		if routed:
+			system.centre = _routed_centre(
+				system.signals.plan, system.centre, GeneratedRegions.resident()
+			)
 		if back_street:
 			_check_give_way(system)
 		if viewed:
@@ -803,6 +807,7 @@ func _drive(system: TrafficSystem, at_signals: bool, routed: bool = false) -> vo
 	_expect(
 		shut_lane == 0, "lanes", "no car made for a lane that is shut (%d car-ticks)" % shut_lane
 	)
+	print(TrafficPriority.holds_line(system))
 	# Gated where the lights and the give-way both hold; without a light one pair
 	# in seed 4 meets where two roads cross with no junction between them.
 	if not routed:

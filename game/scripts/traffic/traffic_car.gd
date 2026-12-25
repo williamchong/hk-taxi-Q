@@ -70,6 +70,20 @@ var join_m: float = 0.0
 var turning: bool = false
 var turn_u: float = 0.0
 var turn_len: float = 0.0
+## The length of the turn ahead, and what it was measured for
+## (`TrafficPriority.turn_length`): it is asked every tick short of the line.
+var turn_ahead_m: float = 0.0
+var turn_ahead_of: int = 0
+## The lane from its tail on as another road's turn reads it, with its
+## directions and box, and what for (`TrafficPriority._lane_way`).
+var lane_way: PackedVector2Array = []
+var lane_way_dirs: PackedVector2Array = []
+var lane_way_bounds: Rect2
+var lane_way_of: int = 0
+## The turn ahead and the road past it in plan points, and what for
+## (`TrafficPriority._through`).
+var through: PackedVector2Array = []
+var through_of: int = 0
 ## The road's heights under the turn, `(share of the way, height)`; empty where
 ## the curve's own are kept (a knocked car's curve back to its lane).
 var turn_heights := PackedVector2Array()

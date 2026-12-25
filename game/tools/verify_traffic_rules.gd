@@ -3,6 +3,10 @@
 ## extends this and is what runs.
 extends "res://tools/verify_traffic_staged.gd"
 
+## The signalled junction a region's routed drive is centred on when it is
+## resident alone, where the mean of its junctions serves no stop (`Q347`).
+const ROUTED_JUNCTION: Dictionary[String, int] = {"central": 62}
+
 
 ## `Q304`: two lanes of a short link, `first` at its line and `second` behind it
 ## in the lane beside, its tail still in the last junction and its next turn
@@ -304,6 +308,16 @@ func _check_rules() -> void:
 			+ " and a turn back is to the side the road out lies"
 		)
 	)
+
+
+## `centre`, or the junction `ROUTED_JUNCTION` names where `resident` is one region.
+func _routed_centre(plan: SignalPlan, centre: Vector3, resident: PackedStringArray) -> Vector3:
+	if resident.size() != 1 or not ROUTED_JUNCTION.has(resident[0]):
+		return centre
+	for junction: SignalPlan.Junction in plan.junctions:
+		if junction.region == resident[0] and junction.id == ROUTED_JUNCTION[resident[0]]:
+			return junction.position
+	return centre
 
 
 ## Two-way roads with one lane each way that traffic drives both ways: where a

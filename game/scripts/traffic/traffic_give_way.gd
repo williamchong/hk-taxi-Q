@@ -115,6 +115,7 @@ static func _give_way_gap(system: TrafficSystem, car: TrafficSystem.Car) -> floa
 	var here: Vector3 = car.pose.origin
 	var far_m: float = near_m + TrafficSystem.FAR_SLACK_M
 	var near_sq: float = near_m * near_m
+	var turn_m: float = -1.0
 	for id: int in system._ids_near(here, far_m):
 		var other: TrafficSystem.Car = system.cars[id]
 		if other == car or not other.live or other.knocked:
@@ -136,6 +137,14 @@ static func _give_way_gap(system: TrafficSystem, car: TrafficSystem.Car) -> floa
 		var turns_now: bool = (
 			other.turning or _past_stopping(system, other) or _coming_first(system, car, other)
 		)
+		# In no junction, or in the last one by its tail alone: on its road, which
+		# may lie across this turn (`TrafficPriority`).
+		if not turns_now and TrafficPriority.on_another_road(system, car, other):
+			if turn_m < 0.0:
+				turn_m = TrafficPriority.turn_length(system, car)
+			if TrafficPriority.in_the_way(system, car, other, to_line, turn_m):
+				system._blocker = id
+				return maxf(to_line, 0.0)
 		if not turns_now and not _tail_in(other):
 			continue
 		_turn_path(system, car)

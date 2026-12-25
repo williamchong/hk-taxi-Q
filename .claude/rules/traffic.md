@@ -13,6 +13,7 @@ paths:
   - "game/scripts/traffic/traffic_lane_change.gd"
   - "game/scripts/traffic/traffic_follow.gd"
   - "game/scripts/traffic/traffic_give_way.gd"
+  - "game/scripts/traffic/traffic_priority.gd"
   - "game/scripts/traffic/traffic_pose.gd"
   - "game/scripts/traffic/traffic_shared.gd"
   - "game/scripts/traffic/traffic_profile.gd"
@@ -107,6 +108,18 @@ By `verify_traffic` line:
   no light hides. A new reason to wait sets `_blocker`, or its rings are not seen. Never raise
   `RING_S` to pass: the ring's line names the cars and the roads. The 18-seed table runs
   `drive4` alone: run the other parts too, e75's ring stood only on the back streets.
+- **Right of way between roads that share asphalt and no node is `TrafficPriority`'s** (`Q347`),
+  four rules in one file, each failing a gate when switched off alone:
+  a turn is not begun across a vehicle (`in_the_way`); two lanes turn in file where their turns
+  touch (`turns_brush`); a queue at a merge waits behind where the other stream comes alongside
+  (`merge_holds`, the `holds:` line: 6 / 1 / 13 for Wan Chai, Causeway Bay and `central`); no
+  wait closes a circle (`waits_back`). A new rule goes there, asks `waits_back` before it waits
+  on a car, and owes the 24-drive table: every part of every region and the join, since each
+  rule here first stood a ring or an overlap on a part the 18-seed table does not run. ⚠️ A
+  hold moves where cars stand, never the painted line. What a rule reads every tick for a stood
+  car is kept on the car behind a box test (2.5 to 3 times the tick without). Built and cut: a
+  lane held back from a turn's path across it (no gate needed it, Wan Chai's mid-road
+  overlaps 185 → 1,418 with it). Not built: zip order, major over minor.
 - `parked:` — a parked vehicle is a car ahead that never moves, read off `ParkedLayer.is_standing`.
 - `near:` — `near_cars` is what the near miss reads (`Q175`). `FareSystem` finds the system by
   `GROUP`, so `--traffic=off` leaves none.
