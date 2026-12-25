@@ -114,6 +114,8 @@ done
 if [[ $# -eq 0 ]]; then
 	icon="$ROOT/game/assets/authored/icon/icon.png"
 	magick "$icon" -define icon:auto-resize=48,32,16 "$ROOT/site/public/favicon.ico"
+	magick "$icon" -resize 192x192 -strip "$ROOT/site/public/icon-192.png"
+	magick "$icon" -resize 180x180 -background black -alpha remove -strip "$ROOT/site/public/apple-touch-icon.png"
 	magick "$icon" -resize 360x360 -quality 88 "$MEDIA/icon.webp"
 	for card in "en-US|en" "zh-HK|zh-hant"; do
 		IFS='|' read -r play_locale code <<<"$card"

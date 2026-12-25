@@ -11,7 +11,7 @@
   "nav": {
     "city": "The city",
     "shift": "The Shift",
-    "next": "What is next",
+    "next": "What's next",
     "get": "Get the game",
     "source": "Source code on GitHub",
     "language": "Language",
@@ -20,7 +20,7 @@
   "hero": {
     "edition": "Island Test Drive Edition",
     "tagline": "Drive the streets you know",
-    "lede": "An arcade taxi game on real Hong Kong streets. Pick up passengers in Wan Chai and Causeway Bay and get them where they are going before their patience runs out.",
+    "lede": "An arcade taxi game on real Hong Kong streets. Pick up passengers in Wan Chai and Causeway Bay and get them where they're going before their patience runs out.",
     "more": "See the city"
   },
   "stats": {
@@ -35,30 +35,30 @@
     "body": "The streets, buildings, flyovers, tram rails, road markings, signs and taxi stands are built from the Hong Kong Government's open map data, not drawn from memory. If you know the area, you can find your way without the map.",
     "points": {
       "names": {
-        "title": "Where they should be",
+        "title": "Every street in its place",
         "body": "Hennessy Road, Lockhart Road, Gloucester Road and the Canal Road Flyover, with their real names on the street plate."
       },
       "traffic": {
         "title": "Streets that are alive",
-        "body": "Trams, buses, minibuses and cars keep to the rules of the road. You do not have to."
+        "body": "Trams, buses, minibuses and cars keep to the rules of the road. You don't have to."
       },
       "harbour": {
         "title": "The far shore",
-        "body": "Across the harbour, Kowloon's skyline stands on the far shore and lights up at night."
+        "body": "Kowloon's skyline stands across the harbour and lights up at night."
       }
     },
     "alt": "Clip: Wan Chai's towers from the air at twilight, with the street lamps lit"
   },
   "shift": {
     "title": "Pick up. Floor it. Cash in.",
-    "body": "A shift runs from 07:00 to 21:00 in fourteen minutes of driving. Passengers hail from taxi stands and from the kerb, and your takings at handover are your score.",
+    "body": "A shift runs from 07:00 to 21:00, packed into fourteen minutes of driving. Passengers hail from taxi stands and from the kerb, and your takings at handover are your score.",
     "points": {
       "meter": {
         "title": "The real tariff",
         "body": "The meter charges the real urban taxi fare, flagfall and all."
       },
       "tip": {
-        "title": "Quick trips tip",
+        "title": "Fast trips earn tips",
         "body": "Get there fast and the passenger pays extra."
       },
       "patience": {
@@ -69,8 +69,8 @@
     "alt": "Clip: the taxi carries a passenger along Johnston Road past a tram, with the fare meter running"
   },
   "ace": {
-    "title": "Drift on real HK streets",
-    "body": "The taxi handles like a real one, with help you never see. You are paid extra for driving like an ace, and docked for hitting things.",
+    "title": "Drift on real Hong Kong streets",
+    "body": "The taxi handles like a real one, with assists you'll never notice. You are paid extra for driving like an ace, and docked for hitting things.",
     "skills": {
       "drift": "Drifts",
       "miss": "Near misses",
@@ -81,10 +81,10 @@
   },
   "night": {
     "title": "Day turns to night",
-    "body": "The same street by day and after dark. Street lamps, head lamps, shop fronts and the skyline across the harbour come on as the shift runs out.",
+    "body": "The same street by day and after dark. Street lamps, headlights, shop fronts and the skyline across the harbour come on as the shift runs out.",
     "day": "Day",
     "night": "Night",
-    "slider": "Show more of the day or the night frame",
+    "slider": "Drag to compare day and night",
     "alt": "Hennessy Road from behind the taxi, by day on the left and at night on the right"
   },
   "free": {
@@ -108,7 +108,7 @@
     },
     "music": {
       "title": "Original music",
-      "body": "It follows the hour and builds as you chain stunts."
+      "body": "It changes with the time of day and builds as you chain stunts."
     },
     "offline": {
       "title": "Plays offline",
@@ -121,7 +121,7 @@
   },
   "made": {
     "title": "A city from open data",
-    "body": "Hong Kong publishes its buildings as plain extruded blocks and its roads as a network with every one-way street and banned turn. That is already a low-poly city, so the look of the game is the shape the data has.",
+    "body": "Hong Kong publishes its buildings as plain extruded blocks and its roads as a network with every one-way street and banned turn. That is already a low-poly city, so the game looks the way the data does.",
     "steps": {
       "data": {
         "title": "Open data",
@@ -133,17 +133,17 @@
       },
       "game": {
         "title": "A drivable city",
-        "body": "The game ships the finished city and plays offline. The test is whether a Hong Kong driver can find the way from memory."
+        "body": "The game ships the finished city and plays offline. The test is whether a Hong Kong driver can find their way from memory."
       }
     },
     "link": "Read the source"
   },
   "next": {
     "title": "Next stop",
-    "body": "This is an early build. Here is what the plan holds from here. These are plans, not promises, and the order can change.",
+    "body": "This is an early build. Here's what's planned next. These are plans, not promises, and the order can change.",
     "items": {
       "stores": {
-        "title": "Out on Google Play",
+        "title": "Google Play release",
         "body": "The game is on the App Store now. Android is in closed testing, and the public release on Google Play comes next."
       },
       "districts": {
@@ -156,7 +156,7 @@
       },
       "elevated": {
         "title": "More flyovers",
-        "body": "More of the elevated roads opened up as roads you drive, ramps and all."
+        "body": "More elevated roads you can actually drive, ramps and all."
       },
       "progress": {
         "title": "Progress and polish",

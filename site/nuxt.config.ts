@@ -14,7 +14,13 @@ export default defineNuxtConfig({
       // The title already opens with the game's name, so Nuxt SEO's
       // "| site name" after it is off.
       titleTemplate: '%s',
-      link: [{ rel: 'icon', href: `${base}favicon.ico`, sizes: '48x48' }],
+      // The tab's icon, a sharper one for a dense screen or an Android home
+      // screen, and the one an iPhone or iPad takes for its own.
+      link: [
+        { rel: 'icon', href: `${base}favicon.ico`, sizes: '48x48' },
+        { rel: 'icon', type: 'image/png', href: `${base}icon-192.png`, sizes: '192x192' },
+        { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` },
+      ],
     },
   },
 

@@ -257,7 +257,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
         <SectionHeading
           id="made"
           plate-zh="製作過程"
-          plate-en="How it is made"
+          plate-en="How it's made"
           :title="t('made.title')"
           :body="t('made.body')"
           class="max-w-3xl"
@@ -301,8 +301,8 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
       <UContainer class="grid gap-10 lg:grid-cols-12 lg:gap-14">
         <SectionHeading
           id="next"
-          plate-zh="下一站"
-          plate-en="What is next"
+          plate-zh="未來計劃"
+          plate-en="What's next"
           :title="t('next.title')"
           :body="t('next.body')"
           class="lg:col-span-5"
