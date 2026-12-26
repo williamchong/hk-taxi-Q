@@ -227,6 +227,22 @@ class MaterialAssignment:
 
 
 @dataclass(frozen=True)
+class GroundPress:
+    """How `press` lowers ground that stands above the drawn road (`Q350`)."""
+
+    # The step on the cut, in metres, past which a wall is stood on it. Under
+    # this the kerb hides the seam, as it hides the sink's.
+    wall_min_m: float
+    # A gap in the drawn road's outline narrower than twice this is closed
+    # before the ground is cut along it: a ribbon and the area beside it meet
+    # along a hairline, and a wall would follow each one.
+    close_gap_m: float
+    # How far the outline the ground is cut along may stand off the drawn one,
+    # in metres: the cut keeps every vertex the outline has.
+    outline_tolerance_m: float
+
+
+@dataclass(frozen=True)
 class BuildingStyle:
     """How `P1-2` turns source massing into vertex-coloured tiles.
 
@@ -314,6 +330,8 @@ class BuildingStyle:
     # are what hide the seam. Sized by measuring what still stands proud of the
     # shipped carriageway — `tools/ground_clearance.py` — not by taste.
     ground_sink_m: float
+    # Absent, the `press` stage is a no-op and the tiles are `buildings`' own.
+    ground_press: GroundPress | None
     # Optional table of per-building hue measured from photographs, named as a
     # bare filename that `buildings.facade_hue` resolves through
     # `fetch.source_dir` — the city id belongs to the tree, not to this value.
@@ -804,6 +822,16 @@ def _building_style(body: dict[str, Any], where: str, table: _MaterialTable) -> 
         if "ground_sink_m" in body
         else 0.0
     )
+    press = None
+    if body.get("ground_press") is not None:
+        press = GroundPress(
+            **_measures(
+                body["ground_press"],
+                f"{where}:ground_press",
+                ("wall_min_m", "close_gap_m", "outline_tolerance_m"),
+                positive=True,
+            )
+        )
     if terrain in classes and sink <= 0.0:
         # Tested on the **value**, not on the key. A missing `ground_sink_m` and
         # an explicit `0.0` reach the same place, and `_measures` admits zero —
@@ -840,6 +868,7 @@ def _building_style(body: dict[str, Any], where: str, table: _MaterialTable) -> 
         class_occluder_cell_m=class_occluder,
         occluder_classes=occluder_classes,
         ground_sink_m=sink,
+        ground_press=press,
     )
 
 

@@ -207,6 +207,7 @@ def style(jitter: float = 0.0) -> BuildingStyle:
         class_occluder_cell_m={},
         occluder_classes=("BUILDING",),
         ground_sink_m=0.0,
+        ground_press=None,
     )
 
 

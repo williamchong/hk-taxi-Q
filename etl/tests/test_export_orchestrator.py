@@ -47,6 +47,7 @@ class TestOrchestrator:
             "carve",
             "region",
             "surface",
+            "press",
             "clearance",
             "fence",
             "fares",
@@ -108,6 +109,7 @@ class TestOrchestrator:
 
         assert [name for name, _ in calls] == [
             "surface",
+            "press",
             "clearance",
             "fence",
             "fares",

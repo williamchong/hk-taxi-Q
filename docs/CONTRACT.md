@@ -115,7 +115,8 @@ mesh, one material, one draw call, no texture.
 **Collider.** Only tier 0 collides, through its own primitive `<tile_id>_collision-colonly`,
 imported as a mesh-less `StaticBody3D`. Decimated at `buildings.collision_cell_m` (1.5 m, equal to
 tier 0 today). Every class collides, the ground included; `buildings.ground_sink_m` (0.20) drops the
-ground under the kerb. Helper primitives (collider, occluder, the road chunk's collider) ship
+ground under the kerb, and `press` lowers what still stands above the level-0 road and walls the
+cut (`Q350`; `buildings.json` `ground_pressed`). Helper primitives (collider, occluder, the road chunk's collider) ship
 `POSITION`, indices and `TEXCOORD_1` and no `NORMAL`.
 
 **Occluder.** A tier may ship `<tile_id>_occluder-occonly` → `OccluderInstance3D`.

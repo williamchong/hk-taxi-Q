@@ -1,6 +1,8 @@
 ---
 paths:
   - "tools/ground_clearance.py"
+  - "etl/pipeline/press.py"
+  - "etl/tests/test_press.py"
   - "etl/tests/test_ground_clearance.py"
 ---
 
@@ -10,6 +12,13 @@ paths:
   `BUMPER_LOW_M`/`BUMPER_HIGH_M`, or anything that carves**: `tools/ground_clearance.py
   --generated <dir>`; paste the band table, the section-share line and the per-edge band table,
   before and after (`Q19`).
+- **`pipeline/press.py`, `buildings.ground_press`, `buildings.ground_sink_m`** (`Q350`): the same
+  tool on every resident region, before and after — the two share lines, the edges past
+  suspension travel, the worst edges — plus the stage's own line (finest-tier vertices, wall
+  metres), a frame at a tunnel mouth and a drive down a ramp. It re-emits tiles, so it owes
+  `clearance` and `verify_tiles` too. Measured shut: pressing ground already under the road
+  (+43 % vertices), and cutting along the outline unclosed (82 km of wall). A run after the road
+  moved cannot raise what was pressed: rebuild from `buildings`.
 - Structure is a second class over the same walk and is never pooled with the ground (`Q57`):
   proud ground is the sink's problem (`Q24`), proud structure is a wall in the carriageway. Only
   the ground half gates; `--accept-share` and `--accept-edges-over-travel` do not apply to

@@ -56,6 +56,7 @@ from pipeline import (
     paths,
     planters,
     podiums,
+    press,
     railings,
     region,
     roadmarks,
@@ -106,6 +107,10 @@ STAGES: dict[str, Callable[[list[str]], int]] = {
     # `surface` draws from it.
     "region": region.main,
     "surface": surface.main,
+    # After `surface`, the first stage that knows the drawn road's height, and
+    # before every stage that reads the ground out of a tile: it re-emits the
+    # tiles `buildings` and `carve` wrote, with the ground under the road.
+    "press": press.main,
     # After `surface` because it measures the ribbon that stage drew, and before
     # `export` because `city.json` carries the result. It reads the building
     # tiles too, which is why it cannot run any earlier than this.
@@ -249,10 +254,11 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "carve": ("buildings", "roads"),
     "region": ("roads",),
     "surface": ("region",),
-    "clearance": ("carve", "landmarks", "surface"),
+    "press": ("carve", "surface"),
+    "clearance": ("press", "landmarks"),
     "fence": ("clearance",),
     "fares": ("roads",),
-    "tramway": ("buildings", "surface"),
+    "tramway": ("press",),
     "arrows": ("surface",),
     "boxjunctions": ("surface",),
     "crossings": ("surface",),
@@ -261,17 +267,17 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "roadmarks": ("surface",),
     "railings": ("surface",),
     "signs": ("surface",),
-    "lamps": ("carve", "surface"),
-    "trees": ("carve", "surface"),
+    "lamps": ("press",),
+    "trees": ("press",),
     "signals": ("surface",),
     "tramlines": ("tramway", "fares", "signals", "railings", "signs", "lamps", "trees"),
     "busroutes": ("surface",),
     "parked": ("surface", "fares", "tramlines", "fence", "busroutes"),
-    "stops": ("carve", "surface", "fares", "tramlines", "busroutes"),
-    "planters": ("carve", "surface"),
-    "paths": ("carve", "surface"),
-    "signboards": ("carve", "surface"),
-    "direction_signs": ("carve", "surface"),
+    "stops": ("press", "fares", "tramlines", "busroutes"),
+    "planters": ("press",),
+    "paths": ("press",),
+    "signboards": ("press",),
+    "direction_signs": ("press",),
     "backdrop": ("fetch",),
     "export": (
         "basemap",

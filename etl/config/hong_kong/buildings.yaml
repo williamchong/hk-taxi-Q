@@ -76,6 +76,25 @@ buildings:
   # the ground the sampler found. tools/ground_clearance.py grades it.
   ground_sink_m: 0.20
 
+  # The `press` stage: ground standing ABOVE the drawn level-0 road is cut
+  # along the road's outline and lowered to the road less the sink above
+  # (`Q350`). The sink holds where the road follows the ground; it does not at
+  # a tunnel mouth, where the survey's ground covers the cutting as street, nor
+  # where a hill bulges through a road drawn straight between its stations.
+  # Absent, the stage is a no-op.
+  ground_press:
+    # The step on the cut past which a wall is stood on it. Of central's cut
+    # edges 11,033 of 29,753 drop more than this and 5,267 more than 0.5 m;
+    # the kerb's 0.15 m riser and its lip hide what is smaller.
+    wall_min_m: 0.3
+    # Closes the hairlines between a ribbon and the area beside it. Unclosed,
+    # central drew 82 km of wall along them.
+    close_gap_m: 0.4
+    # The outline is thinned to within this of the drawn one before the cut,
+    # under the kerb's 0.5 m lip. On central's finest tier the stage costs 9.7%
+    # more vertices cut along the outline as drawn and 6.2% at this.
+    outline_tolerance_m: 0.2
+
   # Cell sizes for a class that must not decimate like the rest, overriding
   # lod_cell_sizes_m below. Same reasoning as class_materials: infrastructure is
   # not a building and does not behave like one under either rule.
