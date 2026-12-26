@@ -354,6 +354,18 @@ def build_region(
             return flags[np.linalg.norm(plan[:, None] - vertices[None], axis=2).argmin(axis=1)]
 
         owned = [(index, edge) for index, edge in level0 if index < len(edges)]
+        # The owned level-0 roads that share a node with a tunnel: the way down into it.
+        below = {
+            node
+            for road in graph["edges"]
+            if int(road["elevation_level"]) < 0
+            for node in (road["from"], road["to"])
+        }
+        approaches = {
+            index
+            for index, _ in owned
+            if published_edges[index]["from"] in below or published_edges[index]["to"] in below
+        }
         # Built once: the buffer is 0.3 s, and both `areas` and the loop below want it.
         rings = surface_region.island_rings(region)
         report.area_triangles, area_kerbs, report.area_flattened = surface_region.areas(
@@ -391,6 +403,12 @@ def build_region(
                     flags
                     for index, edge in owned
                     for flags in [on_structure(index, edge.ribbon[:, [0, 2]])] * 2
+                ],
+                sunk={(False, ids[index]) for index in approaches},
+                sunk_rails=[
+                    np.full(len(edge.ribbon), index in approaches)
+                    for index, edge in owned
+                    for _ in range(2)
                 ],
             ),
         )
@@ -475,7 +493,8 @@ def main(argv: list[str] | None = None) -> int:
             "  region: %d level-0 ribbons take their territory as their rails, %d published "
             "stations with none keep the plain ribbon (a run past its rectangle, Q116); %d painted "
             "lane counts cut to what the share carries; %d area triangles outside every ribbon, %d "
-            "of them laid flat beside a road on its structure, %.0f m of kerb drawn along their "
+            "of them laid flat beside a road on its structure or in its cutting, %.0f m of kerb "
+            "drawn along their "
             "edges, %d islands ringed and topped; %d edges whose "
             "territory does not index their polyline drawn plain (must be 0), %d with no "
             "territory at all drawn plain",

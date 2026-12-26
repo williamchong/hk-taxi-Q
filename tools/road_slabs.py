@@ -2,7 +2,8 @@
 
 A road triangle steeper than `GRADE_BAR` and taller than `RISE_BAR_M` is not a
 road. `surface_region.areas` lays flat the ones hung from a structure: an area
-filled between a ramp on its deck and the street beside it. What still stands
+filled between a ramp on its deck and the street beside it, and the sides of a
+tunnel approach's cutting (`Q349`). What still stands
 is two roads on the ground at two heights and a ribbon whose own centreline
 steps, which nothing answers yet; laying those flat too was built and withdrawn,
 because it cut cliffs under road paint and stood the paint on edge.
@@ -58,10 +59,11 @@ PLACE_M = 25.0
 # It is the hillside region — Garden Road, Cotton Tree Drive and the streets
 # climbing off Queen's Road Central — and none of the 61 has been looked at
 # (`Q346`): the number is the baseline a fix moves, not a list accepted.
+# The sides of a cutting laid flat at the street (`Q349`): 10 to 9 and 61 to 50.
 EXPECT = {
-    "wan_chai": 10,
+    "wan_chai": 9,
     "causeway_bay": 25,
-    "central": 61,
+    "central": 50,
 }
 
 

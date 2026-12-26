@@ -31,7 +31,7 @@ levels and the cities that never build a region.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from pathlib import Path
@@ -307,6 +307,10 @@ class Hung:
     structure: Mapping[Key, np.ndarray] = field(default_factory=dict)
     # A flag per station of each of `areas`' `rails`, in their order.
     rails: Sequence[np.ndarray] = ()
+    # The owners that lead down into a tunnel: a road in a cutting (`Q349`).
+    sunk: Collection[Key] = ()
+    # A flag per station of each of `areas`' `rails`, as `rails`: that road is one.
+    sunk_rails: Sequence[np.ndarray] = ()
 
 
 def _heights(
@@ -389,6 +393,13 @@ def areas(
     approach in its cutting) carries paint, which a cliff cut under it would
     stand on edge.
 
+    🔴 **The side of a cutting is laid flat at its HIGHEST corner** (`Q349`): a
+    triangle past the same two bars whose lowest corner belongs to a road that
+    leads down into a tunnel (`hung.sunk`, `hung.sunk_rails`). The street beside
+    an underpass ramp stands on a retaining wall; drawn as a slope it was a
+    slab of asphalt from the kerb down to the ramp. Laid at the lowest it would
+    be the cliff under the street's paint that the paragraph above refuses.
+
     🔴 **A vertex standing on a drawn rail takes THAT rail's height**, and one
     shared by two owners' pieces takes the mean of theirs. Two owners at
     different heights meet on a line; left alone that line is a crack the car's
@@ -441,6 +452,8 @@ def areas(
     total, count = np.zeros(len(at)), np.zeros(len(at))
     structure = hung.structure if hung is not None else {}
     dropped = np.zeros(len(at), dtype=bool)
+    sunk = np.zeros(len(at), dtype=bool)
+    cutting = hung.sunk if hung is not None else ()
     for index in np.unique(owner):
         rows = found[owner == index]
         total[rows] += _heights(centrelines[owners[index]], at[rows])
@@ -448,6 +461,8 @@ def areas(
         if owners[index] in structure:
             flags = np.asarray(structure[owners[index]], dtype=np.float64)
             dropped[rows] |= _heights(centrelines[owners[index]], at[rows], flags) > 0.0
+        if owners[index] in cutting:
+            sunk[rows] = True
     # A crumb of R no territory claims takes the nearest owner's height.
     for row in np.flatnonzero(count == 0.0):
         nearest = owners[int(tree.nearest(shapely.points(at[row])))]
@@ -457,23 +472,33 @@ def areas(
     if rails:
         rail = np.vstack(rails)
         pinned = {tuple(k): y for k, y in zip(_key_of(rail[:, [0, 2]]), rail[:, 1], strict=True)}
-        on_deck = set()
-        if hung is not None and len(hung.rails):
-            flags = np.concatenate(hung.rails).astype(bool)
-            on_deck = set(map(tuple, _key_of(rail[flags][:, [0, 2]])))
+
+        def flagged(flags: Sequence[np.ndarray]) -> set[tuple]:
+            if not len(flags):
+                return set()
+            return set(map(tuple, _key_of(rail[np.concatenate(flags).astype(bool)][:, [0, 2]])))
+
+        on_deck = flagged(hung.rails) if hung is not None else set()
+        in_cutting = flagged(hung.sunk_rails) if hung is not None else set()
         for index, k in enumerate(map(tuple, keys)):
             if k in pinned:
                 flat[index] = pinned[k]
                 dropped[group[index]] |= k in on_deck
+                sunk[group[index]] |= k in in_cutting
     corners = flat.reshape(-1, 3)
-    steep = np.zeros(len(corners), dtype=bool)
+    steep = raised = np.zeros(len(corners), dtype=bool)
     if hung is not None:
-        steep = (
-            dropped[group].reshape(-1, 3).any(axis=1)
-            & (np.ptp(corners, axis=1) > hung.max_rise_m)
-            & (grades(np.stack([plan[:, :, 0], corners, plan[:, :, 1]], axis=2)) > hung.max_grade)
+        drop = (np.ptp(corners, axis=1) > hung.max_rise_m) & (
+            grades(np.stack([plan[:, :, 0], corners, plan[:, :, 1]], axis=2)) > hung.max_grade
         )
+        steep = dropped[group].reshape(-1, 3).any(axis=1) & drop
+        # The mirror (`Q349`): a triangle whose LOWEST corner is a road's that
+        # leads down into a tunnel is the side of its cutting, and is laid flat
+        # at the street's height, its highest corner.
+        low = corners.argmin(axis=1)
+        raised = sunk[group].reshape(-1, 3)[np.arange(len(corners)), low] & drop & ~steep
     corners[steep] = corners[steep].min(axis=1, keepdims=True)
+    corners[raised] = corners[raised].max(axis=1, keepdims=True)
     # `corners` is a view of `flat`, so a position now has two heights where a
     # laid-flat triangle meets one left alone. A kerb there takes the lower: it
     # stands on the ground, not on the deck's edge. Taking the higher was run
@@ -511,7 +536,7 @@ def areas(
             island_band if island_band is not None else island_rings(region),
             road_height,
         ),
-        int(steep.sum()),
+        int(steep.sum()) + int(raised.sum()),
     )
 
 

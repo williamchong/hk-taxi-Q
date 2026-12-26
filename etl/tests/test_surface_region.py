@@ -174,7 +174,7 @@ class TestADropIsNotASlope:
     WEST = Polygon([(0, -5), (5, -5), (5, 5), (0, 5)])
     EAST = Polygon([(5, -5), (10, -5), (10, 5), (5, 5)])
 
-    def _areas(self, high: float, drop, hung: bool = True):
+    def _areas(self, high: float, drop, hung: bool = True, sunk=()):
         centres = {
             (False, 1): np.array([(0.0, 5.0, 0.0), (5.0, 5.0, 0.0)]),
             (False, 2): np.array([(5.0, high, 0.0), (10.0, high, 0.0)]),
@@ -183,7 +183,7 @@ class TestADropIsNotASlope:
             whole=self.ROAD, shapes={(False, 1): self.WEST, (False, 2): self.EAST}, stations={}
         )
         structure = {(False, 2): np.array([True, True])} if hung else {}
-        rule = surface_region.Hung(*drop, structure=structure) if drop else None
+        rule = surface_region.Hung(*drop, structure=structure, sunk=sunk) if drop else None
         return surface_region.areas(region, [], centres, [], hung=rule)
 
     def test_a_slab_between_a_deck_and_the_street_is_laid_flat_at_the_street(self) -> None:
@@ -200,6 +200,25 @@ class TestADropIsNotASlope:
     def test_a_steep_area_beside_a_road_on_the_ground_is_left_a_slope(self) -> None:
         """A tunnel approach in its cutting: paint lies on that slope."""
         triangles, _, flattened = self._areas(9.0, (0.3, 1.0), hung=False)
+        assert flattened == 0
+        assert surface_region.grades(triangles).max() > 0.3
+
+    def test_the_side_of_a_cutting_is_laid_flat_at_the_street(self) -> None:
+        """`Q349`: the low road leads down into a tunnel, the street stands above."""
+        triangles, _, flattened = self._areas(9.0, (0.3, 1.0), hung=False, sunk={(False, 1)})
+        assert flattened == len(triangles) > 0
+        assert surface_region.grades(triangles) == pytest.approx(0.0)
+        assert triangles[:, :, 1].min() == pytest.approx(9.0)
+
+    def test_a_low_kerb_beside_a_tunnel_approach_is_left_a_slope(self) -> None:
+        """Steep and short: the bars are the deck's, and a cutting clears both."""
+        triangles, _, flattened = self._areas(5.5, (0.05, 1.0), hung=False, sunk={(False, 1)})
+        assert flattened == 0
+        assert np.ptp(triangles[:, :, 1]) == pytest.approx(0.5)
+
+    def test_a_slope_down_from_a_tunnel_approach_is_left(self) -> None:
+        """The approach is the HIGH road here: nothing beside it is its cutting."""
+        triangles, _, flattened = self._areas(9.0, (0.3, 1.0), hung=False, sunk={(False, 2)})
         assert flattened == 0
         assert surface_region.grades(triangles).max() > 0.3
 

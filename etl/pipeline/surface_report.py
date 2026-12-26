@@ -79,8 +79,9 @@ class SurfaceReport:
     # Metres of kerb drawn along an AREA's edge — the junction corners and bays no
     # ribbon's rail runs along. Zero with areas drawn is every corner kerbless.
     area_kerb_m: float = 0.0
-    # Area triangles laid flat at their lowest corner: steeper than
-    # `area_max_grade_pct` and taller than `area_max_rise_m` (`Q338`).
+    # Area triangles laid flat, steeper than `area_max_grade_pct` and taller than
+    # `area_max_rise_m`: at their lowest corner beside a structure (`Q338`), at
+    # their highest beside a tunnel approach (`Q349`).
     area_flattened: int = 0
     # Kerbed islands standing in the carriageway, each ringed and topped — the
     # ones a rail was read through lie UNDER a ribbon (`Q131`).

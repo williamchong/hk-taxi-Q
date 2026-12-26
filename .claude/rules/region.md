@@ -64,6 +64,9 @@ A territory is a share, never a `width_m`, a corridor or a carriageway (`Q57`). 
     places still standing (in the battery). Measured shut: not every steep area — laid flat
     beside a road on the ground it cuts a cliff under the paint, and `verify_roadtext` and
     `verify_roadmarks` fail on triangles stood on edge (Wan Chai's tunnel approach).
+    The mirror (`Q349`): the side of a cutting, its lowest corner a road's that shares a node
+    with a level −1 road, is laid flat at its HIGHEST corner. Owes the same battery, plus
+    `roadtext.json`'s `over_cap_rise_m` (one Wan Chai letter rose 1.3 m at the tunnel mouth).
   - Seam (`Q116`): a run's ribbon is its owner's, whole; the rest of R is drawn by the region
     whose rectangle holds it. A change there owes `tools/join_seam.py`'s carriageway line.
   - `carriageway[]` at a vertex inside a junction trim publishes the width at the trim.
