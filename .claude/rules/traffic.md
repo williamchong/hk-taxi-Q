@@ -94,7 +94,8 @@ By `verify_traffic` line:
 - `queue:` — the lane is the turn's (left nearside, right offside); a lane change needs room to
   stop from the closing speed (`_lane_blocked`, `_moving_onto`); a car ahead on its own edge is as
   far as the road says (`_leads_on_edge`).
-  A replan keeps a move only from exactly its lane (`Q270`): never `same_lane` there.
+  A replan keeps a move only from exactly its lane (`Q270`): never `same_lane` there. Where no
+  try is, the move nearest the car's lane stands, the first plan on a tie (`Q350`).
   Two lanes of one road bound for one lane of the next file up (`_bound_for_one_lane`), and
   `_merging` waits for a car off another lane of its own road (`Q300`). Filing up only near the
   mouth was built and withdrawn.

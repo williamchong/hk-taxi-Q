@@ -272,12 +272,39 @@ static func _clear_position(
 
 
 ## Up to `REPLAN_TRIES` other moves, the first whose lane the car is already in
-## kept; where none is, the first plan stands. A car stopped part way across is in
-## no lane, so only straight on from where it stands is kept: under `SAME_LANE` a
-## quarter-lane short of a left turn's lane counted as in it, and the turn swung
-## its tail into the car beside (seed 7, Wan Chai's e72).
+## kept; where none is, the one whose lane is nearest the car's, the first plan
+## on a tie. A car stopped part way across is in no lane, so only straight on
+## from where it stands is kept: under `SAME_LANE` a quarter-lane short of a
+## left turn's lane counted as in it, and the turn swung its tail into the car
+## beside (seed 7, Wan Chai's e72). The first plan stood whatever the others
+## were until `Q350`: a taxi two lanes off its left turn on FLEMING ROAD e434
+## turned across the car beside it, where a move one lane off was drawn.
 static func _replan_for_lane(system: TrafficSystem, car: TrafficSystem.Car) -> void:
-	var kept: Array = [
+	var kept: Array = _move_of(car)
+	var off: float = absf(car.lane - car.lane_out)
+	for _try: int in TrafficSystem.REPLAN_TRIES:
+		_plan_move(system, car)
+		if car.next_edge < 0:
+			continue
+		if is_equal_approx(car.lane, car.lane_out):
+			return
+		if absf(car.lane - car.lane_out) < off - 0.01:
+			off = absf(car.lane - car.lane_out)
+			kept = _move_of(car)
+	car.next_edge = kept[0]
+	car.next_along = kept[1]
+	car.via.assign(kept[2])
+	car.leave_m = kept[3]
+	car.join_m = kept[4]
+	car.lane_out = kept[5]
+	car.next_lane = kept[6]
+	car.turn_side = kept[7]
+	car.join_clear = kept[8]
+
+
+## `car`'s planned move, as `_replan_for_lane` puts it back.
+static func _move_of(car: TrafficSystem.Car) -> Array:
+	return [
 		car.next_edge,
 		car.next_along,
 		car.via.duplicate(),
@@ -288,19 +315,6 @@ static func _replan_for_lane(system: TrafficSystem, car: TrafficSystem.Car) -> v
 		car.turn_side,
 		car.join_clear
 	]
-	for _try: int in TrafficSystem.REPLAN_TRIES:
-		_plan_move(system, car)
-		if car.next_edge >= 0 and is_equal_approx(car.lane, car.lane_out):
-			return
-	car.next_edge = kept[0]
-	car.next_along = kept[1]
-	car.via.assign(kept[2])
-	car.leave_m = kept[3]
-	car.join_m = kept[4]
-	car.lane_out = kept[5]
-	car.next_lane = kept[6]
-	car.turn_side = kept[7]
-	car.join_clear = kept[8]
 
 
 ## 1 for a left turn, -1 for a right, 0 for straight on within `straight_deg`.
