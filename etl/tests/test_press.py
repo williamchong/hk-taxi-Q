@@ -172,6 +172,20 @@ class TestGroundStandingProudIsPressed:
                 assert press.press_split(pressed, road, SINK, WALL) is None
         assert cut > 100
 
+    def test_ground_over_a_gap_the_outline_closed_goes_down_with_the_road(self) -> None:
+        """Two ribbons a hairline apart: the outline is one, and a corner over
+        the gap between them is over no road triangle."""
+        strips = [[(0, 0), (4.6, 0), (4.6, 10), (0, 10)], [(5.4, 0), (10, 0), (10, 10), (5.4, 10)]]
+        faces = [[q[0], q[1], q[2]] for q in strips] + [[q[0], q[2], q[3]] for q in strips]
+        road = press.Road.of(
+            np.array([[(x, 0.0, z) for x, z in face] for face in faces]), close_gap_m=0.5
+        )
+        pressed = press.press_split(
+            _ground([(5, 1.5, 2), (8, 1.5, 2), (5, 1.5, 8)]), road, SINK, WALL
+        )
+        assert pressed is not None
+        assert pressed.positions[:, 1].max() == pytest.approx(-SINK)
+
     def test_an_island_in_the_road_is_walled_all_round(self) -> None:
         """The road's outline has a hole where an island stands: its ground
         keeps its height, and the cut round it is a wall as any other."""

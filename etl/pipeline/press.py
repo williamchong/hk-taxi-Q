@@ -136,6 +136,22 @@ class Road:
         heights[np.isinf(heights)] = np.nan
         return heights
 
+    def height_inside(self, points: np.ndarray) -> np.ndarray:
+        """`height` for points inside the outline, where a point over no road
+        triangle is in a gap the outline closed and takes the nearest one's
+        height at its nearest point: left at its own, the ground stood proud
+        in every such gap (2.85 m on CONVENTION AVENUE)."""
+        heights = self.height(points)
+        gap = np.flatnonzero(np.isnan(heights))
+        if len(gap):
+            asked = shapely.points(points[gap])
+            nearest = self._tree.nearest(asked)
+            lines = shapely.shortest_line(asked, self._tree.geometries[nearest])
+            at = shapely.get_coordinates(lines)[1::2]
+            planes = self._planes[nearest]
+            heights[gap] = planes[:, 0] * at[:, 0] + planes[:, 1] * at[:, 1] + planes[:, 2]
+        return heights
+
 
 @dataclass
 class PressReport:
@@ -322,7 +338,7 @@ def press_split(
         # Asked a little inside its own piece: a point on the outline is on no
         # road triangle's side reliably.
         centres = np.repeat(np.array(within).mean(axis=1), 3, axis=0)
-        over = road.height(points + (centres - points) * _TOWARD_CENTRE)
+        over = road.height_inside(points + (centres - points) * _TOWARD_CENTRE)
         if not (heights > np.where(np.isnan(over), np.inf, over)).any():
             continue
         target = np.where(np.isnan(over), heights, np.minimum(heights, over - sink_m))
@@ -356,7 +372,7 @@ def press_split(
                 # The road's height a step in from the cut, on the road's side.
                 left = np.array([start[1] - end[1], end[0] - start[0]]) / length
                 step = left * (_INSIDE_M if road_on_left else -_INSIDE_M)
-                under = road.height(ends + step + (ends[::-1] - ends) * _TOWARD_CENTRE)
+                under = road.height_inside(ends + step + (ends[::-1] - ends) * _TOWARD_CENTRE)
                 foot = np.where(np.isnan(under), top, np.minimum(top, under - sink_m))
                 if (top - foot).max() < wall_min_m:
                     continue
@@ -388,8 +404,11 @@ def press_vertices(
     ground = np.unique(mesh.triangles[_ground(mesh)])
     if not len(ground):
         return None
-    over = road.height(mesh.positions[ground][:, [0, 2]])
-    proud = mesh.positions[ground, 1] > np.where(np.isnan(over), np.inf, over)
+    plan = mesh.positions[ground][:, [0, 2]]
+    inside = shapely.contains(road.outline, shapely.points(plan))
+    over = np.full(len(ground), np.inf)
+    over[inside] = road.height_inside(plan[inside])
+    proud = mesh.positions[ground, 1] > over
     if not proud.any():
         return None
     positions = mesh.positions.copy()

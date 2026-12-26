@@ -1094,7 +1094,7 @@ def main(argv: list[str] | None = None) -> int:
         default=0.004,
         # Lowered from 1.5% with the `press` stage (`Q350`), which lowers ground
         # standing above the drawn road: the three resident regions read 0.062%,
-        # 0.142% and 0.311% where they read 1.964%, 1.244% and 2.484%. The
+        # 0.142% and 0.207% where they read 1.964%, 1.244% and 2.484%. The
         # history below is the old bar's.
         #
         # **This is the gate on the sink**, and the only one that grades `P3-10`.
@@ -1117,8 +1117,8 @@ def main(argv: list[str] | None = None) -> int:
         "--accept-share",
         type=float,
         default=0.005,
-        # Lowered from 3.5% with the `press` stage (`Q350`): 0.285%, 0.055% and
-        # 0.444% where the three regions read 3.952%, 1.503% and 4.418%.
+        # Lowered from 3.5% with the `press` stage (`Q350`): 0.220%, 0.044% and
+        # 0.343% where the three regions read 3.952%, 1.503% and 4.418%.
         #
         # A regression bar rather than a standard, and **it is not the sink's
         # number** — see the note printed beneath it. 3.289% measured on the
@@ -1131,10 +1131,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--accept-edges-over-travel",
         type=int,
-        default=38,
-        # Lowered from 87 with the `press` stage (`Q350`): central 136 → 38, Wan
-        # Chai 37 → 7, Causeway Bay 48 → 17. What is left is ground the stage
-        # does not reach, mostly a road whose own centreline steps.
+        default=31,
+        # Lowered from 87 with the `press` stage (`Q350`): central 136 → 31, Wan
+        # Chai 37 → 6, Causeway Bay 48 → 13. What is left is mostly the
+        # cut's own wall, read at the kerb line.
         #
         # 🔴 **A regression ratchet, and it is NOT a standard** — the same
         # wording `--accept-share` above already carries, and the same honesty is
