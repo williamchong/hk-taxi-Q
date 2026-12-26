@@ -97,6 +97,15 @@ class TestSurveyShares:
         assert found.area_share_above(0.0) == 0.0
         assert found.sampled_share_above(0.0) == 0.0
 
+    def test_a_cell_past_the_regions_grid_is_not_asked_of_its_coverage(self) -> None:
+        """A region's roads run on into its neighbour, whose bundle ships the
+        ground there; a cell with no terrain inside the grid still counts."""
+        found = self._survey([(0.0, 1.0)] * 9, [])
+        found.asked = 12
+        found.no_terrain = 1
+        found.past_region = 2
+        assert found.coverage == pytest.approx(0.9)
+
     def test_nothing_measured_is_zero_rather_than_a_division(self) -> None:
         found = Survey()
         assert found.area_share_above(0.0) == 0.0

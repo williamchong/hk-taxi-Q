@@ -272,6 +272,13 @@ class Survey:
     # makes every `worst_m` below an honest lower bound.
     below_window: int = 0
     no_terrain: int = 0
+    # Road drawn past the region's own tile grid, over no terrain: a region's
+    # roads run on into its neighbour, whose bundle ships the ground there
+    # (`Q350`: 7.5% of `central`'s cells, every one east of its last column).
+    # Published, and left out of the coverage a region is graded on — only
+    # where NO terrain was found, so ground a region does ship out there is
+    # still measured.
+    past_region: int = 0
     above_window_m: list[float] = field(default_factory=list)
 
     @property
@@ -294,7 +301,8 @@ class Survey:
 
     @property
     def coverage(self) -> float:
-        return self.measured / self.asked if self.asked else 0.0
+        asked = self.asked - self.past_region
+        return self.measured / asked if asked else 0.0
 
     @property
     def sampled_coverage(self) -> float:
@@ -797,6 +805,10 @@ def survey(
     names = road_names(graph)
 
     found = Survey()
+    # The region's own rectangle: its tile grid, named `t_<column>_<row>`.
+    grid = [tile["id"].split("_")[1:] for tile in manifest["tiles"]]
+    reach_x = (1 + max(int(column) for column, _ in grid)) * manifest["tile_size_m"]
+    reach_z = (1 + max(int(row) for _, row in grid)) * manifest["tile_size_m"]
     standing = Structure()
     for edge in graph["edges"]:
         # Level 0 only — see the module docstring.
@@ -904,6 +916,8 @@ def survey(
                     record.above_window_max_m = max(record.above_window_max_m, cell.above_window_m)
                 elif cell.has_terrain:
                     found.below_window += 1
+                elif not (0.0 <= x <= reach_x and 0.0 <= z <= reach_z):
+                    found.past_region += 1
                 else:
                     found.no_terrain += 1
 
@@ -1269,6 +1283,11 @@ def main(argv: list[str] | None = None) -> int:
         100.0 * found.coverage,
         found.no_road,
         found.no_ground,
+    )
+    log.info(
+        "    %d more lie past the region's tile grid over no terrain: its neighbour's"
+        " ground, not asked of this bundle",
+        found.past_region,
     )
     log.info(
         "  %d sampled points asked, %d measured (%.1f%%)",

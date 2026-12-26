@@ -100,6 +100,8 @@ class Road:
     outline: Any
     _tree: STRtree
     _planes: np.ndarray
+    _floors: np.ndarray
+    _reach_m: float
 
     @classmethod
     def of(cls, triangles: np.ndarray, close_gap_m: float, tolerance_m: float = 0.0) -> Road:
@@ -120,7 +122,8 @@ class Road:
         shapely.prepare(outline)
         corners = np.concatenate([plan, np.ones((len(plan), 3, 1))], axis=2)
         planes = np.linalg.solve(corners, triangles[:, :, 1][:, :, None])[:, :, 0]
-        return cls(outline, STRtree(polygons), planes)
+        floors = triangles[:, :, 1].min(axis=1)
+        return cls(outline, STRtree(polygons), planes, floors, 2.0 * close_gap_m + tolerance_m)
 
     def height(self, points: np.ndarray) -> np.ndarray:
         """The LOWEST road over each plan point, NaN where none is drawn: a
@@ -135,6 +138,16 @@ class Road:
         )
         heights[np.isinf(heights)] = np.nan
         return heights
+
+    def lowest_near(self, plan: np.ndarray) -> np.ndarray:
+        """The lowest corner of any road triangle within `_reach_m` of each plan
+        triangle's box, `inf` where none is: what no ground under it can be
+        proud of, a gap's nearest triangle included."""
+        low, high = plan.min(axis=1) - self._reach_m, plan.max(axis=1) + self._reach_m
+        asked, found = self._tree.query(shapely.box(low[:, 0], low[:, 1], high[:, 0], high[:, 1]))
+        lowest = np.full(len(plan), np.inf)
+        np.minimum.at(lowest, asked, self._floors[found])
+        return lowest
 
     def height_inside(self, points: np.ndarray) -> np.ndarray:
         """`height` for points inside the outline, where a point over no road
@@ -312,6 +325,12 @@ def press_split(
     plan = mesh.positions[mesh.triangles][:, :, [0, 2]]
     flat = np.abs(_cross(plan[:, 1] - plan[:, 0], plan[:, 2] - plan[:, 0])) > _MIN_AREA_M2
     candidates = np.flatnonzero(_ground(mesh) & flat)
+    if not len(candidates):
+        return None
+    # Most ground lies under its road: refused on heights alone, before the
+    # outline is asked. No corner reaches the lowest road near it.
+    tops = mesh.positions[mesh.triangles[candidates], 1].max(axis=1)
+    candidates = candidates[tops > road.lowest_near(plan[candidates]) - _SHORT_M]
     if not len(candidates):
         return None
     footprints = shapely.polygons(plan[candidates])
@@ -495,12 +514,15 @@ def _reaching(extras: dict | None, mesh: MeshData) -> dict | None:
         return extras
     rows = np.round(mesh.uv2[:, 1]).astype(int)
     objects = [dict(row) for row in extras[OBJECTS_KEY]]
+    low = np.full((len(objects), 3), np.inf)
+    high = np.full((len(objects), 3), -np.inf)
+    np.minimum.at(low, rows, mesh.positions)
+    np.maximum.at(high, rows, mesh.positions)
     for index in np.unique(rows):
-        owned = mesh.positions[rows == index]
-        low, high = objects[index]["aabb"]
+        was_low, was_high = objects[index]["aabb"]
         objects[index]["aabb"] = [
-            np.minimum(low, owned.min(axis=0)).round(3).tolist(),
-            np.maximum(high, owned.max(axis=0)).round(3).tolist(),
+            np.minimum(was_low, low[index]).round(3).tolist(),
+            np.maximum(was_high, high[index]).round(3).tolist(),
         ]
     return {**extras, OBJECTS_KEY: objects}
 
