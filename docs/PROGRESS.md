@@ -34,15 +34,15 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
 - **Phase 4:** `P4-1` done; the 15 tunnels stay shut. **Phase 5:** all built but `P5-8` (content)
   and `P5-14`. The runtime holds `wan_chai` + `causeway_bay` across a seam; `mong_kok` and
   `sha_tin` are built for measurement only.
-- **`central` (`P5-8`, `Q346`, `Q347`) 🟡 declared, drives with the pair, not yet shipped:**
+- **`central` (`P5-8`, `Q346`, `Q347`, `Q348`) 🟡 declared, drives with the pair, not yet shipped:**
   west of Wan Chai, it builds (768 edges, 66 tiles, 85.9 MB), folds into the pair (1,751 edges,
   39 foreign copies matched, 0 unmatched) and drives from `central/f_004`. `join.reach_m` 133 →
   570. Its traffic is closed by `Q347`'s right-of-way module: signalled overlaps 159 → 0
   car-ticks on its six drives and 78 → 0 joined, no ring, the routed drive serving stops from
   junction 62. The scripted lap moved to the Lockhart Road stand (3,822 m, 418 s): a new
   frame-rate reference. The rules cost a tick about a third more (Wan Chai, 60 cars in
-  view, 1.9 → 2.5 ms on the desk; no handset run yet). Open, each the user's call: 61 steps in the road surface, nothing
-  carved, no landmark entries, the three MTR colours unchecked, the census tables (station
+  view, 1.9 → 2.5 ms on the desk; no handset run yet). The slab across Connaught Road Central is carved out of six roads (`Q348`): 2,356 routed pairs lost at the car → 0. Open, each the user's call: 61 steps in the road surface, 29 level-0
+  edges under one lane, no landmark entries, the three MTR colours unchecked, the census tables (station
   list in `Q346`) not pasted, `e651`'s 57 m merge hold (`Q347`). Surveyed: façades 709 of 746, signboards 624 of 689.
 
 **Owed next**
@@ -58,7 +58,7 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   `cars`.
 - The Phase 3 gate: `P3-9` is marked passed and the user calls the driving fun (both
   2026-12-20); 60 fps on the device floor is still owed.
-- Not started: `P3-1b` (with the new regions), `P4-5`, `P5-8`, `P5-14`.
+- Not started: `P3-1b` (with the new regions), `P4-5`, `P5-14`.
 - Known gaps: signal heads at 16 of Wan Chai's 72 staged junctions and 7 of Causeway Bay's 21 do
   not show every stage (`P3-3e`): 12 for want of a published post, 11 for a post refused, most
   on a stub inside the junction (`Q343`); a new driver cut (below).
@@ -253,7 +253,7 @@ Phase 4–6
   the seeded drives take 12–41 level moves each. `P4-5` ⬜ — streaming distances and LOD0's cell;
   its before and after is the scripted lap (`--autopilot=lap`, `Q328`: 3,218 m in 359 s on the
   desk, held by `verify_autopilot`).
-- `P5-8` ⬜ Content — behind `Q6`. `P3-1b` ⬜ Cross-harbour and long haul — out of Phase 3, with
+- `P5-8` 🟡 Content — `central` is resident (`Q346`, `Q347`, `Q348`); its open items are in the summary above. `P3-1b` ⬜ Cross-harbour and long haul — out of Phase 3, with
   the new regions. `P5-14` ⬜ Textures as an option on tiles.
 - `P6-1` 🟡 Start menu, options, credits, pause; free mode's hour picked at FREE and on its pause (`Q266`); Android's back pauses, steps back, and leaves from HOME or a REPORT (`Q294`) — owed: that back on a handset (`P0-3b`).
 - `P6-2` 🟡 Saved run and CONTINUE (`Q253`) — owed: a handset kill mid-fare and its resume.

@@ -93,6 +93,13 @@ carve:
     causeway_bay:
       - [455, 0] # e8 TUNG LO WAN DRIVE, the up ramp, on the user's call (Q336)
       - [2581, 0] # e46 TUNG LO WAN DRIVE, the down ramp, on the user's call (Q336)
+    central:
+      - [1233, 0] # e111 CONNAUGHT ROAD CENTRAL, on the user's call (Q348)
+      - [15774, 0] # e361 CONNAUGHT ROAD CENTRAL, on the user's call (Q348)
+      - [15779, 0] # e362 CONNAUGHT ROAD CENTRAL, on the user's call (Q348)
+      - [15865, 0] # e377 CONNAUGHT ROAD CENTRAL, on the user's call (Q348)
+      - [18697, 0] # e420 EDINBURGH PLACE, on the user's call (Q348)
+      - [1527, 0] # e137 CONNAUGHT ROAD CENTRAL, the same slab's last piece (Q348)
 
   # How finely the ribbon is walked; the prism is rebuilt per station, so this
   # is how closely the cut follows a ramp's curve. Half `carriageway`'s own 4 m

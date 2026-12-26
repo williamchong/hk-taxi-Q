@@ -145,12 +145,15 @@ log = logging.getLogger(__name__)
 # grader-only (`e111` and `e420` under the Connaught Road footbridge read 0.00 m
 # against 14.00 and 6.38) and nine pipeline-only, three of them at 0.00 m
 # (`e137`, `e311`, `e390`). Recorded as the baseline, not as a gap understood.
+# Its five roads under that structure left at their own carve (39 / 39 / 18 →
+# 35 / 34 / 15, `Q348`): `e361`, `e362` and `e377` from both counts, `e111` and
+# `e420` from the grader's, and `e137`, which the pipeline alone read shut there.
 # ⚠️ The per-edge notes below describe the pre-region split and are kept as the
 # record of how the gap behaves, not as today's list.
 EXPECT = {
     "wan_chai": (26, 32, 8),
     "causeway_bay": (10, 14, 4),
-    "central": (39, 39, 18),
+    "central": (35, 34, 15),
 }
 # Edges the two disagree about: 3 the grader condemns and the pipeline clears
 # (`e207`, `e485`, `e781`), plus `e702` the other way. ⚠️ `e207` left both starved
