@@ -43,8 +43,10 @@ import logging
 from pathlib import Path
 
 import numpy as np
+import shapely
+from shapely.geometry import Polygon
 
-from pipeline import surface_region
+from pipeline import surface_region, through_bores
 from pipeline.buildings import Grid
 from pipeline.config import (
     Config,
@@ -366,6 +368,15 @@ def build_region(
             for index, _ in owned
             if published_edges[index]["from"] in below or published_edges[index]["to"] in below
         }
+        open_bores = through_bores.ids(graph)
+        bores = [
+            Polygon(np.vstack([edge.left, edge.right[::-1]]))
+            for index, edge in enumerate(every_edge)
+            if index < len(edges)
+            and ids[index] in open_bores
+            and edge.left is not None
+            and edge.right is not None
+        ]
         # Built once: the buffer is 0.3 s, and both `areas` and the loop below want it.
         rings = surface_region.island_rings(region)
         report.area_triangles, area_kerbs, report.area_flattened = surface_region.areas(
@@ -410,6 +421,9 @@ def build_region(
                     for index, edge in owned
                     for _ in range(2)
                 ],
+            ),
+            mouths=(
+                shapely.union_all(bores).buffer(through_bores.MOUTH_REACH_M) if bores else None
             ),
         )
         for line in area_kerbs:

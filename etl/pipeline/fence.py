@@ -92,6 +92,7 @@ from pathlib import Path
 
 import numpy as np
 
+from pipeline import through_bores
 from pipeline.clearance import (
     CLEARANCE_NAME,
     CLEARANCE_SCHEMA,
@@ -277,7 +278,11 @@ def fenced_edges(
     this filter says. The filter is about *reachability*, not about coverage.
     """
     shut = set(closed_levels)
-    levels = {int(edge["id"]): int(edge.get("elevation_level", 0)) for edge in graph["edges"]}
+    open_bores = through_bores.ids(graph)
+    levels = {
+        int(edge["id"]): 0 if int(edge["id"]) in open_bores else int(edge.get("elevation_level", 0))
+        for edge in graph["edges"]
+    }
     # `clearance.json`'s array *is* `ClearanceReport.corridor_m` serialised, so the
     # report is reconstructed rather than its `min` restated here. That keeps one
     # definition of "the narrowest measured station" — refusals filtered before
@@ -318,10 +323,11 @@ def _adjacency(
     dead end rather than "the only arm is a ramp".
     """
     shut = set(closed_levels)
+    open_bores = through_bores.ids(graph)
     at_node: dict[int, list[int]] = {}
     ends: dict[int, tuple[int, int]] = {}
     for edge in graph["edges"]:
-        if int(edge.get("elevation_level", 0)) in shut:
+        if int(edge.get("elevation_level", 0)) in shut and int(edge["id"]) not in open_bores:
             continue
         edge_id = int(edge["id"])
         nodes = (int(edge["from"]), int(edge["to"]))
@@ -381,8 +387,10 @@ def touchdown_mouths(graph: dict, levels: tuple[int, ...]) -> list[tuple[int, in
 
     open_network: set[int] = set()
     off_grade: list[tuple[int, int, bool]] = []
+    open_bores = through_bores.ids(graph)
     for edge in graph["edges"]:
-        level = int(edge.get("elevation_level", 0))
+        # A bore open at both ends is the street's own way through (`Q351`).
+        level = 0 if int(edge["id"]) in open_bores else int(edge.get("elevation_level", 0))
         nodes = (int(edge["from"]), int(edge["to"]))
         if level == 0:
             open_network.update(nodes)

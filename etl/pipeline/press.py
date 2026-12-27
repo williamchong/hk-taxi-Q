@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
@@ -48,6 +49,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
+from pipeline import through_bores
 from pipeline.buildings import (
     BUILDINGS_MANIFEST_NAME,
     BUILDINGS_MANIFEST_SCHEMA,
@@ -61,12 +63,15 @@ from pipeline.documents import read_document, write_document
 from pipeline.drawnsurface import DrawnSurface
 from pipeline.gltf import MeshData, is_collider, partition, read_glb, write_glb
 from pipeline.mesh import merge, select_triangles, weld
+from pipeline.roads import ROADGRAPH_NAME, read_graph
 from pipeline.surface_codec import SURFACE_MANIFEST_NAME, SURFACE_MANIFEST_SCHEMA
 
 log = logging.getLogger(__name__)
 
 # `buildings.json`'s record of this stage: what it pressed, tier 0's counts.
 PRESSED_KEY = "ground_pressed"
+# And of the bores it roofed (`Q351`): present once the tube stands.
+BORES_KEY = "bores_roofed"
 
 # A plan area under this is a ground triangle standing on edge, or a sliver a
 # cut left: neither has a height to press.
@@ -85,8 +90,16 @@ _SHORT_M = 1e-3
 _INSIDE_M = 0.01
 _TOWARD_CENTRE = 0.05
 # What a replacing triangle is: ground kept beside the road, ground pressed
-# under it, or the wall between them.
-_KEPT, _PRESSED, _WALL = range(3)
+# under it, the wall between them, or a bore's roof or side.
+_KEPT, _PRESSED, _WALL, _ROOF, _SIDE = range(5)
+# A side of a mouth's cap nearer the bore's end line than its axis is crossed.
+_ACROSS = float(np.cos(np.radians(45.0)))
+# A side of a bore's outline this near one of its mouth lines is the mouth.
+_MOUTH_M = 0.02
+# Structure is asked at points this far apart, and this far inside a bore's
+# clear space, when it is cleared out of one.
+_CLEAR_STEP_M = 0.5
+_CLEAR_INSIDE_M = 0.05
 
 
 def _cross(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -166,6 +179,223 @@ class Road:
         return heights
 
 
+@dataclass(frozen=True)
+class Tube:
+    """The bores open at both ends (`Q351`): the plan they cover, their floor
+    anywhere in it, and the two lines each is entered across.
+
+    `outline` is the floors as drawn and `reach` the same with the
+    junction's cap at each mouth (`_mouth_cap`), or run on
+    `through_bores.MOUTH_REACH_M`, level, past a mouth that has none, with
+    `mouths` the sides a car crosses. The road's outline is thinned and
+    closed before the ground is cut along it, so the cut at a mouth stands a
+    little off the bore's first station: the roof is stood over the reach, or
+    a strip of bank is left across the way in."""
+
+    edges: tuple[int, ...]
+    outline: Any
+    reach: Any
+    mouths: Any
+    headroom_m: float
+    # The colour of the roof and the sides, or `None` for the ground's own
+    # over them.
+    lining: tuple[int, int, int] | None
+    _tree: STRtree
+    _planes: np.ndarray
+
+    @classmethod
+    def of(
+        cls,
+        graph: dict,
+        surface: dict,
+        headroom_m: float,
+        close_gap_m: float = 0.0,
+        lining: tuple[int, int, int] | None = None,
+    ) -> Tube | None:
+        """The through bores of `graph` as `surface` drew their floors, or
+        `None` where the region has none. A gap in their outline narrower than
+        twice `close_gap_m` is closed, as the road's is: two bores side by side
+        overlap along a hairline, and a wall stood down each side of it, across
+        the lanes."""
+        wanted = through_bores.ids(graph)
+        nodes = {int(edge["id"]): (edge["from"], edge["to"]) for edge in graph["edges"]}
+        level = {int(edge["id"]): int(edge["elevation_level"]) for edge in graph["edges"]}
+        floors: list[np.ndarray] = []
+        own: list[np.ndarray] = []
+        mouths = []
+        # Each node's ribbon ends, a rail pair apiece: the bores' and the streets'.
+        bore_ends: dict[Any, list[np.ndarray]] = defaultdict(list)
+        street_ends: dict[Any, list[np.ndarray]] = defaultdict(list)
+        bores: list[tuple[int, np.ndarray, np.ndarray]] = []
+        for ribbon in surface.get("ribbons", ()):
+            edge = int(ribbon.get("edge", -1))
+            if edge not in nodes or (edge not in wanted and level[edge] != 0):
+                continue
+            first, second = (np.asarray(rail, dtype=np.float64) for rail in ribbon["rails"])
+            if len(first) < 2:
+                continue
+            ends = bore_ends if edge in wanted else street_ends
+            for node, at in zip(nodes[edge], (0, -1), strict=True):
+                ends[node].append(np.array([first[at], second[at]]))
+            if edge in wanted:
+                bores.append((edge, first, second))
+        if not bores:
+            return None
+        capped = set()
+        for group in _sharing_a_portal(bore_ends, street_ends):
+            cap, open_sides = _mouth_cap(
+                [pair for node in group for pair in bore_ends[node]],
+                [pair for node in group for pair in street_ends.get(node, [])],
+            )
+            if len(cap):
+                capped.update(group)
+                floors.append(cap)
+                mouths += open_sides
+        for edge, first, second in bores:
+            own.append(_strip(first, second))
+            # A mouth with no cap is reached past instead: one wall line a
+            # mouth, or the two meet in a notch a car scraping the side stops on.
+            past = tuple(node not in capped for node in nodes[edge])
+            first, second = _reaching_past(first, past), _reaching_past(second, past)
+            mouths += [(first[0], second[0]), (first[-1], second[-1])]
+            floors.append(_strip(first, second))
+        triangles = np.concatenate(floors)
+        plan = triangles[:, :, [0, 2]]
+        corners = np.concatenate([plan, np.ones((len(plan), 3, 1))], axis=2)
+
+        def union(faces: np.ndarray) -> Any:
+            area = (
+                shapely.union_all(
+                    shapely.set_precision(shapely.polygons(faces[:, :, [0, 2]]), _GRID_M)
+                )
+                .buffer(close_gap_m, join_style="mitre")
+                .buffer(-close_gap_m, join_style="mitre")
+            )
+            shapely.prepare(area)
+            return area
+
+        return cls(
+            edges=tuple(sorted(wanted)),
+            outline=union(np.concatenate(own)),
+            reach=union(triangles),
+            mouths=shapely.multilinestrings(
+                [[start[[0, 2]], end[[0, 2]]] for start, end in mouths]
+            ),
+            headroom_m=headroom_m,
+            lining=lining,
+            _tree=STRtree(shapely.polygons(plan)),
+            _planes=np.linalg.solve(corners, triangles[:, :, 1][:, :, None])[:, :, 0],
+        )
+
+    def floor(self, points: np.ndarray) -> np.ndarray:
+        """The lowest bore floor over each plan point, NaN where none runs."""
+        heights = np.full(len(points), np.inf)
+        asked, found = self._tree.query(shapely.points(points), predicate="intersects")
+        planes = self._planes[found]
+        np.minimum.at(
+            heights,
+            asked,
+            planes[:, 0] * points[asked, 0] + planes[:, 1] * points[asked, 1] + planes[:, 2],
+        )
+        heights[np.isinf(heights)] = np.nan
+        return heights
+
+    def lintel(self, ends: np.ndarray, top: np.ndarray, foot: np.ndarray) -> np.ndarray:
+        """`foot`, the bottom of a wall the cut stands from `ends`, raised to
+        the bore's roof where the wall would stand across a mouth: the way in
+        stays open and what is left above it is the portal's face."""
+        if not shapely.contains_xy(self.reach, *ends.mean(axis=0)):
+            return foot
+        roof = self.floor(ends) + self.headroom_m
+        return np.where(np.isnan(roof), foot, np.minimum(top, np.maximum(foot, roof)))
+
+
+def _sharing_a_portal(
+    bores: dict[Any, list[np.ndarray]], streets: dict[Any, list[np.ndarray]]
+) -> list[list[Any]]:
+    """The bores' end nodes, grouped where their caps overlap: two bores side
+    by side end at two nodes and one portal (`e358` and `e360`), and a cap
+    apiece stood a wall between their lanes."""
+    hulls = {
+        node: shapely.convex_hull(
+            shapely.multipoints(np.concatenate([*pairs, *streets.get(node, [])])[:, [0, 2]])
+        )
+        for node, pairs in bores.items()
+    }
+    groups: list[list[Any]] = []
+    for node, hull in hulls.items():
+        joined = [group for group in groups if any(hull.intersects(hulls[n]) for n in group)]
+        groups = [group for group in groups if group not in joined]
+        groups.append([n for group in joined for n in group] + [node])
+    return groups
+
+
+def _mouth_cap(
+    bores: list[np.ndarray], streets: list[np.ndarray]
+) -> tuple[np.ndarray, list[tuple[np.ndarray, np.ndarray]]]:
+    """The ground between a bore's end and the ribbons that lead into it, as
+    triangles, and the sides of it a car crosses.
+
+    A ribbon is trimmed back from its node, so between a bore's last station
+    and the ramps' first lies the junction's cap, metres of it. Where the roof
+    reaches over that cap (node 367: the street's own carriageway runs over
+    the ramps' first 6 m) it is tube like the rest, or the ground pressed under
+    the ramp and the ground kept under the street meet in a bank across the
+    way out. A side that runs along the bore is the tube's wall; one that runs
+    across it is open, whichever ribbons' corners it joins: a ramp drawn
+    narrower than its bore puts a side from the bore's corner to the ramp's
+    straight across the lane."""
+    if not streets:
+        return np.empty((0, 3, 3)), []
+    points = np.concatenate([*bores, *streets])
+    ring = np.asarray(shapely.convex_hull(shapely.multipoints(points[:, [0, 2]])).exterior.coords)
+    if len(ring) < 4:
+        return np.empty((0, 3, 3)), []
+    nearest = np.linalg.norm(ring[:-1, None] - points[None, :, [0, 2]], axis=2).argmin(axis=1)
+    corners = points[nearest]
+    cap = np.stack(
+        [np.broadcast_to(corners[0], corners[1:-1].shape), corners[1:-1], corners[2:]], axis=1
+    )
+    # Across the way is the bores' own end line, the first's sense for all.
+    ends = np.array([pair[1, [0, 2]] - pair[0, [0, 2]] for pair in bores])
+    ends[ends @ ends[0] < 0.0] *= -1.0
+    across = ends.sum(axis=0) / np.hypot(*ends.sum(axis=0))
+    sides = list(zip(corners, np.roll(corners, -1, axis=0), strict=True))
+    open_sides = [
+        (start, end)
+        for start, end in sides
+        if abs((end - start)[[0, 2]] @ across) > _ACROSS * np.hypot(*(end - start)[[0, 2]])
+    ]
+    return cap, open_sides
+
+
+def _strip(first: np.ndarray, second: np.ndarray) -> np.ndarray:
+    """The triangles between two rails, two a station."""
+    return np.concatenate(
+        [
+            np.stack([first[:-1], second[:-1], second[1:]], axis=1),
+            np.stack([first[:-1], second[1:], first[1:]], axis=1),
+        ]
+    )
+
+
+def _reaching_past(rail: np.ndarray, ends: tuple[bool, ...]) -> np.ndarray:
+    """A rail run on `through_bores.MOUTH_REACH_M` past each of `ends`, level."""
+
+    def past(end: np.ndarray, inner: np.ndarray) -> np.ndarray:
+        away = end[[0, 2]] - inner[[0, 2]]
+        away = away / max(float(np.hypot(*away)), 1e-9) * through_bores.MOUTH_REACH_M
+        return np.array([end[0] + away[0], end[1], end[2] + away[1]])
+
+    return np.vstack(
+        [
+            *([past(rail[0], rail[1])] if ends[0] else []),
+            rail,
+            *([past(rail[-1], rail[-2])] if ends[1] else []),
+        ]
+    )
+
+
 @dataclass
 class PressReport:
     triangles_pressed: int = 0
@@ -175,6 +405,14 @@ class PressReport:
     vertices_before: int = 0
     vertices_after: int = 0
     tiles_written: list[str] = field(default_factory=list)
+    # `Q351`'s, a bore open at both ends: structure taken out of its clear
+    # space, the roof and walls stood in it, the ramp's own ground at its ends
+    # that takes no roof, and ground hanging in the clear space lifted to it.
+    bore_triangles_cleared: int = 0
+    bore_roof_m2: float = 0.0
+    bore_wall_m: float = 0.0
+    bore_unroofed_m2: float = 0.0
+    bore_lifted_m2: float = 0.0
 
 
 def _ground(mesh: MeshData) -> np.ndarray:
@@ -263,7 +501,30 @@ class _Pieces:
         self.heights.append(heights)
         self.kind.append(kind)
 
-    def built(self) -> MeshData:
+    def wall(
+        self,
+        triangle: int,
+        at: np.ndarray,
+        top: np.ndarray,
+        foot: np.ndarray,
+        faces_left: bool,
+        kind: int = _WALL,
+    ) -> None:
+        """The two triangles of a wall from `foot` up to `top` over a side
+        whose ends weigh `at`, facing the side's left or its right."""
+        order = [0, 2, 1] if faces_left else [0, 1, 2]
+        for which, levels in (
+            ((0, 1, 1), (top[0], top[1], foot[1])),
+            ((0, 1, 0), (top[0], foot[1], foot[0])),
+        ):
+            self.add(triangle, at[list(which)][order], np.array(levels)[order], kind)
+
+    def __len__(self) -> int:
+        return len(self.source)
+
+    def built(self, lining: tuple[int, int, int] | None = None) -> MeshData:
+        """The pieces as a mesh. A bore's roof and sides take `lining` where
+        one is given: under a park the ground that lends them is grass."""
         mesh = self.mesh
         source, weights = np.array(self.source), np.array(self.weights)
         count = len(source)
@@ -284,7 +545,7 @@ class _Pieces:
         # face, and what is pressed lies under the road and faces up: one
         # normal there is what lets its vertices be shared.
         kind = np.array(self.kind)[:, None, None]
-        normals = np.where(kind == _WALL, face[:, None, :], smooth)
+        normals = np.where(kind == _KEPT, smooth, face[:, None, :])
         normals = np.where(kind == _PRESSED, [0.0, 1.0, 0.0], normals)
 
         # The class, the object row and the colour are not mixed: each vertex
@@ -298,6 +559,11 @@ class _Pieces:
         def first(values: np.ndarray | None) -> np.ndarray | None:
             return None if values is None else values[nearest]
 
+        colours = first(mesh.colours)
+        if colours is not None and lining is not None:
+            lined = np.repeat(np.isin(self.kind, (_ROOF, _SIDE)), 3)
+            colours[lined, :3] = lining
+
         uvs = None
         if mesh.uvs is not None:
             # `.x` is restamped from the vertex that ships (`stamp_along`); left
@@ -310,7 +576,7 @@ class _Pieces:
                 positions=positions,
                 normals=np.round(normals.reshape(-1, 3), 3).astype(np.float32),
                 triangles=np.arange(count * 3).reshape(-1, 3)[length[:, 0] > 1e-12],
-                colours=first(mesh.colours),
+                colours=colours,
                 uvs=uvs,
                 uv2=first(mesh.uv2),
             )
@@ -318,7 +584,12 @@ class _Pieces:
 
 
 def press_split(
-    mesh: MeshData, road: Road, sink_m: float, wall_min_m: float, report: PressReport | None = None
+    mesh: MeshData,
+    road: Road,
+    sink_m: float,
+    wall_min_m: float,
+    report: PressReport | None = None,
+    tube: Tube | None = None,
 ) -> MeshData | None:
     """`mesh` with its proud ground cut along the road's outline and pressed
     under it, or `None` where none stands proud."""
@@ -393,15 +664,12 @@ def press_split(
                 step = left * (_INSIDE_M if road_on_left else -_INSIDE_M)
                 under = road.height_inside(ends + step + (ends[::-1] - ends) * _TOWARD_CENTRE)
                 foot = np.where(np.isnan(under), top, np.minimum(top, under - sink_m))
+                if tube is not None:
+                    foot = tube.lintel(ends, top, foot)
                 if (top - foot).max() < wall_min_m:
                     continue
                 # Facing the road.
-                order = [0, 2, 1] if road_on_left else [0, 1, 2]
-                for which, levels in (
-                    ((0, 1, 1), (top[0], top[1], foot[1])),
-                    ((0, 1, 0), (top[0], foot[1], foot[0])),
-                ):
-                    pieces.add(triangle, at[list(which)][order], np.array(levels)[order], _WALL)
+                pieces.wall(triangle, at, top, foot, road_on_left)
                 if report is not None:
                     report.wall_m += length
 
@@ -412,6 +680,146 @@ def press_split(
     keep = np.ones(len(mesh.triangles), dtype=bool)
     keep[pressed] = False
     parts = [part for part in (select_triangles(mesh, keep), pieces.built()) if part is not None]
+    return merge(parts, name=mesh.name)
+
+
+def clear_bores(mesh: MeshData, tube: Tube, report: PressReport | None = None) -> MeshData | None:
+    """`mesh` less every triangle that is not ground and reaches into a bore's
+    clear space, or `None` where none does: LUNG WO ROAD's bores are modelled
+    as a box whose floor slab stands up to 0.6 m over the grade at each mouth.
+
+    Whole triangles, asked at points `_CLEAR_STEP_M` apart: what is left of a
+    slab is behind the bore's own walls, and a cut would only tidy what nobody
+    sees."""
+    corners = mesh.positions[mesh.triangles].astype(np.float64)
+    low, high = corners[:, :, [0, 2]].min(axis=1), corners[:, :, [0, 2]].max(axis=1)
+    boxes = shapely.box(low[:, 0], low[:, 1], high[:, 0], high[:, 1])
+    near = shapely.intersects(tube.outline, boxes)
+    remove = np.zeros(len(mesh.triangles), dtype=bool)
+    space = tube.outline.buffer(-_CLEAR_INSIDE_M)
+    for triangle in np.flatnonzero(near & ~_ground(mesh)):
+        a, b, c = corners[triangle]
+        longest = max(np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c))
+        steps = int(np.clip(np.ceil(longest / _CLEAR_STEP_M), 1, 64))
+        u, v = np.meshgrid(np.arange(steps + 1), np.arange(steps + 1))
+        inside = (u + v) <= steps
+        u, v = u[inside] / steps, v[inside] / steps
+        points = a + u[:, None] * (b - a) + v[:, None] * (c - a)
+        floor = tube.floor(points[:, [0, 2]])
+        clear = (points[:, 1] > floor + _CLEAR_INSIDE_M) & (
+            points[:, 1] < floor + tube.headroom_m - _CLEAR_INSIDE_M
+        )
+        if clear.any() and shapely.contains_xy(space, points[clear, 0], points[clear, 2]).any():
+            remove[triangle] = True
+    if not remove.any():
+        return None
+    if report is not None:
+        report.bore_triangles_cleared += int(remove.sum())
+    return select_triangles(mesh, ~remove)
+
+
+def roof_bores(
+    mesh: MeshData,
+    tube: Tube,
+    sink_m: float,
+    clear_m: float = _SHORT_M,
+    report: PressReport | None = None,
+) -> MeshData | None:
+    """`mesh` with a roof and two walls stood in every bore under its ground,
+    or `None` where no ground lies over one.
+
+    The ground over a bore is the street on top of it and is not moved. Each
+    ground triangle over one lends the part of itself inside the bore's reach
+    twice more: laid level at the floor plus the headroom and facing down, and
+    as a wall down each side of the outline that is not a mouth, from the roof
+    to the floor less the sink. They are the ground's own vertices' colour and
+    row, as the wall of a cutting is.
+
+    Ground that hangs in the clear space is cut along the outline and lifted
+    to the roof: the survey drapes the street down into a cutting as a bank,
+    and LUNG WO ROAD's stood across both mouths of both its bores. Ground at
+    the floor or under it is the ramp's own, which the press has opened to the
+    sky, and lends nothing: that is where the tube ends. `clear_m` is how far
+    over the floor ground may stand and still be the ramp's: past a mouth the
+    floor is read level and the ramp has begun to climb."""
+    plan = mesh.positions[mesh.triangles][:, :, [0, 2]]
+    flat = np.abs(_cross(plan[:, 1] - plan[:, 0], plan[:, 2] - plan[:, 0])) > _MIN_AREA_M2
+    candidates = np.flatnonzero(_ground(mesh) & flat)
+    if not len(candidates):
+        return None
+    footprints = shapely.polygons(plan[candidates])
+    touching = shapely.intersects(tube.reach, footprints)
+    pieces = _Pieces(mesh)
+    lifted: list[int] = []
+    for triangle, footprint in zip(candidates[touching], footprints[touching], strict=True):
+        corners = plan[triangle]
+        own = mesh.positions[mesh.triangles[triangle], 1]
+        inside = shapely.intersection(footprint, tube.reach, grid_size=_GRID_M)
+        within = _triangles_of(inside)
+        if not within or inside.area < _SLIVER_M2:
+            continue
+        points = np.concatenate(within)
+        weights = _weights(corners, points)
+        heights = weights @ own
+        centres = np.repeat(np.array(within).mean(axis=1), 3, axis=0)
+        floor = tube.floor(points + (centres - points) * _TOWARD_CENTRE)
+        if np.isnan(floor).any() or (heights <= floor + clear_m).all():
+            if report is not None:
+                report.bore_unroofed_m2 += float(inside.area)
+            continue
+        roof = floor + tube.headroom_m
+        facing = _cross(corners[1] - corners[0], corners[2] - corners[0])
+        hangs = bool((heights < roof).any())
+        for index, piece in enumerate(within):
+            order = _wound(piece, -facing, 3 * index)
+            pieces.add(triangle, weights[order], roof[order], _ROOF)
+            if hangs:
+                order = _wound(piece, facing, 3 * index)
+                pieces.add(triangle, weights[order], np.maximum(heights, roof)[order], _KEPT)
+        if hangs:
+            lifted.append(int(triangle))
+            outside = shapely.difference(footprint, tube.reach, grid_size=_GRID_M)
+            for piece in _triangles_of(outside):
+                kept = _weights(corners, piece)
+                kept = kept[_wound(piece, facing, 0)]
+                pieces.add(triangle, kept, kept @ own, _KEPT)
+        if report is not None:
+            report.bore_roof_m2 += float(inside.area)
+            report.bore_lifted_m2 += float(inside.area) if hangs else 0.0
+
+        rim = shapely.LinearRing(corners)
+        for ring, bore_on_left in _rings(inside):
+            for start, end in pairwise(ring):
+                length = float(np.hypot(*(end - start)))
+                middle = shapely.Point((start + end) / 2)
+                if (
+                    length < _SHORT_M
+                    or rim.distance(middle) < _SHORT_M
+                    or tube.mouths.distance(middle) < _MOUTH_M
+                ):
+                    continue
+                ends = np.array([start, end])
+                left = np.array([start[1] - end[1], end[0] - start[0]]) / length
+                step = left * (_INSIDE_M if bore_on_left else -_INSIDE_M)
+                foot = tube.floor(ends + step + (ends[::-1] - ends) * _TOWARD_CENTRE)
+                if np.isnan(foot).any():
+                    continue
+                pieces.wall(
+                    triangle,
+                    _weights(corners, ends),
+                    foot + tube.headroom_m,
+                    foot - sink_m,
+                    bore_on_left,
+                    _SIDE,
+                )
+                if report is not None:
+                    report.bore_wall_m += length
+    if not len(pieces):
+        return None
+    keep = np.ones(len(mesh.triangles), dtype=bool)
+    keep[lifted] = False
+    lined = pieces.built(tube.lining)
+    parts = [part for part in (select_triangles(mesh, keep), lined) if part is not None]
     return merge(parts, name=mesh.name)
 
 
@@ -445,7 +853,15 @@ def press_vertices(
     )
 
 
-def _press_tile(out_dir: Path, tile: dict, road: Road, city: Config, report: PressReport) -> None:
+def _press_tile(
+    out_dir: Path,
+    tile: dict,
+    road: Road,
+    city: Config,
+    report: PressReport,
+    tube: Tube | None = None,
+    roofed: bool = False,
+) -> None:
     style = city.buildings
     boxes: list = []
     rewritten = False
@@ -460,11 +876,18 @@ def _press_tile(out_dir: Path, tile: dict, road: Road, city: Config, report: Pre
             report.vertices_before += len(source.positions)
 
         def pressed(mesh: MeshData, counted: PressReport | None, split: bool) -> MeshData | None:
-            if split:
-                return press_split(
-                    mesh, road, style.ground_sink_m, style.ground_press.wall_min_m, counted
-                )
-            return press_vertices(mesh, road, style.ground_sink_m, counted)
+            if not split:
+                return press_vertices(mesh, road, style.ground_sink_m, counted)
+            # A bore is cleared first, so nothing the cut stands is cleared
+            # with it, and roofed last, over ground the press has finished with.
+            sink_m, wall_min_m = style.ground_sink_m, style.ground_press.wall_min_m
+            done = mesh
+            if tube is not None:
+                done = clear_bores(done, tube, counted) or done
+            done = press_split(done, road, sink_m, wall_min_m, counted, tube) or done
+            if tube is not None and not roofed:
+                done = roof_bores(done, tube, sink_m, wall_min_m, counted) or done
+            return None if done is mesh else done
 
         render = pressed(source, report, tier == 0)
         # The collider with it, or the car still rides what is no longer drawn.
@@ -548,8 +971,30 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
     road = Road.of(
         DrawnSurface.of(surface, level=0).triangles, spec.close_gap_m, spec.outline_tolerance_m
     )
+    tube = None
+    if spec.bore_headroom_m is not None:
+        graph = read_graph(out_dir / ROADGRAPH_NAME, city.id, region_id)
+        paving = city.buildings.class_materials[city.buildings.terrain_class].colour
+        tube = Tube.of(graph, surface, spec.bore_headroom_m, spec.close_gap_m, paving)
+    # A second run would stand a second roof under the first: the ground over
+    # a bore is still there to lend it.
+    roofed = bool(manifest.get(BORES_KEY))
     for tile in manifest["tiles"]:
-        _press_tile(out_dir, tile, road, city, report)
+        _press_tile(out_dir, tile, road, city, report, tube, roofed)
+    if tube is not None:
+        log.info(
+            "  %d bores open at both ends (Q351): %d structure triangles cleared out of them; %s",
+            len(tube.edges),
+            report.bore_triangles_cleared,
+            "roofed by an earlier run, rebuild from buildings to move the tube"
+            if roofed
+            else (
+                f"{report.bore_roof_m2:.0f} m2 of roof at {tube.headroom_m:.2f} m and "
+                f"{report.bore_wall_m:.0f} m of wall stood in them, "
+                f"{report.bore_lifted_m2:.0f} m2 of ground hanging in them lifted to the roof, "
+                f"{report.bore_unroofed_m2:.0f} m2 at their ends left open over the ramp's ground"
+            ),
+        )
     log.info(
         "  ground pressed under the level-0 road: %d triangles cut and lowered on the finest "
         "tier, the deepest %.2f m, %.0f m of wall stood on the cut where it drops over %.2f m; "
@@ -574,6 +1019,13 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
             "wall_m": round(before.get("wall_m", 0.0) + report.wall_m, 1),
             "deepest_m": round(max(before.get("deepest_m", 0.0), report.deepest_m), 3),
         }
+        if tube is not None and not roofed and report.bore_roof_m2:
+            manifest[BORES_KEY] = {
+                "edges": list(tube.edges),
+                "headroom_m": tube.headroom_m,
+                "roof_m2": round(report.bore_roof_m2, 1),
+                "wall_m": round(report.bore_wall_m, 1),
+            }
         write_document(out_dir / BUILDINGS_MANIFEST_NAME, manifest)
     return report
 

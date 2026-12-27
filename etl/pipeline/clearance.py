@@ -353,7 +353,8 @@ def _write(out_root: Path | None, city: Config, region_id: str, report: Clearanc
         # answers the moment `P4-1` opens them, without the level having been
         # anybody's decision; publishing a level is a bundle change and `Q103`
         # records that it is the user's call. Level 1 was made that way, in the
-        # open; level -1 has not been.
+        # open; level -1 has not been, but for the bores open at both ends,
+        # which are named by edge on his ask (`Q351`).
         raise _refuse_a_sweep(
             f"over level(s) {_levels_label(report.levels)}",
             f"level(s) {_levels_label(LEVELS)}",

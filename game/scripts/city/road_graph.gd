@@ -20,9 +20,9 @@ extends RefCounted
 ## 🔴 **What replaced it is a MEASUREMENT and not a level.** `is_drivable` is
 ## true at grade and true off-grade wherever the bundle published a corridor, so
 ## the tunnels stay out because `Q108` deliberately refused to measure them —
-## 0 of 15 level-−1 edges carry a `clear_width_m` — and no level literal has to
-## be maintained beside `fence.touchdown_levels`. The two are pinned to each
-## other in the ETL by `test_the_open_levels_are_the_measured_levels`.
+## all but the bores open at both ends, which `Q351` measures by edge (5 of
+## `central`'s) — and no level literal has to be maintained beside
+## `fence.touchdown_levels`. The two are pinned to each other in the ETL by `test_the_open_levels_are_the_measured_levels`.
 ##
 ## ⚠️ **Ask for a closed edge by id and you still get it.** `P3-3`'s traffic and
 ## `P4-3`'s ramp work need all 60 to exist; what changed is which of them a

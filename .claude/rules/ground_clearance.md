@@ -3,6 +3,8 @@ paths:
   - "tools/ground_clearance.py"
   - "etl/pipeline/press.py"
   - "etl/tests/test_press.py"
+  - "etl/pipeline/through_bores.py"
+  - "etl/tests/test_through_bores.py"
   - "etl/tests/test_ground_clearance.py"
 ---
 
@@ -19,6 +21,14 @@ paths:
   `clearance` and `verify_tiles` too. Measured shut: pressing ground already under the road
   (+43 % vertices), and cutting along the outline unclosed (82 km of wall). A run after the road
   moved cannot raise what was pressed: rebuild from `buildings`.
+- **A bore open at both ends** (`pipeline/through_bores.py`, `Tube`, `_grade_bores`,
+  `ground_press.bore_headroom_m`, `surface_region.areas(mouths=)`; `Q351`): the roads and press
+  stages' `bores open at both ends` lines, `clearance.json`'s width on each bore, the `carve`,
+  `off-grade` and `fence` batteries, and a drive through every bore at full throttle
+  with no steering — a car scraping the side is what finds a notch. Each of these stopped it
+  dead: a wall the cut stood across a mouth, a mouth both reached past and capped, a cap apiece
+  for two bores at one portal. The exception is by edge: `clearance.LEVELS` and
+  `fence.touchdown_levels` do not move, and a tool walking one level passes `bores=False`.
 - Structure is a second class over the same walk and is never pooled with the ground (`Q57`):
   proud ground is the sink's problem (`Q24`), proud structure is a wall in the carriageway. Only
   the ground half gates; `--accept-share` and `--accept-edges-over-travel` do not apply to

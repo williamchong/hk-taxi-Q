@@ -240,6 +240,10 @@ class GroundPress:
     # How far the outline the ground is cut along may stand off the drawn one,
     # in metres: the cut keeps every vertex the outline has.
     outline_tolerance_m: float
+    # The clear height, in metres, of a bore open at both ends (`Q351`): its
+    # roof stands this far over its floor, and structure under it is cleared.
+    # `None` leaves every bore shut.
+    bore_headroom_m: float | None = None
 
 
 @dataclass(frozen=True)
@@ -824,13 +828,11 @@ def _building_style(body: dict[str, Any], where: str, table: _MaterialTable) -> 
     )
     press = None
     if body.get("ground_press") is not None:
+        asked = ("wall_min_m", "close_gap_m", "outline_tolerance_m")
+        if "bore_headroom_m" in body["ground_press"]:
+            asked += ("bore_headroom_m",)
         press = GroundPress(
-            **_measures(
-                body["ground_press"],
-                f"{where}:ground_press",
-                ("wall_min_m", "close_gap_m", "outline_tolerance_m"),
-                positive=True,
-            )
+            **_measures(body["ground_press"], f"{where}:ground_press", asked, positive=True)
         )
     if terrain in classes and sink <= 0.0:
         # Tested on the **value**, not on the key. A missing `ground_sink_m` and

@@ -230,7 +230,7 @@ class DrawnSurface:
         asks whether it is under (`Q92`'s deck stub) — three callers held the
         same comprehension. `levels_drawn` and never `elevation_levels`: `of`
         refuses a level with nothing drawn. ⚠️ Above the street only; a bore is
-        `A03`'s and stays shut (`Q21`).
+        `A03`'s, shut (`Q21`) unless it is open at both ends (`Q351`).
         """
         return {
             level: cls.of(surface, level=level) for level in cls.levels_drawn(surface) if level > 0

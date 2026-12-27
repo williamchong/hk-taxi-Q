@@ -293,7 +293,7 @@ def unobstructed(graph: dict, drawn: dict[int, dict]) -> dict[int, float]:
     to whichever key came first, and 427 of the region's 737 edges would be
     reported as blocked by `INFRASTRUCTURE` when nothing blocks them at all.
     """
-    corridor, report = walk(graph, drawn, levels=AT_GRADE)
+    corridor, report = walk(graph, drawn, levels=AT_GRADE, bores=False)
     measure(corridor, np.zeros(len(corridor), dtype=bool), report)
     return report.tightest()
 
@@ -334,7 +334,7 @@ def sweep_report(
     behaviour of. One body, two readings of it.
     """
     ground, jitter = ground_colour(city)
-    corridor, report = walk(graph, drawn, levels=AT_GRADE)
+    corridor, report = walk(graph, drawn, levels=AT_GRADE, bores=False)
     sections = _Sections(corridor)
     if only != LANDMARK:
         for path in tiles:

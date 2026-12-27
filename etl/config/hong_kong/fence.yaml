@@ -52,8 +52,10 @@ fence:
   # carry a measured `clear_width_m`) and `Q110` settled the car bar on it by
   # exact measurement, finding no barrier owed on any of the four blocked
   # bridges. Level -1 stays shut because `Q108` deliberately refused to measure
-  # it — 0 of 15 tunnel edges carry a corridor, and `e489`'s defect is 0.22 m of
-  # *headroom*, which `clearance.py` cannot express at any width.
+  # it, and `e489`'s defect is 0.22 m of *headroom*, which `clearance.py` cannot
+  # express at any width. A bore open at both ends is the exception, by edge and
+  # not by level (`Q351`): `press` stands a tube round it, it carries a corridor
+  # and its mouths take no barrier.
   #
   # ⚠️ **Level 2 is listed and is inert**: `elevation_levels` maps it, no edge in
   # this region carries it, and `touchdown_mouths` therefore returns nothing for

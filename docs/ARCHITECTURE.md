@@ -389,7 +389,8 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
 - The fallback `Transform3D` literal in `city_drive.tscn` is a trap: the 12-float constructor fills
   `Basis` rows, while forward is `-basis.z`, a column. Use `RoadSpawn.basis_facing`. Eyeball check:
   the harbour is north.
-- The flyovers cannot be driven onto (`Q13`). Level −1 runs under the terrain (`Q21`).
+- The flyovers cannot be driven onto (`Q13`). Level −1 runs under the terrain (`Q21`), but for
+  the bores open at both ends, which are driven (`Q351`).
 
 ---
 

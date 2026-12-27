@@ -369,6 +369,7 @@ def areas(
     tolerance_m: float = 0.0,
     island_band: BaseGeometry | None = None,
     hung: Hung | None = None,
+    mouths: BaseGeometry | None = None,
 ) -> tuple[np.ndarray, list[np.ndarray], int]:
     """`R - ribbons` as `(n, 3, 3)` triangles, each wound to face up — and the
     KERB LINES of it: `(N, 3)` polylines along every stretch of R's own boundary
@@ -406,6 +407,10 @@ def areas(
     wheel reads and `paint_clearance`'s `deeper than` row counts. The rail wins
     outright because the ribbon is what carries paint, and a mean there would
     move the road under it.
+
+    `mouths` is the plan of every bore open at both ends, a little past each
+    end (`Q351`): R stops at a portal, so its boundary there is the way into
+    the bore, and the kerb drawn along it was a lip across the lanes.
     """
     drawn = (
         _polygonal(
@@ -535,6 +540,7 @@ def areas(
             region.islands,
             island_band if island_band is not None else island_rings(region),
             road_height,
+            mouths,
         ),
         int(steep.sum()) + int(raised.sum()),
     )
@@ -597,6 +603,7 @@ def _kerb_lines(
     islands: list[Polygon] | None = None,
     island_band: BaseGeometry | None = None,
     road_height: Callable[[np.ndarray], np.ndarray] | None = None,
+    mouths: BaseGeometry | None = None,
 ) -> list[np.ndarray]:
     """Where an area meets R's own boundary: a kerb no ribbon draws.
 
@@ -648,6 +655,9 @@ def _kerb_lines(
     # Chai — most of the kerb in the region, drawn a second time 5 cm away.
     if drawn_kerbs is not None:
         edge = shapely.difference(edge, drawn_kerbs)
+    # And less the way into a bore: R ends at the portal, across the lanes.
+    if mouths is not None:
+        edge = shapely.difference(edge, mouths)
     # Simplified at the rails' own tolerance: a kerb strip is four triangles a
     # vertex, HyD digitises a corner radius a vertex every few centimetres, and
     # the mitre folds on wiggles that tight (71 inverted triangles against 15).

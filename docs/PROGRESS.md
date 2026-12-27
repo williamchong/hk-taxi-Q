@@ -41,7 +41,7 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   car-ticks on its six drives and 78 → 0 joined, no ring, the routed drive serving stops from
   junction 62. The scripted lap moved to the Lockhart Road stand (3,822 m, 418 s): a new
   frame-rate reference. The rules cost a tick about a third more (Wan Chai, 60 cars in
-  view, 1.9 → 2.5 ms on the desk; no handset run yet). The slab across Connaught Road Central is carved out of six roads (`Q348`): 2,356 routed pairs lost at the car → 0. Ground standing above a drawn road is pressed under it in all three regions (`Q350`): more than 0.15 m proud over 0.061 % of central's carriageway where it was 1.353 %. LUNG WO ROAD `e390` opened with it, and a re-planning car now keeps the move nearest its lane. The sides of its underpass cuttings are laid flat at the street (`Q349`): 61 → 50 steps, Wan Chai 10 → 9. Open, each the user's call: 50 steps in the road surface, 29 level-0
+  view, 1.9 → 2.5 ms on the desk; no handset run yet). The slab across Connaught Road Central is carved out of six roads (`Q348`): 2,356 routed pairs lost at the car → 0. Ground standing above a drawn road is pressed under it in all three regions (`Q350`): more than 0.15 m proud over 0.061 % of central's carriageway where it was 1.353 %. The Pedder Street underpass and LUNG WO ROAD's are open and driven, five bores each with both mouths in the region (`Q351`; the user's drive is owed). LUNG WO ROAD `e390` opened with it, and a re-planning car now keeps the move nearest its lane. The sides of its underpass cuttings are laid flat at the street (`Q349`): 61 → 50 steps, Wan Chai 10 → 9. Open, each the user's call: 50 steps in the road surface, 29 level-0
   edges under one lane, no landmark entries, the three MTR colours unchecked, the census tables (station
   list in `Q346`) not pasted, `e651`'s 57 m merge hold (`Q347`). Surveyed: façades 709 of 746, signboards 624 of 689.
 
@@ -290,7 +290,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   ramp's deck to the street beside it is laid flat (`Q338`); `tools/road_slabs.py` holds what
   still stands, 10 places in Wan Chai and 25 in Causeway Bay: none a slab hung from a structure,
   one a kerb that climbs 1.1 m from under the Tung Lo Wan Drive ramp back to its deck.
-- `Q21` Should level −1 be drawn at all? 11 of 30 ends clipped at the region boundary.
+- `Q21` Should level −1 be drawn at all? 11 of 30 ends clipped at the region boundary. The bores
+  open at both ends are driven (`Q351`, five in `central`); the question is the rest.
 - `Q22` Off-grade carriageway hangs past its structure; no width rule reaches the rest.
 - `Q24` The road is a plane and the ground is not. Three mechanisms, none assigned
   (`ground_clearance.py`).

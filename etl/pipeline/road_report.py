@@ -345,6 +345,15 @@ def log_report(city: Config, report: RoadReport) -> None:
             max(report.landed_lift_m, default=0.0),
             report.ends_unlanded,
         )
+    if report.bores_graded:
+        log.info(
+            "  %d bores open at both ends drawn between their mouths (Q351): %s, a floor moved "
+            "%.2f m at most; %d at-grade ends under a roof brought down to the mouth",
+            len(report.bores_graded),
+            ", ".join(f"e{i}" for i in report.bores_graded),
+            report.bore_moved_m,
+            report.bore_ends_lowered,
+        )
     if report.edges_followed:
         log.info(
             "  %d at-grade edges follow the ground; thinning kept %d of the %d stations offered",

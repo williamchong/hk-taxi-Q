@@ -56,6 +56,7 @@ from pipeline.road_heights import (  # noqa: F401
     _bridge_uncovered,
     _deck_heights,
     _follow_ground,
+    _grade_bores,
     _land_on_street,
     _Landing,
     _levels_at_node,
@@ -341,6 +342,12 @@ class RoadReport:
     ends_landed: int = 0
     ends_unlanded: int = 0
     landed_lift_m: list[float] = field(default_factory=list)
+    # `Q351`'s, `_grade_bores`: the bores open at both ends, drawn between
+    # their mouths; the most a floor moved off the level's offset; and the
+    # level-0 ends at a roofed node brought down to the mouth.
+    bores_graded: list[int] = field(default_factory=list)
+    bore_moved_m: float = 0.0
+    bore_ends_lowered: int = 0
     # `Q24`'s, on the at-grade edges the two counters above never reach.
     #
     # ⚠️ `edges_followed` counts edges that took the path, **not** edges that
@@ -674,6 +681,11 @@ def build_region(
                 report.landed_lift_m.append(raised.lift_m)
                 report.vertices_structure_bounded += raised.bounded
         report.ends_unlanded += sum(1 for i in landing.unlanded if every_edge[i].foreign is None)
+    # Last, so a mouth is read off ramps every other pass has finished with.
+    graded = _grade_bores(every_edge)
+    report.bores_graded = [i for i in graded.bores if every_edge[i].foreign is None]
+    report.bore_moved_m = graded.moved_m
+    report.bore_ends_lowered = graded.ends_lowered
     for edge in every_edge:
         (report.edges if edge.foreign is None else report.foreign_edges).append(edge)
     report.stations_beyond_reach = sum(

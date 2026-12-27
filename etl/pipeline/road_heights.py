@@ -32,6 +32,7 @@ from pipeline.road_model import (
     simplify_mask,
 )
 from pipeline.terrain import HeightField
+from pipeline.through_bores import through
 
 
 def _levels_at_node(edges: Iterable[Edge]) -> dict[int, set[int]]:
@@ -717,6 +718,80 @@ def _bridge_uncovered(edges: list[Edge], uncovered: set[int], deck: _Deck) -> di
         )
         bridged[edge_id] = int(bounded.sum()) - sum(edge.structure_bounded)
     return bridged
+
+
+class _Graded(NamedTuple):
+    """What `_grade_bores` did: the bores it drew between their mouths, the
+    most a floor moved, and the level-0 ends it brought down to a mouth."""
+
+    bores: list[int]
+    moved_m: float
+    ends_lowered: int
+
+
+def _grade_bores(edges: list[Edge]) -> _Graded:
+    """A bore open at both ends, drawn on a straight grade between its mouths (`Q351`).
+
+    A level -1 edge rides the level's flat offset under the terrain, and the
+    terrain over a bore is the street on its roof: CONNAUGHT ROAD CENTRAL's
+    three bores stood at -3 to -10 m between ramps that end at -1.5 to -2.0 m,
+    a step of 5.5 to 6.8 m in one span at each mouth, where the car stopped
+    dead. Nothing publishes a bore's floor, so it is the straight line between
+    the two heights that are measured: the ramps' own, where the cutting is
+    open to the survey.
+
+    A mouth's height is the lowest a level-0 end there stands, read at its
+    node and one station in. The second reading is for a node the roof covers:
+    the ramp's first station samples the street overhead (node 367, 4.58 m over
+    a ramp at -1.47 m one station on) and is brought down with the bore.
+
+    Edits `edges` in place. Only `through_bores.through` picks a bore: one open
+    at a single end keeps the offset (`Q21`).
+    """
+    picked = through([(e.elevation_level, e.from_node, e.to_node) for e in edges])
+    if not picked:
+        return _Graded([], 0.0, 0)
+    mouths = {node for i in picked for node in (edges[i].from_node, edges[i].to_node)}
+    ends: dict[int, list[tuple[int, bool]]] = defaultdict(list)
+    for index, edge in enumerate(edges):
+        if edge.elevation_level != 0 or len(edge.polyline) < 2:
+            continue
+        for node, last in ((edge.from_node, False), (edge.to_node, True)):
+            if node in mouths:
+                ends[node].append((index, last))
+
+    floor: dict[int, float] = {}
+    lowered = 0
+    for node, meeting in ends.items():
+        floor[node] = min(
+            edges[index].polyline[at][1]
+            for index, last in meeting
+            for at in ((-1, -2) if last else (0, 1))
+        )
+        for index, last in meeting:
+            line = list(edges[index].polyline)
+            x, y, z = line[-1 if last else 0]
+            if y > floor[node]:
+                line[-1 if last else 0] = (x, floor[node], z)
+                edges[index] = replace(edges[index], polyline=line)
+                lowered += 1
+
+    moved = 0.0
+    for index in picked:
+        edge = edges[index]
+        start, end = floor[edge.from_node], floor[edge.to_node]
+        along = plan_lengths_2d(np.asarray(edge.polyline)[:, [0, 2]])
+        length = float(along[-1])
+        y = start + (end - start) * (along / length if length > 0.0 else 0.0)
+        moved = max(moved, float(np.abs(y - np.asarray(edge.polyline)[:, 1]).max()))
+        edges[index] = replace(
+            edge,
+            polyline=[
+                (float(point[0]), float(height), float(point[2]))
+                for point, height in zip(edge.polyline, y, strict=True)
+            ],
+        )
+    return _Graded([edges[i].id for i in picked], moved, lowered)
 
 
 class _Raised(NamedTuple):

@@ -39,7 +39,8 @@ paths:
     level 0 or a measured corridor (`test_the_open_levels_are_the_measured_levels`). Moving
     `LEVELS` moves what the player can drive on: the user's call.
   - Level −1 stays shut: `e489`'s defect is 0.22 m of headroom, which a horizontal corridor cannot
-    express. Level 2 is listed and inert.
+    express. A bore open at both ends is walked by edge whatever `LEVELS` says
+    (`through_bores`, `Q351`). Level 2 is listed and inert.
   - `fence.fenced_edges` takes the closed levels, never the literal 0; its filter is all that
     stands between a measured off-grade width and a barrier across a live ramp. Mutation-check
     `test_an_off_grade_edge_on_a_CLOSED_level_is_not_fenced` and its `OPEN` twin.

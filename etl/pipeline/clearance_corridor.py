@@ -15,7 +15,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from pipeline import gltf
+from pipeline import gltf, through_bores
 from pipeline.polyline import plan_lengths
 from pipeline.roads import ROADGRAPH_NAME
 from pipeline.surface import SURFACE_MANIFEST_NAME
@@ -306,13 +306,18 @@ def walk(
     *,
     along_m: float = ALONG_M,
     levels: tuple[int, ...] = LEVELS,
+    bores: bool = True,
 ) -> tuple[Corridor, ClearanceReport]:
     """Every cross-section of every edge at `levels`, at `along_m` spacing.
 
     🔴 **`levels` exists so a TOOL can measure a level the bundle does not
     carry, and the default must stay `LEVELS`.** What ships is `(0, 1)`; the 15
     level -1 tunnels are the population this parameter now buys without buying a
-    republish, and `LEVELS` carries why they are not shipped. ⚠️ **A wider
+    republish, and `LEVELS` carries why they are not shipped. The exception is
+    by edge and never by level: a bore open at both ends (`through_bores`,
+    `Q351`) is walked whatever `levels` says, since `press` stood a tube of the
+    car's headroom round it. A tool that asks for one level alone passes
+    `bores=False` (`narrowing.py`: a bore has no floor to sweep). ⚠️ **A wider
     `levels` is still not a runtime change on its own**: `RoadGraph.is_drivable`
     is level 0, and both `impassable_edge_ids` and `fenced_edge_ids` filter
     through it, so the level-1 widths published here are inert until `P4-1`
@@ -349,6 +354,7 @@ def walk(
     report = ClearanceReport(along_m=along_m, levels=tuple(levels))
     closed = stubs(graph)
     report.closed = sorted(closed)
+    open_bores = through_bores.ids(graph) if bores else frozenset()
     xs: list[np.ndarray] = []
     zs: list[np.ndarray] = []
     ys: list[np.ndarray] = []
@@ -380,8 +386,10 @@ def walk(
             entry.get("corridor_offset_m", entry.get("offset_m", [])), dtype=np.float64
         )
         report.corridor_m[edge_id] = [NOT_MEASURED] * len(points)
+        # A bore open at both ends is walked with the street it joins
+        # (`Q351`): the width it publishes is what opens it to the game.
         if (
-            int(published.get("elevation_level", 0)) not in levels
+            (int(published.get("elevation_level", 0)) not in levels and edge_id not in open_bores)
             or len(points) < 2
             or edge_id in closed
         ):
