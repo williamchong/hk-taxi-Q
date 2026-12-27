@@ -179,6 +179,92 @@ class TestTheTube:
         press.roof_bores(street, tube, SINK, report=report)
         assert report.bore_wall_m == pytest.approx(2 * (2.0 + np.hypot(1.0, 1.0)))
 
+    def test_the_tube_side_runs_in_to_a_narrower_way_in(self) -> None:
+        """`e358`'s east mouth: the car following the wall met the bank's corner."""
+        graph = {
+            "edges": [
+                {"id": 0, "elevation_level": 0, "from": 0, "to": 1},
+                {"id": 1, "elevation_level": -1, "from": 1, "to": 2},
+                {"id": 2, "elevation_level": 0, "from": 2, "to": 3},
+            ]
+        }
+        ribbons = [
+            {
+                "edge": 1,
+                "level": -1,
+                "rails": [[(x, -2.0, z) for x in (0.0, 40.0)] for z in (-3, 3)],
+            },
+            {
+                "edge": 2,
+                "level": 0,
+                "rails": [[(x, -2.0, z) for x in (46.0, 60.0)] for z in (-3, 3)],
+            },
+            {
+                "edge": 0,
+                "level": 0,
+                "rails": [[(x, -2.0, z) for x in (-20.0, -0.5)] for z in (-2, 2)],
+            },
+        ]
+        square = press.Tube.of(graph, {"ribbons": ribbons}, HEADROOM)
+        tapered = press.Tube.of(graph, {"ribbons": ribbons}, HEADROOM, taper_m=10.0)
+        assert square is not None and tapered is not None
+        beside_the_wall, in_the_lane, past_the_taper, wide_end = (
+            shapely.Point(1.0, 2.8),
+            shapely.Point(1.0, 2.0),
+            shapely.Point(11.0, 2.9),
+            shapely.Point(39.0, 2.9),
+        )
+        assert square.reach.contains(beside_the_wall)
+        assert not tapered.reach.contains(beside_the_wall)
+        assert not tapered.reach.contains(shapely.Point(1.0, -2.8))
+        for kept in (in_the_lane, past_the_taper, wide_end):
+            assert tapered.reach.contains(kept)
+        # Two wedges, each a metre wide at the mouth and 10 m long.
+        assert square.reach.area - tapered.reach.area == pytest.approx(2 * 5.0, abs=0.1)
+
+    def test_no_taper_stands_between_two_bores_side_by_side(self) -> None:
+        """`e358` beside `e360`, their east portal as drawn: a wedge off the rails
+        between them was a pillar's edge in the open tube, and stopped the car
+        12 m short of the mouth."""
+        graph = {
+            "edges": [
+                {"id": 1, "elevation_level": -1, "from": 0, "to": 1},
+                {"id": 2, "elevation_level": 0, "from": 1, "to": 2},
+                {"id": 5, "elevation_level": -1, "from": 4, "to": 5},
+                {"id": 6, "elevation_level": 0, "from": 5, "to": 6},
+                {"id": 0, "elevation_level": 0, "from": 9, "to": 0},
+                {"id": 4, "elevation_level": 0, "from": 8, "to": 4},
+            ]
+        }
+        back, on = np.array((-27.6, -13.0)), np.array((18.0, 8.0))
+
+        def rails(ends: list[tuple[float, float]], way: np.ndarray, flip: bool = False) -> list:
+            pairs = [[(x + way[0], -2.0, z + way[1]), (x, -2.0, z)] for x, z in ends]
+            return [pair[::-1] if flip else pair for pair in pairs]
+
+        south, north = [(312.9, 150.7), (310.5, 156.6)], [(311.6, 155.1), (308.9, 160.9)]
+        ribbons = [
+            {"edge": 1, "level": -1, "rails": rails(south, back)},
+            {"edge": 5, "level": -1, "rails": rails(north, back)},
+            {"edge": 2, "level": 0, "rails": rails([(313.2, 150.6), (310.7, 155.7)], on, True)},
+            {"edge": 6, "level": 0, "rails": rails([(311.2, 155.9), (309.7, 159.2)], on, True)},
+        ]
+        tube = press.Tube.of(graph, {"ribbons": ribbons}, HEADROOM, 0.4, taper_m=12.0)
+        assert tube is not None
+        # Between the bores, a metre short of the mouth: open.
+        assert tube.reach.contains(shapely.Point(309.77, 155.84))
+        # Against the north wall, where the ramp is 1.8 m the narrower: ground.
+        assert not tube.reach.contains(shapely.Point(307.8, 160.1))
+
+    def test_a_taper_runs_to_the_near_corner_of_the_way_in_alone(self) -> None:
+        """LUNG WO ROAD: a sliver of cap joins a bore's corner to the ramp's far one,
+        and a wedge to it took 40 m2 out of the tube."""
+        rail = np.array([(0.0, -2.0, 3.0), (10.0, -2.0, 3.0)])
+        opposite = np.array((0.0, -2.0, -3.0))
+        assert press._inside(rail, opposite, np.array((-0.5, -2.0, 2.0)))
+        assert not press._inside(rail, opposite, np.array((-0.5, -2.0, -2.9)))
+        assert not press._inside(rail, opposite, np.array((-0.5, -2.0, 3.5)))
+
     def test_two_bores_at_one_portal_share_a_cap_and_no_wall_parts_their_lanes(self) -> None:
         """`e358` and `e360`: two nodes at one portal, a ramp from each."""
         graph = {

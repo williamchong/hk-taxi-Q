@@ -72,6 +72,8 @@ log = logging.getLogger(__name__)
 PRESSED_KEY = "ground_pressed"
 # And of the bores it roofed (`Q351`): present once the tube stands.
 BORES_KEY = "bores_roofed"
+# A part of a tube smaller than this is a sliver a taper's cut left, not tube.
+_TUBE_SLIVER_M2 = 0.5
 
 # A plan area under this is a ground triangle standing on edge, or a sliver a
 # cut left: neither has a height to press.
@@ -211,12 +213,15 @@ class Tube:
         headroom_m: float,
         close_gap_m: float = 0.0,
         lining: tuple[int, int, int] | None = None,
+        taper_m: float = 0.0,
     ) -> Tube | None:
         """The through bores of `graph` as `surface` drew their floors, or
         `None` where the region has none. A gap in their outline narrower than
         twice `close_gap_m` is closed, as the road's is: two bores side by side
         overlap along a hairline, and a wall stood down each side of it, across
-        the lanes."""
+        the lanes. Where a ramp is drawn narrower than its bore the tube's side
+        runs in to the ramp's corner over the bore's last `taper_m`: left
+        square, the step faced a car that had followed the wall."""
         wanted = through_bores.ids(graph)
         nodes = {int(edge["id"]): (edge["from"], edge["to"]) for edge in graph["edges"]}
         level = {int(edge["id"]): int(edge["elevation_level"]) for edge in graph["edges"]}
@@ -226,6 +231,8 @@ class Tube:
         # Each node's ribbon ends, a rail pair apiece: the bores' and the streets'.
         bore_ends: dict[Any, list[np.ndarray]] = defaultdict(list)
         street_ends: dict[Any, list[np.ndarray]] = defaultdict(list)
+        # Each bore corner's own rail, walked back from it, in `bore_ends`' order.
+        rails: dict[Any, list[np.ndarray]] = defaultdict(list)
         bores: list[tuple[int, np.ndarray, np.ndarray]] = []
         for ribbon in surface.get("ribbons", ()):
             edge = int(ribbon.get("edge", -1))
@@ -237,13 +244,16 @@ class Tube:
             ends = bore_ends if edge in wanted else street_ends
             for node, at in zip(nodes[edge], (0, -1), strict=True):
                 ends[node].append(np.array([first[at], second[at]]))
+                if edge in wanted:
+                    rails[node] += [rail[:: 1 if at == 0 else -1] for rail in (first, second)]
             if edge in wanted:
                 bores.append((edge, first, second))
         if not bores:
             return None
         capped = set()
+        tapers = []
         for group in _sharing_a_portal(bore_ends, street_ends):
-            cap, open_sides = _mouth_cap(
+            cap, open_sides, narrowed = _mouth_cap(
                 [pair for node in group for pair in bore_ends[node]],
                 [pair for node in group for pair in street_ends.get(node, [])],
             )
@@ -251,6 +261,13 @@ class Tube:
                 capped.update(group)
                 floors.append(cap)
                 mouths += open_sides
+                walked = [rail for node in group for rail in rails[node]]
+                if taper_m > 0.0:
+                    tapers += [
+                        _taper(walked[corner], street, taper_m)
+                        for corner, street in narrowed
+                        if _inside(walked[corner], walked[corner ^ 1][0], street)
+                    ]
         for edge, first, second in bores:
             own.append(_strip(first, second))
             # A mouth with no cap is reached past instead: one wall line a
@@ -271,13 +288,28 @@ class Tube:
                 .buffer(close_gap_m, join_style="mitre")
                 .buffer(-close_gap_m, join_style="mitre")
             )
-            shapely.prepare(area)
             return area
 
+        outline, reach = union(np.concatenate(own)), union(triangles)
+        # A rail between two bores side by side is no wall of the tube: a wedge
+        # there stood a pillar's edge in the open way.
+        tapers = [wedge for wedge, back in tapers if reach.boundary.distance(back) < _GRID_M * 10]
+        if tapers:
+            reach = shapely.difference(reach, shapely.union_all(tapers), grid_size=_GRID_M)
+            # The wedge's line and the cap's own side part by a hair past the corner.
+            reach = shapely.union_all(
+                [
+                    part
+                    for part in shapely.get_parts(shapely.get_parts(reach))
+                    if part.area > _TUBE_SLIVER_M2
+                ]
+            )
+        shapely.prepare(outline)
+        shapely.prepare(reach)
         return cls(
             edges=tuple(sorted(wanted)),
-            outline=union(np.concatenate(own)),
-            reach=union(triangles),
+            outline=outline,
+            reach=reach,
             mouths=shapely.multilinestrings(
                 [[start[[0, 2]], end[[0, 2]]] for start, end in mouths]
             ),
@@ -330,9 +362,38 @@ def _sharing_a_portal(
     return groups
 
 
+def _inside(rail: np.ndarray, opposite: np.ndarray, point: np.ndarray) -> bool:
+    """Whether a point lies on the side of a rail's end its opposite corner is
+    on, and nearer the rail's end than that corner: where the cap is a sliver,
+    its crossed sides join a bore's corner to the ramp's far one."""
+    along = (rail[1] - rail[0])[[0, 2]]
+
+    def side(other: np.ndarray) -> float:
+        to = (other - rail[0])[[0, 2]]
+        return float(along[0] * to[1] - along[1] * to[0])
+
+    def gap(corner: np.ndarray) -> float:
+        return float(np.hypot(*(point - corner)[[0, 2]]))
+
+    return side(point) * side(opposite) > 0.0 and gap(rail[0]) < gap(opposite)
+
+
+def _taper(rail: np.ndarray, street: np.ndarray, length_m: float) -> tuple[Any, Any]:
+    """The wedge between a bore's rail, walked back `length_m` from its end,
+    and the line from there to the narrower ramp's corner; and where on the
+    rail it starts."""
+    plan = rail[:, [0, 2]]
+    along = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(plan, axis=0).T))])
+    reach = min(length_m, float(along[-1]))
+    kept = plan[along < reach]
+    back = [np.interp(reach, along, plan[:, 0]), np.interp(reach, along, plan[:, 1])]
+    wedge = shapely.make_valid(shapely.Polygon([street[[0, 2]], *kept, back]))
+    return wedge, shapely.Point(back)
+
+
 def _mouth_cap(
     bores: list[np.ndarray], streets: list[np.ndarray]
-) -> tuple[np.ndarray, list[tuple[np.ndarray, np.ndarray]]]:
+) -> tuple[np.ndarray, list[tuple[np.ndarray, np.ndarray]], list[tuple[int, np.ndarray]]]:
     """The ground between a bore's end and the ribbons that lead into it, as
     triangles, and the sides of it a car crosses.
 
@@ -346,11 +407,11 @@ def _mouth_cap(
     narrower than its bore puts a side from the bore's corner to the ramp's
     straight across the lane."""
     if not streets:
-        return np.empty((0, 3, 3)), []
+        return np.empty((0, 3, 3)), [], []
     points = np.concatenate([*bores, *streets])
     ring = np.asarray(shapely.convex_hull(shapely.multipoints(points[:, [0, 2]])).exterior.coords)
     if len(ring) < 4:
-        return np.empty((0, 3, 3)), []
+        return np.empty((0, 3, 3)), [], []
     nearest = np.linalg.norm(ring[:-1, None] - points[None, :, [0, 2]], axis=2).argmin(axis=1)
     corners = points[nearest]
     cap = np.stack(
@@ -360,13 +421,21 @@ def _mouth_cap(
     ends = np.array([pair[1, [0, 2]] - pair[0, [0, 2]] for pair in bores])
     ends[ends @ ends[0] < 0.0] *= -1.0
     across = ends.sum(axis=0) / np.hypot(*ends.sum(axis=0))
-    sides = list(zip(corners, np.roll(corners, -1, axis=0), strict=True))
-    open_sides = [
-        (start, end)
-        for start, end in sides
-        if abs((end - start)[[0, 2]] @ across) > _ACROSS * np.hypot(*(end - start)[[0, 2]])
-    ]
-    return cap, open_sides
+    count = len(corners)
+    open_sides = []
+    # A crossed side from a bore's corner to a street's: the ramp is the
+    # narrower there, by the corner's index among the bores' and the street's.
+    narrowed = []
+    for at in range(count):
+        other = (at + 1) % count
+        side = (corners[other] - corners[at])[[0, 2]]
+        if abs(side @ across) <= _ACROSS * np.hypot(*side):
+            continue
+        open_sides.append((corners[at], corners[other]))
+        for bore, street in ((at, other), (other, at)):
+            if nearest[bore] < 2 * len(bores) <= nearest[street]:
+                narrowed.append((int(nearest[bore]), corners[street]))
+    return cap, open_sides, narrowed
 
 
 def _strip(first: np.ndarray, second: np.ndarray) -> np.ndarray:
@@ -975,7 +1044,9 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
     if spec.bore_headroom_m is not None:
         graph = read_graph(out_dir / ROADGRAPH_NAME, city.id, region_id)
         paving = city.buildings.class_materials[city.buildings.terrain_class].colour
-        tube = Tube.of(graph, surface, spec.bore_headroom_m, spec.close_gap_m, paving)
+        tube = Tube.of(
+            graph, surface, spec.bore_headroom_m, spec.close_gap_m, paving, spec.bore_taper_m
+        )
     # A second run would stand a second roof under the first: the ground over
     # a bore is still there to lend it.
     roofed = bool(manifest.get(BORES_KEY))

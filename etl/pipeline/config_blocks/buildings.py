@@ -244,6 +244,9 @@ class GroundPress:
     # roof stands this far over its floor, and structure under it is cleared.
     # `None` leaves every bore shut.
     bore_headroom_m: float | None = None
+    # Where a ramp is drawn narrower than the bore it leads from, the bore's
+    # side runs in to the ramp's corner over this many of its last metres.
+    bore_taper_m: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -829,8 +832,9 @@ def _building_style(body: dict[str, Any], where: str, table: _MaterialTable) -> 
     press = None
     if body.get("ground_press") is not None:
         asked = ("wall_min_m", "close_gap_m", "outline_tolerance_m")
-        if "bore_headroom_m" in body["ground_press"]:
-            asked += ("bore_headroom_m",)
+        asked += tuple(
+            key for key in ("bore_headroom_m", "bore_taper_m") if key in body["ground_press"]
+        )
         press = GroundPress(
             **_measures(body["ground_press"], f"{where}:ground_press", asked, positive=True)
         )

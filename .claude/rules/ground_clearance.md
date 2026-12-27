@@ -22,12 +22,15 @@ paths:
   (+43 % vertices), and cutting along the outline unclosed (82 km of wall). A run after the road
   moved cannot raise what was pressed: rebuild from `buildings`.
 - **A bore open at both ends** (`pipeline/through_bores.py`, `Tube`, `_grade_bores`,
-  `ground_press.bore_headroom_m`, `surface_region.areas(mouths=)`; `Q351`): the roads and press
+  `ground_press.bore_headroom_m`
+  and `bore_taper_m`, `surface_region.areas(mouths=)`; `Q351`): the roads and press
   stages' `bores open at both ends` lines, `clearance.json`'s width on each bore, the `carve`,
   `off-grade` and `fence` batteries, and a drive through every bore at full throttle
-  with no steering — a car scraping the side is what finds a notch. Each of these stopped it
+  with no steering, traffic off and then on — a car scraping the side is what finds a notch,
+  and traffic is what puts it against the wall. Each of these stopped it
   dead: a wall the cut stood across a mouth, a mouth both reached past and capped, a cap apiece
-  for two bores at one portal. The exception is by edge: `clearance.LEVELS` and
+  for two bores at one portal, a ramp drawn narrower than its bore (`bore_taper_m`), and a taper
+  cut off the rails between two bores side by side. The exception is by edge: `clearance.LEVELS` and
   `fence.touchdown_levels` do not move, and a tool walking one level passes `bores=False`.
 - Structure is a second class over the same walk and is never pooled with the ground (`Q57`):
   proud ground is the sink's problem (`Q24`), proud structure is a wall in the carriageway. Only
