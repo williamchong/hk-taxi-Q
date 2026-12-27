@@ -60,10 +60,13 @@ PLACE_M = 25.0
 # climbing off Queen's Road Central — and none of the 61 has been looked at
 # (`Q346`): the number is the baseline a fix moves, not a list accepted.
 # The sides of a cutting laid flat at the street (`Q349`): 10 to 9 and 61 to 50.
+# Two more left when the bores open at both ends took a floor (`Q351`): 48. The
+# ten largest looked at (`Q353`): interchange levels on the hillside, a dead end
+# climbing an embankment and the height rules' own refusals; none fixed.
 EXPECT = {
     "wan_chai": 9,
     "causeway_bay": 25,
-    "central": 50,
+    "central": 48,
 }
 
 
