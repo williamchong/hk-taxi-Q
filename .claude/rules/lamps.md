@@ -4,6 +4,11 @@ paths:
   - "etl/pipeline/config_blocks/lamps.py"
   - "etl/pipeline/lamps.py"
   - "etl/pipeline/drawnroad.py"
+  - "etl/pipeline/borelights.py"
+  - "game/scripts/city/bore_lights.gd"
+  - "game/tuning/bore_pools.{tres,md}"
+  - "game/tuning/bore_fittings.{tres,md}"
+  - "game/assets/shaders/bore_pool.gdshader"
   - "etl/tests/test_lamps.py"
   - "game/tools/verify_lamps.gd"
   - "game/tuning/lamps.{tres,md}"
@@ -71,3 +76,9 @@ The stage grades itself: every failure renders as a well-drawn lamp post or as n
   pool hides with its column by index, so `_stand_pools` must keep the columns' order
   (`check_breakaway`); a sign's faces join their pole by plan position, so a face moved off its
   pole's `pos` would stand after the pole falls. `tools/skidpad.sh --only=break` before and after.
+- **Bore lights** (`lamps.bore_lights`, `borelights.py`, `bore_lights.gd`, `bore_pools.tres`,
+  `bore_pool.gdshader`; `Q352`): authored, a row under the roof of each bore open at both ends,
+  a fitting and a pool apiece. A frame inside a bore by day and at `--time-of-day=1`. The pool
+  is drawn by day, so its shader never declares `hint_screen_texture`: one drawn surface that
+  does costs the daylight frame a full colour copy (`Q248`). A region with no such bore writes
+  no `bore_lights` key and its three lamp files stay byte-identical.

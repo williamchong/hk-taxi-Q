@@ -50,6 +50,7 @@ const MeshMeasure = preload("res://scripts/city/mesh_measure.gd")
 const PropBatch = preload("res://scripts/city/prop_batch.gd")
 const GeneratedPlacements = preload("res://scripts/city/generated_placements.gd")
 const LampPools = preload("res://scripts/city/lamp_pools.gd")
+const BoreLights = preload("res://scripts/city/bore_lights.gd")
 
 ## Emitted once built, with the bounds of the layer, so a camera can frame it.
 signal built(low: Vector3, high: Vector3)
@@ -314,6 +315,13 @@ func _place(library: Node3D) -> Dictionary:
 			var no_column: Array[Transform3D] = []
 			no_column.assign(columnless.get(mesh_name, []))
 			batches += _stand_pools(mesh, batch, no_column, mesh_name, cells, stood)
+	if layer == GeneratedLayer.LAMPS:
+		var unread := PackedInt32Array([0])
+		for node: MultiMeshInstance3D in BoreLights.stand(document, cells, unread):
+			add_child(node)
+			batches += 1
+		if unread[0] > 0:
+			push_error("%s: %d bore lights could not be hung" % [layer, unread[0]])
 	if posts and posted == 0:
 		push_error("%s: posts is on and no library mesh stands on a post" % layer)
 	if breakaway_posts != null:

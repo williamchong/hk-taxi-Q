@@ -20,6 +20,16 @@ from pipeline.config_blocks.base import (
 
 
 @dataclass(frozen=True)
+class BoreLights:
+    """The row of lights under the roof of a bore open at both ends (`Q352`)."""
+
+    # Metres between two lights along the bore, to the nearest whole bay.
+    spacing_m: float
+    # How far under the roof a fitting's underside hangs.
+    below_roof_m: float
+
+
+@dataclass(frozen=True)
 class Lamps(LayerSpec):
     """Published lamp posts, drawn by `pipeline/lamps.py` (`P3-26`).
 
@@ -156,6 +166,8 @@ class Lamps(LayerSpec):
     # Where a column hosted to a deck stands, measured out from the deck's kerb.
     # Not `outset_m`: a deck draws no footway to stand in.
     deck_outset_m: float
+    # The lights of a bore open at both ends; `None` hangs none.
+    bore_lights: BoreLights | None = None
 
     def is_lamp(self, kind: str) -> bool:
         """Whether a published `UTILITYPOINTTYPE` names a lamp post.
@@ -262,6 +274,17 @@ def _lamps(body: Any, where: str, table: _MaterialTable) -> Lamps | None:
             f"{lengths['max_shift_m']}; it would fold posts the registration never moved together"
         )
 
+    bore_lights = None
+    if body.get("bore_lights") is not None:
+        bore_lights = BoreLights(
+            **_measures(
+                body["bore_lights"],
+                f"{where}:bore_lights",
+                ("spacing_m", "below_roof_m"),
+                positive=True,
+            )
+        )
+
     return Lamps(
         **_spec_header(body, where, _LAMP_ROLES),
         kinds=kinds,
@@ -270,5 +293,6 @@ def _lamps(body: Any, where: str, table: _MaterialTable) -> Lamps | None:
             str(_require(body, "column_material", where)), f"{where}:column_material"
         ),
         column_sides=sides,
+        bore_lights=bore_lights,
         **lengths,
     )

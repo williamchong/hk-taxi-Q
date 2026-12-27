@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise, product
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -228,6 +229,8 @@ class RoadMarkReport:
     # What `on_structure` refuses and the decks then draw (`P3-37`) — its own
     # partitions, so nothing above moves. See `DeckReport`.
     deck: DeckReport = field(default_factory=DeckReport)
+    # `roadmark_bores.BoreLineReport` where the region has a bore open at both ends.
+    bore: Any = None
 
     # 🔴 **The INFERRED join between two opposed carriageways (`Q125`), and it
     # is its own partition because it is not a published marking.** Nothing

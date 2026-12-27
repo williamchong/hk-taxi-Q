@@ -129,6 +129,7 @@ import shapely
 # *vertical* surface needs; and `disc` is the prism ring whose reversal is a
 # recorded defect in two stages already.
 from pipeline import gdb
+from pipeline.borelights import bore_lights
 from pipeline.config import Config, GameTransform, Lamps, load_config
 from pipeline.documents import read_document, write_document
 from pipeline.drawnroad import Ribbon, drawn_carriageway, kerbed_ribbons, nearside, ribbons
@@ -805,7 +806,7 @@ def build_region(
             LAMPS_PLACEMENTS_NAME,
             city.id,
             region_id,
-            extra={POOLS_KEY: pools},
+            extra={POOLS_KEY: pools, **bore_lights(city, graph, surface)},
         )
 
     _write_manifest(out_dir, city, region_id, report)

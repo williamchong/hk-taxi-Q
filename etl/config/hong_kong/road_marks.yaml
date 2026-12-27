@@ -110,6 +110,19 @@ road_marks:
   # only what its publisher surveyed.
   opposed_join_mark: double_white_lines
 
+  # The second inferred placement (Q352), on the user's instruction: a bore
+  # open at both ends (Q351) carries the line the survey ends at one mouth
+  # through to the line it ends at the other. TD surveys nothing inside one:
+  # on central no run under any ELEVATION code lies in the five, and the 241 m
+  # in their outlines is the street's on the roof. Measured at the ten mouths:
+  # nine have a line ending 0.7 m inside to 10.7 m outside, each within 2 deg
+  # of the bore's axis, and the two ends of one line sit 0.2-0.5 m apart
+  # across the bore. Deleting this block is the switch.
+  through_bores:
+    reach_m: 12.0
+    inside_m: 3.0
+    match_m: 1.0
+
   marks:
     # 🔴 **The one LONGITUDINAL entry, and the axis is what makes it drawable.**
     # Every other row here is a bar across a junction mouth; this one runs along

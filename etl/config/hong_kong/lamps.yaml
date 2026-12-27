@@ -89,3 +89,11 @@ lamps:
   # two regions' 81 deck columns stood on air, at 0.3 m two, at 0.1 m one
   # (measured 2026-11-11). Just over `column_radius_m`, so the foot is whole.
   deck_outset_m: 0.1
+
+  # The lights under the roof of a bore open at both ends (Q352). ⚠️ Authored:
+  # no source publishes a tunnel's lighting. One row down the middle, a bay
+  # about this long; the fitting's underside this far under the roof
+  # `buildings.ground_press.bore_headroom_m` stands. Deleting the block hangs none.
+  bore_lights:
+    spacing_m: 12.0
+    below_roof_m: 0.15

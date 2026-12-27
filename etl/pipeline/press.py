@@ -61,7 +61,7 @@ from pipeline.carve_tiles import _named, _retile_aabb
 from pipeline.config import Config, SurfaceClass, load_config
 from pipeline.documents import read_document, write_document
 from pipeline.drawnsurface import DrawnSurface
-from pipeline.gltf import MeshData, is_collider, partition, read_glb, write_glb
+from pipeline.gltf import MeshData, is_collider, is_occluder, partition, read_glb, write_glb
 from pipeline.mesh import merge, select_triangles, weld
 from pipeline.roads import ROADGRAPH_NAME, read_graph
 from pipeline.surface_codec import SURFACE_MANIFEST_NAME, SURFACE_MANIFEST_SCHEMA
@@ -478,6 +478,8 @@ class PressReport:
     # space, the roof and walls stood in it, the ramp's own ground at its ends
     # that takes no roof, and ground hanging in the clear space lifted to it.
     bore_triangles_cleared: int = 0
+    # The occluders' triangles cleared the same way, every tier.
+    bore_occluder_cleared: int = 0
     bore_roof_m2: float = 0.0
     bore_wall_m: float = 0.0
     bore_unroofed_m2: float = 0.0
@@ -959,10 +961,22 @@ def _press_tile(
             return None if done is mesh else done
 
         render = pressed(source, report, tier == 0)
-        # The collider with it, or the car still rides what is no longer drawn.
-        colliders = [
-            pressed(helper, None, True) if is_collider(helper) else None for helper in helpers
-        ]
+
+        def reworked(helper: MeshData) -> MeshData | None:
+            # The collider with the render, or the car still rides what is no
+            # longer drawn.
+            if is_collider(helper):
+                return pressed(helper, None, True)
+            # And the occluder out of a bore's clear space (`Q352`): LUNG WO
+            # ROAD's slab stood 0.85 m into the way, over the bumper camera's eye.
+            if tube is not None and is_occluder(helper):
+                cleared = clear_bores(helper, tube)
+                if cleared is not None:
+                    report.bore_occluder_cleared += helper.triangle_count - cleared.triangle_count
+                return cleared
+            return None
+
+        colliders = [reworked(helper) for helper in helpers]
         if render is None and all(each is None for each in colliders):
             if tier == 0:
                 report.vertices_after += len(source.positions)
@@ -987,6 +1001,9 @@ def _press_tile(
             if is_collider(mesh):
                 lod["collision_triangles"] = mesh.triangle_count
                 lod["collision_vertices"] = len(mesh.positions)
+            elif is_occluder(mesh):
+                lod["occluder_triangles"] = mesh.triangle_count
+                lod["occluder_vertices"] = len(mesh.positions)
         lod["bytes"] = write_glb(path, written)
         lod["triangles"] = shipped.triangle_count
         lod["vertices"] = len(shipped.positions)
@@ -1054,9 +1071,11 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
         _press_tile(out_dir, tile, road, city, report, tube, roofed)
     if tube is not None:
         log.info(
-            "  %d bores open at both ends (Q351): %d structure triangles cleared out of them; %s",
+            "  %d bores open at both ends (Q351): %d structure triangles cleared out of them "
+            "and %d of the occluders'; %s",
             len(tube.edges),
             report.bore_triangles_cleared,
+            report.bore_occluder_cleared,
             "roofed by an earlier run, rebuild from buildings to move the tube"
             if roofed
             else (

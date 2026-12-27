@@ -356,6 +356,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q349`](decisions/Q349.md) — The side of a cutting is laid flat at the street
 - [`Q350`](decisions/Q350.md) — Ground standing above the drawn road is pressed under it
 - [`Q351`](decisions/Q351.md) — A tunnel whose two openings we hold is opened and driven
+- [`Q352`](decisions/Q352.md) — A bore open at both ends is finished: lines, lights, far tiers, occluders
 
 ## Tasks
 

@@ -25,7 +25,7 @@ carries the same triggers with their commands. `CLAUDE.md` carried both lists un
 | `railings` | `pipeline/railings.py`, the `railings` block, `railings.gdshader`, a railing class's `.tres` |
 | `signs` | `pipeline/signs.py`, `sign_glyphs.py`, `sign_text.py`, the `signs` block (`outset_m`, `max_shift_m`, `faces`, `faces_against_traffic`, `colours`, `text*`), the signs atlas, and the removed `P3-17` signal layer |
 | `arrows` | `pipeline/arrows.py`, the `arrows` block, the glyph table, `marking_paint.gdshader` |
-| `roadmarks` | `pipeline/roadmarks.py`, the `road_marks` block (`more_layers`, `marks:`, `broken_line`, `divides_flows`, `axis` — `oblique` included — `chevron_width_m` / `chevron_turn_deg`, `opposed_join_mark`), `draw_lane_lines` / `draw_centre_line` / `draw_pair_join`, `marking_paint.gdshader` |
+| `roadmarks` | `pipeline/roadmarks.py`, a bore's carried lines (`roadmark_bores.py`, `through_bores:`, `Q352`), the `road_marks` block (`more_layers`, `marks:`, `broken_line`, `divides_flows`, `axis` — `oblique` included — `chevron_width_m` / `chevron_turn_deg`, `opposed_join_mark`), `draw_lane_lines` / `draw_centre_line` / `draw_pair_join`, `marking_paint.gdshader` |
 | `carve` | `pipeline/carve.py`, the `carve` block, which edges are carved |
 | `crossings` | `pipeline/crossings.py`, the `crossings` block (`line_types`, `zebra`, `lift_m`, `max_stripe_width_m`), which paint a crossing takes |
 | `stopmarks` | `pipeline/stopmarks.py`, the `stop_marks` block (`marks:`, `legend_stroke_m`, `symbols`, `turn_deg`), the stop and stand paint's glyphs |
@@ -34,7 +34,7 @@ carries the same triggers with their commands. `CLAUDE.md` carried both lists un
 | `stops` | `pipeline/stops.py`, the `stops` block (flags, the tram shelter), `verify_stops.gd`, where `bus_routes.json` / `fares.json` / `tram_lines.json` put a stop |
 | `boxjunctions` | `pipeline/boxjunctions.py`, the `boxjunctions` block, the drawn ribbon's extent, any painted layer's height or `lift_m`, `DrawnSurface` |
 | `hud` | `hud.gd`, `hud_layout.tres`, `hud_style.tres`, `wrong_way_monitor.gd`, `wrong_way.tres`, `street_plate.json`, the bundled font, any new region's street names, the start menu (`start_menu.gd`, `menu.tres`, `menu_text.json`, `settings.gd`, `main.gd`'s park / resume) |
-| `lamps` | `pipeline/lamps.py`, the `lamps` block |
+| `lamps` | `pipeline/lamps.py`, the `lamps` block, a bore's lights (`borelights.py`, `bore_lights.gd`, `bore_pool.gdshader`, `Q352`) |
 | `trees` | `pipeline/trees.py`, the `trees` block, `trees.tres`, the trunk colliders (`city_layer._stand_trunks`) |
 | `fence` | `pipeline/fence.py`, the `clearance` or `fence` blocks (`clipped_within_m` included), `RoadGraph`'s car bar |
 | `join` | `join.reach_m`, `Config.neighbours` / `read_*`, a region's `bounds`, who owns a crossing road |

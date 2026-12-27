@@ -204,6 +204,20 @@ class RoadMark:
 
 
 @dataclass(frozen=True)
+class BoreLines:
+    """Which surveyed lines a bore open at both ends carries through (`Q352`)."""
+
+    # How far outside a mouth, in metres, a surveyed line may end and still be
+    # the bore's: LUNG WO ROAD's ends 10.7 m short of `e479`.
+    reach_m: float
+    # And how far inside: a line TD ran a little under the portal.
+    inside_m: float
+    # Two ends this near across the bore are one line, at one mouth or from
+    # one mouth to the other.
+    match_m: float
+
+
+@dataclass(frozen=True)
 class RoadMarks(LayerSpec):
     """Published stop and give-way lines, drawn by `pipeline/roadmarks.py` (`P3-23`).
 
@@ -347,6 +361,8 @@ class RoadMarks(LayerSpec):
     # what its publisher surveyed — the honest default for a city whose survey
     # is complete, and what every region did between `Q118` and `Q125`.
     opposed_join_mark: str | None
+    # The lines carried through a bore open at both ends; `None` draws none.
+    through_bores: BoreLines | None = None
 
     @property
     def opposed_join(self) -> RoadMark | None:
@@ -477,6 +493,17 @@ def _road_marks(body: Any, where: str) -> RoadMarks | None:
                 f"along the carriageways it separates and must name a longitudinal entry"
             )
 
+    bore_lines = None
+    if body.get("through_bores") is not None:
+        bore_lines = BoreLines(
+            **_measures(
+                body["through_bores"],
+                f"{where}:through_bores",
+                ("reach_m", "inside_m", "match_m"),
+                positive=True,
+            )
+        )
+
     raw_layers = body.get("more_layers", [])
     if isinstance(raw_layers, str) or not isinstance(raw_layers, (list, tuple)):
         raise ValueError(f"{where}:more_layers must be a list, got {raw_layers!r}")
@@ -497,6 +524,7 @@ def _road_marks(body: Any, where: str) -> RoadMarks | None:
         deck_codes=_deck_codes(body, where),
         longitudinal_legibility_scale=scale,
         opposed_join_mark=join_mark,
+        through_bores=bore_lines,
         **measures,
         **weights,
     )

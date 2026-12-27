@@ -73,6 +73,7 @@ from pipeline.roadmark_bands import (  # noqa: F401
     read_markings,
     transverse_host,
 )
+from pipeline.roadmark_bores import BoreLineReport, draw_bores
 from pipeline.roadmark_decks import (  # noqa: F401
     _deck_document,
     _place_on_deck,
@@ -172,6 +173,8 @@ def build_region(
     join_mark = spec.opposed_join
     surveyed: list[Marking] = []
     refused: list[Marking] = []
+    # Every surveyed marking the street drew: what a bore carries a line from.
+    painted: list[Marking] = []
     for marking in markings:
         # 🔴 **Any surveyed DIVIDER, not the join's own mark** (`Q132`): with
         # `RM1001` the only longitudinal row the two were one test, and once a
@@ -226,6 +229,7 @@ def build_region(
 
         if wanted:
             surveyed.append(marking)
+        painted.append(marking)
         heights: list[float] = []
         for quad in band_quads(marking, spec):
             heights.extend(_place(builder, drawn, quad, spec.lift_m, report, thinness_bar_m, above))
@@ -276,9 +280,14 @@ def build_region(
     # it is handed, and the level-0 report must not move. Merged cell by cell,
     # the street's half first, so level-0 stays an identical prefix of each.
     on_decks = draw_decks(graph, surface, on_deck, spec, report.deck, thinness_bar_m)
+    # And the bores' carried lines a third (`Q352`), on the same terms.
+    carried = BoreLineReport()
+    in_bores = draw_bores(graph, surface, drawn, painted, spec, carried, thinness_bar_m)
+    if carried.bores:
+        report.bore = carried
     meshes = [
-        _cell_mesh(cell, street.get(cell), on_decks.get(cell))
-        for cell in sorted(street.keys() | on_decks.keys())
+        _cell_mesh(cell, street.get(cell), on_decks.get(cell), in_bores.get(cell))
+        for cell in sorted(street.keys() | on_decks.keys() | in_bores.keys())
     ]
     if meshes:
         for mesh in meshes:
@@ -297,10 +306,11 @@ def build_region(
     return report
 
 
-def _cell_mesh(cell: Cell, street: MeshData | None, deck: MeshData | None) -> MeshData:
-    """One cell of `roadmarks.glb`: the street's paint, then the decks' over it."""
+def _cell_mesh(cell: Cell, *layers: MeshData | None) -> MeshData:
+    """One cell of `roadmarks.glb`: the street's paint, then the decks', then
+    the bores'."""
     name = cell_name(ROADMARKS_MESH_NAME, cell)
-    halves = [half for half in (street, deck) if half is not None]
+    halves = [half for half in layers if half is not None]
     if len(halves) == 1:
         return replace(halves[0], name=name)
     return replace(merge(halves, name=name), material=ROADMARKS_MATERIAL)
@@ -454,6 +464,10 @@ def _write_manifest(out_dir: Path, city: Config, region_id: str, report: RoadMar
         "bytes": report.bytes,
         "aabb": report.aabb,
     }
+    if report.bore is not None:
+        # Lines carried through the bores open at both ends (`Q352`), a block
+        # only a region with such a bore publishes.
+        document["bores"] = report.bore.document()
     return write_document(out_dir / ROADMARKS_MANIFEST_NAME, document)
 
 

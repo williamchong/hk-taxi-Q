@@ -7,6 +7,8 @@ paths:
   - "etl/pipeline/roadmark_bands.py"
   - "etl/pipeline/roadmark_joins.py"
   - "etl/pipeline/roadmark_decks.py"
+  - "etl/pipeline/roadmark_bores.py"
+  - "etl/tests/test_roadmark_bores.py"
   - "etl/tests/test_roadmarks.py"
   - "game/assets/shaders/marking_paint.gdshader"
 ---
@@ -48,6 +50,14 @@ and `paint_clearance.py --layer roadmarks`; run it for every bullet below, both 
   level-0 geometry an identical prefix of each cell / the stands. `deck.under_another_deck` is a
   finding; no rule picks the deck. Not built: `A03`, the bores (`Q21`), an inferred join
   off-grade, a slot fallback for deck arrows. Re-import before a frame.
+- **Bores** (`road_marks.through_bores`, `roadmark_bores.py`, `Q352`): the second inferred
+  placement, on the user's instruction. A bore open at both ends (`Q351`) carries the surveyed
+  line that ends at one mouth through to the line that ends at the other. Paste the `bores`
+  block; `drawn_by_id` and every level-0 counter stay byte-identical, as do the regions with no
+  such bore. Two bores side by side find one line and draw it once (`shared`). A frame inside
+  each bore and at each mouth: the line must meet the surveyed one with no kink. TD surveys
+  nothing inside one (0 runs under any `ELEVATION` code on `central`), so `A03` stays out of
+  `deck_codes`.
 - **White lines along a road** (`more_layers`, `marks:` rows, `broken_line`, `divides_flows`,
   `transverse_host`'s `on` preference; `Q132`):
   - Measured shut: `draw_lane_lines` and `draw_centre_line` stay 0.0 — where TD surveys no line,

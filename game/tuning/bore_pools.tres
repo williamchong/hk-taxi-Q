@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/bore_pool.gdshader" id="1_md5bw"]
+
+[resource]
+render_priority = -1
+shader = ExtResource("1_md5bw")
+shader_parameter/pool_colour = Color(1, 0.93, 0.8, 1)
+shader_parameter/pool_strength = 0.12
+shader_parameter/radius_m = 8.0
+shader_parameter/drop_m = 5.5
