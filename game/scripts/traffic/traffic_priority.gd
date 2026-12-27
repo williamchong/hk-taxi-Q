@@ -17,9 +17,12 @@ extends RefCounted
 ##    of one inside the other's turn.
 ## 4. **No wait closes a circle** (`waits_back`): a car stood behind this one's
 ##    own queue is driven round as before, never waited on.
+## 5. **A turn is not begun across the lane a vehicle leaving the road joined
+##    turns into** (`joins_across`, `Q353`): rule 1 at a hairpin, whose two legs
+##    share a node.
 ##
 ## Not here: a lane held back from the path left of a turn across it, the
-## roundabout's rule from the road's side. Built and cut: with the four above
+## roundabout's rule from the road's side. Built and cut: with rules 1 to 4
 ## no gate needs it, and it stood Wan Chai's flyover queues over each other.
 ##
 ## Static, handed the system, keeping no state and rolling nothing on `_rng`.
@@ -143,6 +146,54 @@ static func in_the_way(
 	)
 
 
+## Whether `other`, leaving the road `car` joins — in its turn off it or past
+## stopping for it — runs the lane of the road it joins across `car`'s turn of
+## `turn_m` while `car` drives it: `in_the_way` for a vehicle whose road is the
+## one past its own turn. A hairpin's two legs share its node and lie side by
+## side (`central`'s LOWER ALBERT ROAD e213 into e214): a turn onto the first
+## was begun as a car left it for the second, and met it 16 m down, each in its
+## road's offside lane (`Q353`). The give-way asks it only of a car on the road
+## joined: asked of every committed car near, it moved Causeway Bay's drives
+## onto a meeting on e46.
+static func joins_across(
+	system: TrafficSystem,
+	car: TrafficSystem.Car,
+	other: TrafficSystem.Car,
+	to_line: float,
+	turn_m: float
+) -> bool:
+	if other.next_edge < 0 or other.next_edge == car.edge:
+		return false
+	var profile: TrafficProfile = system.profile
+	var touch_m: float = car.half_width + other.half_width
+	var within_m: float = (
+		system.road_reach(other.next_edge) * 2.0 + LANE_SLACK_M + touch_m + profile.side_clear_m
+	)
+	if not car.plan_bounds.grow(within_m).intersects(system.road_box(other.next_edge)):
+		return false
+	var clear_s: float = (maxf(to_line, 0.0) + turn_m + car.half_length * 2.0) / profile.turn_mps
+	var length_m: float = system.graph.plan_length_of(other.next_edge)
+	# From its join, its own way there not taken off the run: errs long.
+	var from_m: float = minf(other.join_m, length_m)
+	var to_m: float = minf(
+		from_m + other.half_length * 2.0 + maxf(other.speed, profile.turn_mps) * clear_s, length_m
+	)
+	var way: PackedVector2Array = _lane_points(
+		system, other.next_edge, length_m, other.next_along, other.next_lane, from_m, to_m
+	)
+	return TrafficTurns.plans_cross(
+		car.plan,
+		car.plan_dirs,
+		car.plan_bounds,
+		way,
+		TrafficTurns.plan_dirs(way),
+		TrafficTurns.plan_bounds(way),
+		touch_m + profile.side_clear_m,
+		touch_m,
+		sin(deg_to_rad(profile.straight_deg))
+	)
+
+
 ## Reads `car`'s lane from `from_m` to `to_m` into its `lane_way`, in plan points
 ## at most `WAY_STEP_M` apart: kept while it is asked for the same stretch, as a
 ## stood car's is by every car at the line, every tick.
@@ -152,23 +203,38 @@ static func _lane_way(
 	var of: int = hash([car.edge, car.along, car.lane, from_m, to_m])
 	if of == car.lane_way_of and not car.lane_way.is_empty():
 		return
+	var way: PackedVector2Array = _lane_points(
+		system, car.edge, car.length_m, car.along, car.lane, from_m, to_m
+	)
+	car.lane_way = way
+	car.lane_way_dirs = TrafficTurns.plan_dirs(way)
+	car.lane_way_bounds = TrafficTurns.plan_bounds(way)
+	car.lane_way_of = of
+
+
+## A lane of `edge`, `length_m` long, from `from_m` to `to_m` of its travel, in
+## plan points at most `WAY_STEP_M` apart.
+static func _lane_points(
+	system: TrafficSystem,
+	edge: int,
+	length_m: float,
+	along: bool,
+	lane: float,
+	from_m: float,
+	to_m: float
+) -> PackedVector2Array:
 	var pieces: int = maxi(ceili((to_m - from_m) / WAY_STEP_M), 1)
 	var way: PackedVector2Array = []
 	way.resize(pieces + 1)
 	for index: int in pieces + 1:
 		var at: Vector3 = system.graph.lane_at(
-			car.edge,
-			TrafficShared._edge_m(
-				lerpf(from_m, to_m, float(index) / pieces), car.length_m, car.along
-			),
-			car.along,
-			car.lane
+			edge,
+			TrafficShared._edge_m(lerpf(from_m, to_m, float(index) / pieces), length_m, along),
+			along,
+			lane
 		)
 		way[index] = Vector2(at.x, at.z)
-	car.lane_way = way
-	car.lane_way_dirs = TrafficTurns.plan_dirs(way)
-	car.lane_way_bounds = TrafficTurns.plan_bounds(way)
-	car.lane_way_of = of
+	return way
 
 
 ## Whether `other`, ahead of `car` on its road in another lane, turns into the

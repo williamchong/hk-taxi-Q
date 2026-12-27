@@ -93,7 +93,9 @@ static func _stopping_for_light(system: TrafficSystem, car: TrafficSystem.Car) -
 ## (`waits_on`) is never given way to across a turn, or the two would stand for
 ## good (`Q305`). A wait on a car still coming is on one held by nothing — not
 ## waiting — and among cars at their lines the waits run one way down
-## `goes_first`'s strict order. Its own approach is the queue's (`_queues_with`,
+## `goes_first`'s strict order. A wait across the road joined (`joins_across`)
+## is on a car turning off it or past stopping, neither of which gives way, and
+## never one that `waits_back`. Its own approach is the queue's (`_queues_with`,
 ## `_gap_ahead`).
 static func _give_way_gap(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 	var profile: TrafficProfile = system.profile
@@ -143,6 +145,16 @@ static func _give_way_gap(system: TrafficSystem, car: TrafficSystem.Car) -> floa
 			if turn_m < 0.0:
 				turn_m = TrafficPriority.turn_length(system, car)
 			if TrafficPriority.in_the_way(system, car, other, to_line, turn_m):
+				system._blocker = id
+				return maxf(to_line, 0.0)
+		if (
+			other.edge == car.next_edge
+			and (other.turning or _past_stopping(system, other))
+			and not TrafficPriority.waits_back(system, other, car)
+		):
+			if turn_m < 0.0:
+				turn_m = TrafficPriority.turn_length(system, car)
+			if TrafficPriority.joins_across(system, car, other, to_line, turn_m):
 				system._blocker = id
 				return maxf(to_line, 0.0)
 		if not turns_now and not _tail_in(other):
@@ -258,6 +270,10 @@ static func _met_past_join(system: TrafficSystem, car: TrafficSystem.Car) -> Tra
 			or not other.live
 			or other.knocked
 			or other.turning
+			# `_cars_on` hands the cars bound for the road as well as the cars on
+			# it: one behind `car` on its own road, out past the same parked
+			# vehicle, read as coming and stood the pair for good (`Q353`).
+			or other.edge != car.next_edge
 			or other.along == car.next_along
 		):
 			continue

@@ -150,13 +150,14 @@ log = logging.getLogger(__name__)
 # `e420` from the grader's, and `e137`, which the pipeline alone read shut there.
 # `e390` and `e166`, which the pipeline alone read shut under ground standing
 # over the road, left when that ground was pressed (35 / 34 / 15 → 33 / 34 / 13,
-# `Q350`).
+# `Q350`). `e355`, GLOUCESTER ROAD's ramp, left both counts at its carve
+# (33 / 34 / 13 → 32 / 33 / 13, `Q353`).
 # ⚠️ The per-edge notes below describe the pre-region split and are kept as the
 # record of how the gap behaves, not as today's list.
 EXPECT = {
     "wan_chai": (26, 32, 8),
     "causeway_bay": (10, 14, 4),
-    "central": (33, 34, 13),
+    "central": (32, 33, 13),
 }
 # Edges the two disagree about: 3 the grader condemns and the pipeline clears
 # (`e207`, `e485`, `e781`), plus `e702` the other way. ⚠️ `e207` left both starved

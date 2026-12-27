@@ -100,6 +100,7 @@ carve:
       - [15865, 0] # e377 CONNAUGHT ROAD CENTRAL, on the user's call (Q348)
       - [18697, 0] # e420 EDINBURGH PLACE, on the user's call (Q348)
       - [1527, 0] # e137 CONNAUGHT ROAD CENTRAL, the same slab's last piece (Q348)
+      - [15742, 0] # e355 GLOUCESTER ROAD, the ramp's own structure proud of it (Q353)
 
   # How finely the ribbon is walked; the prism is rebuilt per station, so this
   # is how closely the cut follows a ramp's curve. Half `carriageway`'s own 4 m

@@ -105,16 +105,21 @@ By `verify_traffic` line:
   (`_wait_root`), printed and never gated. ⚠️ A ring at a signal reads as a red while the light
   is red: check cars CROSS on the green before touching a timing (`Q304`). A junction change owes Causeway Bay's 18-seed table
   before and after.
+- `_met_past_join` reads cars ON the road joined: `_cars_on` hands the cars bound for it too, and
+  one behind the car on its own road, out past the same parked vehicle, stood the pair 82 s
+  (`Q353`).
 - `ring:` (`Q305`, every drive) — no ring of stood cars lasts 20 s, read off `Car.waits_on`, which
   no light hides. A new reason to wait sets `_blocker`, or its rings are not seen. Never raise
   `RING_S` to pass: the ring's line names the cars and the roads. The 18-seed table runs
   `drive4` alone: run the other parts too, e75's ring stood only on the back streets.
 - **Right of way between roads that share asphalt and no node is `TrafficPriority`'s** (`Q347`),
-  four rules in one file, each failing a gate when switched off alone:
+  five rules in one file, each failing a gate when switched off alone:
   a turn is not begun across a vehicle (`in_the_way`); two lanes turn in file where their turns
   touch (`turns_brush`); a queue at a merge waits behind where the other stream comes alongside
   (`merge_holds`, the `holds:` line: 6 / 1 / 13 for Wan Chai, Causeway Bay and `central`); no
-  wait closes a circle (`waits_back`). A new rule goes there, asks `waits_back` before it waits
+  wait closes a circle (`waits_back`); a turn is not begun across the lane a car leaving the
+  road joined turns into (`joins_across`, `Q353`: a hairpin's legs, LOWER ALBERT ROAD e213 into
+  e214; asked of every committed car near, it moved Causeway Bay's drive2 onto a meeting on e46). A new rule goes there, asks `waits_back` before it waits
   on a car, and owes the 24-drive table: every part of every region and the join, since each
   rule here first stood a ring or an overlap on a part the 18-seed table does not run. ⚠️ A
   hold moves where cars stand, never the painted line. What a rule reads every tick for a stood
