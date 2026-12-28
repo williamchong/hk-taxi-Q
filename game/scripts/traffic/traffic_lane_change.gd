@@ -106,6 +106,53 @@ static func _edge_out(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 	return out
 
 
+## The parked row `car` is out over the centre line for, read to its end: `x`
+## how far along its road it is back in its own way's lanes, `y` the lane
+## position farthest out it takes on the way. `_edge_out` reads `pass_look_m`
+## ahead, and a vehicle that comes into that look before the car's tail clears
+## the one before keeps it out, farther out where that one stands wider: so
+## the row is followed vehicle to vehicle, and the position cleared of them all.
+static func row_ahead(system: TrafficSystem, car: TrafficSystem.Car) -> Vector2:
+	var profile: TrafficProfile = system.profile
+	var parked_here: Array = TrafficParkedIndex.parked_on(system, car.edge)
+	var clear_m: float = car.half_length + profile.gap_m
+	var until_m: float = car.s
+	var lane_m: float = 0.0
+	var blocks: Array[Vector2] = []
+	var taken: PackedByteArray = []
+	taken.resize(parked_here.size())
+	var grew: bool = true
+	while grew:
+		grew = false
+		var seen_m: float = until_m + clear_m + car.half_length + profile.pass_look_m
+		for index: int in parked_here.size():
+			if taken[index] != 0:
+				continue
+			var parked: TrafficSystem.Parked = parked_here[index]
+			var span: Vector2 = parked.span(car.along, car.length_m)
+			if not parked.standing() or span.y <= car.s - clear_m or span.x >= seen_m:
+				continue
+			taken[index] = 1
+			grew = true
+			var across: Vector2 = parked.across_along if car.along else parked.across_against
+			var room: float = (
+				(TrafficParkedIndex._reach_past(car, parked) + profile.side_clear_m) / parked.lane_m
+			)
+			blocks.append(Vector2(across.x - room, across.y + room))
+			lane_m = parked.lane_m
+			until_m = maxf(until_m, span.y)
+	var out: float = car.lane
+	if lane_m > 0.0:
+		var low: float = -0.5 + car.half_width / lane_m
+		var high: float = (
+			float(system.graph.lane_positions(car.edge)) - 0.5 - car.half_width / lane_m
+		)
+		var cleared: float = TrafficPlan._clear_position(blocks, lane_m, low, high, car.lane_out)
+		out = maxf(out, cleared if cleared >= 0.0 else high)
+	var over: float = maxf(out - float(system.lanes_on(car.edge) - 1), 0.0)
+	return Vector2(until_m + clear_m + over * profile.lane_change_m, out)
+
+
 ## Whether no car coming the other way on `car`'s road is between `car` and
 ## `pass_look_m` past `until_m` and in its way at lane position `out` — nor one
 ## turning into it that way, or too near its mouth to stop (one that can stop

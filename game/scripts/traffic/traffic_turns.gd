@@ -181,3 +181,27 @@ static func curve_length(curve: PackedVector3Array) -> float:
 		total += last.distance_to(point)
 		last = point
 	return total
+
+
+## Whether two boxes overlap in plan, each an `extent` standing at a transform:
+## no axis of either separates them.
+static func boxes_overlap(a_at: Transform3D, a: AABB, b_at: Transform3D, b: AABB) -> bool:
+	var a_centre: Vector3 = a_at * a.get_center()
+	var b_centre: Vector3 = b_at * b.get_center()
+	var apart := Vector2(b_centre.x - a_centre.x, b_centre.z - a_centre.z)
+	var halves: Array[Vector2] = []
+	for half: Vector3 in [
+		a_at.basis.x * a.size.x * 0.5,
+		a_at.basis.z * a.size.z * 0.5,
+		b_at.basis.x * b.size.x * 0.5,
+		b_at.basis.z * b.size.z * 0.5,
+	]:
+		halves.append(Vector2(half.x, half.z))
+	for axis: Vector2 in halves:
+		var unit: Vector2 = axis.normalized()
+		var reach: float = 0.0
+		for half: Vector2 in halves:
+			reach += absf(half.dot(unit))
+		if absf(apart.dot(unit)) >= reach:
+			return false
+	return true

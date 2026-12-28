@@ -5,14 +5,24 @@ traffic_census:
   # number: core (A) stations 1002 1020 1024 1028 1029 1107 and coverage (B)
   # station 2214. 1020 / 1028 / 1029 / 1024 carry no VCO survey (Appendix A2
   # stations); the mix is 1002 Victoria Park Rd, 1107 Tung Lo Wan Rd and 2214
-  # Causeway Rd.
-  stations: ["1002", "1020", "1024", "1028", "1029", "1107", "2214"]
+  # Causeway Rd. `central`'s (`Q354`): TD's stations inside its bounds that
+  # carry a data form, 1001 1007 1030 1031 1108 and 2210 2211 2212 2217 2403
+  # 2408; the tool's station list names the ones with a VCO.
+  stations:
+    [
+      "1002", "1020", "1024", "1028", "1029", "1107", "2214",
+      "1001", "1007", "1030", "1031", "1108", "2210", "2211", "2212", "2217", "2403", "2408",
+    ]
   # TD's traffic detectors (`Traffic Data of Strategic / Major Roads`,
   # `rawSpeedVol-all.xml`) inside the two regions' bounds, by `AID_ID_Number`
-  # (`Q198`): the Canal Road Flyover's four and Gloucester Road's four. Their
-  # speed by hour turns the census's FLOW into the cars on the street at once.
+  # (`Q198`): the Canal Road Flyover's four, Gloucester Road's four and the
+  # two inside `central`. Their speed by hour turns the census's FLOW into
+  # the cars on the street at once.
   detectors:
-    [AID01109, AID01110, AID01214, AID01215, TDSIEC10003, TDSIEC10004, TDSIEC20001, TDSIEC20002]
+    [
+      AID01109, AID01110, AID01214, AID01215,
+      TDSIEC10001, TDSIEC10002, TDSIEC10003, TDSIEC10004, TDSIEC20001, TDSIEC20002,
+    ]
   # The weekdays read off DATA.GOV.HK's historical archive: three and a half
   # school weeks, 2026-10-19 (the Chung Yeung holiday's Monday) left out.
   detector_days:

@@ -11,6 +11,9 @@ extends RefCounted
 ## `TrafficSystem`'s forwarders. `profile`, `graph`, `router` and `cars` are read
 ## into a local where a function names one twice: none is assigned after `setup`.
 
+## Metres of its turn between the boxes `_turn_clips` tries.
+const CLIP_STEP_M: float = 0.5
+
 
 ## Fill a car's per-edge state on entering `car.edge`: its length, cruise, the
 ## next move and where the straight run ends.
@@ -175,6 +178,50 @@ static func _pick_lanes(system: TrafficSystem, car: TrafficSystem.Car) -> void:
 			car.lane_out = join
 	car.join_clear = join >= 0.0
 	car.next_lane = join if car.join_clear else car.next_lane
+	if car.join_clear and _turn_clips(system, car):
+		car.join_clear = false
+
+
+## Whether `car`'s box, driven round its turn, crosses a parked vehicle standing
+## within its length past the join. The lane it lands in is clear of it
+## (`_join_lane`, `_join_out`) and the curve arrives along the road, but a
+## vehicle longer than its turn has its nose past the join while it still
+## heads across the road: a minibus off ORMSBY STREET, 7 m long on a 5.5 m
+## turn, put a corner 0.36 m into a bay 0.4 m past SCHOOL STREET's mouth
+## (`Q354`). Its own box on its own curve and no margin: the swing `Q295` took
+## out held every turn by half a length times the turn's sine. A knocked car
+## standing there has no layer to read a box off and is left to the rules
+## that stop for it.
+static func _turn_clips(system: TrafficSystem, car: TrafficSystem.Car) -> bool:
+	var next_length: float = system.graph.plan_length_of(car.next_edge)
+	var reach_m: float = car.join_m + car.half_length * 2.0
+	var standing: Array[Dictionary] = []
+	for parked: TrafficSystem.Parked in TrafficParkedIndex.parked_on(system, car.next_edge):
+		if (
+			parked.wreck == null
+			and parked.span(car.next_along, next_length).x < reach_m
+			and parked.standing()
+		):
+			standing.append(parked.layer.obstacle_of(parked.index))
+	if standing.is_empty():
+		return false
+	var extent: AABB = system.extent_of(car)
+	var curve: PackedVector3Array = TrafficShared._turn_curve(system, car, car.lane_out)
+	var steps: int = maxi(ceili(TrafficTurns.curve_length(curve) / CLIP_STEP_M), 1)
+	for step: int in steps + 1:
+		var u: float = float(step) / float(steps)
+		var ahead: Vector3 = TrafficTurns.curve_point(curve, minf(u + 0.05, 1.0))
+		var behind: Vector3 = TrafficTurns.curve_point(curve, maxf(u - 0.05, 0.0))
+		var dir := Vector3(ahead.x - behind.x, 0.0, ahead.z - behind.z)
+		if dir.length_squared() <= 0.0:
+			continue
+		var pose := Transform3D(
+			TrafficPose._facing(dir.normalized()), TrafficTurns.curve_point(curve, u)
+		)
+		for obstacle: Dictionary in standing:
+			if TrafficTurns.boxes_overlap(pose, extent, obstacle["transform"], obstacle["extent"]):
+				return true
+	return false
 
 
 ## The lane nearest `car.next_lane` the next road has clear of parked vehicles

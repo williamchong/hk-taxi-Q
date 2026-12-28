@@ -277,15 +277,21 @@ static func _met_past_join(system: TrafficSystem, car: TrafficSystem.Car) -> Tra
 			or other.along == car.next_along
 		):
 			continue
-		var to_join: float = other.length_m - other.s - car.join_m
-		if to_join < -other.half_length or to_join > profile.pass_look_m:
+		# Read to where it is back in its lane and at its farthest out on the
+		# way, not as it is: one 77 m off and 0.28 of a lane over, with 50 m of
+		# a parked row still to pass at 0.6, met the car that turned in
+		# (`Q354`, LOWER ALBERT ROAD's e1).
+		if other.length_m - other.s - car.join_m < -other.half_length:
+			continue
+		var row: Vector2 = TrafficLaneChange.row_ahead(system, other)
+		if other.length_m - row.x - car.join_m > profile.pass_look_m:
 			continue
 		var lane_m: float = RoadGraph.plan_distance(
 			graph.lane_at(other.edge, other.s, true, 0.0),
 			graph.lane_at(other.edge, other.s, true, 1.0)
 		)
 		var far: float = float(graph.lane_positions(other.edge) - 1)
-		var abreast_m: float = (far - other.lane - car.next_lane) * lane_m
+		var abreast_m: float = (far - row.y - car.next_lane) * lane_m
 		if abreast_m < car.half_width + other.half_width + profile.side_clear_m:
 			return other
 	return null

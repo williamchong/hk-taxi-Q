@@ -107,7 +107,11 @@ By `verify_traffic` line:
   before and after.
 - `_met_past_join` reads cars ON the road joined: `_cars_on` hands the cars bound for it too, and
   one behind the car on its own road, out past the same parked vehicle, stood the pair 82 s
-  (`Q353`).
+  (`Q353`). It reads the car's whole row (`row_ahead`): where it is back in its lane and its
+  farthest out on the way, never as it stands (`Q354`, a head-on on `central`'s e1).
+- A move whose own box on its own curve crosses a vehicle standing past the join is not
+  `join_clear` (`_turn_clips`, `Q354`: a minibus longer than its turn, Causeway Bay's e19 into
+  e188). No margin and no hold: a wandering car re-picks, and `Q295`'s swing stays out.
 - `ring:` (`Q305`, every drive) — no ring of stood cars lasts 20 s, read off `Car.waits_on`, which
   no light hides. A new reason to wait sets `_blocker`, or its rings are not seen. Never raise
   `RING_S` to pass: the ring's line names the cars and the roads. The 18-seed table runs

@@ -111,7 +111,11 @@ def test_the_stations_are_the_citys_not_the_tools() -> None:
     from pipeline.config import load_config
 
     stations = load_config().census_stations
-    assert stations == ("1002", "1020", "1024", "1028", "1029", "1107", "2214")
+    assert stations[:7] == ("1002", "1020", "1024", "1028", "1029", "1107", "2214")
+    # `central`'s eleven (`Q354`).
+    assert stations[7:] == (
+        "1001", "1007", "1030", "1031", "1108", "2210", "2211", "2212", "2217", "2403", "2408"
+    )  # fmt: skip
     assert all(isinstance(station, str) for station in stations)
 
 
@@ -189,7 +193,7 @@ def test_the_detectors_and_days_are_the_citys() -> None:
     from pipeline.config import load_config
 
     config = load_config()
-    assert len(config.census_detectors) == 8
+    assert len(config.census_detectors) == 10
     assert config.census_detector_days and "20261019" not in config.census_detector_days
 
 

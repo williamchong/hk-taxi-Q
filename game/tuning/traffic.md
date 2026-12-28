@@ -99,11 +99,14 @@ TD's numbers, printed by `tools/traffic_census.py`. Do not edit by hand; rerun t
 entries each, hour 0 first.
 
 - `kinds`: each wandering kind's weight by clock hour, drawn at every spawn. Source: *The Annual
-  Traffic Census 2025* via `atc.td.gov.hk`, the vehicle classification surveys at stations 1002
-  Victoria Park Road, 2214 Causeway Road and 1107 Tung Lo Wan Road, pooled by vehicles counted.
+  Traffic Census 2025* via `atc.td.gov.hk`, the vehicle classification surveys at twelve
+  stations, pooled by vehicles counted: 1002 Victoria Park Road, 2214 Causeway Road and 1107 Tung
+  Lo Wan Road, and `central`'s nine (`Q354`): 1001 Harcourt Road, 1007 Queensway, 1031 the
+  Central-Wan Chai Bypass, 2210 Wyndham Street, 2211 Garden Road, 2212 Cotton Tree Drive, 2217
+  Lung Wo Road, 2403 Ice House Street and 2408 Lung Wui Road.
   Private car → `car_a` + `car_b`, taxi → `taxi`, public light bus → `minibus`, light goods →
   `van`, renormalised to 100; other classes are left out.
-  - Taxis are 24–42% by hour. Not tuned for the look: it is the census on these streets.
+  - Taxis are 27–42% by hour. Not tuned for the look: it is the census on these streets.
   - `car_a` : `car_b` is 4 : 3, authored (`CAR_SPLIT` in the tool); the census has one class.
   - The survey covers 07:00–23:00 on one weekday per station; hours outside hold the nearest
     surveyed one.
@@ -111,11 +114,13 @@ entries each, hour 0 first.
 - `fleet_by_hour`: the share of `cars` alive at each hour. A car leaving the ring is not replaced
   while the wandering fleet is at or over `round(cars × share)`, so the fleet thins and fills out
   of view. It is flow over speed (`Q198`), because flow alone saturates in a jam:
-  - flow: the weekday hourly variation at seven stations (1002, 1020 Lockhart Road, 1024 Tai Hang
-    Road, 1028 Gloucester Road, 1029 Hennessy Road, 1107, 2214), each station counted once;
-  - speed: TD's eight detectors in the regions (Canal Road Flyover ×4, Gloucester Road ×4), from
-    DATA.GOV.HK's archive over 18 weekdays. Trunk roads only; TD has no side-street detector.
-  - Peak is 18:00 (1.00); 08:00–19:00 is 0.65–1.00; 04:00 is 0.07.
+  - flow: the weekday hourly variation at eighteen stations, each counted once: the twelve
+    above, 1020 Lockhart Road, 1024 Tai Hang Road, 1028 Gloucester Road, 1029 Hennessy Road, 1030
+    Connaught Road Central and 1108 Justice Drive;
+  - speed: TD's ten detectors in the regions (Canal Road Flyover ×4, Gloucester Road ×4,
+    `central` ×2), from DATA.GOV.HK's archive on the configured weekdays. Trunk roads only; TD
+    has no side-street detector.
+  - Peak is 18:00 (1.00); 08:00–19:00 is 0.59–1.00; 04:00 is 0.04.
 
 ## Taxis
 
