@@ -469,8 +469,11 @@ signs:
     # Each station's colour on its exit signs (`P3-107`), named in
     # `fares.stations.table`. ⚠️ AUTHORED ESTIMATES, the user's to correct: no
     # dataset publishes a station's colour. Mong Kok's red is the one a source
-    # states (SCMP 2016); Wan Chai's olive is zh.wikipedia's 橄欖綠; every other
-    # is read off memory of the platform walls and is a guess.
+    # states (SCMP 2016); Wan Chai's olive is zh.wikipedia's 橄欖綠, and its
+    # 車站色系 names three more (read 2026-12-29, `Q356`): Central 磚紅色, Hong
+    # Kong 銀色 and 雪色, Admiralty 藍色. It gives a name and no value, so each
+    # hex is still authored to the name. Every other is read off memory of the
+    # platform walls and is a guess.
     mtr_central: "#a8322c"
     mtr_hong_kong: "#cfd2d4"
     mtr_admiralty: "#3f6fb5"
