@@ -357,8 +357,8 @@ four `InputRouter` signals.
   outreach, legal sight-check of landmark depiction. `P7-1` 🟡 the landing page in `site/`
   (`Q334`): built, in English and Traditional Chinese; live at
   `hktaxiq.williamchong.cloud`; owed: the Google Play address in `site/app/app.config.ts` once
-  the game is public there, the
-  user's read of the copy, and `marketing_url` pointed at it.
+  the game is public there, and the
+  user's read of the copy. `marketing_url` points at it, each language at its own page.
 
 Phases 6 and 7 are not broken down; the slice will change the assumptions.
 
