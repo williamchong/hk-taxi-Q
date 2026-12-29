@@ -71,9 +71,10 @@ export default defineNuxtConfig({
     ],
   },
 
-  // Nothing is fetched from a third party when the page is open: icons are
-  // bundled from the two installed collections, the fonts are the game's own
-  // files in public/fonts/, and there is no analytics script.
+  // Google Analytics (measurementId in app/app.config.ts) is the one thing
+  // fetched from a third party when the page is open: icons are bundled from
+  // the two installed collections, and the fonts are the game's own files in
+  // public/fonts/.
   icon: {
     provider: 'none',
     clientBundle: { scan: true },

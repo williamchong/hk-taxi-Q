@@ -175,7 +175,7 @@
   "footer": {
     "data": "Contains geospatial data from the Lands Department, the Transport Department, the Highways Department and the Leisure and Cultural Services Department of the Government of the Hong Kong Special Administrative Region, obtained via DATA.GOV.HK and the Common Spatial Data Infrastructure (CSDI) Portal. The Government of the HKSAR and the relevant organisations own the intellectual property rights in that data. Used under the DATA.GOV.HK and CSDI Portal Terms and Conditions of Use. The Government of the HKSAR does not endorse this product.",
     "fonts": "遊戲內的街道名稱採用自由香港楷書（Free HK Kai）© 2016 Free Hong Kong Fonts，按共享創意「署名 4.0 國際」授權使用。本頁標題採用 Knewave © 2010 Tyler Finck 及莫大毛筆字體（Bakudai）© 2020 Chun yu Yao 的子集，均按 SIL Open Font License 1.1 授權使用。",
-    "site": "本頁不會載入任何第三方內容，不設 cookie，亦不統計瀏覽次數。",
+    "site": "本頁以 Google Analytics 統計瀏覽次數，該服務會設定 cookie。除此以外，本頁不會載入任何第三方內容。",
     "privacy": "私隱",
     "support": "支援",
     "licence": "授權條款"

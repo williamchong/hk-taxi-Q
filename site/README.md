@@ -32,6 +32,7 @@ deploy from Actions reads the domain from there, so there is no `CNAME` file.
 |---|---|
 | The words | `i18n/locales/en.json` and `zh-hant.json`, key for key |
 | The store buttons | `stores` in `app/app.config.ts`: an empty address reads "coming soon" |
+| The visit counter | `measurementId` in `app/app.config.ts`, a Google Analytics stream: empty turns it off |
 | The sections | `app/pages/index.vue`; the header and footer are `app/app.vue` |
 | The colours and faces | `app/assets/css/main.css` |
 | What a search engine reads | The `site` block and the three modules off in `nuxt.config.ts`; the head in `app/app.vue` (`docs/decisions/Q337.md`) |
@@ -41,6 +42,8 @@ deploy from Actions reads the domain from there, so there is no `CNAME` file.
   After changing a `title` or the `name` in `zh-hant.json`, run `tools/site_font.py` (see its
   header): it cuts the font again, and refuses a character the brush does not have.
 - The page sends players to the two stores and nowhere else: no browser build, no other host.
-- It loads nothing from a third party. An icon must come from the two installed sets
-  (`i-lucide-*`, `i-simple-icons-*`), and a font from `public/fonts/`.
+- It loads one thing from a third party: Google Analytics, in the built site only (`nuxt dev`
+  counts nothing). The footer's `site` line and `PRIVACY.md` say so, and change with it. An icon
+  must still come from the two installed sets (`i-lucide-*`, `i-simple-icons-*`), and a font from
+  `public/fonts/`.
 - The footer's data credit is required text (hard rule 6 in the root `CLAUDE.md`).
