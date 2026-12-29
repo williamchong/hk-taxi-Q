@@ -20,6 +20,9 @@ extends RefCounted
 ## 5. **A turn is not begun across the lane a vehicle leaving the road joined
 ##    turns into** (`joins_across`, `Q353`): rule 1 at a hairpin, whose two legs
 ##    share a node.
+## 6. **Of two stood abreast before a merge, the nearer its mouth goes**
+##    (`leads_abreast`, `Q354`): two roads coming together at a shallow angle,
+##    each car in the other's cone before either turns.
 ##
 ## Not here: a lane held back from the path left of a turn across it, the
 ## roundabout's rule from the road's side. Built and cut: with rules 1 to 4
@@ -54,6 +57,36 @@ static func waits_back(
 			return true
 		at = system.cars[at.waits_on]
 	return false
+
+
+## Whether `car` need not follow `other` in its cone: `other` is beside it, the
+## two lengths overlapping, on another road bound for `car`'s next, stood
+## waiting on `car` (down a chain, `waits_back`), and `car` is the nearer its
+## mouth, the lower id on a tie. Two roads that come together 13 degrees apart
+## put each car in the other's cone, and neither has turned for `_merging` to
+## rank them (Wan Chai's CANAL ROAD FLYOVER e337 and e306 into e304: a taxi and
+## a car stood 51 s, `Q354`). One with road between the two is still followed.
+static func leads_abreast(
+	system: TrafficSystem, car: TrafficSystem.Car, other: TrafficSystem.Car
+) -> bool:
+	if (
+		car.turning
+		or other.turning
+		or car.next_edge < 0
+		or (other.edge == car.edge and other.along == car.along)
+		or other.next_edge != car.next_edge
+		or other.next_along != car.next_along
+	):
+		return false
+	var mine: float = car.leave_m - car.s
+	var theirs: float = other.leave_m - other.s
+	if mine > theirs or (mine == theirs and car.id > other.id):
+		return false
+	var forward: Vector3 = -car.pose.basis.z
+	var to_other: Vector3 = other.pose.origin - car.pose.origin
+	if to_other.x * forward.x + to_other.z * forward.z > car.half_length + other.half_length:
+		return false
+	return waits_back(system, other, car)
 
 
 ## Whether `other` is on a road `in_the_way` is asked of: not `car`'s, not the

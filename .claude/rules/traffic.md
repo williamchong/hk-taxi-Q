@@ -117,13 +117,16 @@ By `verify_traffic` line:
   `RING_S` to pass: the ring's line names the cars and the roads. The 18-seed table runs
   `drive4` alone: run the other parts too, e75's ring stood only on the back streets.
 - **Right of way between roads that share asphalt and no node is `TrafficPriority`'s** (`Q347`),
-  five rules in one file, each failing a gate when switched off alone:
+  six rules in one file, each but the last failing a gate when switched off alone:
   a turn is not begun across a vehicle (`in_the_way`); two lanes turn in file where their turns
   touch (`turns_brush`); a queue at a merge waits behind where the other stream comes alongside
   (`merge_holds`, the `holds:` line: 6 / 1 / 13 for Wan Chai, Causeway Bay and `central`); no
   wait closes a circle (`waits_back`); a turn is not begun across the lane a car leaving the
   road joined turns into (`joins_across`, `Q353`: a hairpin's legs, LOWER ALBERT ROAD e213 into
-  e214; asked of every committed car near, it moved Causeway Bay's drive2 onto a meeting on e46). A new rule goes there, asks `waits_back` before it waits
+  e214; asked of every committed car near, it moved Causeway Bay's drive2 onto a meeting on e46);
+  of two stood abreast before a merge, each in the other's cone, the nearer its mouth goes
+  (`leads_abreast`, `Q354`: CANAL ROAD FLYOVER e337 and e306 into e304; ⚠️ its gate is Wan
+  Chai's seed 15 of the 18-seed table, no part of `check.sh` stands that ring). A new rule goes there, asks `waits_back` before it waits
   on a car, and owes the 24-drive table: every part of every region and the join, since each
   rule here first stood a ring or an overlap on a part the 18-seed table does not run. ⚠️ A
   hold moves where cars stand, never the painted line. What a rule reads every tick for a stood

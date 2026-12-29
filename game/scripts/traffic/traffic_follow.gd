@@ -20,7 +20,9 @@ extends RefCounted
 ## - **At the mouth**: a car already turning into the same edge holds this one
 ##   at the end of its straight run until it is through — the merge.
 ## - **In the plan cone** — another car within `follow_heading_deg` of its
-##   heading and its width of its line. The player is `_taxi_gap`'s.
+##   heading and its width of its line, but one stood abreast before a merge
+##   that this car leads (`TrafficPriority.leads_abreast`). The player is
+##   `_taxi_gap`'s.
 static func _gap_ahead(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 	var profile: TrafficProfile = system.profile
 	var forward: Vector3 = -car.pose.basis.z
@@ -80,6 +82,8 @@ static func _gap_ahead(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 		var gap: float = _gap_to(
 			system, origin, forward, car, other.pose.origin, other.half_length, other.half_width
 		)
+		if gap < best and TrafficPriority.leads_abreast(system, car, other):
+			continue
 		best = _nearer(system, best, gap, id)
 	if is_instance_valid(system.trams):
 		# A tram `_gap_to` would find is within `look_m` ahead and the two
