@@ -373,6 +373,47 @@ class TestDeckSampling:
         city = load_config(rewrite(drop))
         assert city.roads.deck is None
 
+    def test_the_steep_descents_are_runs_by_region(self, hong_kong, rewrite) -> None:
+        """`Q357`: a run, never an edge id, and nothing for a region not named."""
+        deck = hong_kong.roads.deck
+        assert deck is not None
+        assert deck.steep_descents_for("central") == {(3359, 0)}
+        assert deck.steep_descents_for("wan_chai") == frozenset()
+
+        def drop(doc: dict[str, Any]) -> None:
+            doc["roads"]["deck"].pop("steep_descents")
+
+        absent = load_config(rewrite(drop)).roads.deck
+        assert absent is not None and absent.steep_descents == {}
+
+    @pytest.mark.parametrize(
+        "value",
+        [{}, [[3359, 0]], {"central": []}, {"central": [3359]}, {"central": [[3359, True]]}],
+    )
+    def test_a_malformed_steep_descent_is_rejected(self, rewrite, value: Any) -> None:
+        def write(doc: dict[str, Any]) -> None:
+            doc["roads"]["deck"]["steep_descents"] = value
+
+        with pytest.raises(ValueError, match="steep_descents"):
+            load_config(rewrite(write))
+
+    def test_a_steep_descent_under_an_undeclared_region_is_rejected(self, rewrite) -> None:
+        """The stage refuses an idle entry only in the region it builds, so a
+        misspelt name is caught here or nowhere."""
+
+        def write(doc: dict[str, Any]) -> None:
+            doc["roads"]["deck"]["steep_descents"] = {"centrl": [[3359, 0]]}
+
+        with pytest.raises(ValueError, match="'centrl', which is not a declared region"):
+            load_config(rewrite(write))
+
+    def test_a_steep_descent_named_twice_is_rejected(self, rewrite) -> None:
+        def write(doc: dict[str, Any]) -> None:
+            doc["roads"]["deck"]["steep_descents"] = {"central": [[3359, 0], [3359, 0]]}
+
+        with pytest.raises(ValueError, match="names a run twice"):
+            load_config(rewrite(write))
+
     @pytest.mark.parametrize("key", ["resample_m", "slab_gap_m"])
     def test_a_non_positive_span_is_rejected(self, rewrite, key: str) -> None:
         """Zero is degenerate for both: a spacing of zero asks for infinitely

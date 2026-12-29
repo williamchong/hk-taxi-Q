@@ -315,19 +315,20 @@ class RoadReport:
     ends_not_let_down: int = 0
     # `Q90`'s, and they partition one population: off-grade edge ends whose
     # structure stops before the node. `touchdown_grade_pct` is recorded over
-    # the first two, so `len(...) == ends_descended + ends_over_grade` and `n`
-    # exceeding `ends_descended` is what says the distribution is not confined
-    # to the cap by construction — `Q58`'s `drawn_gauge_m` trap, which
+    # the first two and `ends_steep`, so `len(...)` is the three summed, and a
+    # refusal or a named descent in it is what says the distribution is not
+    # confined to the cap by construction — `Q58`'s `drawn_gauge_m` trap, which
     # `arrows.py` and `roadmarks.py` have each been corrected for.
     #
-    # ⚠️ `ends_no_target` is the third and it is deliberately OUTSIDE that
-    # distribution: an end with no terrain to measure from has no grade, and
-    # appending one would be inventing the number the other two are graded on.
-    # It is counted rather than dropped because a refusal this change cannot see
-    # is the exact failure the two above are written against — review found it
-    # holding the identity true by never reaching the list.
+    # ⚠️ `ends_no_target` is deliberately OUTSIDE that distribution: an end
+    # with no terrain to measure from has no grade, and appending one would be
+    # inventing the number the others are graded on. It is counted rather than
+    # dropped because a refusal this change cannot see is the exact failure the
+    # counters above are written against — review found it holding the identity
+    # true by never reaching the list.
     ends_descended: int = 0
     ends_over_grade: int = 0
+    ends_steep: int = 0
     ends_no_target: int = 0
     touchdown_grade_pct: list[float] = field(default_factory=list)
     # Off-grade edges the structure covers nowhere, and how many of them
@@ -406,6 +407,7 @@ class RoadReport:
         self.ends_not_let_down += counts.ends_not_let_down
         self.ends_descended += counts.ends_descended
         self.ends_over_grade += counts.ends_over_grade
+        self.ends_steep += counts.ends_steep
         self.ends_no_target += counts.ends_no_target
         self.touchdown_grade_pct += counts.touchdown_grade_pct
         self.edges_uncovered += int(counts.uncovered)
@@ -657,6 +659,7 @@ def build_region(
     levels = _levels_at_node(item.edge for item in pending)
     every_edge: list[Edge] = []
     uncovered: set[int] = set()
+    steep_used: set[tuple[int, int]] = set()
     for item in pending:
         edge, counts = _measured(
             item, surfaces, city.deck_height_m(item.edge.elevation_level), levels
@@ -666,7 +669,10 @@ def build_region(
             uncovered.add(edge.id)
         if edge.foreign is None:
             report.add(counts)
+            if counts.ends_steep:
+                steep_used.add((edge.source_id, edge.run))
     if surfaces.deck is not None:
+        _refuse_idle_steep(region_id, surfaces.deck.steep, steep_used)
         bridged = _bridge_uncovered(every_edge, uncovered, surfaces.deck) if uncovered else {}
         for i, bounded in bridged.items():
             if every_edge[i].foreign is None:
@@ -744,6 +750,21 @@ class _Source:
             columns=layer.columns,
             bbox=self.bbox,
             expect_crs=self.city.projected_crs,
+        )
+
+
+def _refuse_idle_steep(
+    region_id: str, listed: frozenset[tuple[int, int]], used: set[tuple[int, int]]
+) -> None:
+    """Refuse a `deck.steep_descents` entry no end was brought down by: a run the
+    region no longer reads, or one the cap now lets down by itself, licenses
+    nothing and would sit there reading as a decision (`Q357`).
+    """
+    idle = sorted(listed - used)
+    if idle:
+        raise ValueError(
+            f"roads.deck.steep_descents:{region_id} names {idle}, and no end of such a run "
+            f"was brought down over the cap; remove the entry"
         )
 
 
@@ -1496,6 +1517,7 @@ def _surfaces(
             ),
             thresholds=thresholds,
             level_zero_m=city.deck_height_m(0),
+            steep=thresholds.steep_descents_for(region_id),
         ),
     )
 

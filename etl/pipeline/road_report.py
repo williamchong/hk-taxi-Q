@@ -320,11 +320,13 @@ def log_report(city: Config, report: RoadReport) -> None:
         # city that samples no decks.
         median, worst = np.percentile(report.touchdown_grade_pct, (50, 100))
         log.info(
-            "  %d off-grade ends descended to grade, %d refused over %.1f%%, %d with no street "
-            "to land on; graded across %d at median %.1f%%, max %.1f%%",
+            "  %d off-grade ends descended to grade, %d refused over %.1f%%, %d brought down "
+            "over it by name, %d with no street to land on; graded across %d at median %.1f%%, "
+            "max %.1f%%",
             report.ends_descended,
             report.ends_over_grade,
             city.roads.deck.touchdown_max_grade_pct,
+            report.ends_steep,
             report.ends_no_target,
             len(report.touchdown_grade_pct),
             median,

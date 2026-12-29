@@ -534,6 +534,18 @@ roads:
     # 20%, which is the other reason 10 is not close to a real ramp here.
     touchdown_max_grade_pct: 10.0
 
+    # Runs brought down to their street over that cap, by region, each the
+    # [source_id, run] its edge publishes (Q357). The cap classifies a hole as a
+    # ramp or not; it is wrong where the road past the hole is itself as steep.
+    # A run named here that no longer needs it fails the build.
+    #
+    # central's is COTTON TREE DRIVE e235 at node 84: 1.80 m over 15.8 m, 11.4%,
+    # on a deck that climbs at 11.1% from there. Refused, it stood 1.80 m over
+    # the street e45 across both lanes and stopped the car from 73 kph (Q355).
+    steep_descents:
+      central:
+        - [3359, 0] # e235 COTTON TREE DRIVE
+
     # How far above the sampled structure the carriageway is drawn, which is the
     # layer a real road actually is: a wearing course on a structural deck.
     #

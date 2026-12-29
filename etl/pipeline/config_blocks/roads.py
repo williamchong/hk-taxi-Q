@@ -12,7 +12,7 @@ through `pipeline.config`, which re-exports every name here.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from pipeline.config_blocks.base import (  # noqa: F401
@@ -407,6 +407,15 @@ class DeckSampling:
     # under Canal Road Flyover, which would render perfectly.
     bound_low_m: float
     bound_high_m: float
+    # Off-grade runs whose end may come down to its street over
+    # `touchdown_max_grade_pct`, by region, each the `(source_id, run)` its edge
+    # publishes (`Q357`). A list a person wrote, as `carve.edges` is: the cap is
+    # a classifier, and where the road beyond the hole is itself that steep a
+    # refusal leaves a wall across a through road. Empty for a region not named.
+    steep_descents: dict[str, tuple[tuple[int, int], ...]] = field(default_factory=dict)
+
+    def steep_descents_for(self, region_id: str) -> frozenset[tuple[int, int]]:
+        return frozenset(self.steep_descents.get(region_id, ()))
 
 
 @dataclass(frozen=True)
@@ -698,6 +707,8 @@ def _deck_sampling(body: dict[str, Any], where: str) -> DeckSampling:
     # infinitely many. Both are inert-in-disguise, which is what `_thresholds`
     # refuses. `bound_low_m` is signed because a city may legitimately want the
     # band to open at the ribbon itself.
+    body = dict(body)
+    steep_descents = _steep_descents(body.pop("steep_descents", None), where)
     values = _thresholds(
         body,
         where,
@@ -728,7 +739,43 @@ def _deck_sampling(body: dict[str, Any], where: str) -> DeckSampling:
         bound_step_m=values["bound_step_m"],
         bound_low_m=values["bound_low_m"],
         bound_high_m=values["bound_high_m"],
+        steep_descents=steep_descents,
     )
+
+
+def _steep_descents(body: Any, where: str) -> dict[str, tuple[tuple[int, int], ...]]:
+    """`steep_descents`, absent or a mapping of region id to `[source_id, run]`
+    pairs. An empty mapping or list is refused: it says nothing a missing key
+    does not, and reads as a region somebody looked at.
+    """
+    if body is None:
+        return {}
+    at = f"{where}:steep_descents"
+    if not isinstance(body, dict) or not body:
+        raise ValueError(
+            f"{at} must be a mapping of region id to [source_id, run] pairs, got {body!r}"
+        )
+    runs: dict[str, tuple[tuple[int, int], ...]] = {}
+    for region_id, entries in body.items():
+        if not isinstance(entries, list) or not entries:
+            raise ValueError(
+                f"{at}:{region_id} must be a list of [source_id, run] pairs, got {entries!r}"
+            )
+        for entry in entries:
+            if (
+                not isinstance(entry, list)
+                or len(entry) != 2
+                or any(not isinstance(part, int) or isinstance(part, bool) for part in entry)
+            ):
+                raise ValueError(
+                    f"{at}:{region_id} holds {entry!r}, expected [source_id, run] — the "
+                    f"pair roadgraph.json publishes on the edge, not its id"
+                )
+        pairs = tuple((entry[0], entry[1]) for entry in entries)
+        if len(set(pairs)) != len(pairs):
+            raise ValueError(f"{at}:{region_id} names a run twice")
+        runs[str(region_id)] = pairs
+    return runs
 
 
 def _road_surface(body: dict[str, Any], where: str, table: _MaterialTable) -> RoadSurface:

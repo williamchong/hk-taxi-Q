@@ -1023,6 +1023,7 @@ def load_config(path: Path | None = None) -> Config:
         _check_source_exists(city, city.bus_routes.calendar, f"{path}:bus_routes.calendar")
     _check_landmarks_lie_within_a_region(city, path)
     _check_carve_regions_are_declared(city, path)
+    _check_steep_descent_regions_are_declared(city, path)
     unread = _unread(reads)
     if unread:
         # A key nothing read is a setting that tunes nothing — see `_Read`.
@@ -1182,6 +1183,20 @@ def _check_carve_regions_are_declared(city: Config, path: Path) -> None:
                 f"{path}:carve.edges names {region_id!r}, which is not a declared region "
                 f"— carve edge ids are per-region ordinals, so a list under an unknown "
                 f"region names nothing. Declared: {', '.join(sorted(city.regions))}"
+            )
+
+
+def _check_steep_descent_regions_are_declared(city: Config, path: Path) -> None:
+    """Every region `roads.deck.steep_descents` names is one the city declares:
+    the stage's own refusal of an idle entry sees only the region it builds, so
+    a list under a misspelt name would load and license nothing (`Q357`)."""
+    if city.roads.deck is None:
+        return
+    for region_id in city.roads.deck.steep_descents:
+        if region_id not in city.regions:
+            raise ValueError(
+                f"{path}:roads.deck.steep_descents names {region_id!r}, which is not a "
+                f"declared region. Declared: {', '.join(sorted(city.regions))}"
             )
 
 

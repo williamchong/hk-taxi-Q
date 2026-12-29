@@ -217,6 +217,10 @@ class _Counts:
     ends_not_let_down: int = 0
     ends_descended: int = 0
     ends_over_grade: int = 0
+    # Over the cap and brought down all the same, the run listed in
+    # `deck.steep_descents` (`Q357`): apart from `ends_descended`, so the keeps
+    # under the cap stay a population the cap alone decided.
+    ends_steep: int = 0
     ends_no_target: int = 0
     touchdown_grade_pct: list[float] = field(default_factory=list)
     # An off-grade edge `_deck_heights` found no usable structure under at all,
@@ -528,6 +532,9 @@ class _Deck:
     # not add the flat offset, because it is resting on a ramp deck rather than
     # on the ground the offset is measured from.
     level_zero_m: float
+    # This region's `deck.steep_descents`: the runs `_descend` brings down over
+    # the cap (`Q357`).
+    steep: frozenset[tuple[int, int]] = frozenset()
 
     def floor(self, terrain: np.ndarray) -> np.ndarray:
         """The lowest a structure sample may sit and still be a deck.

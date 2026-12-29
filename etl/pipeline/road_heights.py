@@ -200,7 +200,8 @@ def _measured(
     counts = _Counts(off_terrain=off_terrain, added=len(plan) - len(item.plan))
 
     if level > 0:
-        y, on_structure = _deck_heights(deck, plan, terrain, fallback, ends, counts)
+        steep = (item.edge.source_id, item.edge.run) in deck.steep
+        y, on_structure = _deck_heights(deck, plan, terrain, fallback, ends, counts, steep=steep)
     else:
         y, on_structure = _lifted_heights(deck, plan, terrain, fallback, ends, counts)
     counts.on_structure = int(on_structure.sum())
@@ -354,6 +355,8 @@ def _deck_heights(
     fallback: np.ndarray,
     ends: tuple[bool, bool],
     counts: _Counts,
+    *,
+    steep: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """An off-grade carriageway's height, taken from the structure it is built on.
 
@@ -419,7 +422,7 @@ def _deck_heights(
     # deck, so it belongs wherever the deck is what decides the height — and
     # nowhere near the fallback above, which is not on a deck at all.
     y = np.interp(along, along[usable], sampled[usable]) + deck.thresholds.clearance_m
-    return _descend(deck, along, terrain, y, usable, ends, counts)
+    return _descend(deck, along, terrain, y, usable, ends, counts, steep=steep)
 
 
 def _descend(
@@ -430,6 +433,8 @@ def _descend(
     usable: np.ndarray,
     ends: tuple[bool, bool],
     counts: _Counts,
+    *,
+    steep: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """An off-grade edge ramped down to the street its structure stops short of.
 
@@ -477,8 +482,14 @@ def _descend(
     keeps.** Appended below the guard it would be confined to
     `touchdown_max_grade_pct` by construction and would report a clean sweep
     whatever the data did — `Q58`'s `drawn_gauge_m` trap, caught in review in
-    `arrows.py` and again in `roadmarks.py`. `len(touchdown_grade_pct)` exceeding
-    `ends_descended` by exactly the refusals is the identity that says so.
+    `arrows.py` and again in `roadmarks.py`. `len(touchdown_grade_pct) ==
+    ends_descended + ends_over_grade + ends_steep` is the identity that says so.
+
+    ⚠️ **`steep` is a run a person listed** (`deck.steep_descents`, `Q357`): its
+    end over the cap comes down all the same and is counted `ends_steep`, apart
+    from the keeps and the refusals. A hole with no length is still refused. `central`'s
+    COTTON TREE DRIVE `e235`: 1.80 m over a 15.8 m hole is 11.4 %, the road past
+    the hole climbs at 11.1 %, and refused it stood a wall across both lanes.
 
     ⚠️ **An end with no terrain under it has no height to descend to**, so it
     is left clamped and counted as `ends_no_target` — never appended to
@@ -524,10 +535,13 @@ def _descend(
         drop = abs(float(out[index]) - grade)
         percent = drop / run_m * 100.0 if run_m > 0.0 else float("inf")
         counts.touchdown_grade_pct.append(percent)
-        if percent > deck.thresholds.touchdown_max_grade_pct:
+        if percent <= deck.thresholds.touchdown_max_grade_pct:
+            counts.ends_descended += 1
+        elif steep and np.isfinite(percent):
+            counts.ends_steep += 1
+        else:
             counts.ends_over_grade += 1
             continue
-        counts.ends_descended += 1
 
         # The uncovered run alone, so the first covered station keeps both the
         # height the structure gave it and its flag. `along` decreases with a

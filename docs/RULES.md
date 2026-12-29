@@ -16,7 +16,7 @@ carries the same triggers with their commands. `CLAUDE.md` carried both lists un
 | `clearance` | `clearance.py`, `carriageway_occupancy.py`, `clearance.LEVELS`, `ALONG_M` and the resolution constants, `surface.floor_default_m` or any widening, a disagreement between the two corridor instruments |
 | `region` | `pipeline/region.py`, `surface_region.py`, `tools/carriageway_region.py`, the `carriageway_region` block (`seam_m`, `rail_tolerance_m`, `rail_opening_m`), islands, `opened` / `flare_m`, the level-0 floors, any new reader of `half_width_m` at level 0 |
 | `surface` | `surface.py`: `_read_offside` / `_opposed_gaps` / `opposed_pair_bearing_deg`, stubs, clusters, caps and corridors, `_clamped_rails` and `deck_rim_m`, **any tool that reconstructs the drawn ribbon** (`offset_m`), road-surface, deck-height or ground changes |
-| `deck` | An off-grade ribbon (`floor_by_elevation_level`, `floor_on_structure_m`), `_deck_heights`, `_descend`, `_lifted_heights`, `touchdown_max_grade_pct` |
+| `deck` | An off-grade ribbon (`floor_by_elevation_level`, `floor_on_structure_m`), `_deck_heights`, `_descend`, `_lifted_heights`, `touchdown_max_grade_pct`, `deck.steep_descents` |
 | `ground_clearance` | `ground_clearance.py`'s structure half, `structure_class`, `BUMPER_LOW_M` / `BUMPER_HIGH_M`, anything that carves, `pipeline/press.py`, `buildings.ground_press`, `buildings.ground_sink_m`, a bore open at both ends (`through_bores.py`, `_grade_bores`, `bore_headroom_m`, `areas(mouths=)`) |
 | `kerbside` | `pipeline/kerbside.py`, the `NSR` block, `painted_vehicle_types`, `kinds` |
 | `tramway` | `pipeline/tramway.py`, the `tramway` block |

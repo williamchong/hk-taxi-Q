@@ -26,7 +26,8 @@ still exits 0.
     frame: one fixed camera in `city_preview.tscn`, `--debug-view=off --hud=off`, shot twice (`Q62`).
   - The grade is measured ribbon to ribbon, `clearance_m` included, never off the deck top.
   - `touchdown_grade_pct` is recorded over refusals too: `len(touchdown_grade_pct) ==
-    ends_descended + ends_over_grade`, with `ends_no_target` counted beside it, never appended.
+    ends_descended + ends_over_grade + ends_steep`, with `ends_no_target` counted beside it, never
+    appended.
   - `_descend` gates on a level-0 edge at the node, never on "mixed" (a `(1, 2)` node has no street
     to land on). The grader cannot catch a wrongly descended end.
   - `_deck_heights` and `_lifted_heights` ask different questions of one node; lifted and descended
@@ -35,6 +36,11 @@ still exits 0.
     lip at `touchdown_max_grade_pct` (`Q336`); the roads stage prints `carried on` and `let down`
     (Wan Chai 0 and 3 of 16, Causeway Bay 1 and 2 of 3). A change owes `ground_clearance.py`'s
     per-edge band table on both regions.
+  - A refusal that leaves a wall across a through road is answered by naming the run
+    (`deck.steep_descents`, `Q357`: `central`'s `e235`, 11.4 % on a deck climbing at 11.1 %),
+    never by the cap, which `_land_on_street` builds at too. The roads stage prints `brought
+    down over it by name`; a named run no end came down by fails the build. ⚠️ `node_step`
+    reads a wall it cannot walk as 0.000 with samples lost: read the lost column.
   - The bar is one-sided: clamped inside the cap is the defect, over it is the refusal working.
     `overhang.py` reads slightly worse after a descent, because a ramp resting on terrain still
     counts as hanging.
