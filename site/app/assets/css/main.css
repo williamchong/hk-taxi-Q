@@ -101,6 +101,34 @@ html {
   );
 }
 
+/* The privacy page's text, which arrives as HTML from PRIVACY.md and so
+   carries no classes of its own. */
+.policy {
+  color: var(--color-asphalt-200);
+  line-height: 1.7;
+
+  > * + *,
+  li + li {
+    margin-top: 1rem;
+  }
+
+  ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+
+  strong {
+    color: var(--color-asphalt-50);
+  }
+
+  a {
+    color: var(--color-taxi-300);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* The fare meter: red digits lit on a dark glass. */
 .meter {
   font-family: var(--font-meter);

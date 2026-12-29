@@ -67,15 +67,17 @@ if (import.meta.server) {
 
 const other = computed(() => locales.value.find(l => l.code !== locale.value)!)
 const footerLinks = computed(() => [
-  { label: t('footer.privacy'), to: `${repo}/blob/main/PRIVACY.md` },
+  { label: t('footer.privacy'), to: localePath('/privacy') },
   { label: t('footer.support'), to: `${repo}/blob/main/SUPPORT.md` },
   { label: t('footer.licence'), to: `${repo}/blob/main/LICENSING.md` },
   { label: 'GitHub', to: repo },
 ])
+// The sections are the home page's, and the header is on the privacy page too.
+const section = (id: string) => `${localePath('/')}#${id}`
 const links = computed(() => [
-  { label: t('nav.city'), to: '#city' },
-  { label: t('nav.shift'), to: '#shift' },
-  { label: t('nav.next'), to: '#next' },
+  { label: t('nav.city'), to: section('city') },
+  { label: t('nav.shift'), to: section('shift') },
+  { label: t('nav.next'), to: section('next') },
 ])
 
 // The header's button goes to the stores' section, but on a device whose own
@@ -126,8 +128,11 @@ onMounted(() => {
       </nav>
 
       <template #right>
+        <!-- Nuxt UI puts the page's own language on a path that names none,
+             which is what the default language's is: so not on this one. -->
         <UButton
           :to="switchLocalePath(other.code)"
+          :locale="false"
           :label="other.name"
           :lang="other.language"
           :aria-label="`${t('nav.language')}: ${other.name}`"
@@ -145,7 +150,7 @@ onMounted(() => {
           class="max-md:min-h-11 max-md:min-w-11 max-md:justify-center"
         />
         <UButton
-          :to="ownStore || '#get'"
+          :to="ownStore || section('get')"
           :label="t('nav.get')"
           color="primary"
           class="font-bold max-md:min-h-11"

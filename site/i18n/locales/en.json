@@ -172,6 +172,10 @@
     "on": "Get it on",
     "soon": "Coming soon to"
   },
+  "privacy": {
+    "title": "Privacy",
+    "description": "What Hong Kong Taxi Ace and this page collect, what they never collect, and how to turn it off."
+  },
   "footer": {
     "data": "Contains geospatial data from the Lands Department, the Transport Department, the Highways Department and the Leisure and Cultural Services Department of the Government of the Hong Kong Special Administrative Region, obtained via DATA.GOV.HK and the Common Spatial Data Infrastructure (CSDI) Portal. The Government of the HKSAR and the relevant organisations own the intellectual property rights in that data. Used under the DATA.GOV.HK and CSDI Portal Terms and Conditions of Use. The Government of the HKSAR does not endorse this product.",
     "fonts": "Street names in the game are set in Free HK Kai (自由香港楷書) © 2016 Free Hong Kong Fonts, used under the Creative Commons Attribution 4.0 International licence. Headings here are set in Knewave © 2010 Tyler Finck and in a subset of Bakudai © 2020 Chun yu Yao, both under the SIL Open Font License 1.1.",

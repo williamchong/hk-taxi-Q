@@ -32,6 +32,7 @@ deploy from Actions reads the domain from there, so there is no `CNAME` file.
 |---|---|
 | The words | `i18n/locales/en.json` and `zh-hant.json`, key for key |
 | The store buttons | `stores` in `app/app.config.ts`: an empty address reads "coming soon" |
+| The privacy page | `PRIVACY.md` at the repository's root, one language each side of its `---` rule, English first: `modules/privacy.ts` turns it to HTML at build. Its heading and description are `privacy` in the locale files |
 | The visit counter | `measurementId` in `app/app.config.ts`, a Google Analytics stream: empty turns it off |
 | The sections | `app/pages/index.vue`; the header and footer are `app/app.vue` |
 | The colours and faces | `app/assets/css/main.css` |
@@ -39,7 +40,7 @@ deploy from Actions reads the domain from there, so there is no `CNAME` file.
 | The clips and stills | `tools/site_media.sh` at the repository root records them from the game |
 
 - A Chinese heading is set in the menu's brush, which carries only the game's own characters.
-  After changing a `title` or the `name` in `zh-hant.json`, run `tools/site_font.py` (see its
+  After changing a `title` (the privacy page's too) or the `name` in `zh-hant.json`, run `tools/site_font.py` (see its
   header): it cuts the font again, and refuses a character the brush does not have.
 - The page sends players to the two stores and nowhere else: no browser build, no other host.
 - It loads one thing from a third party: Google Analytics, in the built site only (`nuxt dev`
