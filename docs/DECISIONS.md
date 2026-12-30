@@ -350,7 +350,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q343`](decisions/Q343.md) — Why 23 signalled junctions miss a stage's head: 12 for want of a published post, 11 for a refusal
 - [`Q344`](decisions/Q344.md) — A refused lamp column still lights its street
 - [`Q345`](decisions/Q345.md) — A name nobody imports is not kept: the splits' re-exports, forwarders and copies cut
-- [`Q346`](decisions/Q346.md) — `central` is declared, builds and joins; it is not resident until its hillside findings close
+- [`Q346`](decisions/Q346.md) — `central` is declared, builds, joins and is resident; its hillside findings stay open
 - [`Q347`](decisions/Q347.md) — One right-of-way module for roads that share asphalt and no node
 - [`Q348`](decisions/Q348.md) — Connaught Road Central's slab is carved out of six roads
 - [`Q349`](decisions/Q349.md) — The side of a cutting is laid flat at the street
