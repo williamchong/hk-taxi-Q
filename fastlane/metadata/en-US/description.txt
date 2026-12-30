@@ -1,9 +1,9 @@
-Hong Kong Taxi Ace is an arcade taxi game on real Hong Kong streets. You drive a red urban taxi through Wan Chai and Causeway Bay, pick up passengers and get them where they are going before their patience runs out.
+Hong Kong Taxi Ace is an arcade taxi game on real Hong Kong streets. You drive a red urban taxi through Central, Wan Chai and Causeway Bay, pick up passengers and get them where they are going before their patience runs out.
 
-This is the Island Test Drive Edition: an early build with two districts, about 1.5 square kilometres of Hong Kong Island.
+This is the Island Test Drive Edition: an early build with three districts, about five kilometres of Hong Kong Island's north shore from Central to Causeway Bay.
 
 A REAL CITY
-The streets, buildings, flyovers, tram rails, road markings, signs and taxi stands are built from the Hong Kong Government's open map data, not drawn from memory. Hennessy Road, Lockhart Road, Gloucester Road and the Canal Road Flyover are where they should be, with their real names on the street plate. If you know the area, you can find your way without the map. Across the harbour, Kowloon's skyline stands on the far shore and lights up at night.
+The streets, buildings, flyovers, tram rails, road markings, signs and taxi stands are built from the Hong Kong Government's open map data, not drawn from memory. Hennessy Road, Lockhart Road, Gloucester Road, Connaught Road Central and the Canal Road Flyover are where they should be, with their real names on the street plate. If you know the area, you can find your way without the map. Across the harbour, Kowloon's skyline stands on the far shore and lights up at night.
 
 THE SHIFT
 A shift runs from 07:00 to 21:00 in fourteen minutes of driving, and the day turns to night as you go. Passengers hail from taxi stands and from the kerb. The meter charges the real urban taxi tariff, a quick trip earns a tip, and a passenger who runs out of time gets out without paying. Your takings at handover are your score.

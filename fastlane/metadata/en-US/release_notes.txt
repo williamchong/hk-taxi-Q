@@ -1,6 +1,7 @@
-• Causeway Bay's buildings take their real colours, the Central Library's sandstone among them
+• New district: Central and Admiralty, with the Pedder Street and Lung Wo Road underpasses open
+• Causeway Bay's buildings take their real colours
 • Look around as you drive: drag from the taxi to turn the view, or down to look behind
 • Tilt controls, with switches under OPTIONS → CONTROLS
 • Traffic no longer locks up at junctions or behind parked vehicles, and buses reach their stops
-• Mended the broken ramps on Tung Lo Wan Drive, and cars sinking into the road at junctions
+• Mended the ramps on Tung Lo Wan Drive
 • Android: frame pacing changed to stop the game settling at 30 fps

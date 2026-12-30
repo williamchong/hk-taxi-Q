@@ -1,1 +1,1 @@
-Drive a taxi through Wan Chai and Causeway Bay, rebuilt from open map data.
+Drive a taxi through Central, Wan Chai and Causeway Bay, built from open data.
