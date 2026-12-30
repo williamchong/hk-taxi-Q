@@ -134,6 +134,9 @@ By `verify_traffic` line:
   lane held back from a turn's path across it (no gate needed it, Wan Chai's mid-road
   overlaps 185 → 1,418 with it). Not built: zip order, major over minor.
 - `parked:` — a parked vehicle is a car ahead that never moves, read off `ParkedLayer.is_standing`.
+  A car with no way on ends its drive short of one lying across its own length
+  (`shuts_the_end`, `Q359`): a cul-de-sac's lanes curl back over a kerb already passed, where
+  a span along the road reads the vehicle as behind.
 - `near:` — `near_cars` is what the near miss reads (`Q175`). `FareSystem` finds the system by
   `GROUP`, so `--traffic=off` leaves none.
 - `wink:` — lamp bits ride `INSTANCE_CUSTOM.a` (8 / 16 indicators, 32 `ROOF_SIGN`, 64–256 the

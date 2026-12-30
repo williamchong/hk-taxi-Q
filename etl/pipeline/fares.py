@@ -241,7 +241,13 @@ def build_region(
     # nodes — `f_032` off the Canal Road Flyover deck and back onto Hennessy
     # Road, 8.6 m down — and leaves the other 47 on the edge they already had,
     # the largest margin difference among them being 0.80 m. `Q15`.
-    segments = Segments.of([edge for edge in graph["edges"] if int(edge["elevation_level"]) == 0])
+    segments = Segments.of(
+        [
+            edge
+            for edge in graph["edges"]
+            if int(edge["elevation_level"]) == 0 and not edge.get("closed")
+        ]
+    )
     # Every level the restriction above excludes, which is tunnels as well as
     # decks. This index is never snapped to — it exists so that restriction can
     # be counted, because without it a region where the rule never fires and one
@@ -320,7 +326,11 @@ def build_region(
         _add_station_exits(exits, style.stations, city, transform, segments, off_grade, report)
 
     if style.street is not None and places:
-        level0 = [edge for edge in graph["edges"] if int(edge["elevation_level"]) == 0]
+        level0 = [
+            edge
+            for edge in graph["edges"]
+            if int(edge["elevation_level"]) == 0 and not edge.get("closed")
+        ]
         report.street = street_spots(
             level0,
             style.street,

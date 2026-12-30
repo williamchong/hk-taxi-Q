@@ -37,6 +37,14 @@ static func _advance(system: TrafficSystem, car: TrafficSystem.Car, metres: floa
 			car.joined_until_m = car.join_m + car.half_length * 2.0
 			TrafficPlan._enter(system, car)
 			continue
+		# No way on, and a parked vehicle across the last of the road: the end
+		# is here (`Q359`).
+		if (
+			car.next_edge < 0
+			and car.route == null
+			and TrafficParkedIndex.shuts_the_end(system, car, left)
+		):
+			car.leave_m = car.s
 		var room: float = car.leave_m - car.s
 		TrafficLaneChange._change_lane(system, car, minf(left, room))
 		if left < room:

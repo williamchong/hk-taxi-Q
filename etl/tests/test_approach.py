@@ -142,6 +142,7 @@ class TestCutOffTheBore:
         assert (bore.id, bore.run, bore.elevation_level) == (1, 0, -1)
         assert (bore.from_node, bore.to_node) == (900, 3)
         assert (street.id, street.elevation_level) == (2, 0)
+        assert street.closed and not bore.closed
         assert (street.from_node, street.to_node) == (2, 900)
         assert pending[1].plan[0].tolist() == pending[2].plan[-1].tolist() == [92.0, 0.0]
 

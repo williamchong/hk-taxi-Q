@@ -241,7 +241,13 @@ def build_region(
     )
     ribbons = kerbed_ribbons(city, out_dir, region_id, graph, surface)
     edges = {int(edge["id"]): edge for edge in graph["edges"]}
-    segments = Segments.of([edge for edge in graph["edges"] if int(edge["elevation_level"]) == 0])
+    segments = Segments.of(
+        [
+            edge
+            for edge in graph["edges"]
+            if int(edge["elevation_level"]) == 0 and not edge.get("closed")
+        ]
+    )
     per_hour = departures_per_hour(city, spec, root=sources_root)
     to_projected = transformer(spec.crs, city.projected_crs)
     far_x, far_z = city.region_high(region_id)

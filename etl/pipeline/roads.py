@@ -660,6 +660,9 @@ def build_region(
                 )
             )
 
+    # Read before the cut: a mouth stays the meeting of two levels it was, so
+    # the streets at it are measured as they were and only the cutting moves.
+    met = _levels_at_node(item.edge for item in pending)
     opened = approach.Opened()
     if surfaces.ground is not None and style.approach is not None:
         opened = approach.cut_off(
@@ -684,6 +687,8 @@ def build_region(
     # `edges + foreign_edges`, and every turn past the first foreign id resolved
     # against the wrong edge: 35 → 11 in Causeway Bay, with nothing raised.
     levels = _levels_at_node(item.edge for item in pending)
+    for node, found in met.items():
+        levels[node] |= found
     every_edge: list[Edge] = []
     uncovered: set[int] = set()
     steep_used: set[tuple[int, int]] = set()
@@ -1509,6 +1514,8 @@ def _edge_document(edge: Edge) -> dict:
     }
     if edge.foreign is not None:
         document["foreign"] = edge.foreign
+    if edge.closed:
+        document["closed"] = True
     return document
 
 

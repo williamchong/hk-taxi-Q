@@ -180,6 +180,10 @@ var _one_way: PackedInt32Array = PackedInt32Array()
 # for a minor road, an unclassed edge, and a bundle built before the field.
 var _main: PackedInt32Array = PackedInt32Array()
 var _levels: PackedInt32Array = PackedInt32Array()
+# 1 where the ETL publishes the edge `closed` (`Q359`): a tunnel's open
+# approach, drawn at grade and ending at a barrier. Drivable, so the player on
+# it is found and named; not routable, so only `RoadRouter`'s player has it.
+var _closed: PackedByteArray = PackedByteArray()
 # The node each edge's polyline starts at and ends at, in travel order (the ETL
 # reverses a `backward` source, so vertex order IS travel order). -1 where the
 # document carried none. `P3-43`.
@@ -395,6 +399,12 @@ func name_of(edge_id: int, language: String) -> String:
 		return ""
 	var slot: int = _by_id[edge_id]
 	return _names_zh[slot] if language == "zh" else _names[slot]
+
+
+## True on a street the ETL publishes `closed` (`Q359`): drawn at grade, ending
+## at a barrier, and routed over by the player's guide alone.
+func is_closed(edge_id: int) -> bool:
+	return _by_id.has(edge_id) and _closed[_by_id[edge_id]] == 1
 
 
 ## Grade-separation level of an edge, or 0 for an id that is not in the graph.
@@ -728,7 +738,7 @@ func is_passable(edge_id: int) -> bool:
 ## The predicate `P3-3` routes on. Deliberately separate from `nearest_edge`,
 ## which still answers on a blocked edge — see the class docstring.
 func is_routable(edge_id: int) -> bool:
-	return is_drivable(edge_id) and is_passable(edge_id)
+	return is_drivable(edge_id) and is_passable(edge_id) and not is_closed(edge_id)
 
 
 ## Every drivable edge a car cannot fit down, in document order.
@@ -1051,6 +1061,7 @@ func _build(document: Dictionary, manifest: CityManifest = null) -> void:
 		_one_way.append(1 if StringName(edge.get("direction", BOTH)) == FORWARD else 0)
 		_main.append(1 if StringName(str(edge.get("street_class", ""))) == STREET_MAIN else 0)
 		_levels.append(int(edge.get("elevation_level", 0)))
+		_closed.append(1 if edge.get("closed", false) else 0)
 		_from.append(int(edge.get("from", -1)))
 		_to.append(int(edge.get("to", -1)))
 		_lengths.append(length_m)

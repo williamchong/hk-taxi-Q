@@ -842,7 +842,12 @@ func _check_clearance(graph: RoadGraph, edges: Array, manifest: CityManifest) ->
 		for width: float in published:
 			if width != CityManifest.NOT_MEASURED:
 				tightest = minf(tightest, width)
-		var expected: bool = graph.is_drivable(edge_id) and tightest >= manifest.lane_width_m
+		# A closed street (`Q359`) is wide enough and routed over by nothing.
+		var expected: bool = (
+			graph.is_drivable(edge_id)
+			and not edge.get("closed", false)
+			and tightest >= manifest.lane_width_m
+		)
 		if graph.is_routable(edge_id) != expected:
 			problems.append(
 				(

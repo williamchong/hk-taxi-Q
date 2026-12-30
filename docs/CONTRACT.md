@@ -161,6 +161,7 @@ with no error; measure with `tools/frame_stats.py`. A layer is a parameterisatio
 | Field | Meaning |
 |---|---|
 | `id`, `source_id`, `run` | `id` is a per-region ordinal with gaps: never index `edges` by position. `(source_id, run)` is the identity across regions (`Q116`). A tunnel's open approach is a second edge of its feature, at level 0, on a run past the ones the clip made (`Q359`) |
+| `closed` | Present and `true` on a street that ends at a barrier, a tunnel's open approach (`Q359`): drawn, collided and found under the player (`is_drivable`), and routable (`is_routable`) to the player's guide alone, so to no traffic; the ETL gives it no parked vehicle, fare or bus route. Absent otherwise |
 | `direction` | `both` or `forward` only; the polyline runs the legal way |
 | `turn_restrictions` | Edge `id`s; an arm may name a `foreign_edges` entry |
 | `speed_limit_kph` | `SPEED_LIMIT` joined on `ROUTE_ID`, else the city default |

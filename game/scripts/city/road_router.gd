@@ -86,6 +86,9 @@ class Profile:
 
 	## Whether an edge is in this profile's network at all.
 	func admits(graph: RoadGraph, edge_id: int) -> bool:
+		# A closed street (`Q359`) is the player's alone, who is on the car bar.
+		if bar != Bar.CAR and graph.is_closed(edge_id):
+			return false
 		if at_grade_only:
 			if graph.level_of(edge_id) != 0:
 				return false

@@ -740,7 +740,12 @@ def main(argv: list[str] | None = None) -> int:
     clearance = read_document(out_dir / CLEARANCE_NAME, CLEARANCE_SCHEMA, rebuild)
     check_documents(graph, clearance)
 
-    levels = {int(edge["id"]): int(edge["elevation_level"]) for edge in graph["edges"]}
+    # A closed street (`Q359`) is drawn at grade and routed over by nothing.
+    levels = {
+        int(edge["id"]): int(edge["elevation_level"])
+        for edge in graph["edges"]
+        if not edge.get("closed")
+    }
     level0 = {edge for edge, level in levels.items() if level == DRIVABLE_LEVEL}
     names = road_names(graph)
     lane_m = float(city.roads.lane_width_m)

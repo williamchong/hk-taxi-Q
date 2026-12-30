@@ -234,3 +234,41 @@ static func _nearest_past_join(
 		):
 			nearest = span.x
 	return nearest
+
+
+## Whether a vehicle standing on `car`'s road lies across the car's own length
+## `ahead_m` on, for a car whose road has no way on (`Q359`; a car with no
+## move planned yet is not one). `_nearest_parked` reads a
+## vehicle by its span along the road, and a cul-de-sac's lanes curl back at its
+## head over a kerb the car has already passed: a vehicle behind by its span
+## and in the car's path by the plan. Asked of the car's nose, middle and tail
+## against the vehicle's box grown by the car's half width: a car passing one
+## with `side_clear_m` to spare is not stopped.
+static func shuts_the_end(system: TrafficSystem, car: TrafficSystem.Car, ahead_m: float) -> bool:
+	var standing: Array = system._parked.get(car.edge, TrafficSystem.NO_PARKED)
+	if standing.is_empty() or not system.router.moves_from(car.edge, car.along).is_empty():
+		return false
+	var travel_m: float = minf(car.s + ahead_m, car.length_m)
+	var at: Vector3 = system.graph.lane_at(
+		car.edge, TrafficShared._edge_m(travel_m, car.length_m, car.along), car.along, car.lane
+	)
+	var reach: Vector3 = (
+		TrafficShared._travel_dir(system, car.edge, travel_m, car.length_m, car.along)
+		* car.half_length
+	)
+	var grow: float = car.half_width
+	for parked: TrafficSystem.Parked in standing:
+		# A knocked car's wreck has no layer: `_parked_gap` stops the car for it.
+		if parked.wreck != null or not parked.standing():
+			continue
+		var obstacle: Dictionary = parked.layer.obstacle_of(parked.index)
+		var box: AABB = obstacle["extent"]
+		var frame: Transform3D = (obstacle["transform"] as Transform3D).affine_inverse()
+		for point: Vector3 in [at + reach, at, at - reach]:
+			var local: Vector3 = frame * point
+			if (
+				absf(local.x - box.get_center().x) < box.size.x * 0.5 + grow
+				and absf(local.z - box.get_center().z) < box.size.z * 0.5 + grow
+			):
+				return true
+	return false

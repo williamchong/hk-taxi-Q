@@ -284,10 +284,19 @@ class _Street:
     """The region's level-0 roads as the stage asks about them."""
 
     def __init__(self, graph: dict, surface: dict, ribbons: dict[int, Ribbon]) -> None:
-        self.ribbons = ribbons
         self.edges = {int(edge["id"]): edge for edge in graph["edges"]}
+        # A closed street (`Q359`) takes no parked vehicle by any source.
+        self.ribbons = {
+            edge: ribbon
+            for edge, ribbon in ribbons.items()
+            if not self.edges.get(edge, {}).get("closed")
+        }
         self.segments = Segments.of(
-            [edge for edge in graph["edges"] if int(edge["elevation_level"]) == 0]
+            [
+                edge
+                for edge in graph["edges"]
+                if int(edge["elevation_level"]) == 0 and not edge.get("closed")
+            ]
         )
         self.hidden = {
             int(entry["edge"]): entry.get("kerb_hidden_m") or {} for entry in surface["carriageway"]

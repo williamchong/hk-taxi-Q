@@ -49,7 +49,9 @@ paths:
   heights; `join`'s `foreign copies ... 0 unmatched`), `fence.json`'s row at the cut, the
   `off-grade`, `carve` and `fence` batteries, a frame down the cutting and a drive into the
   barrier. The street is a new id at the END of `edges` and a run past the clip's; the bore
-  keeps its id. A mouth is asked of the plan, never of the kept edges: the street at it can be
+  keeps its id. The street is `closed`: drawn, collided and found under the player, and given to no router
+  profile but the player's, nor to `parked`, `fares`, `busroutes` or `reachability.py`, so its own region's seeded
+  drives do not move. A mouth is asked of the plan, never of the kept edges: the street at it can be
   wholly the neighbour's. `barrier_room_m` must stay over `fence.inset_m`, or the row stands
   inside the headwall (`test_it_loads`).
 - Structure is a second class over the same walk and is never pooled with the ground (`Q57`):

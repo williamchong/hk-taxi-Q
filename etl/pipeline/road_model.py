@@ -75,6 +75,11 @@ class Edge:
     # draw no line for. Filled after every edge exists, because the join is
     # geometric and an edge cannot find its own restriction alone.
     kerbside: tuple[kerbside.Restriction, ...] = ()
+    # A street no traffic is sent down (`Q359`): a tunnel's open approach, cut
+    # off a bore that stays shut, ends at the fence's row. It is drawn and it
+    # collides, so the player drives it; it takes no traffic, parked vehicle,
+    # fare or route.
+    closed: bool = False
     # How `width_m` was arrived at (`Q95`). `authored` is `lanes x lane_width_m`,
     # what every edge carried before the survey; the others name the rule that
     # licensed a measurement. ⚠️ **A consumer may no longer assume

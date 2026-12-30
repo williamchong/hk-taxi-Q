@@ -12,9 +12,11 @@ is the cutting's floor until it stands up the headwall, a rise no road makes
 in one station. The run is cut a little short of that foot: what is before
 the cut is a street at grade, drawn, measured and driven as one, and what is
 after it is the bore, which keeps its level and is closed by the fence at the
-cut as at any other tunnel end. The bore's first metres, between the cut and
-the headwall, are open ground too and follow it, so the fence's row stands on
-the floor in front of the wall and never inside it.
+cut as at any other tunnel end. The street leads only to that row, so it is
+published `closed`: the player drives it and no traffic is sent down it. The
+bore's first metres, between the cut and the headwall, are open ground too
+and follow it, so the fence's row stands on the floor in front of the wall
+and never inside it.
 
 A bore whose roof begins at its mouth has no approach: CROSS HARBOUR TUNNEL's
 ground stands 5.3 m up one station in. Nor has one the survey shows no cutting
@@ -189,6 +191,7 @@ def cut_off(
                     id=len(pending),
                     run=runs_of[edge.source_id] + edge.run,
                     elevation_level=0,
+                    closed=True,
                     foreign=foreign_of(street[0]),
                     from_node=street_nodes[0],
                     to_node=street_nodes[1],
