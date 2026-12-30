@@ -49,7 +49,7 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
-from pipeline import through_bores
+from pipeline import footing, through_bores
 from pipeline.buildings import (
     BUILDINGS_MANIFEST_NAME,
     BUILDINGS_MANIFEST_SCHEMA,
@@ -484,6 +484,8 @@ class PressReport:
     bore_wall_m: float = 0.0
     bore_unroofed_m2: float = 0.0
     bore_lifted_m2: float = 0.0
+    # Structure wall feet stood on the road they hung over (`Q358`), tier 0.
+    footing: footing.FootingReport = field(default_factory=footing.FootingReport)
 
 
 def _ground(mesh: MeshData) -> np.ndarray:
@@ -958,6 +960,12 @@ def _press_tile(
             done = press_split(done, road, sink_m, wall_min_m, counted, tube) or done
             if tube is not None and not roofed:
                 done = roof_bores(done, tube, sink_m, wall_min_m, counted) or done
+            # Last, over ground the press has finished with: a wall whose foot
+            # the press left in the air is stood on the road (`Q358`).
+            reach_m = style.ground_press.footing_max_m
+            if reach_m is not None:
+                stood = counted.footing if counted is not None else None
+                done = footing.stand(done, road, sink_m, wall_min_m, reach_m, stood) or done
             return None if done is mesh else done
 
         render = pressed(source, report, tier == 0)
@@ -1100,6 +1108,15 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
         report.vertices_after,
         100.0 * (report.vertices_after / max(report.vertices_before, 1) - 1.0),
     )
+    if spec.footing_max_m is not None:
+        log.info(
+            "  structure walls stood on the road they hung over (Q358): %.0f m of foot between "
+            "%.2f and %.2f m up, the tallest skirt %.2f m",
+            report.footing.footing_m,
+            spec.wall_min_m,
+            spec.footing_max_m,
+            report.footing.tallest_m,
+        )
     if report.tiles_written:
         # Summed over runs: one after a rebuild starts from a manifest
         # `buildings` wrote without the key.

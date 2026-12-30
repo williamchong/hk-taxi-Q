@@ -362,6 +362,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q355`](decisions/Q355.md) — Central's stepped edges are driven: two stop the car, one of them COTTON TREE DRIVE itself
 - [`Q356`](decisions/Q356.md) — Central's three MTR colours are sourced by name; its landmarks are framed for a pick
 - [`Q357`](decisions/Q357.md) — A run named in the config comes down to its street over the touchdown cap
+- [`Q358`](decisions/Q358.md) — A structure wall hanging over the drawn road is stood on it
 
 ## Tasks
 

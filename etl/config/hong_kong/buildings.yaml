@@ -103,6 +103,12 @@ buildings:
     # e360), a square step at the mouth facing a car that followed the wall:
     # it stopped dead from 109 kph. Over 12 m the side turns in under 9 degrees.
     bore_taper_m: 12.0
+    # The most a structure wall's open foot may hang over the level-0 road and
+    # still be stood on it (Q358). The estate's structure is a shell open
+    # underneath, and HARCOURT ROAD's ramp to COTTON TREE DRIVE ended 0.47 to
+    # 1.09 m over the street beside it. Nothing drives under 1.5 m, so a gap
+    # that low is never the way under a deck; the next feet up are soffits.
+    footing_max_m: 1.5
 
   # Cell sizes for a class that must not decimate like the rest, overriding
   # lod_cell_sizes_m below. Same reasoning as class_materials: infrastructure is

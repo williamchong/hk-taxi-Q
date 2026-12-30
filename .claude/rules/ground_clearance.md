@@ -3,6 +3,8 @@ paths:
   - "tools/ground_clearance.py"
   - "etl/pipeline/press.py"
   - "etl/tests/test_press.py"
+  - "etl/pipeline/footing.py"
+  - "etl/tests/test_footing.py"
   - "etl/pipeline/through_bores.py"
   - "etl/tests/test_through_bores.py"
   - "etl/tests/test_ground_clearance.py"
@@ -21,6 +23,13 @@ paths:
   `clearance` and `verify_tiles` too. Measured shut: pressing ground already under the road
   (+43 % vertices), and cutting along the outline unclosed (82 km of wall). A run after the road
   moved cannot raise what was pressed: rebuild from `buildings`.
+- **`pipeline/footing.py`, `ground_press.footing_max_m`** (`Q358`): the press stage's `structure
+  walls stood on the road` line on every resident region, the list of files that moved against
+  the build before (finest-tier tiles and the two manifests, nothing else), and a side frame of
+  a ramp wall, HARCOURT ROAD's `e531` first. Only inside the level-0 outline: feet over the
+  survey's own ground (2,500 m in `central`) are not this rule's. A foot is an open edge, so
+  a plan coordinate that rounds apart from its wall's leaves the skirt's top open and a second
+  run stands it again: `test_a_second_run_finds_nothing`.
 - **A bore open at both ends** (`pipeline/through_bores.py`, `Tube`, `_grade_bores`,
   `ground_press.bore_headroom_m`
   and `bore_taper_m`, `surface_region.areas(mouths=)`; `Q351`): the roads and press
