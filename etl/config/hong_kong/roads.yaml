@@ -457,6 +457,33 @@ roads:
     # geometry to sample. See Q21.
     tolerance_m: 0.10
 
+  # How Q359 finds a tunnel's open approach: the publisher marks a tunnel
+  # feature below ground for its whole length, the cutting down to its portal
+  # included, and the survey's ground shows where the roof begins. Walking in
+  # from a mouth, the run is cut short of the headwall's foot; what is before
+  # the cut is a street at grade and what is after it stays shut (Q21).
+  #
+  # Optional. Omit the block and every road below ground is whole and under
+  # the terrain, a pit where its cutting is.
+  approach:
+    # Station spacing of the walk. The Central-Wan Chai Bypass's slip road to
+    # EXPO DRIVE reads -2.1, +0.4, +5.9 m across its headwall at 4 m.
+    resample_m: 4.0
+
+    # The ground standing this far up within two stations is a headwall. That
+    # slip road's is 8.0 m; its cutting's floor never rises 0.3 m in two.
+    # CROSS HARBOUR TUNNEL's stands 5.3 m up one station in, an approach of
+    # no length.
+    roof_rise_m: 3.0
+
+    # How far short of the headwall's foot the street ends, so the fence's
+    # row, `fence.inset_m` (4.0) past the cut, stands on the floor in front
+    # of the wall.
+    barrier_room_m: 8.0
+
+    # An approach shorter than this is left with its bore.
+    min_open_m: 20.0
+
   # How P2-7 takes an off-grade carriageway's height from the structure it is
   # built on, rather than from the flat `elevation_levels` offset. Q20 measured
   # what that offset costs: the ribbon misses the real deck by |error| p90

@@ -1145,10 +1145,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--accept-edges-over-travel",
         type=int,
-        default=31,
+        default=32,
         # Lowered from 87 with the `press` stage (`Q350`): central 136 → 31, Wan
         # Chai 37 → 6, Causeway Bay 48 → 13. What is left is mostly the
-        # cut's own wall, read at the kerb line.
+        # cut's own wall, read at the kerb line. 32 with `Q359`: central gained
+        # a street, the tunnel approach `e782`, and it is one of these (+0.34 m
+        # on 0.2 % of it, its cutting's wall); no edge already measured moved.
         #
         # 🔴 **A regression ratchet, and it is NOT a standard** — the same
         # wording `--accept-share` above already carries, and the same honesty is

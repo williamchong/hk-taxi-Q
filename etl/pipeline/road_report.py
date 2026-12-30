@@ -347,6 +347,15 @@ def log_report(city: Config, report: RoadReport) -> None:
             max(report.landed_lift_m, default=0.0),
             report.ends_unlanded,
         )
+    if report.approaches:
+        log.info(
+            "  %d tunnel approaches cut off their bore and drawn as streets (Q359): %s",
+            len(report.approaches),
+            ", ".join(
+                f"e{i} {length:.0f} m"
+                for i, length in zip(report.approaches, report.approach_m, strict=True)
+            ),
+        )
     if report.bores_graded:
         log.info(
             "  %d bores open at both ends drawn between their mouths (Q351): %s, a floor moved "

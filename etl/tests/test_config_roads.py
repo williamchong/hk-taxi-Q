@@ -522,6 +522,31 @@ class TestDeckSampling:
             load_config(rewrite(extra))
 
 
+class TestApproach:
+    """`Q359`'s config: how a tunnel's open approach is found in the ground."""
+
+    def test_it_loads(self, hong_kong) -> None:
+        spec = hong_kong.roads.approach
+        assert spec is not None
+        # The fence's row stands `inset_m` past the cut, and must stand before
+        # the headwall.
+        assert spec.barrier_room_m > hong_kong.fence.inset_m
+        assert spec.min_open_m > 0.0 < spec.roof_rise_m
+
+    def test_a_city_that_omits_it_leaves_every_bore_whole(self, rewrite) -> None:
+        def drop(doc: dict[str, Any]) -> None:
+            del doc["roads"]["approach"]
+
+        assert load_config(rewrite(drop)).roads.approach is None
+
+    def test_a_key_the_block_does_not_use_is_rejected(self, rewrite) -> None:
+        def spare(doc: dict[str, Any]) -> None:
+            doc["roads"]["approach"]["portal_m"] = 1.0
+
+        with pytest.raises(ValueError, match="approach does not use portal_m"):
+            load_config(rewrite(spare))
+
+
 class TestGroundProfile:
     """`Q24`'s config: how closely an at-grade road follows the ground.
 

@@ -419,6 +419,20 @@ class DeckSampling:
 
 
 @dataclass(frozen=True)
+class Approach:
+    """How `Q359` finds a tunnel's open approach in the survey's ground.
+
+    Thresholds of `pipeline/approach.py`, which holds the reasons; the values
+    and what each was measured on are in the city file.
+    """
+
+    resample_m: float
+    roof_rise_m: float
+    barrier_room_m: float
+    min_open_m: float
+
+
+@dataclass(frozen=True)
 class GroundProfile:
     """How `Q24` follows the ground along an at-grade road.
 
@@ -510,6 +524,10 @@ class RoadNetwork:
     # the ground was drawn and nothing could be compared against.
     ground_profile: GroundProfile | None
 
+    # How `Q359` cuts a tunnel's open approach off its bore and draws it as a
+    # street. `None` leaves every road below ground whole and under the terrain.
+    approach: Approach | None
+
     # How `P3-13` sources the kerbside no-stopping line (`Q54`). `None` is a
     # city whose sources carry no such layer, and it draws none.
     kerbside: KerbsideRestrictions | None
@@ -575,6 +593,7 @@ def _road_network(body: dict[str, Any], where: str, table: _MaterialTable) -> Ro
 
     deck = _sampling_block(body, "deck", where, ground)
     profile = _sampling_block(body, "ground_profile", where, ground)
+    approach = _sampling_block(body, "approach", where, ground)
 
     return RoadNetwork(
         source=str(_require(body, "source", where)),
@@ -598,6 +617,7 @@ def _road_network(body: dict[str, Any], where: str, table: _MaterialTable) -> Ro
         ground_profile=(
             _ground_profile(profile, f"{where}:ground_profile") if profile is not None else None
         ),
+        approach=_approach(approach, f"{where}:approach") if approach is not None else None,
         kerbside=_kerbside(body.get("kerbside_restrictions"), f"{where}:kerbside_restrictions"),
         street_class=_street_class_for(body, layers["centrelines"], where),
     )
@@ -660,8 +680,8 @@ def _sampling_block(
 ) -> dict[str, Any] | None:
     """An optional block of height-field thresholds, or `None` if the city has none.
 
-    Shared by `deck:` and `ground_profile:` because both are optional, both ask
-    a height field about a road, and both are therefore unreachable without one.
+    Shared by `deck:`, `ground_profile:` and `approach:` because all are optional,
+    all ask a height field about a road, and all are therefore unreachable without one.
     Written once because the copy that drifts is the one that quietly stops
     catching anything — and every guard below refuses a config that *loads*.
     """
@@ -693,6 +713,11 @@ def _ground_profile(body: dict[str, Any], where: str) -> GroundProfile:
     # which is the un-thinned behaviour the measurements compare against.
     values = _thresholds(body, where, positive=("resample_m",), signed=("tolerance_m",))
     return GroundProfile(resample_m=values["resample_m"], tolerance_m=values["tolerance_m"])
+
+
+def _approach(body: dict[str, Any], where: str) -> Approach:
+    keys = ("resample_m", "roof_rise_m", "barrier_room_m", "min_open_m")
+    return Approach(**_thresholds(body, where, positive=keys, signed=()))
 
 
 def _deck_sampling(body: dict[str, Any], where: str) -> DeckSampling:

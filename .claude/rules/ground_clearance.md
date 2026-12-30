@@ -7,6 +7,8 @@ paths:
   - "etl/tests/test_footing.py"
   - "etl/pipeline/through_bores.py"
   - "etl/tests/test_through_bores.py"
+  - "etl/pipeline/approach.py"
+  - "etl/tests/test_approach.py"
   - "etl/tests/test_ground_clearance.py"
 ---
 
@@ -41,6 +43,15 @@ paths:
   for two bores at one portal, a ramp drawn narrower than its bore (`bore_taper_m`), and a taper
   cut off the rails between two bores side by side. The exception is by edge: `clearance.LEVELS` and
   `fence.touchdown_levels` do not move, and a tool walking one level passes `bores=False`.
+- **A tunnel's open approach** (`pipeline/approach.py`, the `roads.approach` block; `Q359`): the
+  roads stage's `tunnel approaches cut off their bore` line on every resident region, the list
+  of edges that moved in `roadgraph.json` on BOTH regions a cut road crosses (same cut, same
+  heights; `join`'s `foreign copies ... 0 unmatched`), `fence.json`'s row at the cut, the
+  `off-grade`, `carve` and `fence` batteries, a frame down the cutting and a drive into the
+  barrier. The street is a new id at the END of `edges` and a run past the clip's; the bore
+  keeps its id. A mouth is asked of the plan, never of the kept edges: the street at it can be
+  wholly the neighbour's. `barrier_room_m` must stay over `fence.inset_m`, or the row stands
+  inside the headwall (`test_it_loads`).
 - Structure is a second class over the same walk and is never pooled with the ground (`Q57`):
   proud ground is the sink's problem (`Q24`), proud structure is a wall in the carriageway. Only
   the ground half gates; `--accept-share` and `--accept-edges-over-travel` do not apply to

@@ -37,7 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pipeline import carriageway, gdb, kerbside
+from pipeline import approach, carriageway, gdb, kerbside
 from pipeline.buildings import Placement, read_sheet
 from pipeline.config import (
     BACKWARD,
@@ -52,6 +52,7 @@ from pipeline.config import (
 from pipeline.crs import GameTransform, PlanExtent, inside_plan, transformer
 from pipeline.documents import read_document, round_position, write_document
 from pipeline.fetch import cached_source, source_reads
+from pipeline.polyline import plan_lengths_2d
 from pipeline.road_heights import (  # noqa: F401
     _bridge_uncovered,
     _deck_heights,
@@ -343,6 +344,10 @@ class RoadReport:
     ends_landed: int = 0
     ends_unlanded: int = 0
     landed_lift_m: list[float] = field(default_factory=list)
+    # `Q359`'s, `approach.cut_off`: the streets cut off a bore's open
+    # approach, and the length of each.
+    approaches: list[int] = field(default_factory=list)
+    approach_m: list[float] = field(default_factory=list)
     # `Q351`'s, `_grade_bores`: the bores open at both ends, drawn between
     # their mouths; the most a floor moved off the level's offset; and the
     # level-0 ends at a roofed node brought down to the mouth.
@@ -492,8 +497,12 @@ class _Nodes:
     def __init__(self) -> None:
         self._ids: dict[tuple[float, float], int] = {}
 
+    @staticmethod
+    def key(x: float, z: float) -> tuple[float, float]:
+        return (round(x, _SNAP_DECIMALS), round(z, _SNAP_DECIMALS))
+
     def id_for(self, x: float, z: float) -> int:
-        key = (round(x, _SNAP_DECIMALS), round(z, _SNAP_DECIMALS))
+        key = self.key(x, z)
         if key not in self._ids:
             self._ids[key] = len(self._ids)
         return self._ids[key]
@@ -562,6 +571,10 @@ def build_region(
     # every edge has been placed. `_Nodes` keys on plan position alone, so node
     # *identity* survives the split intact and only heights wait.
     pending: list[_Pending] = []
+    # `Q359`'s: where a street ends, kept or the neighbour's alone, and how
+    # many runs the clip made of each feature.
+    street_ends: set[tuple[float, float]] = set()
+    runs_of: dict[int, int] = {}
     for owner, points in zip(owners, parts, strict=True):
         report.vertices_read += len(points)
 
@@ -587,10 +600,13 @@ def build_region(
         runs = clip(plan, clip_high, low=clip_low, min_length_m=style.min_edge_length_m)
         if not runs:
             report.clipped += 1
+        runs_of[source_id] = max(runs_of.get(source_id, 0), len(runs))
         for ordinal, run in enumerate(runs):
             # Simplified after clipping, so the vertices the cut introduced are
             # endpoints and therefore cannot be moved.
             run = simplify(run, style.simplify_tolerance_m)
+            if level == 0:
+                street_ends.update((_Nodes.key(*run[0]), _Nodes.key(*run[-1])))
             if not _touches(run, region_high):
                 # Read within the reach and wholly the neighbour's: nothing to
                 # publish here, and counted so the reach is seen to be read.
@@ -611,8 +627,7 @@ def build_region(
             # direction of travel — after the `BACKWARD` reversal above, source
             # order for `both`. Tolerance-free, and the same answer from either
             # region's build, because both read the same whole feature.
-            owner_region = owner_of(run[0])
-            foreign = None if owner_region == region_id else owner_region
+            foreign = _foreign(owner_of(run[0]), region_id)
             if foreign is None and not _touches_only(run, region_high):
                 report.owned_crossing += 1
 
@@ -644,6 +659,18 @@ def build_region(
                     plan=run,
                 )
             )
+
+    opened = approach.Opened()
+    if surfaces.ground is not None and style.approach is not None:
+        opened = approach.cut_off(
+            pending,
+            surfaces.ground,
+            style.approach,
+            at_grade=lambda point: _Nodes.key(*point) in street_ends,
+            node_for=lambda point: nodes.id_for(*point),
+            foreign_of=lambda point: _foreign(owner_of(point), region_id),
+            runs_of=runs_of,
+        )
 
     edges_of_source: dict[int, list[int]] = {}
     for item in pending:
@@ -687,6 +714,19 @@ def build_region(
                 report.landed_lift_m.append(raised.lift_m)
                 report.vertices_structure_bounded += raised.bounded
         report.ends_unlanded += sum(1 for i in landing.unlanded if every_edge[i].foreign is None)
+    for edge_id, (at_start, open_m) in opened.bores.items():
+        every_edge[edge_id] = replace(
+            every_edge[edge_id],
+            polyline=approach.follow_floor(
+                every_edge[edge_id].polyline,
+                surfaces.ground,
+                at_start=at_start,
+                open_m=open_m,
+                lift_m=city.deck_height_m(0),
+            ),
+        )
+    report.approaches = [i for i in opened.streets if every_edge[i].foreign is None]
+    report.approach_m = [float(plan_lengths_2d(pending[i].plan)[-1]) for i in report.approaches]
     # Last, so a mouth is read off ramps every other pass has finished with.
     graded = _grade_bores(every_edge)
     report.bores_graded = [i for i in graded.bores if every_edge[i].foreign is None]
@@ -751,6 +791,11 @@ class _Source:
             bbox=self.bbox,
             expect_crs=self.city.projected_crs,
         )
+
+
+def _foreign(owner: str, region_id: str) -> str | None:
+    """The neighbour that owns a run, or `None` for this region's own."""
+    return None if owner == region_id else owner
 
 
 def _refuse_idle_steep(

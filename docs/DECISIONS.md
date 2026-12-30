@@ -363,6 +363,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q356`](decisions/Q356.md) — Central's three MTR colours are sourced by name; its landmarks are framed for a pick
 - [`Q357`](decisions/Q357.md) — A run named in the config comes down to its street over the touchdown cap
 - [`Q358`](decisions/Q358.md) — A structure wall hanging over the drawn road is stood on it
+- [`Q359`](decisions/Q359.md) — A tunnel's open approach is cut off its bore and drawn as a street
 
 ## Tasks
 
