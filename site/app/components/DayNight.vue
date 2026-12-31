@@ -10,6 +10,7 @@ defineProps<{
 }>()
 
 const split = ref(50)
+const track = useTrack()
 </script>
 
 <template>
@@ -55,6 +56,7 @@ const split = ref(50)
       max="100"
       :aria-label="sliderLabel"
       class="peer absolute inset-0 size-full cursor-ew-resize opacity-0"
+      @input.once="track('daynight_drag', {}, true)"
     >
     <div class="pointer-events-none absolute inset-0 rounded-sm peer-focus-visible:ring-4 peer-focus-visible:ring-inset peer-focus-visible:ring-paint" />
   </div>

@@ -6,6 +6,9 @@ export default defineAppConfig({
     appStore: 'https://apps.apple.com/app/hong-kong-taxi-ace/id6834082337',
     googlePlay: '',
   },
+  // The App Store Connect provider the App Store's campaign links are counted
+  // for: `pt` on every link to it (composables/useStoreLink.ts).
+  providerId: '129772946',
   repo: 'https://github.com/williamchong/hk-taxi-Q',
   ui: {
     colors: {

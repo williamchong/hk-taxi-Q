@@ -33,6 +33,8 @@ deploy from Actions reads the domain from there, so there is no `CNAME` file.
 | The words | `i18n/locales/en.json` and `zh-hant.json`, key for key |
 | The store buttons | `stores` in `app/app.config.ts`: an empty address reads "coming soon" |
 | The privacy page | `PRIVACY.md` at the repository's root, one language each side of its `---` rule, English first: `modules/privacy.ts` turns it to HTML at build. Its heading and description are `privacy` in the locale files |
+| What the page counts | The `Events` list in `app/composables/useTrack.ts`: an event not listed there fails the typecheck |
+| The campaign on a store link | `app/composables/useStoreLink.ts`; the App Store's provider is `providerId` in `app/app.config.ts` |
 | The visit counter | `measurementId` at the top of `nuxt.config.ts`, a Google Analytics stream loaded by Nuxt Scripts: empty turns it off |
 | The sections | `app/pages/index.vue`; the header and footer are `app/app.vue` |
 | The colours and faces | `app/assets/css/main.css` |

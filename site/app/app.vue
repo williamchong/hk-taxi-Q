@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { isIOS } from '@vueuse/core'
+import type { Store } from '~/composables/useTrack'
 
 const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const localePath = useLocalePath()
 const { repo, stores } = useAppConfig()
+const storeLink = useStoreLink()
+const track = useTrack()
 
 // Safari on an iPhone or iPad offers the app in a bar of its own from this.
 const appId = stores.appStore.match(/id(\d+)/)?.[1]
@@ -13,7 +16,7 @@ useHead({
   link: () => head.value.link ?? [],
   meta: () => [
     ...(head.value.meta ?? []),
-    ...(appId ? [{ name: 'apple-itunes-app', content: `app-id=${appId}` }] : []),
+    ...(appId ? [{ name: 'apple-itunes-app', content: `app-id=${appId}, affiliate-data=${new URL(storeLink('appStore', 'banner')).search.slice(1)}` }] : []),
   ],
 })
 
@@ -55,7 +58,7 @@ const footerLinks = computed(() => [
   { label: t('footer.privacy'), to: localePath('/privacy') },
   { label: t('footer.support'), to: `${repo}/blob/main/SUPPORT.md` },
   { label: t('footer.licence'), to: `${repo}/blob/main/LICENSING.md` },
-  { label: 'GitHub', to: repo },
+  { label: 'GitHub', to: repo, source: true },
 ])
 // The sections are the home page's, and the header is on the privacy page too.
 const section = (id: string) => `${localePath('/')}#${id}`
@@ -68,10 +71,12 @@ const links = computed(() => [
 // The header's button goes to the stores' section, but on a device whose own
 // store has the game it goes straight there. A static page learns the device
 // only in the browser, so the link is the section's until then.
-const ownStore = ref('')
+const ownStore = ref<Store | ''>('')
+const ownStoreLink = computed(() => ownStore.value && storeLink(ownStore.value, 'header'))
+readArrivedCampaign()
 onMounted(() => {
-  if (isIOS) ownStore.value = stores.appStore
-  else if (/Android/.test(navigator.userAgent)) ownStore.value = stores.googlePlay
+  if (isIOS) ownStore.value = 'appStore'
+  else if (/Android/.test(navigator.userAgent)) ownStore.value = 'googlePlay'
 })
 </script>
 
@@ -125,6 +130,7 @@ onMounted(() => {
           color="neutral"
           variant="ghost"
           class="max-md:min-h-11"
+          @click="track('locale_switch', { to: other.code })"
         />
         <UButton
           :to="repo"
@@ -133,12 +139,14 @@ onMounted(() => {
           color="neutral"
           variant="ghost"
           class="max-md:min-h-11 max-md:min-w-11 max-md:justify-center"
+          @click="track('source_click', { placement: 'header' })"
         />
         <UButton
-          :to="ownStore || section('get')"
+          :to="ownStoreLink || section('get')"
           :label="t('nav.get')"
           color="primary"
           class="font-bold max-md:min-h-11"
+          @click="ownStore && ownStoreLink && track('store_click', { store: ownStore, placement: 'header' })"
         />
       </template>
 
@@ -190,6 +198,7 @@ onMounted(() => {
             <ULink
               :to="link.to"
               class="inline-flex min-h-11 min-w-11 items-center"
+              @click="link.source && track('source_click', { placement: 'footer' })"
             >
               {{ link.label }}
             </ULink>

@@ -1,15 +1,20 @@
 <script setup lang="ts">
+import type { Placement } from '~/composables/useTrack'
+
 // The two stores, and nothing else: the game is played in the apps. A store
 // with no address in app.config.ts yet reads "coming soon" and is not a link,
 // and is drawn as a notice: a thin dashed outline and quieter text, so nobody
 // taps it. On a phone's width each takes the full row.
-const { t } = useI18n()
-const { stores } = useAppConfig()
+const props = defineProps<{ placement: Placement }>()
 
-const buttons = [
-  { key: 'appStore', icon: 'i-simple-icons-apple', to: stores.appStore },
-  { key: 'googlePlay', icon: 'i-simple-icons-googleplay', to: stores.googlePlay },
-]
+const { t } = useI18n()
+const storeLink = useStoreLink()
+const track = useTrack()
+
+const buttons = computed(() => [
+  { key: 'appStore', icon: 'i-simple-icons-apple', to: storeLink('appStore', props.placement) },
+  { key: 'googlePlay', icon: 'i-simple-icons-googleplay', to: storeLink('googlePlay', props.placement) },
+] as const)
 </script>
 
 <template>
@@ -25,6 +30,7 @@ const buttons = [
         :class="button.to
           ? 'border-2 border-asphalt-50 bg-asphalt-50 text-asphalt-950 transition hover:bg-white focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-paint'
           : 'cursor-default border border-dashed border-asphalt-400 bg-asphalt-950/60 text-asphalt-300'"
+        @click="button.to && track('store_click', { store: button.key, placement })"
       >
         <UIcon
           :name="button.icon"

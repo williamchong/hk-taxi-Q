@@ -1,6 +1,22 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const { repo } = useAppConfig()
+const track = useTrack()
+
+// How far down the page a visit got: each section is counted once, when it
+// crosses the middle of the screen.
+const page = ref<HTMLElement | null>(null)
+onMounted(() => {
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      seen.unobserve(entry.target)
+      track('section_view', { section: entry.target.id }, true)
+    }
+  }, { rootMargin: '-50% 0px' })
+  for (const section of page.value!.querySelectorAll('section[id]')) seen.observe(section)
+  onBeforeUnmount(() => seen.disconnect())
+})
 
 // The meter's four numbers, from the store listing: two districts, about
 // 1.5 km2, a fourteen-minute shift that runs the clock from 07:00 to 21:00.
@@ -40,7 +56,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
 </script>
 
 <template>
-  <div>
+  <div ref="page">
     <!-- Hero: the game driving itself down Hennessy Road. -->
     <section
       aria-labelledby="hero-title"
@@ -71,7 +87,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
           {{ t('hero.lede') }}
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <StoreButtons />
+          <StoreButtons placement="hero" />
           <UButton
             to="#city"
             :label="t('hero.more')"
@@ -287,6 +303,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
           variant="outline"
           size="lg"
           class="mt-8 max-md:min-h-11"
+          @click="track('source_click', { placement: 'made' })"
         />
       </UContainer>
     </section>
@@ -363,7 +380,7 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
             </p>
           </div>
         </div>
-        <StoreButtons />
+        <StoreButtons placement="get" />
       </UContainer>
     </section>
   </div>

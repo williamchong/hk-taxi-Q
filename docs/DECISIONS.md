@@ -373,6 +373,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q366`](decisions/Q366.md) — A structure wall or slab hanging over the pavement is stood on it
 - [`Q367`](decisions/Q367.md) — A building's wall hanging over the pavement is stood on it
 - [`Q368`](decisions/Q368.md) — The scripted driver passes a post that stands in its lane
+- [`Q369`](decisions/Q369.md) — The landing page counts taps and sections, and its store links carry a campaign
 
 ## Tasks
 

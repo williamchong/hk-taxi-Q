@@ -34,6 +34,8 @@ useIntersectionObserver(video, ([entry]) => {
   visible.value = entry?.isIntersecting ?? false
 }, { threshold: 0.25 })
 
+const track = useTrack()
+
 watch([visible, still], ([show, stop]) => {
   const el = video.value
   if (!el) return
@@ -66,6 +68,7 @@ watch([visible, still], ([show, stop]) => {
       playsinline
       disablepictureinpicture
       class="absolute inset-0 size-full object-cover"
+      @playing.once="backdrop || track('clip_play', { clip: name }, true)"
     />
   </div>
 </template>
