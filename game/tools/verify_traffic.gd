@@ -92,7 +92,6 @@ extends "res://tools/verify_traffic_rules.gd"
 const PlanScript = preload("res://scripts/traffic/signal_plan.gd")
 const FareSystemScript = preload("res://scripts/fares/fare_system.gd")
 const ParkedLayerScript = preload("res://scripts/city/parked_layer.gd")
-const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
 const CommandLine = preload("res://scripts/core/cmdline.gd")
 
 const SPEED_SLACK_MPS: float = 1e-3
@@ -243,8 +242,8 @@ func _run() -> void:
 			_back_street_centre(system) if back_street else _signal_centre(system.signals.plan)
 		)
 		if routed:
-			system.centre = _routed_centre(
-				system.signals.plan, system.centre, GeneratedRegions.resident()
+			system.centre = _named_centre(
+				system.signals.plan, system.centre, GeneratedRegions.resident(), ROUTED_JUNCTION
 			)
 		if back_street:
 			_check_give_way(system)

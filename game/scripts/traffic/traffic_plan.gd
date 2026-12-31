@@ -174,7 +174,7 @@ static func _pick_lanes(system: TrafficSystem, car: TrafficSystem.Car) -> void:
 		# No lane's centre clear, and room beside one (`Q298`): a wide lane
 		# with a bay down its kerb is driven beside the bay, not down its middle.
 		join = _join_out(system, car)
-		if join >= 0.0 and side == 0:
+		if join >= 0.0 and side == 0 and _keeps_its_side(system, car, join, here):
 			car.lane_out = join
 	car.join_clear = join >= 0.0
 	car.next_lane = join if car.join_clear else car.next_lane
@@ -290,6 +290,27 @@ static func _join_out(system: TrafficSystem, car: TrafficSystem.Car) -> float:
 	var low: float = -0.5 + car.half_width / lane_m
 	var high: float = float(system.lanes_on(car.next_edge)) - 0.5 - car.half_width / lane_m
 	return _clear_position(blocks, lane_m, low, high, car.next_lane)
+
+
+## Whether `car` at lane position `lane` of the road it is on keeps its flank
+## off a two-way road's centre line or a one-way's shut lane (`TrafficLanes`),
+## `lanes` its way's lanes there. `_join_out`
+## answers for the road joined, whose lane may be the wider: its position is
+## taken before the junction only where it is this road's too (`Q360`: TIN HAU
+## TEMPLE ROAD's e11, 7.3 m both ways, was driven half a metre over its middle
+## for a bay past its far end, with no look at what came).
+static func _keeps_its_side(
+	system: TrafficSystem, car: TrafficSystem.Car, lane: float, lanes: int
+) -> bool:
+	var graph: RoadGraph = system.graph
+	# A one-way road is the car's from kerb to kerb, but for a lane shut on it.
+	if graph.is_one_way(car.edge) and not system.lanes_shut().has(car.edge):
+		return true
+	var at_m: float = TrafficShared._edge_m(car.leave_m, car.length_m, car.along)
+	var lane_m: float = RoadGraph.plan_distance(
+		graph.lane_at(car.edge, at_m, car.along, 0.0), graph.lane_at(car.edge, at_m, car.along, 1.0)
+	)
+	return lane_m > 0.0 and lane <= float(lanes) - 0.5 - car.half_width / lane_m
 
 
 ## The position in `low`..`high` nearest `wanted` outside every one of

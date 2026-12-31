@@ -69,6 +69,26 @@ static func _room_behind(
 	return true
 
 
+## Whether a car comes the other way down `edge`, ahead of a vehicle placed its
+## `along` way at `s`, already out over the centre line round a parked vehicle.
+## It looked before it went out and found the road empty: one placed in its way
+## after stops for it wherever it is, beside the row as readily as short of it
+## (`Q360`: CLOUD VIEW ROAD's e267, a queue placed 45 m ahead of a taxi passing
+## a minibus at its stop, which drove through two of them).
+static func _faces_one_out(system: TrafficSystem, edge: int, along: bool, s: float) -> bool:
+	for other: TrafficSystem.Car in system._cars_on(edge):
+		if (
+			other.live
+			and other.over_centre
+			and not other.turning
+			and other.edge == edge
+			and other.along != along
+			and other.length_m - other.s > s
+		):
+			return true
+	return false
+
+
 ## Put idle `car` on `edge` its `along` way at `s`, in `lane`, moving at
 ## `cruise_share` of its cruise. A routed car's route is set before, so that
 ## `_enter` plans toward its stop.
@@ -161,7 +181,10 @@ static func _try_spawn(system: TrafficSystem, car: TrafficSystem.Car, here: Vect
 	if car.lives > 0:
 		TrafficKinds._redraw(system, car, car.lives + 1)
 	var half_length: float = car.half_length
-	if not _room_behind(system, edge, along, s, half_length, lane):
+	if (
+		not _room_behind(system, edge, along, s, half_length, lane)
+		or _faces_one_out(system, edge, along, s)
+	):
 		return
 	if (
 		TrafficParkedIndex._nearest_parked(

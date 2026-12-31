@@ -39,6 +39,10 @@ measurement, not a gate).
 - **Seeds**: `SEEDS` 7 / 4 / 23 drive the wandering fleet alone at `PEAK_HOUR`; it meets in a
   signalled junction on seeds 1, 2 and 8 (`Q182`). The camera drive is seed 7, the routed drive
   seed 23 over `ROUTED_RUNS` (`busroutes.md`).
+- **A drive is centred on the mean of the region's signalled junctions**, or on the junction
+  `RING_JUNCTION` (every signal drive) or `ROUTED_JUNCTION` (the routed one) names where the
+  region is resident alone (`Q360`). A junction's id is its first node's and moves with any
+  build that renumbers the nodes: a name no junction answers to fails the part.
 - **Do not retune to clear a stand or an overlap**: not `give_way_look_m` or the keep-clear room
   (a Causeway Bay stand is a keep-clear chain ending at a parked pinch), not `side_clear_m`, not
   `INSIDE_M` (measured on one right-angle corner, 0.086 / 0.13 m), not `spawn_clear_m`. Probe the
@@ -53,7 +57,10 @@ By `verify_traffic` line:
   rule reads and the spawn's weight keeps `graph.lanes_each_way` (one roll). Its bar is two of the
   commonest kind abreast, on a plateau (1.8–2.4 m): do not move it to the fleet's widest (12 roads
   for 6, Causeway Bay's cars inside parked vehicles 23 → 297). `lanes:` names the roads and gates
-  a car making for a shut lane; `meeting:` names each meeting's roads, lanes and kinds. A change
+  a car making for a shut lane; `meeting:` names each meeting's roads, lanes and kinds. A pair
+  between the same two junctions, one each way, is read like two roads sharing no node (`Q360`,
+  TIN HAU TEMPLE ROAD); a join position beside a bay is taken before the junction only where
+  it keeps the car out of a shut lane and on its side of a two-way road (`_keeps_its_side`). A change
   owes the 18-seed table and the `setup` time. Gated at `MID_ROAD_MEETINGS` a drive. What is
   left is not a merge to file up (`Q323`): node 86 is a dead end to the traffic (e53, a real
   2.67 m street under the lane bar), and e555 and e556 are drawn side by side before node 491.
@@ -71,6 +78,9 @@ By `verify_traffic` line:
   give-way, which the line stages (`_oncoming_clear`, `_coming_over`): past a car coming
   where it keeps its own lane and leaves both half widths and `side_clear_m` (`Q301`). Asking
   for an empty lane stood a bus all drive on Causeway Bay's e7, 10 m wide.
+  No wandering car is placed in the way of one already out (`_faces_one_out`, `Q360`). ⚠️ Open
+  in `central` (`Q360`): GARDEN ROAD's two lanes in 3.41 m and HARCOURT ROAD's two exits side
+  by side meet on seed 7; filing the latter stood a ring on JOHNSTON ROAD and was withdrawn.
 - `lane:` — `lane_at` and `Hit.lane_centre` share `RoadGraph._lane_centre` (`_bent_dir` rounds an
   interior vertex). A lane change is DRAWN turned (`Q244`, `Car.steer`, `drawn_pose`): the body,
   the instance and the beam take it, `car.pose` and every rule keep the road's heading, so the

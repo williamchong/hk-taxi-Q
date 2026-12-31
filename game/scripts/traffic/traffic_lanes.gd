@@ -9,8 +9,8 @@ extends RefCounted
 ## An offside lane whose centre runs within two vehicles abreast of a lane
 ## coming the other way on another road, for a vehicle's length, is not driven.
 ##
-## ⚠️ At grade only, and only roads sharing no node: a deck's two roads are
-## `Q306`'s, and two roads at one junction are the give-way's.
+## ⚠️ At grade only, and only roads sharing no node or both, one each way: a
+## deck's two roads are `Q306`'s, and two roads at one junction are the give-way's.
 
 ## Metres between a lane's samples.
 const STEP_M: float = 4.0
@@ -123,7 +123,8 @@ static func _gap(a: PackedVector2Array, b: PackedVector2Array) -> float:
 	return least
 
 
-## The at-grade roads in the cells round `edge`'s own that share no node with it.
+## The at-grade roads in the cells round `edge`'s own that share no node with
+## it, or both of its nodes the other way round.
 static func _near(
 	graph: RoadGraph, edge: int, own: Array[Vector2i], cells: Dictionary[Vector2i, PackedInt32Array]
 ) -> PackedInt32Array:
@@ -133,11 +134,19 @@ static func _near(
 		for column: int in range(cell.x - 1, cell.x + 2):
 			for row: int in range(cell.y - 1, cell.y + 2):
 				for other: int in cells.get(Vector2i(column, row), PackedInt32Array()):
+					if other == edge or near.has(other):
+						continue
+					# A pair between the same two junctions, one each way, is two
+					# roads side by side for its whole length (TIN HAU TEMPLE ROAD's
+					# e109 / e51, `Q360`); a road met at one junction is the give-way's.
+					var back: bool = (
+						graph.from_node_of(other) == ends[1] and graph.to_node_of(other) == ends[0]
+					)
 					if (
-						other == edge
-						or near.has(other)
-						or ends.has(graph.from_node_of(other))
-						or ends.has(graph.to_node_of(other))
+						not back
+						and (
+							ends.has(graph.from_node_of(other)) or ends.has(graph.to_node_of(other))
+						)
 					):
 						continue
 					near.append(other)

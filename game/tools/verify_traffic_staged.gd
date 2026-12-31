@@ -4,6 +4,7 @@
 extends "res://tools/verify_tool.gd"
 
 const TrafficScript = preload("res://scripts/traffic/traffic_system.gd")
+const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
 const TICK_S: float = 1.0 / 60.0
 const RUN_S: float = 90.0
 ## Three fleets, each its own rolls. 4 is the seed that found the car creeping
@@ -53,6 +54,13 @@ const KIND_SLACK: float = 0.03
 const FAR_M: float = 600.0
 ## The kind whose colour is its licence (`Q167`): green on a route, red off one.
 const MINIBUS: String = "minibus"
+## The signalled junction a region's drives are centred on when it is resident
+## alone, where the mean of its junctions lies off the streets its lights stand
+## on (`Q360`: Causeway Bay's is on Tin Hau Temple Road's hill since Fortress
+## Hill's seventeen junctions joined it, a ring's reach from every flyover ramp
+## and bus stop). A junction's id is its first node's: re-read it after a build
+## that renumbers the nodes.
+const RING_JUNCTION: Dictionary[String, int] = {"causeway_bay": 290}
 
 
 ## A car knocked by hand (`Q180`) on a long two-lane one-way road with nothing
@@ -666,13 +674,31 @@ static func _knock_road(system: TrafficSystem) -> Vector2i:
 	return Vector2i(-1, 0)
 
 
+## `centre`, or the junction `named` holds for the one region of `resident`. A
+## name no junction answers to is a failure, never the mean again: a build that
+## renumbered the nodes left `central`'s id on none, and its drive went on at
+## the mean without a word.
+func _named_centre(
+	plan: SignalPlan, centre: Vector3, resident: PackedStringArray, named: Dictionary[String, int]
+) -> Vector3:
+	if resident.size() != 1 or not named.has(resident[0]):
+		return centre
+	for junction: SignalPlan.Junction in plan.junctions:
+		if junction.region == resident[0] and junction.id == named[resident[0]]:
+			return junction.position
+	_expect(false, "centre", "junction %d of %s is signalled" % [named[resident[0]], resident[0]])
+	return centre
+
+
 ## The mean of the signalled junctions: where the lights are, so the ring holds
-## cars that meet them.
+## cars that meet them. `RING_JUNCTION`'s where a region names one.
 func _signal_centre(plan: SignalPlan) -> Vector3:
 	var sum := Vector3.ZERO
 	for junction: SignalPlan.Junction in plan.junctions:
 		sum += junction.position
-	return sum / plan.junctions.size()
+	return _named_centre(
+		plan, sum / plan.junctions.size(), GeneratedRegions.resident(), RING_JUNCTION
+	)
 
 
 ## Two looks a car takes across the lanes (`Q219`), on the knock's road with
