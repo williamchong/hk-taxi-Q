@@ -33,7 +33,12 @@ paths:
   the build before (finest-tier tiles and the two manifests, nothing else), and a side frame of
   a ramp wall, HARCOURT ROAD's `e531` first. Beside the road a foot is stood on the tile's own
   ground up to `footing_ground_m`, a slab's edge included (`Q366`): owes a frame of the Golden
-  Bauhinia's base from EXPO DRIVE EAST, and `planters` moves with it. A foot is an open edge, so
+  Bauhinia's base from EXPO DRIVE EAST, and `planters` moves with it. A building's foot from
+  `footing_facade_min_m` up is stood there too (`Q367`): owes the line's building metres, a
+  frame from the ground of the kiosk at 834649 E 815986 N in `central`, and the two station
+  exit signs and the signboards that hang on a wall it reached (`stops`, `signboards`).
+  Measured shut: standing buildings from `wall_min_m` (20.4 km of foot in Causeway Bay against 4.6, for its
+  0.40 m class). A foot is an open edge, so
   a plan coordinate that rounds apart from its wall's leaves the skirt's top open and a second
   run stands it again: `test_a_second_run_finds_nothing`.
 - **A bore open at both ends** (`pipeline/through_bores.py`, `Tube`, `_grade_bores`,

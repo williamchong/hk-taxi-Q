@@ -240,3 +240,64 @@ def test_a_knife_edged_slab_is_stood_beside_the_road() -> None:
     assert stood is not None
     skirt = stood.normals[len(mesh.positions) :]
     assert np.allclose(skirt, (-1.0, 0.0, 0.0), atol=1e-3)
+
+
+FACADE_MIN = 0.6
+
+
+def _building(
+    foot: float, x: float = 25.0, least: float | None = FACADE_MIN
+) -> tuple[MeshData | None, footing.FootingReport]:
+    """A building's wall with its foot at one height, over ground at 0 beside
+    the road (x = 25) or over the road itself (x = 5)."""
+    mesh = merge(
+        [
+            _mesh(_wall(foot, x=x), SurfaceClass.FACADE),
+            _mesh(_pavement(0.0), SurfaceClass.GROUND),
+        ],
+        name="tile",
+    )
+    report = footing.FootingReport()
+    return footing.stand(mesh, _road(), SINK, WALL, REACH, report, REACH, least), report
+
+
+def test_a_buildings_foot_over_the_pavement_is_stood_on_it() -> None:
+    stood, report = _building(1.2)
+    assert stood is not None
+    assert stood.positions[:, 1].min() == pytest.approx(-SINK)
+    assert report.facade_m == pytest.approx(6.0)
+    assert report.ground_m == pytest.approx(6.0)
+    # The skirt is the building's: class and object row with the wall's.
+    assert footing._facade(stood).sum() == 4
+    assert footing.stand(stood, _road(), SINK, WALL, REACH, None, REACH, FACADE_MIN) is None
+
+
+def test_a_building_under_its_own_minimum_is_left() -> None:
+    # Over `wall_min_m`, where a structure's foot is stood, and under the
+    # building's own: Causeway Bay's 0.40 m class.
+    assert WALL < 0.4 < FACADE_MIN
+    stood, report = _building(0.4)
+    assert stood is None
+    assert report.facade_m == 0.0
+
+
+def test_a_building_past_the_reach_is_left() -> None:
+    assert _building(REACH + 0.5)[0] is None
+
+
+def test_a_building_is_left_without_its_key() -> None:
+    assert _building(1.2, least=None)[0] is None
+
+
+def test_a_buildings_foot_over_the_road_is_left() -> None:
+    assert _building(1.2, x=5.0)[0] is None
+
+
+def test_a_structure_foot_is_stood_under_the_buildings_minimum() -> None:
+    # The building's minimum is the building's alone.
+    mesh = merge(
+        [_mesh(_wall(0.4, x=25.0)), _mesh(_pavement(0.0), SurfaceClass.GROUND)], name="tile"
+    )
+    report = footing.FootingReport()
+    assert footing.stand(mesh, _road(), SINK, WALL, REACH, report, REACH, FACADE_MIN) is not None
+    assert report.facade_m == 0.0

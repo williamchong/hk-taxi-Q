@@ -255,6 +255,10 @@ class GroundPress:
     # (`Q366`). `None` stands none there, and it is read only with
     # `footing_max_m`.
     footing_ground_m: float | None = None
+    # The least a building's foot beside the road hangs over the tile's own
+    # ground to be stood on it, up to `footing_ground_m` (`Q367`). `None`
+    # stands none, and it is read only with `footing_ground_m`.
+    footing_facade_min_m: float | None = None
     # A pressed piece that would stand over the road between its corners is
     # cut into cells this long a side, in metres (`Q360`), longer where the
     # piece is a street long. Zero cuts none.
@@ -851,6 +855,7 @@ def _building_style(body: dict[str, Any], where: str, table: _MaterialTable) -> 
                 "bore_taper_m",
                 "footing_max_m",
                 "footing_ground_m",
+                "footing_facade_min_m",
                 "cell_m",
             )
             if key in body["ground_press"]

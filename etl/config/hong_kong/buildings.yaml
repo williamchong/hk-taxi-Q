@@ -113,6 +113,13 @@ buildings:
     # Golden Bauhinia's plinth is modelled from 5.5 m over a square surveyed
     # at 4.4 to 4.8, and stood 1.0 to 1.2 m in the air with a shadow under it.
     footing_ground_m: 1.5
+    # The least a building's foot hangs over that ground to be stood on it
+    # (Q367). Every building is the sink (0.20) over the drawn ground. 39 of
+    # central's are modelled a metre over the survey's, 1.18 m up, most with
+    # no floor; 149 of Causeway Bay's are 0.2 m over it, 0.40 m up, and at
+    # 0.3 it stands 20.4 km of foot there against 4.6 km at this. Between the
+    # two peaks the count falls to 4 to 6 objects a 0.05 m bin from 0.55 m.
+    footing_facade_min_m: 0.6
     # A piece of pressed ground is asked at its corners, and one resting on
     # two roads at two heights spans the lower (Q360): the Bypass's exit ramp
     # under the portal canopy, in a cutting between higher roads, kept wedges

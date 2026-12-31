@@ -118,7 +118,7 @@ tier 0 today). Every class collides, the ground included; `buildings.ground_sink
 ground under the kerb, and `press` lowers what still stands above the level-0 road and walls the
 cut (`Q350`; `buildings.json` `ground_pressed`), stands a structure wall that hangs up to
 `ground_press.footing_max_m` over that road on it (`Q358`) and one up to `footing_ground_m` over the
-ground beside it on that (`Q366`), and stands a roof and walls round a bore open at
+ground beside it on that (`Q366`), a building's wall from `footing_facade_min_m` up the same (`Q367`), and stands a roof and walls round a bore open at
 both ends (`Q351`; `bores_roofed`). Helper primitives (collider, occluder, the road chunk's collider) ship
 `POSITION`, indices and `TEXCOORD_1` and no `NORMAL`.
 

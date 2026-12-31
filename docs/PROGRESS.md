@@ -51,9 +51,11 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   `central` has its sea and quay (the shoreline is open 158 m at the Macau Ferry Terminal).
   The square by the Convention Centre was the Golden Bauhinia's base, a `STRUCTURE` slab 1.0
   to 1.2 m over the pavement: a wall or slab edge beside the road is stood on the tile's own
-  ground (`Q366`; 2,182 / 1,643 / 3,382 m of foot). Owed: the building-class bases in `Q365`'s
-  census, the user's frame of a Central pier (not matched), and `ground_clearance.py` against
-  a build before `Q366`.
+  ground (`Q366`; 2,182 / 1,643 / 3,382 m of foot), and a building's wall 0.6 to 1.5 m over
+  it the same (`Q367`, 2027-01-01; 2,663 / 4,624 / 10,285 m, finest tier +0.4 / +0.5 / +1.4 %;
+  `Q365`'s census 0.6 to 1.5 m up: 19 / 34 / 75 objects → 1 / 7 / 2). Owed: the user's frame of
+  a Central pier (not matched), `ground_clearance.py` against a build before `Q366`, and Wan
+  Chai's two `clearance` graders over `Q367`. Left on purpose: Causeway Bay's 0.40 m class.
 - **North to 22.289 (`P5-8`, `Q360`, 2026-12-31) 🟡 built, two of `central`'s drives red:**
   all three regions reach the harbour's edge, each 1650 × 1440 m in 11 × 10 tiles, and every z
   in them is 553 m greater. EXPO DRIVE EAST's turnaround and the loop at the Convention

@@ -1,5 +1,5 @@
 """Stand a structure's wall on the road it hangs over (`Q358`), or on the
-ground beside the road (`Q366`).
+ground beside the road (`Q366`), and a building's the same (`Q367`).
 
 The estate's structure is a shell, open underneath: a ramp's side wall ends at
 the ground its modeller gave it, and nothing closes it below. Where the drawn
@@ -32,6 +32,13 @@ that no other structure triangle shares. A wall with a soffit or a lower
 course joined to it is not asked, so a second run finds nothing: the skirt's
 own foot stands on the road, or `sink_m` in the ground, which is not asked of
 ground over it.
+
+⚠️ **A building's foot is asked beside the road only, and from `facade_min_m`
+up** (`Q367`): 39 of `central`'s are modelled a metre over the survey's ground,
+1.18 m over the drawn one, most with no floor, so the street behind shows
+under them. Lower, a building 0.2 m over its survey is a class of its own, 149
+in Causeway Bay: from `wall_min_m` it stands 20.4 km of foot there against 4.6. A
+building's feet are paired among buildings, a structure's among structure.
 """
 
 from __future__ import annotations
@@ -72,6 +79,8 @@ class FootingReport:
     tallest_m: float = 0.0
     # The share of `footing_m` stood on the ground beside the road (`Q366`).
     ground_m: float = 0.0
+    # The share of `ground_m` that is a building's foot (`Q367`).
+    facade_m: float = 0.0
 
 
 def _ground_under(mesh: MeshData, points: np.ndarray) -> np.ndarray:
@@ -103,11 +112,20 @@ def _ground_under(mesh: MeshData, points: np.ndarray) -> np.ndarray:
     return np.where(np.isinf(highest), np.nan, highest)
 
 
-def _open_feet(mesh: MeshData, structure: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Each foot as `(triangle, side, slab)`: the lowest side of a steep
-    structure triangle that no other structure triangle shares, or, `slab`,
+def _facade(mesh: MeshData) -> np.ndarray:
+    """Which triangles are a building's, read off `TEXCOORD_1.x` as
+    `_structure` reads a structure's."""
+    if mesh.uv2 is None:
+        return np.zeros(len(mesh.triangles), dtype=bool)
+    classes = np.floor(mesh.uv2[:, 0]).astype(int)
+    return classes[mesh.triangles].max(axis=1) == int(SurfaceClass.FACADE)
+
+
+def _open_feet(mesh: MeshData, own: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each foot as `(triangle, side, slab)`, of `own`, one class's triangles:
+    the lowest side of a steep one that no other of them shares, or, `slab`,
     of a top or a rim that none shares or only a soffit does."""
-    triangles = mesh.triangles[structure]
+    triangles = mesh.triangles[own]
     points = mesh.positions[triangles].astype(np.float64)
     _, corner = np.unique(
         np.round(points.reshape(-1, 3) / _WELD_M).astype(np.int64), axis=0, return_inverse=True
@@ -142,7 +160,7 @@ def _open_feet(mesh: MeshData, structure: np.ndarray) -> tuple[np.ndarray, np.nd
     slab = (is_open | on_soffit) & (steep | (face[:, 1] > 0.0))[:, None] & ~wall
     feet = (wall | slab) & lowest & (run > _SHORT_M) & (rise <= run)
     which, side = np.nonzero(feet)
-    return np.flatnonzero(structure)[which], side, slab[which, side]
+    return np.flatnonzero(own)[which], side, slab[which, side]
 
 
 def stand(
@@ -153,17 +171,24 @@ def stand(
     footing_max_m: float,
     report: FootingReport | None = None,
     ground_max_m: float | None = None,
+    facade_min_m: float | None = None,
 ) -> MeshData | None:
     """`mesh` with each structure wall foot that hangs over `road` carried
     down to the road less the sink, or `None` where none does. With
     `ground_max_m`, a foot beside the road and no more than that over the
-    tile's own ground is carried down to it the same way."""
+    tile's own ground is carried down to it the same way, and with
+    `facade_min_m` a building's foot at least that far over it too."""
     structure = _structure(mesh)
-    if not structure.any():
+    asked = [structure]
+    if ground_max_m is not None and facade_min_m is not None:
+        asked.append(_facade(mesh))
+    feet = [_open_feet(mesh, each) for each in asked if each.any()]
+    if not feet:
         return None
-    triangle, side, closed = _open_feet(mesh, structure)
+    triangle, side, closed = (np.concatenate(each) for each in zip(*feet, strict=True))
     if not len(triangle):
         return None
+    building = ~structure[triangle]
     first = mesh.triangles[triangle, side]
     second = mesh.triangles[triangle, (side + 1) % 3]
     ends = np.stack([mesh.positions[first], mesh.positions[second]], axis=1).astype(np.float64)
@@ -180,13 +205,16 @@ def stand(
         under[~inside] = _ground_under(mesh, middle[~inside])
     # A slab's rim is stood only beside the road: over it the rim is a deck's,
     # and `Q358`'s feet are as they were.
-    under[inside & closed] = np.nan
+    # A building's foot is stood there alone as well: over the road the gap
+    # under one is an arcade's or a carve's.
+    under[inside & (closed | building)] = np.nan
     gap = middle[:, 1] - under
-    hanging = (gap >= wall_min_m) & (gap <= np.where(inside, footing_max_m, ground_max_m or 0.0))
+    least = np.where(building, facade_min_m or 0.0, wall_min_m)
+    hanging = (gap >= least) & (gap <= np.where(inside, footing_max_m, ground_max_m or 0.0))
     if not hanging.any():
         return None
-    triangle, first, second, ends, under, inside, closed = (
-        each[hanging] for each in (triangle, first, second, ends, under, inside, closed)
+    triangle, first, second, ends, under, inside, closed, building = (
+        each[hanging] for each in (triangle, first, second, ends, under, inside, closed, building)
     )
     if not inside.all():
         # The survey's ground slopes where a road's is a plane a triangle: a
@@ -240,5 +268,6 @@ def stand(
         run = np.hypot(*(ends[:, 1] - ends[:, 0])[:, [0, 2]].T)
         report.footing_m += float(run.sum())
         report.ground_m += float(run[~inside].sum())
+        report.facade_m += float(run[building].sum())
         report.tallest_m = max(report.tallest_m, float((ends[:, :, 1] - foot).max()))
     return merge([mesh, skirt], name=mesh.name)
