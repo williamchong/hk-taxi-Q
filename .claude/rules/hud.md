@@ -83,6 +83,10 @@ and `prims`. To hold, carrying with a route up: **14.9k prims / +7 draws** (naiv
 - Red is the fare's, speed is the dashboard's (`Q139`): the needle stays amber.
 - **The route line is the fare's own `Route`** (`P3-46`), read inside `sampled`, a child of the
   ROADS; `route_px` 0 draws none. None while idle (`Q142`). The pin is the FIELD's child.
+- **Compass letters on the ring** (`Q361`, `compass_rim.gd`): on `roads_transform`'s turn through
+  `MinimapProjection.compass_point`, upright, outside the field's clip. +16 prims / +2 draws on
+  top of the number above. `compass_px` 0 builds none. A change owes a frame in each language;
+  the Chinese letters are the 黑體's (see "Type").
 - Owed: the web build's `clip_children` frame (`Q136`).
 
 ## Fare HUD — `fare_face.gd`, `fare_guide.gd`, `guide.tres`, `locale.gd`, `seven_segment.gd`

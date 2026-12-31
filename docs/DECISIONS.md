@@ -365,6 +365,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q358`](decisions/Q358.md) — A structure wall hanging over the drawn road is stood on it
 - [`Q359`](decisions/Q359.md) — A tunnel's open approach is cut off its bore and drawn as a street
 - [`Q360`](decisions/Q360.md) — The three driven regions reach north to the harbour's edge
+- [`Q361`](decisions/Q361.md) — Compass letters on the minimap's ring
 
 ## Tasks
 

@@ -192,6 +192,7 @@ func _build() -> void:
 		_minimap = Minimap.new()
 		_minimap.name = "Minimap"
 		_minimap.setup(_mapping, _style, _graph, _layout.minimap.size, _layout.street_plate.size.y)
+		_minimap.letter(kit.language, kit.font_hei)
 		_layout.place(root, _minimap, _layout.street_plate)
 		_layout.offsets(_minimap, _layout.minimap.merge(_layout.street_plate), _layout.street_plate)
 	_street_part = HudStreet.new(kit, _tracking, _wrong_way, _graph)
@@ -275,7 +276,8 @@ func _process(delta: float) -> void:
 	# The map and the needle, every frame and off one look at the car: both are
 	# motion, and a needle stepped at the numerals' 10 Hz ticks like a clock.
 	# Each is a transform, so nothing is redrawn (`minimap.gd`, `speed_dial.gd`)
-	# — but the dial's sweep, which redraws when it moves half a degree.
+	# — but the dial's sweep, which redraws when it moves half a degree, and
+	# the map's compass letters, when its bearing moves (`compass_rim.gd`).
 	if driven == null:
 		return
 	_drive_part.show_kph(driven.speed_kph)

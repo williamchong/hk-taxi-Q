@@ -65,6 +65,8 @@ var _beacon_on: bool = false
 ## Where the beacon may stand, as `(x, y, r)`: the scope's disc, in from its
 ## rim by the beacon's own size and the fade, so it is drawn where the map is.
 var _beacon_room: Vector3 = Vector3.ZERO
+## The compass letters on the ring (`Q361`), or null at `compass_px` 0.
+var _compass: CompassRim = null
 var _style: HudStyle = null
 
 ## Where the street name goes, under the scope. Hidden until `hud.gd` has a
@@ -151,6 +153,27 @@ func setup(
 	# clipping parent draws before its children, so its edge would sit under the
 	# roads that reach it.
 	_scope("Frame", Color.TRANSPARENT, style.frame_ink, style.map_fade_px, map_px)
+
+	# Over the ring, and outside the clip like it: the rim is where the field
+	# has faded to nothing.
+	if mapping.compass_px > 0.0:
+		_compass = CompassRim.new()
+		_compass.name = "Compass"
+		_compass.ring = compass_ring(map_px, style)
+		_compass.letter_px = roundi(mapping.compass_px)
+		_compass.ink_north = style.plate_ink
+		_compass.ink = style.frame_ink
+		_compass.halo = style.map_field
+		_compass.halo_px = style.float_shadow_px
+		_compass.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_compass)
+
+
+## The compass letters in `language` (`Locale`), set in `face` or, with none,
+## the theme's.
+func letter(language: String, face: Font) -> void:
+	if _compass != null:
+		_compass.letter(language, face)
 
 
 ## Every resident region's water and parks, each moved to its place in the
@@ -287,6 +310,8 @@ func follow(car: Vector3, forward: Vector3) -> void:
 		_pin.position = _roads.transform * _pin_plan
 	_place_pending()
 	_place_beacon()
+	if _compass != null:
+		_compass.follow(forward, _mapping.heading_up)
 
 
 func _scope(node_name: String, fill: Color, edge: Color, fade: float, map_px: Vector2) -> ScopeDisc:
@@ -299,6 +324,14 @@ func _scope(node_name: String, fill: Color, edge: Color, fade: float, map_px: Ve
 	disc.room = Rect2(Vector2.ZERO, map_px)
 	disc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(disc)
+	return disc
+
+
+## The ring the compass letters stand on, `(x, y, r)`: the frame's own, half
+## the fade in from the slot's edge (`ScopeDisc._draw`).
+static func compass_ring(map_px: Vector2, style: HudStyle) -> Vector3:
+	var disc: Vector3 = ScopeDisc.circle_in(Rect2(Vector2.ZERO, map_px))
+	disc.z -= style.map_fade_px * 0.5
 	return disc
 
 

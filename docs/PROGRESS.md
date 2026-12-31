@@ -95,7 +95,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
 Done tasks are listed in [`PLAN_DONE.md`](PLAN_DONE.md), not here. Still owed on them:
 
 - Phase 3's (`P3-24` … `P3-3e`): the `B1` drive; a press of SAVE RESULT on the web build; the
-  minimap's web clip frame; the outline's handset frame time.
+  minimap's web clip frame; the outline's handset frame time; the user's calls from frames on the
+  minimap's compass letters (`Q361`).
 - Phase 5's: the drive across the seam (`P5-9f`).
 
 Phase 0–2

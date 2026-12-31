@@ -25,3 +25,7 @@ arrows are baked into the mesh at build as metres at the slot's scale, so a chan
 - `route_px` 5.0 (`P3-46`): the legal route to the destination in `map_route`, over the roads and
   under the pins. Over the stroke floor and under a carriageway's width, so it reads as a line on
   the road. 0 draws none; `P3-9` runs so.
+- `compass_px` 18.0 (`Q361`): the four compass letters on the scope's ring, N E S W or 北 東 南 西
+  by the HUD's language, in design pixels tall. They stand on the ring's own radius and travel
+  round it as the map turns; N is in `plate_ink`, the others in `frame_ink`, each over a halo in
+  `map_field` that breaks the ring behind it. 0 builds none.

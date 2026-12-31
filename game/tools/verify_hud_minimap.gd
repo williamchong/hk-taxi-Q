@@ -165,6 +165,90 @@ func _check_minimap() -> void:
 	_check_minimap_mesh()
 	_check_minimap_pips(mapping, style)
 	_check_minimap_route(mapping, style)
+	_check_minimap_compass(mapping, style)
+
+
+## The compass letters (`Q361`) stand where the map's north, east, south and
+## west meet the ring — on the roads' own turn, so a mirrored ring fails here as
+## a mirrored map does above.
+func _check_minimap_compass(mapping: Resource, style: Resource) -> void:
+	var north := Vector3(0.0, 0.0, -1.0)
+	var east := Vector3(1.0, 0.0, 0.0)
+	var ring := Vector3(140.0, 140.0, 100.0)
+	var centre := Vector2(ring.x, ring.y)
+	# N, E, S, W as offsets from the centre, by nose and orientation.
+	var cases: Array[Array] = [
+		[north, true, [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT], "facing north"],
+		[east, true, [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN], "facing east"],
+		[east, false, [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT], "north-up"],
+	]
+	for case: Array in cases:
+		var held: bool = true
+		for index: int in CompassRim.BEARINGS_DEG.size():
+			var at: Vector2 = MinimapProjectionScript.compass_point(
+				ring, CompassRim.BEARINGS_DEG[index], MinimapProjectionScript.turn(case[0], case[1])
+			)
+			var want: Vector2 = centre + (case[2][index] as Vector2) * ring.z
+			held = held and at.distance_to(want) < 0.01
+		_expect(held, "map", "compass, %s: N E S W stand where the map's own are" % case[3])
+	for language: String in [Locale.ENGLISH, Locale.CHINESE]:
+		_expect(
+			CompassRim.letters_in(language).size() == CompassRim.BEARINGS_DEG.size(),
+			"map",
+			"compass: a letter a bearing in %s" % language
+		)
+
+	var slot := Vector2(280.0, 236.0)
+	var map: Control = MinimapScript.new()
+	map.setup(mapping, style, RoadGraph.new(), slot, 88.0)
+	var compass: CompassRim = map.get_node_or_null("Compass") as CompassRim
+	if mapping.compass_px > 0.0:
+		if compass == null:
+			_fail("map", "compass_px is %.1f and no compass was built" % mapping.compass_px)
+			map.free()
+			return
+		var disc: Vector3 = ScopeDisc.circle_in(Rect2(Vector2.ZERO, slot))
+		_expect(
+			compass.ring.z + mapping.compass_px * 0.5 <= disc.z,
+			"map",
+			"compass: a letter on the ring stays inside the slot"
+		)
+		_expect(
+			compass.ring.z - mapping.compass_px * 0.5 >= MinimapScript.beacon_room(slot, style).z,
+			"map",
+			"compass: and outside the room the border arrow stands in"
+		)
+		_expect(
+			compass.get_index() > map.get_node("Frame").get_index(),
+			"map",
+			"compass: drawn over the ring, outside the field's clip"
+		)
+		var car := Vector3(500.0, 6.0, 300.0)
+		var top := Vector2(compass.ring.x, compass.ring.y - compass.ring.z)
+		map.follow(car, north)
+		var up: bool = compass.point(0).distance_to(top) < 0.01
+		map.follow(car, east)
+		_expect(
+			up and compass.point(1).distance_to(top) < 0.01,
+			"map",
+			"compass: follow turns it — N at the top facing north, E facing east"
+		)
+		map.letter(Locale.CHINESE, null)
+		_expect(
+			compass.letters == CompassRim.LETTERS_ZH,
+			"map",
+			"compass: lettered in the language it is handed"
+		)
+	map.free()
+
+	var off: Resource = mapping.duplicate()
+	off.compass_px = 0.0
+	var bare: Control = MinimapScript.new()
+	bare.setup(off, style, RoadGraph.new(), slot, 88.0)
+	bare.letter(Locale.CHINESE, null)
+	bare.follow(Vector3.ZERO, north)
+	_expect(bare.get_node_or_null("Compass") == null, "map", "compass_px 0 builds no compass")
+	bare.free()
 
 
 ## The fare's pips (`P3-5a`) ride the roads' transform: a destination east of

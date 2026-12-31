@@ -41,3 +41,7 @@ const PATH: String = "res://tuning/minimap.tres"
 ## The drawn route to the fare's destination (`P3-46`, reopening `Q137`), in
 ## design pixels wide. 0 draws none — what `P3-9`'s arrow-disabled test runs.
 @export var route_px: float
+
+## The compass letters on the ring (`Q361`), in design pixels tall. 0 draws
+## none.
+@export var compass_px: float
