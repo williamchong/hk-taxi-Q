@@ -129,7 +129,9 @@ By `verify_traffic` line:
 - **Right of way between roads that share asphalt and no node is `TrafficPriority`'s** (`Q347`),
   six rules in one file, each but the last failing a gate when switched off alone:
   a turn is not begun across a vehicle (`in_the_way`); two lanes turn in file where their turns
-  touch (`turns_brush`); a queue at a merge waits behind where the other stream comes alongside
+  touch (`turns_brush`; bound for two roads only where the ways CROSS or the lanes leave nearer
+  than the two bodies are wide, and then behind one already in its turn, `Q360`: following
+  wherever two parting ways come close stood a ring 35 s on JOHNSTON ROAD); a queue at a merge waits behind where the other stream comes alongside
   (`merge_holds`, the `holds:` line: 6 / 1 / 13 for Wan Chai, Causeway Bay and `central`); no
   wait closes a circle (`waits_back`); a turn is not begun across the lane a car leaving the
   road joined turns into (`joins_across`, `Q353`: a hairpin's legs, LOWER ALBERT ROAD e213 into

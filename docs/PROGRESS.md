@@ -50,9 +50,9 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   → 917 owned edges) and `causeway_bay` Fortress Hill and Braemar Hill (207 → 401). Level −2
   exists and is shut, `join.reach_m` is 901, Fortress Hill is a station. Three traffic rules
   came of the new streets (a one-way pair between two junctions, a join position kept to the
-  car's own side, no spawn in the way of a car out over the line). **Owed:** `central`
-  `drive3` and `drive5` meet once each in a signalled junction (10 and 46 car-ticks, GARDEN
-  ROAD `e773` and HARCOURT ROAD `e258`), so `check.sh` is red on them; the strip's census stations; a hand drive and a handset run.
+  car's own side, no spawn in the way of a car out over the line), and a fourth of the
+  rolls they moved (two lanes bound for two roads turn in file where their ways cross or
+  their lanes leave under two bodies apart). **Owed:** a press cut for `central` `e427`, a ramp in a cutting with ground on its lanes; a hand drive and a handset run.
 
 **Owed next**
 

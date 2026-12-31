@@ -270,30 +270,51 @@ static func _lane_points(
 	return way
 
 
-## Whether `other`, ahead of `car` on its road in another lane, turns into the
-## same road beside it on a curve that brings the two bodies' corners together:
-## the one behind follows it through, as two lanes bound for one do (`Q300`).
+## Whether `other`, ahead of `car` on its road in another lane, turns beside it
+## on a way the two bodies cannot drive abreast: the one behind follows it
+## through. Into the same road, on a curve that brings their corners together,
+## as two lanes bound for one do (`Q300`).
 ## Each lane's curve is its own cubic, and through a bend that winds the two
 ## close (`central`'s e102 into LOWER ALBERT ROAD e145, a bend one way and back
 ## in 8 m: two cars abreast on a green met for 8 ticks, `Q347`).
+## Bound for two roads, only where its way crosses this car's or the two lanes
+## leave the road nearer than the bodies are wide (`Q360`): a road that forks
+## with both arms straight on keeps each car its lane, and the nearside car
+## bound for the offside arm drove through the one beside it (`central`'s
+## HARCOURT ROAD e258 into e631 and e851, 46 car-ticks); GARDEN ROAD's e773 is
+## two lanes 1.65 m apart at its mouth, and a car turning out of one stood in
+## the taxi beside it (10). Two ways that only come close past the mouth are
+## left: following through them all stood a ring 35 s on JOHNSTON ROAD.
 static func turns_brush(
 	system: TrafficSystem, car: TrafficSystem.Car, other: TrafficSystem.Car
 ) -> bool:
 	if (
 		car.turning
-		or other.turning
 		or car.next_edge < 0
+		or other.next_edge < 0
 		or other.edge != car.edge
 		or other.along != car.along
-		or other.next_edge != car.next_edge
-		or other.next_along != car.next_along
 		or other.s <= car.s
-		or TrafficShared.same_lane(car.next_lane, other.next_lane)
 		or TrafficShared.to_give_way_m(car) > system.profile.give_way_look_m
+	):
+		return false
+	var parting: bool = other.next_edge != car.next_edge or other.next_along != car.next_along
+	# One begun on its turn into this car's road is `TrafficFollow._on_path`'s.
+	if other.turning and not parting:
+		return false
+	if (
+		TrafficShared.same_lane(car.lane_out, other.lane_out)
+		if parting
+		else TrafficShared.same_lane(car.next_lane, other.next_lane)
 	):
 		return false
 	var mine: PackedVector2Array = _through(system, car)
 	var theirs: PackedVector2Array = _through(system, other)
+	if parting:
+		return (
+			mine[0].distance_to(theirs[0]) < car.half_width + other.half_width
+			or _cross(mine, theirs)
+		)
 	# A body is a box, its axis the stretch either side of its point: a corner
 	# reaches the half width times the square root of two from the axis' end.
 	var within: float = (car.half_width + other.half_width) * sqrt(2.0)
@@ -305,6 +326,18 @@ static func turns_brush(
 					mine[index - 1], mine[index + 1], theirs[ahead - 1], theirs[ahead + 1]
 				)
 				< within
+			):
+				return true
+	return false
+
+
+## Whether two ways in plan cross.
+static func _cross(one: PackedVector2Array, two: PackedVector2Array) -> bool:
+	for a: int in one.size() - 1:
+		for b: int in two.size() - 1:
+			if (
+				Geometry2D.segment_intersects_segment(one[a], one[a + 1], two[b], two[b + 1])
+				!= null
 			):
 				return true
 	return false
