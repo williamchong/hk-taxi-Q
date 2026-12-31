@@ -52,8 +52,7 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   came of the new streets (a one-way pair between two junctions, a join position kept to the
   car's own side, no spawn in the way of a car out over the line). **Owed:** `central`
   `drive3` and `drive5` meet once each in a signalled junction (10 and 46 car-ticks, GARDEN
-  ROAD `e773` and HARCOURT ROAD `e258`), so `check.sh` is red on them; photo sheet `11-SE-7A`
-  for the façade survey; the strip's census stations; a hand drive and a handset run.
+  ROAD `e773` and HARCOURT ROAD `e258`), so `check.sh` is red on them; the strip's census stations; a hand drive and a handset run.
 
 **Owed next**
 
