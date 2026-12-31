@@ -33,7 +33,7 @@ deploy from Actions reads the domain from there, so there is no `CNAME` file.
 | The words | `i18n/locales/en.json` and `zh-hant.json`, key for key |
 | The store buttons | `stores` in `app/app.config.ts`: an empty address reads "coming soon" |
 | The privacy page | `PRIVACY.md` at the repository's root, one language each side of its `---` rule, English first: `modules/privacy.ts` turns it to HTML at build. Its heading and description are `privacy` in the locale files |
-| The visit counter | `measurementId` in `app/app.config.ts`, a Google Analytics stream: empty turns it off |
+| The visit counter | `measurementId` at the top of `nuxt.config.ts`, a Google Analytics stream loaded by Nuxt Scripts: empty turns it off |
 | The sections | `app/pages/index.vue`; the header and footer are `app/app.vue` |
 | The colours and faces | `app/assets/css/main.css` |
 | What a search engine reads | The `site` block and the three modules off in `nuxt.config.ts`; the head in `app/app.vue` (`docs/decisions/Q337.md`) |

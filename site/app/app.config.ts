@@ -7,9 +7,6 @@ export default defineAppConfig({
     googlePlay: '',
   },
   repo: 'https://github.com/williamchong/hk-taxi-Q',
-  // The Google Analytics stream that counts the page's visits. Empty turns
-  // the counting off, and the page then loads nothing from a third party.
-  measurementId: 'G-0SLPPDD41W',
   ui: {
     colors: {
       primary: 'taxi',

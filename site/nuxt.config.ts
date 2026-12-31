@@ -4,8 +4,26 @@
 const origin = 'https://hktaxiq.williamchong.cloud'
 const base = (process.env.NUXT_APP_BASE_URL ?? '/').replace(/\/?$/, '/')
 
+// The Google Analytics stream that counts the page's visits and taps. Empty
+// turns the counting off, and the page then loads nothing from a third party.
+const measurementId = 'G-0SLPPDD41W'
+
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxt/image', '@nuxtjs/i18n', '@nuxtjs/seo'],
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxt/image', '@nuxtjs/i18n', '@nuxtjs/seo', '@nuxt/scripts'],
+
+  // Google Analytics is in the built site only: `nuxt dev` has no stream, so a
+  // local run counts nothing. Loaded once the page is interactive, and from
+  // Google itself: Nuxt Scripts' own copy of the script and its first-party
+  // proxy both need a server to answer, and GitHub Pages serves files.
+  $production: measurementId
+    ? {
+        scripts: {
+          registry: {
+            googleAnalytics: { id: measurementId, trigger: 'onNuxtReady', bundle: false, proxy: false },
+          },
+        },
+      }
+    : {},
 
   app: {
     head: {
@@ -71,7 +89,7 @@ export default defineNuxtConfig({
     ],
   },
 
-  // Google Analytics (measurementId in app/app.config.ts) is the one thing
+  // Google Analytics (measurementId at the top of this file) is the one thing
   // fetched from a third party when the page is open: icons are bundled from
   // the two installed collections, and the fonts are the game's own files in
   // public/fonts/.

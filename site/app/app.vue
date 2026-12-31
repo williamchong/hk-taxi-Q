@@ -4,7 +4,7 @@ import { isIOS } from '@vueuse/core'
 const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const localePath = useLocalePath()
-const { repo, stores, measurementId } = useAppConfig()
+const { repo, stores } = useAppConfig()
 
 // Safari on an iPhone or iPad offers the app in a bar of its own from this.
 const appId = stores.appStore.match(/id(\d+)/)?.[1]
@@ -16,21 +16,6 @@ useHead({
     ...(appId ? [{ name: 'apple-itunes-app', content: `app-id=${appId}` }] : []),
   ],
 })
-
-// Google Analytics, the one thing the page loads from a third party. Written
-// into the generated page, and left out of `nuxt dev` so a local run counts
-// no visit.
-if (measurementId && !import.meta.dev) {
-  useHead({
-    script: [
-      { key: 'gtag-src', src: `https://www.googletagmanager.com/gtag/js?id=${measurementId}`, async: true },
-      {
-        key: 'gtag',
-        innerHTML: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${measurementId}')`,
-      },
-    ],
-  })
-}
 
 // Nuxt SEO makes the card's path a full address, and sets the canonical link,
 // og:url, og:site_name and og:type itself.
