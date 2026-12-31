@@ -148,6 +148,11 @@ on its hazards while traffic passes it, then tries to drive on.
   standing car is not looked for (a queue behind the wreck would hold it for ever), but the path
   is swept against every body.
 
+- `strand_clear_s = 20.0` (`Q364`): a knocked car that has stood this long without driving on
+  is retired once the camera does not see it, and the ring places another. A car pushed onto a
+  kerb or an island, or left facing the wrong way, stood for as long as the taxi stayed near.
+  Never in sight: a car does not vanish while watched.
+
 ## The routed fleet (`P3-78`, `Q182`)
 
 Buses and green minibuses on TD's published routes (`bus_routes.json`), placed at a stop in the

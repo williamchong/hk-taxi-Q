@@ -55,6 +55,7 @@ static func take_push(system: TrafficSystem, body: Object, impulse: Vector3, at:
 	)
 	car.knocked_s = 0.0
 	car.still_s = 0.0
+	car.stranded_s = 0.0
 
 
 ## Off its lane at the speed it was driving: from here `_slide` moves it.
@@ -90,7 +91,10 @@ static func _centre_of(system: TrafficSystem, car: TrafficSystem.Car) -> Vector3
 ## middle feels about `3 μ g L / (L² + W²)` of angular braking. It stops against
 ## what it meets. Settled, it stands as a parked vehicle for the others to pass,
 ## and after `recover_after_s` tries to drive on.
-static func _slide(system: TrafficSystem, car: TrafficSystem.Car, delta: float) -> void:
+##
+## True where it has stood `strand_clear_s` with no way on and the camera does
+## not see it: the caller retires it.
+static func _slide(system: TrafficSystem, car: TrafficSystem.Car, delta: float) -> bool:
 	var profile: TrafficProfile = system.profile
 	car.knocked_s += delta
 	car.braking = true
@@ -136,7 +140,7 @@ static func _slide(system: TrafficSystem, car: TrafficSystem.Car, delta: float) 
 		or absf(car.spin) >= system.profile.still_spin
 	):
 		car.still_s = 0.0
-		return
+		return false
 	car.slide = Vector3.ZERO
 	car.spin = 0.0
 	# Once as it settles and once each time it tries to drive on, not every tick:
@@ -144,9 +148,17 @@ static func _slide(system: TrafficSystem, car: TrafficSystem.Car, delta: float) 
 	if car.still_s == 0.0 and car.wreck_edge < 0:
 		_stand_wreck(system, car)
 	car.still_s += delta
-	if car.still_s >= profile.recover_after_s:
-		car.still_s = 0.0
-		_try_recover(system, car)
+	car.stranded_s += delta
+	if car.still_s < profile.recover_after_s:
+		return false
+	car.still_s = 0.0
+	if _try_recover(system, car):
+		return false
+	return (
+		car.stranded_s >= profile.strand_clear_s
+		and system._viewing
+		and not TrafficView.seen(system, car.pose.origin, car.half_length)
+	)
 
 
 ## A settled knocked car's footprint on the road it stands by, read as a parked

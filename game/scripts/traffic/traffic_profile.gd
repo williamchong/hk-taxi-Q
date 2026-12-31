@@ -144,6 +144,10 @@ const HOURS: int = 24
 ## A knocked car drives on only with no other car this near where it rejoins or
 ## the middle of its way there, in plan metres: it looks first.
 @export var recover_clear_m: float
+## A knocked car that has stood this long without driving on is taken off the
+## road once the camera does not see it (`Q364`), in seconds: one left on a
+## kerb or an island stood there for as long as the taxi stayed near.
+@export var strand_clear_s: float
 ## The fleet that keeps to a published route (`P3-78`, `Q182`), over and above
 ## `cars`: buses and green minibuses, each on a route that stops near it.
 @export var buses: int

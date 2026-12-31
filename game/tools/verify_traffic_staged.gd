@@ -234,6 +234,27 @@ func _check_knock(graph: RoadGraph, table: TrafficProfile, layers: Array[Node]) 
 			% [was.x, now.x]
 		)
 	)
+	# Stood with no way on (`Q364`): watched it stays, unwatched it is taken off.
+	var stood: Vector3 = struck.pose.origin
+	var camera := Camera3D.new()
+	camera.far = 400.0
+	root.add_child(camera)
+	camera.look_at_from_position(stood + Vector3(0.0, 3.0, 30.0), stood + Vector3.UP)
+	camera.make_current()
+	_step_for(system, table.strand_clear_s + table.recover_after_s * 2.0)
+	_expect(
+		struck.live and struck.knocked and system.stranded == 0,
+		"knock",
+		"stood with no way on, it stays while the camera sees it"
+	)
+	camera.look_at_from_position(stood + Vector3(0.0, 3.0, 30.0), stood + Vector3(0.0, 3.0, 90.0))
+	_step_for(system, table.recover_after_s * 2.0)
+	_expect(
+		system.stranded == 1 and not struck.knocked,
+		"knock",
+		"and is taken off the road once it does not (%d stranded)" % system.stranded
+	)
+	camera.free()
 	print(
 		(
 			"  knock:    %d knocks, %d drove on, settled at %.2f s, on its way %.1f s later"

@@ -166,6 +166,8 @@ var wheel_turn: float = 0.0
 ## Seconds since the knock, for its driver's reaction; seconds stood still.
 var knocked_s: float = 0.0
 var still_s: float = 0.0
+## Seconds stood since the knock without driving on (`strand_clear_s`).
+var stranded_s: float = 0.0
 ## The edge its footprint stands on as a parked vehicle once it has settled,
 ## or -1.
 var wreck_edge: int = -1

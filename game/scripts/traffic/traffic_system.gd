@@ -228,6 +228,8 @@ var retired: int = 0
 ## Cars the taxi knocked, and knocked cars that drove on again (`Q180`).
 var knocks: int = 0
 var recovered: int = 0
+## Knocked cars retired where they stood, out of sight, with no way on (`Q364`).
+var stranded: int = 0
 ## The fare loop whose awards the horns answer, found by its group: none under
 ## `--fares=off`.
 var fares: FareSystem = null
@@ -608,7 +610,10 @@ func step(delta: float) -> void:
 		if car.knocked:
 			car.answered = false
 			car.answer_age_s = 0.0
-			TrafficKnocks._slide(self, car, delta)
+			if TrafficKnocks._slide(self, car, delta):
+				stranded += 1
+				_retire(car)
+				continue
 		elif TrafficView._keeps_answer(self, car):
 			thinned += 1
 			car.answer_age_s += delta
