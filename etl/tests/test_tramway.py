@@ -57,6 +57,8 @@ BLOCK: dict[str, Any] = {
     "max_snap_m": 25.0,
     "height_step_m": 4.0,
     "surface_within_m": 1.0,
+    "ease_pct": 2.0,
+    "street_pct": 10.0,
     "cell_m": 300.0,
     "rail_material": "kerb",
     "bed_material": "asphalt",
@@ -419,6 +421,37 @@ class TestDrawnSurface:
         drawn = np.interp(xs, followed[:, 0], followed[:, 1])
         assert (drawn >= [under(x, 0.0, 4.0) for x in xs]).all()
         assert (drawn[(xs < 15.0) | (xs > 20.0)] == 4.0).all()
+
+    def test_an_eased_rail_does_not_step_off_a_kerb(self) -> None:
+        """The regression (`Q362`): a rail climbed a lip under it and dropped
+        off its end. Eased, it is nowhere under what it rests on and nowhere
+        falls faster than the ease."""
+        faces = _Faces(np.concatenate([slab(-5.0, 45.0, 4.0), slab(17.0, 23.0, 4.3)]))
+
+        def under(x: float, z: float, road_y: float) -> float:
+            return faces.top(x, z, road_y, 1.0)
+
+        stepped = _follow(rail(0.0, 40.0, 0.0, step=4.0), self._road(), under)
+        eased = _follow(rail(0.0, 40.0, 0.0, step=4.0), self._road(), under, 2.0, 10.0)
+
+        def steepest(run: np.ndarray) -> float:
+            return float(np.abs(np.diff(run[:, 1]) / np.diff(run[:, 0])).max())
+
+        assert steepest(stepped) > 0.25
+        assert steepest(eased) == pytest.approx(0.02)
+        xs = np.arange(0.0, 40.0, 0.05)
+        assert (np.interp(xs, eased[:, 0], eased[:, 1]) >= [under(x, 0.0, 4.0) for x in xs]).all()
+        assert eased[0, 1] == 4.0
+
+    def test_an_ease_follows_the_street_not_the_datum(self) -> None:
+        """A street steeper than the ease is the rail's own gradient."""
+        hill = TestHeights._Segments(lambda x: 4.0 + 0.05 * x, 3.0)
+
+        eased = _follow(
+            rail(0.0, 40.0, 0.0, step=4.0), hill, lambda x, z, road_y: road_y, 2.0, 10.0
+        )
+
+        assert np.allclose(eased[:, 1], 4.0 + 0.05 * eased[:, 0])
 
     def test_a_plane_gains_no_station(self) -> None:
         """A gradient is not a step: the mesh grows only where the ground moves."""

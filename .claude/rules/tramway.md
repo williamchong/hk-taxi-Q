@@ -25,3 +25,6 @@ The stage grades itself; its failures render as nothing.
 - A rail under the road is invisible to these counters: `tools/paint_clearance.py --layer tramway`
   (reported, never gated), its `under the HIGHEST road face` line. Owed by a change to
   `surface.py`'s kerb, the ground's decimation or `surface_within_m`.
+- `ease_pct` (`Q362`): a rail is raised, never lowered, until it falls no faster than that off
+  what it rests on. A change owes the metres of drawn rail steeper than 10% and 30%, before and
+  after (30% is 0), with the `under the HIGHEST road face` line.

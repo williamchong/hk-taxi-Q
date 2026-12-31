@@ -352,6 +352,15 @@ roads:
     # ship, so beyond the kerb there is nothing at all.
     kerb_height_m: 0.15
     kerb_width_m: 0.5
+    # The kerb's outer face, from its top down (Q362). The lip stands 0.15 m
+    # over the road and the ground beside the road lies 0.20 m under it
+    # (buildings.ground_sink_m), so the lip was a shelf 0.35 m in the air, open
+    # underneath: seen from the pavement it floated, and a car coming back to
+    # the road from the pavement went in under it. Lip over what is under it,
+    # share of lip area: central 0.35-0.6 m 45 %, 0.6-1.0 m 3.8 %, 1.0-2.0 m
+    # 1.7 %; wan_chai 42 %, 2.2 %, 0.4 %; causeway_bay 39 %, 7.7 %, 1.7 %. One
+    # metre closes all but the last column; deeper ground is a retaining wall's.
+    kerb_skirt_m: 1.0
 
     # Each ribbon stops this many of the widest half-width meeting at a node,
     # and a cap fills the middle. One half-width clears the junction; the

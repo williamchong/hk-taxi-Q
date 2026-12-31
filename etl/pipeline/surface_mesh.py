@@ -123,11 +123,14 @@ class _Builder:
         # of those true — `buildings.assign` splits by centroid and would put a
         # cap's fan across two tiles.
         self._keys: list[np.ndarray] = []
+        # One flag per triangle, beside its key: whether it is in the collider.
+        # A kerb's outer face is drawn and not driven against (`Q362`).
+        self._solid: list[np.ndarray] = []
         self._grid = grid
-        # The mesh `build` returned and the tile key of each triangle it kept,
-        # aligned. `chunk` reads them, so the two cannot drift apart the way a
+        # The mesh `build` returned, and the tile key and the solid flag of each
+        # triangle it kept, aligned. `chunk` reads them, so the two cannot drift apart the way a
         # mesh passed back in beside a stored key array could.
-        self._built: tuple[MeshData, np.ndarray] | None = None
+        self._built: tuple[MeshData, np.ndarray, np.ndarray] | None = None
         self._count = 0
 
     def _tile_keys(self, x: np.ndarray, z: np.ndarray) -> np.ndarray:
@@ -154,6 +157,7 @@ class _Builder:
         across: tuple[float, float],
         marking: _Marking,
         alpha: tuple[np.ndarray, np.ndarray] | None = None,
+        solid: bool = True,
     ) -> None:
         """A quad strip between two rails, wound so its face points out of it.
 
@@ -200,6 +204,7 @@ class _Builder:
         centre = (left[:-1] + left[1:] + right[:-1] + right[1:]) / 4.0
         quad_keys = self._tile_keys(centre[:, 0], centre[:, 2])
         self._keys.append(np.concatenate([quad_keys, quad_keys]))
+        self._solid.append(np.full(2 * len(quad_keys), solid))
         self._positions.append(np.vstack([left, right]))
         self._normals.append(np.vstack([facing, facing]))
         self._colours.append(
@@ -233,6 +238,7 @@ class _Builder:
         )
         centroid = ring.mean(axis=0)
         self._keys.append(np.repeat(self._tile_keys(centroid[[0]], centroid[[2]]), len(ring)))
+        self._solid.append(np.ones(len(ring), dtype=bool))
         self._positions.append(np.vstack([ring, centroid]))
         self._normals.append(np.tile([0.0, 1.0, 0.0], (len(ring) + 1, 1)))
         self._colours.append(_rgba(colour, len(ring) + 1))
@@ -266,6 +272,7 @@ class _Builder:
         self._triangles.append(np.arange(count).reshape(-1, 3) + self._count)
         centre = corners.mean(axis=1)
         self._keys.append(self._tile_keys(centre[:, 0], centre[:, 2]))
+        self._solid.append(np.ones(len(corners), dtype=bool))
         self._positions.append(corners.reshape(-1, 3))
         self._normals.append(np.tile([0.0, 1.0, 0.0], (count, 1)))
         self._colours.append(_rgba(colour, count))
@@ -304,7 +311,7 @@ class _Builder:
         kept = weld(kept)
         # Aligned with `kept.triangles`: `select_triangles` and `weld` keep
         # triangle order, and only the first drops any, the ones masked out.
-        self._built = (kept, np.concatenate(self._keys)[keep])
+        self._built = (kept, np.concatenate(self._keys)[keep], np.concatenate(self._solid)[keep])
         return kept
 
     def chunk(self) -> list[tuple[str, MeshData]]:
@@ -321,7 +328,7 @@ class _Builder:
         """
         if self._built is None:
             raise ValueError("chunk() before build(): nothing has been built yet")
-        mesh, keys = self._built
+        mesh, keys, _ = self._built
         if self._grid is None:
             return [(tile_id(0, 0), mesh)]
         pieces: list[tuple[str, MeshData]] = []
@@ -335,6 +342,20 @@ class _Builder:
         # ids are column-major, and the manifest's readers sort by id.
         pieces.sort(key=lambda piece: piece[0])
         return pieces
+
+    def solid(self) -> dict[str, np.ndarray]:
+        """Per chunk of `chunk`, which of its triangles the collider takes, in
+        the chunk's own triangle order."""
+        if self._built is None:
+            raise ValueError("solid() before build(): nothing has been built yet")
+        _, keys, solid = self._built
+        if self._grid is None:
+            return {tile_id(0, 0): solid}
+        columns = self._grid.columns
+        return {
+            tile_id(int(key % columns), int(key // columns)): solid[keys == key]
+            for key in np.unique(keys)
+        }
 
 
 def _rail_normals(left: np.ndarray, right: np.ndarray) -> np.ndarray:

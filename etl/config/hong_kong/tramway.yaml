@@ -84,6 +84,15 @@ tramway:
   # (0.15) and for the ground's worst measured rise over the reserve (0.83),
   # and well short of the lowest deck over a tram street.
   surface_within_m: 1.0
+  # The steepest a rail or its bed falls, over the road beside it, off what it
+  # rests on (`Q362`). A kerb's lip is half a metre wide and overlaps a track
+  # laid against it, so a rail that followed every rest climbed 0.3 m onto each
+  # lip and dropped off its end: the spikes down Hennessy Road. Raised only.
+  ease_pct: 2.0
+  # The steepest the road beside a rail is taken to run. Its height is eased at
+  # this first: where the nearest carriageway changes it steps (84 of Wan
+  # Chai's 15,598 stations by more than 0.05 m, the worst 0.61).
+  street_pct: 10.0
   # The side of the plan cells `tram.glb` is cut into, one mesh a cell, so the
   # engine can cull it (`Q284`): one mesh was Wan Chai's 16,768 triangles over
   # 1.65 km, drawn whole from any street that saw a metre of it. The paint's 300.

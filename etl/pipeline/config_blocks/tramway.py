@@ -92,6 +92,13 @@ class Tramway(LayerSpec):
     # be what the tramway lies on: a kerb top and the ground between two
     # carriageways are, a flyover's deck is not.
     surface_within_m: float
+    # The steepest a rail or its bed may fall, over the road beside it, off
+    # something it rests on (`Q362`): a kerb's lip under a track is a step, and
+    # a rail does not step. 0 follows every step.
+    ease_pct: float
+    # The steepest the road beside a rail is taken to run: its height is
+    # eased at this first, since it steps where the nearest carriageway changes.
+    street_pct: float
     # The side of the plan cells `tram.glb` is cut into, one mesh a cell, so the
     # engine can cull it (`Q284`) — `boxjunctions.cell_m`'s reasoning.
     cell_m: float
@@ -104,6 +111,13 @@ class Tramway(LayerSpec):
 
 
 _TRAMWAY_ROLES = ("line_type",)
+
+
+def _grade(body: dict, key: str, where: str) -> float:
+    value = float(_require(body, key, where))
+    if value < 0.0:
+        raise ValueError(f"{where}: {key} must not be negative, got {value}")
+    return value
 
 
 def _tramway(body: Any, where: str, table: _MaterialTable) -> Tramway | None:
@@ -181,6 +195,8 @@ def _tramway(body: Any, where: str, table: _MaterialTable) -> Tramway | None:
         max_snap_m=float(_require(body, "max_snap_m", where)),
         height_step_m=height_step_m,
         surface_within_m=float(_require(body, "surface_within_m", where)),
+        ease_pct=_grade(body, "ease_pct", where),
+        street_pct=_grade(body, "street_pct", where),
         cell_m=cell_m,
         rail_material=table.get(
             str(_require(body, "rail_material", where)), f"{where}:rail_material"

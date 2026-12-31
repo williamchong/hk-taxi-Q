@@ -84,8 +84,8 @@ SURFACE_MANIFEST_SCHEMA = 12
 
 # The drawn road's primitive, in every chunk. ⚠️ **No `-col` since `P5-12`**:
 # the collider is its own `-colonly` primitive beside it (`SURFACE_COLLIDER_NAME`),
-# built by `_road_collider` from the same triangles today and free to diverge —
-# the seam `Q121` asked for. Naming the collider in the asset rather than
+# built by `_road_collider` from the same triangles less a kerb's outer face
+# (`Q362`) — the seam `Q121` asked for. Naming the collider in the asset rather than
 # building the shape in GDScript at load keeps the collision part of the asset,
 # which is what `P1-4` is asked to deliver.
 SURFACE_MESH_NAME = "road_surface"

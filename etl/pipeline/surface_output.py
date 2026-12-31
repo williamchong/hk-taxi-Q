@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
+
 from pipeline.config import Config
 from pipeline.documents import round_position, write_document
 from pipeline.gltf import MeshData, write_glb
@@ -21,7 +23,7 @@ from pipeline.surface_codec import (
 from pipeline.surface_report import SurfaceReport
 
 
-def _road_collider(piece: MeshData) -> MeshData:
+def _road_collider(piece: MeshData, solid: np.ndarray | None = None) -> MeshData:
     """The chunk's `-colonly` collider (`P5-12`): the ribbon's triangles, bare.
 
     The same geometry the chunk draws — the kerb riser included, because kerbs
@@ -30,18 +32,26 @@ def _road_collider(piece: MeshData) -> MeshData:
     importer removes the mesh, so a colour or a marking code here is bytes
     nothing reads. Its own primitive rather than the `-col`
     suffix on the render mesh so the two may diverge later (`Q121`); today
-    they do not, and `verify_road_surface.gd` asserts the collider stands
-    beside every chunk.
+    they do in one thing: a kerb's outer face (`Q362`) is drawn and left out
+    (`solid`), because a car coming at a lip from behind it stopped dead
+    against the face where it had climbed the lip's edge. `verify_road_surface.gd`
+    asserts the collider stands beside every chunk.
     """
+    triangles = piece.triangles if solid is None else piece.triangles[solid]
     return MeshData(
         name=SURFACE_COLLIDER_NAME,
         positions=piece.positions,
         normals=piece.normals,
-        triangles=piece.triangles,
+        triangles=triangles,
     )
 
 
-def _write_chunks(out_dir: Path, chunks: list[tuple[str, MeshData]], report: SurfaceReport) -> None:
+def _write_chunks(
+    out_dir: Path,
+    chunks: list[tuple[str, MeshData]],
+    report: SurfaceReport,
+    solid: dict[str, np.ndarray] | None = None,
+) -> None:
     """One `.glb` per tile under `SURFACE_DIR`, and the manifest rows for them.
 
     The directory is emptied of `.glb` files first: a rerun after the grid or
@@ -62,7 +72,7 @@ def _write_chunks(out_dir: Path, chunks: list[tuple[str, MeshData]], report: Sur
     triangles = 0
     for tile, piece in chunks:
         relative = chunk_path(tile)
-        collider = _road_collider(piece)
+        collider = _road_collider(piece, None if solid is None else solid[tile])
         size = write_glb(out_dir / relative, [piece, collider])
         report.chunks.append(
             {

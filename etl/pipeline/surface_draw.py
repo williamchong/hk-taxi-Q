@@ -220,12 +220,24 @@ def _draw_edge(
     kerb_along = along[stations]
     near, near_top, near_out = left[stations], left_top[stations], left_out[stations]
     off, off_top, off_out = right[stations], right_top[stations], right_out[stations]
-    for runs, lower, upper, across in (
-        (kerbs[0], near, near_top, (0.0, 0.0)),
-        (kerbs[0], near_top, near_out, (0.0, -outside)),
-        (kerbs[1], off_top, off, (lanes, lanes)),
-        (kerbs[1], off_out, off_top, (lanes + outside, lanes)),
-    ):
+    strips = [
+        (kerbs[0], near, near_top, (0.0, 0.0), True),
+        (kerbs[0], near_top, near_out, (0.0, -outside), True),
+        (kerbs[1], off_top, off, (lanes, lanes), True),
+        (kerbs[1], off_out, off_top, (lanes + outside, lanes), True),
+    ]
+    if style.kerb_skirt_m > 0.0 and edge.level == 0:
+        # The lip's outer face (`Q362`), facing away from the road: the riser's
+        # pair of rails in the other order, at the lip's outer edge. Drawn and
+        # not solid: the riser and the lip are what a car drives on.
+        foot = rise - style.kerb_skirt_m
+        near_foot = _lift(edge.lip_left, points, foot)[stations]
+        off_foot = _lift(edge.lip_right, points, foot)[stations]
+        strips += [
+            (kerbs[0], near_out, near_foot, (-outside, -outside), False),
+            (kerbs[1], off_foot, off_out, (lanes + outside, lanes + outside), False),
+        ]
+    for runs, lower, upper, across, solid in strips:
         for start, stop in runs:
             low = int(np.searchsorted(stations, start))
             high = int(np.searchsorted(stations, stop - 1)) + 1
@@ -236,6 +248,7 @@ def _draw_edge(
                 along=kerb_along[low:high],
                 across=across,
                 marking=kerb_marking,
+                solid=solid,
             )
     return True
 
@@ -262,8 +275,8 @@ def _draw_area_kerb(
 
     `_draw_edge`'s LEFT kerb, strip for strip and in the same rail order — the
     line arrives walked with the road on its right, so outward is left of travel
-    and `mitres` points there. The same two strips so the same winding, which
-    `downward_facing` checks over the whole mesh.
+    and `mitres` points there. The same strips so the same winding, which
+    `downward_facing` checks over the whole mesh; with a lip, its outer face too.
 
     `lip=False` draws the riser alone: an island's ring, whose top is one slab
     (`surface_region.island_tops`) and would lie on the lip strip for strip.
@@ -278,8 +291,12 @@ def _draw_area_kerb(
     lip_rail = _lift(out, line, style.kerb_height_m)
     marking = _Marking(_AREA_KERB_CODE, float(along[-1]))
     outside = style.kerb_width_m / lane_width_m
-    strips = ((foot, top, (0.0, 0.0)), (top, lip_rail, (0.0, -outside)))
-    for lower, upper, across in strips if lip else strips[:1]:
+    strips = [(foot, top, (0.0, 0.0), True), (top, lip_rail, (0.0, -outside), True)]
+    if style.kerb_skirt_m > 0.0:
+        # The lip's outer face (`Q362`), as `_draw_edge` draws the nearside one.
+        skirt = _lift(out, line, style.kerb_height_m - style.kerb_skirt_m)
+        strips.append((lip_rail, skirt, (-outside, -outside), False))
+    for lower, upper, across, solid in strips if lip else strips[:1]:
         builder.strip(
             lower,
             upper,
@@ -287,6 +304,7 @@ def _draw_area_kerb(
             along=along,
             across=across,
             marking=marking,
+            solid=solid,
         )
     return float(along[-1])
 

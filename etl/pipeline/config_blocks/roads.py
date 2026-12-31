@@ -228,6 +228,12 @@ class RoadSurface:
     surface_material: Material
     kerb_material: Material
 
+    # How far the kerb's outer face drops below its top, in metres (`Q362`):
+    # the lip stands a kerb's height over the road and the ground beside the
+    # road is sunk under it, so without a face the lip is a shelf in the air.
+    # Level 0 only: off a deck's edge it would hang as a fascia. 0.0 draws none.
+    kerb_skirt_m: float = 0.0
+
     def floor_for(
         self, speed_limit_kph: int, *, elevation_level: int, on_structure: bool = False
     ) -> float:
@@ -876,5 +882,10 @@ def _road_surface(body: dict[str, Any], where: str, table: _MaterialTable) -> Ro
         ),
         kerb_material=table.get(
             str(_require(body, "kerb_material", where)), f"{where}:kerb_material"
+        ),
+        kerb_skirt_m=(
+            _measures(body, where, ("kerb_skirt_m",))["kerb_skirt_m"]
+            if "kerb_skirt_m" in body
+            else 0.0
         ),
     )

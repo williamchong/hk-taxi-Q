@@ -66,7 +66,7 @@ from pipeline.fetch import source_reads
 from pipeline.gltf import MeshData, read_render, write_glb
 from pipeline.mesh import select_triangles
 from pipeline.meshbuild import MIN_TWICE_AREA_M2, cell_name
-from pipeline.polyline import Segments, plan_lengths, plan_steps, true_runs
+from pipeline.polyline import Segments, plan_lengths, plan_steps, plan_steps_2d, true_runs
 from pipeline.roads import ROADGRAPH_NAME, clip, read_graph, resample, resample_anchored
 from pipeline.surface import (
     SURFACE_MANIFEST_NAME,
@@ -723,8 +723,29 @@ def _shipped_faces(city: Config, region_id: str, out_dir: Path) -> _Faces:
     return _Faces(np.concatenate(blocks))
 
 
+def _eased(excess: np.ndarray, plan: np.ndarray, grade: float) -> np.ndarray:
+    """`excess` raised until it nowhere falls faster than `grade` along `plan`.
+
+    A rail does not step. What it rests on does: a kerb's lip is half a metre
+    wide and overlaps a track laid against it, so a rail following its rests
+    climbed 0.3 m onto each lip and dropped off its end, on 29% of Wan Chai's
+    rail vertices. Only ever raised, so the rail stays clear of what is under it.
+    """
+    eased = excess.copy()
+    drop = grade * plan_steps_2d(plan)
+    for row in range(1, len(eased)):
+        eased[row] = max(eased[row], eased[row - 1] - drop[row - 1])
+    for row in range(len(eased) - 2, -1, -1):
+        eased[row] = max(eased[row], eased[row + 1] - drop[row])
+    return eased
+
+
 def _follow(
-    points: np.ndarray, segments: Segments, under: Callable[[float, float, float], float]
+    points: np.ndarray,
+    segments: Segments,
+    under: Callable[[float, float, float], float],
+    ease_pct: float = 0.0,
+    street_pct: float = 0.0,
 ) -> np.ndarray:
     """`points` with stations added wherever what lies under them is not a
     plane, each at the height that keeps the strip clear of it.
@@ -763,6 +784,13 @@ def _follow(
         proud = float((rests[low : high + 1] - chord).max())
         raised[span : span + 2] = np.maximum(raised[span : span + 2], proud)
     height = height + raised
+    if ease_pct > 0.0:
+        # Eased over the road beside it, not over the datum: the street's own
+        # gradient is the rail's, and may be steeper than the ease.
+        # The road beside it is itself eased first, at the steepest a street
+        # runs: where the nearest carriageway changes, its height steps.
+        deck = _eased(np.asarray(road_y), plan, street_pct / 100.0)
+        height = deck + _eased(height - deck, plan, ease_pct / 100.0)
 
     keep = np.zeros(len(plan), dtype=bool)
     keep[anchors] = True
@@ -779,6 +807,8 @@ def _snap_heights(
     max_snap_m: float,
     lift_m: float,
     under: Callable[[float, float, float], float] | None = None,
+    ease_pct: float = 0.0,
+    street_pct: float = 0.0,
 ) -> list[np.ndarray]:
     """The runs of `points` with a road beside them, put on what lies there.
 
@@ -809,7 +839,7 @@ def _snap_heights(
             run = points[start:stop].copy()
             run[:, 1] = road_y[start:stop]
         else:
-            run = _follow(points[start:stop], segments, under)
+            run = _follow(points[start:stop], segments, under, ease_pct, street_pct)
         run[:, 1] += lift_m
         runs.append(run)
     return runs
@@ -902,8 +932,12 @@ def build_region(
     shipped = _shipped_faces(city, region_id, out_dir)
     within_m = spec.surface_within_m
 
+    # A bed is one flat strip, so it rests on what either of its rails does: a
+    # bed at its spine's ground left a rail eased off a kerb's lip in the air.
+    bed_reach_m = (spec.gauge_m + spec.rail_width_m) * 0.5
+
     def drawn_under(x: float, z: float, road_y: float) -> float:
-        top = shipped.top(x, z, road_y, within_m)
+        top = shipped.top(x, z, road_y, within_m, bed_reach_m)
         return road_y if top is None else top
 
     builder = _Builder()
@@ -949,6 +983,8 @@ def build_region(
                 spec.max_snap_m,
                 spec.bed_lift_m,
                 drawn_under,
+                spec.ease_pct,
+                spec.street_pct,
             )
             # Per spine with any bed drawn, not per drawn station: the gauge is
             # the join's, measured before the heights could trim anything.
@@ -988,7 +1024,15 @@ def build_region(
     for densified in stations:
         if densified is None:
             continue
-        heads = _snap_heights(densified, segments, spec.max_snap_m, spec.rail_lift_m, rail_under)
+        heads = _snap_heights(
+            densified,
+            segments,
+            spec.max_snap_m,
+            spec.rail_lift_m,
+            rail_under,
+            spec.ease_pct,
+            spec.street_pct,
+        )
         report.rails_drawn += 1
         if len(heads) > 1 or not _same_ends(heads[0], densified):
             report.trimmed += 1

@@ -468,7 +468,7 @@ def build_region(
     report.triangles = mesh.triangle_count
     report.vertices = len(mesh.positions)
     report.aabb = mesh.aabb()
-    _write_chunks(out_dir, builder.chunk(), report)
+    _write_chunks(out_dir, builder.chunk(), report, builder.solid())
     _write_manifest(out_dir, city, region_id, report)
     return report
 
