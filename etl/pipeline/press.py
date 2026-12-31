@@ -1027,7 +1027,10 @@ def _press_tile(
             reach_m = style.ground_press.footing_max_m
             if reach_m is not None:
                 stood = counted.footing if counted is not None else None
-                done = footing.stand(done, road, sink_m, wall_min_m, reach_m, stood) or done
+                beside_m = style.ground_press.footing_ground_m
+                done = (
+                    footing.stand(done, road, sink_m, wall_min_m, reach_m, stood, beside_m) or done
+                )
             return None if done is mesh else done
 
         render = pressed(source, report, tier == 0)
@@ -1172,12 +1175,15 @@ def build_region(city: Config, region_id: str, *, out_root: Path | None = None) 
     )
     if spec.footing_max_m is not None:
         log.info(
-            "  structure walls stood on the road they hung over (Q358): %.0f m of foot between "
-            "%.2f and %.2f m up, the tallest skirt %.2f m",
+            "  structure walls stood on what they hung over (Q358): %.0f m of foot between "
+            "%.2f and %.2f m up, the tallest skirt %.2f m; %.0f m of it on the ground beside "
+            "the road, up to %s m (Q366)",
             report.footing.footing_m,
             spec.wall_min_m,
             spec.footing_max_m,
             report.footing.tallest_m,
+            report.footing.ground_m,
+            spec.footing_ground_m,
         )
     if report.tiles_written:
         # Summed over runs: one after a rebuild starts from a manifest

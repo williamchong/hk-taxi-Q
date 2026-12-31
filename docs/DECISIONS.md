@@ -370,6 +370,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q363`](decisions/Q363.md) — The minimap carries a divided road through its junction
 - [`Q364`](decisions/Q364.md) — A knocked car with no way on is cleared once out of sight
 - [`Q365`](decisions/Q365.md) — A gap in the surveyed shoreline is bridged, and `central` has its sea
+- [`Q366`](decisions/Q366.md) — A structure wall or slab hanging over the pavement is stood on it
 
 ## Tasks
 

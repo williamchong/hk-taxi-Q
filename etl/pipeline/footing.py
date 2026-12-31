@@ -1,4 +1,5 @@
-"""Stand a structure's wall on the road it hangs over (`Q358`).
+"""Stand a structure's wall on the road it hangs over (`Q358`), or on the
+ground beside the road (`Q366`).
 
 The estate's structure is a shell, open underneath: a ramp's side wall ends at
 the ground its modeller gave it, and nothing closes it below. Where the drawn
@@ -6,10 +7,12 @@ road runs under that foot the wall hangs in the air, with the street visible
 through the gap: HARCOURT ROAD's ramp to COTTON TREE DRIVE stood 0.47 to 0.83 m
 over the street beside it for its first 55 m, and 1.0 to 1.1 m further up.
 
-🔴 **Only inside the level-0 road's outline, where the road is the authority**
-(`press`'s own rule). There the ground is the road's, and `press` may have just
-lowered it from under the foot. Beside the road the survey's ground is the only
-ground there is, and a foot over it is not this stage's to judge.
+🔴 **Inside the level-0 road's outline the road is the authority** (`press`'s
+own rule). There the ground is the road's, and `press` may have just lowered it
+from under the foot. Beside the road the foot is asked of the tile's own
+ground, the highest under its middle and not over it, and only where
+`ground_max_m` is given (`Q366`): the Golden Bauhinia's plinth is modelled
+from 5.5 m over a square surveyed at 4.4 to 4.8.
 
 ⚠️ **Only a foot between `wall_min_m` and `footing_max_m` over the road, both
 asked at its middle**, as is whether it is inside the outline: a foot is a
@@ -19,10 +22,16 @@ the first the kerb hides the gap, as it hides the sink's seam. Over the second
 the structure is a deck on piers and the gap is the way under it: a skirt
 there would wall the street in.
 
+⚠️ **Beside the road a slab's edge is a foot too**: the lowest side of a top
+or a rim that nothing shares or only a soffit does. The Golden Bauhinia's
+plinth is a slab 7 m square with its soffit 5.5 m up and a top sloping from
+6.0, 1.0 to 1.2 m in the air, and has no wall's open edge.
+
 ⚠️ **A foot is an OPEN edge**: the lowest side of a steep structure triangle
 that no other structure triangle shares. A wall with a soffit or a lower
 course joined to it is not asked, so a second run finds nothing: the skirt's
-own foot stands on the road.
+own foot stands on the road, or `sink_m` in the ground, which is not asked of
+ground over it.
 """
 
 from __future__ import annotations
@@ -34,6 +43,7 @@ import numpy as np
 import shapely
 
 from pipeline.carve_prisms import _structure
+from pipeline.config import SurfaceClass
 from pipeline.gltf import MeshData, normalise, triangle_cross
 from pipeline.mesh import merge
 
@@ -43,6 +53,8 @@ if TYPE_CHECKING:
 # A face steeper than this off the horizontal is a wall: its normal's vertical
 # share, of a unit normal.
 _WALL_NORMAL_Y = 0.3
+# A face whose normal points this far down is a soffit.
+_SOFFIT_NORMAL_Y = 0.7
 # Two corners in one cell of this grid are one, when the sides of the shell are
 # paired: the tiles are flat-shaded, so a corner is a vertex per face.
 _WELD_M = 0.005
@@ -55,14 +67,46 @@ _SHORT_M = 0.05
 class FootingReport:
     """What `stand` did, summed over the meshes it is handed."""
 
-    # Plan metres of wall foot stood on the road, and the tallest skirt.
+    # Plan metres of wall foot stood, on the road or beside it, and the tallest skirt.
     footing_m: float = 0.0
     tallest_m: float = 0.0
+    # The share of `footing_m` stood on the ground beside the road (`Q366`).
+    ground_m: float = 0.0
 
 
-def _open_feet(mesh: MeshData, structure: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Each open foot as `(triangle, side)`: the lowest side of a steep
-    structure triangle that no other structure triangle shares."""
+def _ground_under(mesh: MeshData, points: np.ndarray) -> np.ndarray:
+    """The highest of `mesh`'s ground under each point and not over it, NaN
+    where the tile has none there."""
+    under = np.full(len(points), np.nan)
+    if mesh.uv2 is None or not len(points):
+        return under
+    classes = np.floor(mesh.uv2[:, 0]).astype(int)
+    ground = classes[mesh.triangles].min(axis=1) == int(SurfaceClass.GROUND)
+    corners = mesh.positions[mesh.triangles[ground]].astype(np.float64)
+    plan = corners[:, :, [0, 2]]
+    spread = plan[:, 1:] - plan[:, :1]
+    flat = np.abs(spread[:, 0, 0] * spread[:, 1, 1] - spread[:, 0, 1] * spread[:, 1, 0]) > 1e-6
+    corners, plan = corners[flat], plan[flat]
+    if not len(corners):
+        return under
+    planes = np.linalg.solve(
+        np.concatenate([plan, np.ones((len(plan), 3, 1))], axis=2), corners[:, :, 1][:, :, None]
+    )[:, :, 0]
+    tree = shapely.STRtree(shapely.polygons(plan))
+    asked, found = tree.query(shapely.points(points[:, [0, 2]]), predicate="intersects")
+    height = (
+        planes[found, 0] * points[asked, 0] + planes[found, 1] * points[asked, 2] + planes[found, 2]
+    )
+    below = height <= points[asked, 1] + _WELD_M
+    highest = np.full(len(points), -np.inf)
+    np.maximum.at(highest, asked[below], height[below])
+    return np.where(np.isinf(highest), np.nan, highest)
+
+
+def _open_feet(mesh: MeshData, structure: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each foot as `(triangle, side, slab)`: the lowest side of a steep
+    structure triangle that no other structure triangle shares, or, `slab`,
+    of a top or a rim that none shares or only a soffit does."""
     triangles = mesh.triangles[structure]
     points = mesh.positions[triangles].astype(np.float64)
     _, corner = np.unique(
@@ -72,20 +116,33 @@ def _open_feet(mesh: MeshData, structure: np.ndarray) -> tuple[np.ndarray, np.nd
     sides = np.stack([welded, np.roll(welded, -1, axis=1)], axis=2)
     keys = np.sort(sides.reshape(-1, 2), axis=1)
     _, slot, shared = np.unique(keys, axis=0, return_inverse=True, return_counts=True)
-    is_open = (shared[slot.reshape(-1)] == 1).reshape(-1, 3)
+    slot = slot.reshape(-1)
+    is_open = (shared[slot] == 1).reshape(-1, 3)
 
     face = triangle_cross(mesh.positions, triangles)
     length = np.linalg.norm(face, axis=1)
     steep = (length > 1e-12) & (np.abs(face[:, 1]) < _WALL_NORMAL_Y * np.maximum(length, 1e-12))
+    # The two sides of an edge two triangles share lie side by side once
+    # sorted by edge, so each one's partner is its neighbour there.
+    order = np.argsort(slot, kind="stable")
+    paired = order[shared[slot[order]] == 2].reshape(-1, 2)
+    partner = np.full(len(slot), -1)
+    partner[paired[:, 0]], partner[paired[:, 1]] = paired[:, 1] // 3, paired[:, 0] // 3
+    soffit = face[:, 1] < -_SOFFIT_NORMAL_Y * np.maximum(length, 1e-12)
+    on_soffit = ((partner >= 0) & soffit[partner]).reshape(-1, 3)
 
     start, end = points, np.roll(points, -1, axis=1)
     apex = np.roll(points, -2, axis=1)
     run = np.hypot(end[:, :, 0] - start[:, :, 0], end[:, :, 2] - start[:, :, 2])
     rise = np.abs(end[:, :, 1] - start[:, :, 1])
     lowest = apex[:, :, 1] >= np.maximum(start[:, :, 1], end[:, :, 1]) - 1e-4
-    feet = is_open & steep[:, None] & lowest & (run > _SHORT_M) & (rise <= run)
+    wall = is_open & steep[:, None]
+    # A slab's top may meet its soffit in a knife edge, with no wall between,
+    # or end over it where the two are cut apart.
+    slab = (is_open | on_soffit) & (steep | (face[:, 1] > 0.0))[:, None] & ~wall
+    feet = (wall | slab) & lowest & (run > _SHORT_M) & (rise <= run)
     which, side = np.nonzero(feet)
-    return np.flatnonzero(structure)[which], side
+    return np.flatnonzero(structure)[which], side, slab[which, side]
 
 
 def stand(
@@ -95,13 +152,16 @@ def stand(
     wall_min_m: float,
     footing_max_m: float,
     report: FootingReport | None = None,
+    ground_max_m: float | None = None,
 ) -> MeshData | None:
     """`mesh` with each structure wall foot that hangs over `road` carried
-    down to the road less the sink, or `None` where none does."""
+    down to the road less the sink, or `None` where none does. With
+    `ground_max_m`, a foot beside the road and no more than that over the
+    tile's own ground is carried down to it the same way."""
     structure = _structure(mesh)
     if not structure.any():
         return None
-    triangle, side = _open_feet(mesh, structure)
+    triangle, side, closed = _open_feet(mesh, structure)
     if not len(triangle):
         return None
     first = mesh.triangles[triangle, side]
@@ -109,21 +169,34 @@ def stand(
     ends = np.stack([mesh.positions[first], mesh.positions[second]], axis=1).astype(np.float64)
     middle = ends.mean(axis=1)
     inside = shapely.contains(road.outline, shapely.points(middle[:, [0, 2]]))
-    if not inside.any():
+    if ground_max_m is None and not inside.any():
         return None
-    triangle, first, second, ends, middle = (
-        each[inside] for each in (triangle, first, second, ends, middle)
-    )
     # Asked at the foot's middle: an end on the outline is on no road triangle
     # reliably, and a foot is short beside the grade it stands over.
-    under = road.height_inside(middle[:, [0, 2]])
+    under = np.full(len(middle), np.nan)
+    if inside.any():
+        under[inside] = road.height_inside(middle[inside][:, [0, 2]])
+    if ground_max_m is not None:
+        under[~inside] = _ground_under(mesh, middle[~inside])
+    # A slab's rim is stood only beside the road: over it the rim is a deck's,
+    # and `Q358`'s feet are as they were.
+    under[inside & closed] = np.nan
     gap = middle[:, 1] - under
-    hanging = (gap >= wall_min_m) & (gap <= footing_max_m)
+    hanging = (gap >= wall_min_m) & (gap <= np.where(inside, footing_max_m, ground_max_m or 0.0))
     if not hanging.any():
         return None
-    triangle, first, second, ends, under = (
-        each[hanging] for each in (triangle, first, second, ends, under)
+    triangle, first, second, ends, under, inside, closed = (
+        each[hanging] for each in (triangle, first, second, ends, under, inside, closed)
     )
+    if not inside.all():
+        # The survey's ground slopes where a road's is a plane a triangle: a
+        # foot stood on its middle's alone leaves its downhill end in the air.
+        beside = ends[~inside]
+        lower = np.stack([_ground_under(mesh, beside[:, 0]), _ground_under(mesh, beside[:, 1])])
+        # An end past the ground's edge reads what lies below it, the sea bed
+        # at a quay: a skirt 8 m tall in Causeway Bay.
+        lower[under[~inside] - lower > ground_max_m] = np.nan
+        under[~inside] = np.fmin(under[~inside], np.fmin(*lower))
     foot = np.minimum(ends[:, :, 1], (under - sink_m)[:, None])
 
     # A skirt is its wall carried down: each new vertex is the foot's own with
@@ -136,6 +209,11 @@ def stand(
     positions[2 * count : 3 * count, 1] = np.round(foot[:, 1], 4)
     positions[3 * count :, 1] = np.round(foot[:, 0], 4)
     face = normalise(triangle_cross(mesh.positions, mesh.triangles[triangle]))
+    # A slab's rim may be its sloping top's edge: its skirt faces the way the
+    # top leans, level.
+    level = face[closed] * (1.0, 0.0, 1.0)
+    leans = np.linalg.norm(level, axis=1) > 1e-6
+    face[np.flatnonzero(closed)[leans]] = normalise(level[leans])
     index = np.arange(count)
     # The foot runs first to second along the wall's own winding with the wall
     # above it, so the skirt below it winds the other way round the same face.
@@ -159,6 +237,8 @@ def stand(
         uv2=carried(mesh.uv2),
     )
     if report is not None:
-        report.footing_m += float(np.hypot(*(ends[:, 1] - ends[:, 0])[:, [0, 2]].T).sum())
+        run = np.hypot(*(ends[:, 1] - ends[:, 0])[:, [0, 2]].T)
+        report.footing_m += float(run.sum())
+        report.ground_m += float(run[~inside].sum())
         report.tallest_m = max(report.tallest_m, float((ends[:, :, 1] - foot).max()))
     return merge([mesh, skirt], name=mesh.name)

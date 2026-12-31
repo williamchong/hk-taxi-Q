@@ -31,8 +31,9 @@ paths:
 - **`pipeline/footing.py`, `ground_press.footing_max_m`** (`Q358`): the press stage's `structure
   walls stood on the road` line on every resident region, the list of files that moved against
   the build before (finest-tier tiles and the two manifests, nothing else), and a side frame of
-  a ramp wall, HARCOURT ROAD's `e531` first. Only inside the level-0 outline: feet over the
-  survey's own ground (2,500 m in `central`) are not this rule's. A foot is an open edge, so
+  a ramp wall, HARCOURT ROAD's `e531` first. Beside the road a foot is stood on the tile's own
+  ground up to `footing_ground_m`, a slab's edge included (`Q366`): owes a frame of the Golden
+  Bauhinia's base from EXPO DRIVE EAST, and `planters` moves with it. A foot is an open edge, so
   a plan coordinate that rounds apart from its wall's leaves the skirt's top open and a second
   run stands it again: `test_a_second_run_finds_nothing`.
 - **A bore open at both ends** (`pipeline/through_bores.py`, `Tube`, `_grade_bores`,

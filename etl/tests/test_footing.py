@@ -9,6 +9,7 @@ import pytest
 from pipeline import footing, press
 from pipeline.config import SurfaceClass
 from pipeline.gltf import MeshData
+from pipeline.mesh import merge
 
 SINK = 0.2
 WALL = 0.3
@@ -135,3 +136,107 @@ class TestWhatIsLeftHanging:
     def test_a_deck_lying_flat(self) -> None:
         deck = [[(2, 0.8, 2), (8, 0.8, 2), (5, 0.8, 8)]]
         assert _stand(_mesh(deck)) is None
+
+
+def _pavement(height: float) -> list[list[tuple[float, float, float]]]:
+    """A 10 m square of ground beside the road, x in 20..30."""
+    return [
+        [(20, height, 0), (30, height, 10), (30, height, 0)],
+        [(20, height, 0), (20, height, 10), (30, height, 10)],
+    ]
+
+
+def _beside(
+    foot: float, ground: tuple[float, ...] = (0.0,), reach: float | None = REACH
+) -> MeshData | None:
+    layers = [_mesh(_pavement(height), SurfaceClass.GROUND) for height in ground]
+    mesh = merge([_mesh(_wall(foot, x=25.0)), *layers], name="tile")
+    report = footing.FootingReport()
+    stood = footing.stand(mesh, _road(), SINK, WALL, REACH, report, reach)
+    assert report.ground_m == pytest.approx(report.footing_m)
+    return stood
+
+
+def test_a_foot_over_the_pavement_is_stood_on_it() -> None:
+    stood = _beside(1.0)
+    assert stood is not None
+    assert stood.positions[:, 1].min() == pytest.approx(-SINK)
+    assert footing.stand(stood, _road(), SINK, WALL, REACH, None, REACH) is None
+
+
+def test_a_foot_over_the_pavement_is_left_without_the_key() -> None:
+    assert _beside(1.0, reach=None) is None
+
+
+def test_a_deck_over_the_pavement_is_left_open() -> None:
+    assert _beside(REACH + 0.5) is None
+
+
+def test_ground_over_a_foot_is_not_what_it_stands_on() -> None:
+    # A terrace over the foot and the pavement under it: read highest, the
+    # terrace would refuse the foot.
+    stood = _beside(1.0, ground=(0.0, 2.0))
+    assert stood is not None
+    assert stood.positions[stood.positions[:, 0] == 25.0, 1].min() == pytest.approx(-SINK)
+
+
+def test_a_foot_reaches_the_ground_under_its_downhill_end() -> None:
+    slope = [
+        [(20, 0.0, 0), (30, -1.0, 10), (30, 0.0, 0)],
+        [(20, 0.0, 0), (20, -1.0, 10), (30, -1.0, 10)],
+    ]
+    mesh = merge([_mesh(_wall(1.0, x=25.0)), _mesh(slope, SurfaceClass.GROUND)], name="tile")
+    stood = footing.stand(mesh, _road(), SINK, WALL, REACH, None, REACH)
+    assert stood is not None
+    # The wall runs z = 2..8 over ground at -0.2 to -0.8.
+    assert stood.positions[stood.positions[:, 0] == 25.0, 1].min() == pytest.approx(-0.8 - SINK)
+
+
+def test_an_end_past_the_grounds_edge_does_not_reach_what_is_below() -> None:
+    # The pavement ends at z = 5 under the wall's middle; a bed lies 6 m down.
+    quay = [
+        [(20, 0.0, 0), (30, 0.0, 5.5), (30, 0.0, 0)],
+        [(20, 0.0, 0), (20, 0.0, 5.5), (30, 0.0, 5.5)],
+    ]
+    mesh = merge(
+        [
+            _mesh(_wall(1.0, x=25.0)),
+            _mesh(quay, SurfaceClass.GROUND),
+            _mesh(_pavement(-6.0), SurfaceClass.GROUND),
+        ],
+        name="tile",
+    )
+    stood = footing.stand(mesh, _road(), SINK, WALL, REACH, None, REACH)
+    assert stood is not None
+    assert stood.positions[stood.positions[:, 0] == 25.0, 1].min() == pytest.approx(-SINK)
+
+
+def _rim(x: float) -> list[list[tuple[float, float, float]]]:
+    """A slab's rim along z = 2..8 at `x`, 1.0 to 1.2 m up, and the soffit it
+    closes on, facing down."""
+    return [
+        *_wall(1.0, top=1.2, x=x),
+        [(x, 1.0, 2), (x + 3, 1.0, 8), (x, 1.0, 8)],
+    ]
+
+
+def test_a_slabs_rim_is_stood_beside_the_road_and_left_over_it() -> None:
+    beside = merge([_mesh(_rim(25.0)), _mesh(_pavement(0.0), SurfaceClass.GROUND)], name="tile")
+    stood = footing.stand(beside, _road(), SINK, WALL, REACH, None, REACH)
+    assert stood is not None
+    assert stood.positions[:, 1].min() == pytest.approx(-SINK)
+    assert footing.stand(stood, _road(), SINK, WALL, REACH, None, REACH) is None
+    assert footing.stand(_mesh(_rim(5.0)), _road(), SINK, WALL, REACH, None, REACH) is None
+
+
+def test_a_knife_edged_slab_is_stood_beside_the_road() -> None:
+    # A top sloping up from its edge at x = 25 and the soffit under it.
+    slab = [
+        [(25, 1.0, 2), (25, 1.0, 8), (28, 1.5, 8)],
+        [(25, 1.0, 2), (28, 1.0, 8), (25, 1.0, 8)],
+    ]
+    mesh = merge([_mesh(slab), _mesh(_pavement(0.0), SurfaceClass.GROUND)], name="tile")
+    stood = footing.stand(mesh, _road(), SINK, WALL, REACH, None, REACH)
+    assert stood is not None
+    skirt = stood.normals[len(mesh.positions) :]
+    assert np.allclose(skirt, (-1.0, 0.0, 0.0), atol=1e-3)

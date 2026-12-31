@@ -43,14 +43,17 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   frame-rate reference. The rules cost a tick about a third more (Wan Chai, 60 cars in
   view, 1.9 → 2.5 ms on the desk; no handset run yet). The slab across Connaught Road Central is carved out of six roads (`Q348`): 2,356 routed pairs lost at the car → 0. A tunnel's open approach is cut off its bore and drawn as a street to a barrier at the headwall (`Q359`: the Bypass's slip road to EXPO DRIVE, `central` `e782`, 145 m, where a pit stood). A structure wall hanging 0.3 to 1.5 m over the drawn road is stood on it (`Q358`: 162, 355 and 3 m of foot, HARCOURT ROAD's ramp first). Ground standing above a drawn road is pressed under it in all three regions (`Q350`): more than 0.15 m proud over 0.061 % of central's carriageway where it was 1.353 %. The Pedder Street underpass and LUNG WO ROAD's are open and driven, five bores each with both mouths in the region (`Q351`; the user's drive is owed), with the lines their mouths end carried through them, a row of lights under each roof and the occluder cleared out of them (`Q352`; his pick of the lights' strength is owed). LUNG WO ROAD `e390` opened with it, and a re-planning car now keeps the move nearest its lane. The sides of its underpass cuttings are laid flat at the street (`Q349`): 61 → 50 steps, Wan Chai 10 → 9. GLOUCESTER ROAD's ramp `e355` is carved out of its own structure and its barrier gone, with the two traffic faults its traffic uncovered fixed (a give-way ring on UPPER ALBERT ROAD, a meeting at LOWER ALBERT ROAD's hairpin); the other narrow edges and the ten largest steps were looked at and left (`Q353`). The census reads its 11 stations and 2 detectors (`Q354`: 08:00 runs 0.645 of the fleet, was 0.720), and the two faults the new mix uncovered are fixed, a head-on on LOWER ALBERT ROAD and a minibus's corner in a bay on SCHOOL STREET. The six unfenced stepped edges are driven (`Q355`): the car is stopped on the `e749` link and on COTTON TREE DRIVE itself at node 84, where the deck `e235` leaves 1.81 m over the street `e45`, met at 73 kph. A ring the new mix stood on Wan Chai's seed 15, two cars abreast before CANAL ROAD FLYOVER's merge, is fixed too (`Q354`). Node 84's wall is gone (`Q357`): `e235` is named to come down to its street at 11.4 %, the car takes the node at 81 kph, and Wan Chai and Causeway Bay build byte-identical. Open, each the user's call: the `e749` wall, 48 steps in the road surface, 28 level-0
   edges under one lane, his pick of landmarks from the frames (`Q356`, where the three MTR colours are sourced by name), `e651`'s 57 m merge hold (`Q347`). Surveyed: façades 709 of 746, signboards 624 of 689.
-- **The handset drive's six faults (`Q362`–`Q365`, 2026-12-31) 🟡 four fixed, one in part:**
+- **The handset drive's six faults (`Q362`–`Q366`, 2026-12-31) 🟡 four fixed, one in part:**
   a kerb's lip has an outer face (it stood 0.35 m or more in the air on 44% of `central`'s
   lip area; road triangles +25%), a tram rail is eased and no longer steps onto a kerb's lip
   (drawn rail steeper than 30%: 389 / 146 / 230 m → 0), the minimap carries a divided road
   through its junction, a knocked car with no way on is cleared out of sight after 20 s, and
   `central` has its sea and quay (the shoreline is open 158 m at the Macau Ferry Terminal).
-  Owed: the other classes of floating base in `Q365`'s census, and the square by the
-  Convention Centre, which no frame here reproduced.
+  The square by the Convention Centre was the Golden Bauhinia's base, a `STRUCTURE` slab 1.0
+  to 1.2 m over the pavement: a wall or slab edge beside the road is stood on the tile's own
+  ground (`Q366`; 2,182 / 1,643 / 3,382 m of foot). Owed: the building-class bases in `Q365`'s
+  census, the user's frame of a Central pier (not matched), and `ground_clearance.py` against
+  a build before `Q366`.
 - **North to 22.289 (`P5-8`, `Q360`, 2026-12-31) 🟡 built, two of `central`'s drives red:**
   all three regions reach the harbour's edge, each 1650 × 1440 m in 11 × 10 tiles, and every z
   in them is 553 m greater. EXPO DRIVE EAST's turnaround and the loop at the Convention

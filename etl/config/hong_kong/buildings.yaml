@@ -109,6 +109,10 @@ buildings:
     # 1.09 m over the street beside it. Nothing drives under 1.5 m, so a gap
     # that low is never the way under a deck; the next feet up are soffits.
     footing_max_m: 1.5
+    # The same beside the road, over the survey's own ground (Q366): the
+    # Golden Bauhinia's plinth is modelled from 5.5 m over a square surveyed
+    # at 4.4 to 4.8, and stood 1.0 to 1.2 m in the air with a shadow under it.
+    footing_ground_m: 1.5
     # A piece of pressed ground is asked at its corners, and one resting on
     # two roads at two heights spans the lower (Q360): the Bypass's exit ramp
     # under the portal canopy, in a cutting between higher roads, kept wedges
