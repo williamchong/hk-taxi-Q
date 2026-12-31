@@ -251,6 +251,10 @@ class GroundPress:
     # and still be stood on it (`Q358`): past it the gap is the way under a
     # deck. `None` stands none.
     footing_max_m: float | None = None
+    # A pressed piece that would stand over the road between its corners is
+    # cut into cells this long a side, in metres (`Q360`), longer where the
+    # piece is a street long. Zero cuts none.
+    cell_m: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -838,7 +842,7 @@ def _building_style(body: dict[str, Any], where: str, table: _MaterialTable) -> 
         asked = ("wall_min_m", "close_gap_m", "outline_tolerance_m")
         asked += tuple(
             key
-            for key in ("bore_headroom_m", "bore_taper_m", "footing_max_m")
+            for key in ("bore_headroom_m", "bore_taper_m", "footing_max_m", "cell_m")
             if key in body["ground_press"]
         )
         press = GroundPress(

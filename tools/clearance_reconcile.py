@@ -157,10 +157,13 @@ log = logging.getLogger(__name__)
 # Re-read on 2026-12-31 when the three boxes' north line moved to 22.289
 # (`Q360`), from 26 / 32 / 8, 10 / 14 / 4 and 32 / 33 / 13: the population
 # arriving, Causeway Bay's the most, with Fortress Hill's streets.
+# `central`'s `e467`, a deck no street or neighbour leads to, left the
+# pipeline's count when such a deck was closed like a stub, and is the
+# grader's alone (35 / 37 / 12 → 34 / 37 / 13, `Q360`).
 EXPECT = {
     "wan_chai": (25, 31, 8),
     "causeway_bay": (21, 27, 6),
-    "central": (35, 37, 12),
+    "central": (34, 37, 13),
 }
 # Edges the two disagree about: 3 the grader condemns and the pipeline clears
 # (`e207`, `e485`, `e781`), plus `e702` the other way. ⚠️ `e207` left both starved

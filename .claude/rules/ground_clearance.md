@@ -22,7 +22,10 @@ paths:
   tool on every resident region, before and after — the two share lines, the edges past
   suspension travel, the worst edges — plus the stage's own line (finest-tier vertices, wall
   metres), a frame at a tunnel mouth and a drive down a ramp. It re-emits tiles, so it owes
-  `clearance` and `verify_tiles` too. Measured shut: pressing ground already under the road
+  `clearance` and `verify_tiles` too. A piece that would stand over the road between its corners
+  is cut into `cell_m` cells, and one over a step in the road goes under the lower (`Q360`:
+  a ramp in a cutting inside one outline; `central` at 2, 3 and 4 m cells reads the same 29
+  edges for +3.9, +1.8 and +1.1 % vertices). Measured shut: pressing ground already under the road
   (+43 % vertices), and cutting along the outline unclosed (82 km of wall). A run after the road
   moved cannot raise what was pressed: rebuild from `buildings`.
 - **`pipeline/footing.py`, `ground_press.footing_max_m`** (`Q358`): the press stage's `structure

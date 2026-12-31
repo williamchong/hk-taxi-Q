@@ -129,7 +129,7 @@ def _subdivide(corners: np.ndarray, steps: np.ndarray) -> np.ndarray:
             continue
         # One barycentric lattice serves the whole group, which is what keeps
         # this a handful of array operations rather than a loop over triangles.
-        weights = _lattice(int(step))
+        weights = lattice(int(step))
         # (group, cell, corner) x (corner, xyz) -> (group, cell, xyz), then the
         # three corners of each cell are already the three lattice rows.
         #
@@ -143,7 +143,7 @@ def _subdivide(corners: np.ndarray, steps: np.ndarray) -> np.ndarray:
 
 
 @lru_cache(maxsize=MAX_SUBDIVISIONS + 1)
-def _lattice(step: int) -> np.ndarray:
+def lattice(step: int) -> np.ndarray:
     """Barycentric weights for the corners of every cell of a subdivided triangle.
 
     Returns `(3 * cells, 3)` reshaped by the caller into `(cells, 3, 3)` corner

@@ -109,6 +109,14 @@ buildings:
     # 1.09 m over the street beside it. Nothing drives under 1.5 m, so a gap
     # that low is never the way under a deck; the next feet up are soffits.
     footing_max_m: 1.5
+    # A piece of pressed ground is asked at its corners, and one resting on
+    # two roads at two heights spans the lower (Q360): the Bypass's exit ramp
+    # under the portal canopy, in a cutting between higher roads, kept wedges
+    # up to 0.97 m on its lanes. Such a piece is cut into cells this long.
+    # Central's edges past the car's suspension travel, 39 before: 29 at 2, 3
+    # and 4 m, for 3.9, 1.8 and 1.1 % more finest-tier vertices, measured with
+    # every piece over a step lowered; with cells alone lowered, 29 for 1.6 %.
+    cell_m: 3.0
 
   # Cell sizes for a class that must not decimate like the rest, overriding
   # lod_cell_sizes_m below. Same reasoning as class_materials: infrastructure is

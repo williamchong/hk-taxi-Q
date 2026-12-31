@@ -199,6 +199,66 @@ class TestGroundStandingProudIsPressed:
         assert report.wall_m == pytest.approx(8.0, abs=0.05)
 
 
+def _cutting() -> press.Road:
+    """A ramp at 0 m, 10 m wide, between two roads at 2 m: one outline."""
+    strips = [(0, 10, 2.0), (10, 20, 0.0), (20, 30, 2.0)]
+    faces = []
+    for low, high, height in strips:
+        quad = [(low, 0), (high, 0), (high, 30), (low, 30)]
+        faces += [
+            [(x, height, z) for x, z in (quad[0], quad[1], quad[2])],
+            [(x, height, z) for x, z in (quad[0], quad[2], quad[3])],
+        ]
+    return press.Road.of(np.array(faces, dtype=np.float64), close_gap_m=0.1)
+
+
+class TestGroundOverAStepInsideTheOutline:
+    """`Q360`: the Bypass's exit ramp in `central`, in a cutting between
+    higher roads, kept wedges of ground on its lanes."""
+
+    SPAN = ((2, 1.7, 2), (28, 1.7, 2), (2, 1.7, 28))
+
+    def test_ground_resting_on_the_higher_roads_is_left_without_a_cell(self) -> None:
+        assert press.press_split(_ground(list(self.SPAN)), _cutting(), SINK, WALL) is None
+
+    def test_cut_finer_it_goes_under_the_ramp_it_spans(self) -> None:
+        pressed = press.press_split(_ground(list(self.SPAN)), _cutting(), SINK, WALL, cell_m=2.0)
+        assert pressed is not None
+        corners = pressed.positions[pressed.triangles]
+        centres = corners.mean(axis=1)
+        over_ramp = (centres[:, 0] > 10.0) & (centres[:, 0] < 20.0)
+        assert over_ramp.any()
+        assert corners[over_ramp][:, :, 1].max() == pytest.approx(-SINK)
+
+    def test_a_piece_over_the_step_goes_under_the_lower_road(self) -> None:
+        pressed = press.press_split(_ground(list(self.SPAN)), _cutting(), SINK, WALL, cell_m=2.0)
+        assert pressed is not None
+        plan = pressed.positions[:, 0]
+        on_ramp = (plan > 10.01) & (plan < 19.99)
+        assert pressed.positions[on_ramp, 1].max() == pytest.approx(-SINK)
+
+    def test_ground_over_one_flat_road_is_cut_no_finer(self) -> None:
+        mesh = _ground([(1, 1.5, 1), (9, 1.5, 1), (5, 1.5, 9)])
+        coarse = press.press_split(mesh, _road(), SINK, WALL)
+        fine = press.press_split(mesh, _road(), SINK, WALL, cell_m=2.0)
+        assert coarse is not None and fine is not None
+        assert len(fine.positions) == len(coarse.positions)
+
+    def test_a_street_long_piece_on_a_slope_keeps_to_its_road(self) -> None:
+        """A slope is no step: the piece lies the sink under the road along it."""
+        quad = [(0, 0.0, 0), (40, 2.0, 0), (40, 2.0, 10), (0, 0.0, 10)]
+        road = press.Road.of(
+            np.array([[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]], dtype=np.float64),
+            close_gap_m=0.1,
+        )
+        mesh = _ground([(1, 0.3, 1), (39, 2.2, 1), (20, 1.25, 9)])
+        pressed = press.press_split(mesh, road, SINK, WALL, cell_m=3.0)
+        assert pressed is not None
+        under = pressed.positions[:, 0] * 0.05 - pressed.positions[:, 1]
+        # The road is asked a little toward the piece's centre, down the slope.
+        assert SINK - 0.01 < under.max() < SINK + 0.1
+
+
 class TestACoarserTierIsPressedByVertex:
     def test_a_proud_vertex_inside_is_lowered_and_no_triangle_is_cut(self) -> None:
         mesh = _ground([(5, 1.5, 2), (15, 1.5, 2), (5, 1.5, 8)])

@@ -52,7 +52,9 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   came of the new streets (a one-way pair between two junctions, a join position kept to the
   car's own side, no spawn in the way of a car out over the line), and a fourth of the
   rolls they moved (two lanes bound for two roads turn in file where their ways cross or
-  their lanes leave under two bodies apart). **Owed:** a press cut for `central` `e427`, a ramp in a cutting with ground on its lanes; a hand drive and a handset run.
+  their lanes leave under two bodies apart). The press cuts a piece finer where it stood over the road between its corners
+  (`ground_press.cell_m`): the Bypass's exit ramp had ground on its lanes, and edges past
+  the car's travel are 6, 18 and 29 from 7, 25 and 39. **Owed:** a hand drive and a handset run.
 
 **Owed next**
 

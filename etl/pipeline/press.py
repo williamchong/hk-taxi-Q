@@ -18,8 +18,10 @@ always was.
 
 ⚠️ **Only ground that reaches the road's surface is touched**, and it is asked
 at the corners of the cut: ground whose every corner is under the road is left
-exactly as `buildings` wrote it, a bulge between its corners with it; pressing all of it was
-run and cost 43% more tile vertices for nothing seen.
+exactly as `buildings` wrote it; pressing all of it was
+run and cost 43% more tile vertices for nothing seen. A piece that reaches the road and
+would still stand over it between its corners is cut finer (`ground_press.cell_m`, `Q360`):
+its corners can rest on two roads at two heights with a third, lower, under its middle.
 
 ⚠️ **The finest tier and its collider are split; a coarser tier is pressed by
 vertex.** Splitting the far tier too cost 17% of its vertices, for a kerb line
@@ -58,6 +60,7 @@ from pipeline.buildings import (
     stamp_along,
 )
 from pipeline.carve_tiles import _named, _retile_aabb
+from pipeline.clearance_occupiers import lattice
 from pipeline.config import Config, SurfaceClass, load_config
 from pipeline.documents import read_document, write_document
 from pipeline.drawnsurface import DrawnSurface
@@ -91,6 +94,14 @@ _SHORT_M = 1e-3
 # to a piece's centre: a point on the outline is on no road triangle reliably.
 _INSIDE_M = 0.01
 _TOWARD_CENTRE = 0.05
+# The most cells along a piece's longest side where it is cut finer
+# (`ground_press.cell_m`): a ground triangle a street long is cut at this many,
+# its cells longer than `cell_m`.
+_CELLS_MAX = 16
+# Ground standing this far over the road between a piece's corners is cut
+# finer: cutting for a millimetre cost `central` 6,400 vertices more at 2 m
+# cells and moved no edge.
+_PROUD_M = 0.05
 # What a replacing triangle is: ground kept beside the road, ground pressed
 # under it, the wall between them, or a bore's roof or side.
 _KEPT, _PRESSED, _WALL, _ROOF, _SIDE = range(5)
@@ -558,6 +569,37 @@ def _wound(piece: np.ndarray, facing: float, start: int) -> np.ndarray:
     return order[[0, 2, 1]] if flipped else order
 
 
+def _cut_finer(
+    within: list[np.ndarray],
+    corners: np.ndarray,
+    own: np.ndarray,
+    road: Road,
+    sink_m: float,
+    cell_m: float,
+) -> list[np.ndarray]:
+    """`within` with each piece that would stand over the road between its
+    corners cut into cells `cell_m` a side, `_CELLS_MAX` a side at most
+    (`Q360`). A piece is pressed at its corners, and one whose corners rest on
+    two roads at two heights spans the lower: a ramp in a cutting between
+    higher roads, inside one outline, kept wedges of ground on its lanes."""
+    finer: list[np.ndarray] = []
+    for piece in within:
+        sides = np.linalg.norm(piece - np.roll(piece, -1, axis=0), axis=1)
+        count = min(int(np.ceil(sides.max() / cell_m)), _CELLS_MAX)
+        if count < 2:
+            finer.append(piece)
+            continue
+        grid = lattice(count)
+        points = grid @ piece
+        centre = piece.mean(axis=0)
+        over = road.height_inside(points + (centre - points) * _TOWARD_CENTRE)
+        ends = road.height_inside(piece + (centre - piece) * _TOWARD_CENTRE)
+        pressed = np.minimum(_weights(corners, piece) @ own, ends - sink_m)
+        proud = (grid @ pressed > over + _PROUD_M).any()
+        finer += list(points.reshape(-1, 3, 2)) if proud else [piece]
+    return finer
+
+
 class _Pieces:
     """The triangles that replace the pressed ones, as weights over their sources."""
 
@@ -663,9 +705,12 @@ def press_split(
     wall_min_m: float,
     report: PressReport | None = None,
     tube: Tube | None = None,
+    cell_m: float = 0.0,
 ) -> MeshData | None:
     """`mesh` with its proud ground cut along the road's outline and pressed
-    under it, or `None` where none stands proud."""
+    under it, or `None` where none stands proud. With `cell_m`, a piece that
+    would stand over the road between its corners is cut that fine first, and
+    one over a step in the road goes under the lower."""
     plan = mesh.positions[mesh.triangles][:, :, [0, 2]]
     flat = np.abs(_cross(plan[:, 1] - plan[:, 0], plan[:, 2] - plan[:, 0])) > _MIN_AREA_M2
     candidates = np.flatnonzero(_ground(mesh) & flat)
@@ -695,6 +740,8 @@ def press_split(
         within = _triangles_of(inside)
         if not within or inside.area < _SLIVER_M2:
             continue
+        if cell_m > 0.0:
+            within = _cut_finer(within, corners, own, road, sink_m, cell_m)
         points = np.concatenate(within)
         weights = _weights(corners, points)
         heights = weights @ own
@@ -704,6 +751,16 @@ def press_split(
         over = road.height_inside(points + (centres - points) * _TOWARD_CENTRE)
         if not (heights > np.where(np.isnan(over), np.inf, over)).any():
             continue
+        if cell_m > 0.0:
+            # Over a step in the road a cell takes the lower road's height at
+            # every corner: left sloping between the two, it stands over the
+            # lower. A cell and no longer piece, which a street's own slope
+            # would take metres under its road.
+            shapes = np.array(within)
+            short = np.linalg.norm(shapes - np.roll(shapes, -1, axis=1), axis=2).max(axis=1)
+            rows = over.reshape(-1, 3)
+            stepped = (short <= cell_m) & (np.ptp(rows, axis=1) > wall_min_m)
+            over = np.where(stepped[:, None], rows.min(axis=1, keepdims=True), rows).reshape(-1)
         target = np.where(np.isnan(over), heights, np.minimum(heights, over - sink_m))
         pressed.append(int(triangle))
         facing = _cross(corners[1] - corners[0], corners[2] - corners[0])
@@ -957,7 +1014,12 @@ def _press_tile(
             done = mesh
             if tube is not None:
                 done = clear_bores(done, tube, counted) or done
-            done = press_split(done, road, sink_m, wall_min_m, counted, tube) or done
+            done = (
+                press_split(
+                    done, road, sink_m, wall_min_m, counted, tube, style.ground_press.cell_m
+                )
+                or done
+            )
             if tube is not None and not roofed:
                 done = roof_bores(done, tube, sink_m, wall_min_m, counted) or done
             # Last, over ground the press has finished with: a wall whose foot
