@@ -366,6 +366,10 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q359`](decisions/Q359.md) — A tunnel's open approach is cut off its bore and drawn as a street
 - [`Q360`](decisions/Q360.md) — The three driven regions reach north to the harbour's edge
 - [`Q361`](decisions/Q361.md) — Compass letters on the minimap's ring
+- [`Q362`](decisions/Q362.md) — A kerb has an outer face, and a tram rail does not step
+- [`Q363`](decisions/Q363.md) — The minimap carries a divided road through its junction
+- [`Q364`](decisions/Q364.md) — A knocked car with no way on is cleared once out of sight
+- [`Q365`](decisions/Q365.md) — A gap in the surveyed shoreline is bridged, and `central` has its sea
 
 ## Tasks
 

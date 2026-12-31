@@ -25,6 +25,8 @@ whose vertices miss each other by fractions of a metre, and pier ends stop
 back by the same half afterwards. ⚠️ Bridging each loose end instead was built
 and refused: the chains dangle at dozens of sub-metre joins no nearest-line
 rule closes. The price is an inlet narrower than `seal_m`, drawn as land.
+What `bridged` adds (`Q365`) is beside the seal and not in its place: a line
+across a gap the seal cannot reach, between ends with nothing else that near.
 
 ⚠️ **A reach the fetch did not download is refused at load**
 (`_check_basemap_reach_is_fetched`): past the last sheet there is no shoreline
@@ -40,7 +42,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 
 from pipeline import gdb
@@ -89,6 +91,9 @@ class BasemapReport:
     # Pieces the shoreline cut the frame into, and how many were sea.
     pieces: int = 0
     sea_pieces: int = 0
+    # Lines drawn between loose ends of the shoreline, and their length.
+    bridges: int = 0
+    bridged_m: float = 0.0
     sea_m2: float = 0.0
     park_m2: float = 0.0
     shoreline_lines: int = 0
@@ -205,6 +210,36 @@ def read_polygons(
     return found
 
 
+def bridged(shoreline: list[LineString], seal_m: float, bridge_m: float) -> list[LineString]:
+    """A line from each loose end of the shoreline to the nearest other loose
+    end within `bridge_m`, where the seal would not close the gap.
+
+    The survey leaves the line open where a pier or a terminal stands on it:
+    158 m at the Macau Ferry Terminal, and `central`'s frame was cut into no
+    sea at all (`Q365`). An end is loose where nothing but its own run is
+    within the seal's reach of it.
+    """
+    runs = [
+        run
+        for run in shapely.get_parts(shapely.line_merge(shapely.union_all(shoreline)))
+        if not run.is_ring and run.length > 0.0
+    ]
+    loose: list[tuple[int, Point]] = []
+    for row, run in enumerate(runs):
+        others = shapely.union_all([other for at, other in enumerate(runs) if at != row])
+        for end in (Point(run.coords[0]), Point(run.coords[-1])):
+            if others.is_empty or others.distance(end) > seal_m:
+                loose.append((row, end))
+    # Keyed by its two ends, so a pair each nearest the other is one line.
+    bridges: dict[frozenset[tuple[float, float]], LineString] = {}
+    for row, end in loose:
+        reach = [(end.distance(other), other) for at, other in loose if at != row]
+        if reach and (nearest := min(reach, key=lambda found: found[0]))[0] <= bridge_m:
+            ends = frozenset({(end.x, end.y), (nearest[1].x, nearest[1].y)})
+            bridges[ends] = LineString([end, nearest[1]])
+    return list(bridges.values())
+
+
 def sea_of(
     frame: Polygon,
     shoreline: list[LineString],
@@ -221,7 +256,10 @@ def sea_of(
     report.shoreline_lines = len(shoreline)
     if not shoreline:
         return Polygon()
-    seam = shapely.union_all(shoreline).buffer(spec.seal_m * 0.5)
+    bridges = bridged(shoreline, spec.seal_m, spec.bridge_m)
+    report.bridges = len(bridges)
+    report.bridged_m = float(sum(bridge.length for bridge in bridges))
+    seam = shapely.union_all([*shoreline, *bridges]).buffer(spec.seal_m * 0.5)
     built = shapely.union_all(buildings) if buildings else Polygon()
     pieces = shapely.get_parts(frame.difference(seam))
     report.pieces = len(pieces)
@@ -486,6 +524,8 @@ def _document(
         "report": {
             "pieces": report.pieces,
             "sea_pieces": report.sea_pieces,
+            "shoreline_bridges": report.bridges,
+            "shoreline_bridged_m": round(report.bridged_m, 1),
             "sea_m2": round(report.sea_m2, 1),
             "park_m2": round(report.park_m2, 1),
             "shoreline_lines": report.shoreline_lines,

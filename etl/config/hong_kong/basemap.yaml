@@ -71,6 +71,11 @@ basemap:
     layer: Building
     fields: {}
   seal_m: 40.0
+  # The longest gap between two loose ends of the shoreline that is drawn
+  # across (`Q365`). The survey leaves the line open where a terminal stands on
+  # it: 158 m at the Macau Ferry Terminal, which left `central` with no sea, no
+  # water mesh and no quay under the Central piers.
+  bridge_m: 200.0
   land_cover: 0.01
   simplify_m: 1.0
   # The world's water plane (2026-09-25, the user's call): `water.glb`, the

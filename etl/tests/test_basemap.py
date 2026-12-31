@@ -3,6 +3,7 @@ shoreline, triangles that keep a park's holes, and the world's water plane."""
 
 from __future__ import annotations
 
+import dataclasses
 from typing import ClassVar
 
 import numpy as np
@@ -14,6 +15,7 @@ from pipeline.basemap import (
     LAND_MATERIAL,
     WATER_MATERIAL,
     BasemapReport,
+    bridged,
     land_mesh,
     land_of,
     polylines_of,
@@ -45,6 +47,7 @@ def _spec(seal_m: float = 8.0) -> Basemap:
         park_codes=frozenset({"PAR"}),
         buildings=layer,
         seal_m=seal_m,
+        bridge_m=1.0,
         land_cover=0.01,
         simplify_m=1.0,
         water_level_m=1.3,
@@ -84,6 +87,26 @@ class TestSea:
         assert sea_of(FRAME, broken, BUILDING, _spec(8.0), BasemapReport()).area > 3000.0
         # Wider than the seal, the frame is one piece and it has a building on it.
         assert sea_of(FRAME, broken, BUILDING, _spec(2.0), BasemapReport()).is_empty
+
+    def test_a_gap_at_a_terminal_is_bridged(self) -> None:
+        """The regression (`Q365`): the survey leaves the line open where a
+        terminal stands on it, wider than any seal, and the region had no sea."""
+        broken = [
+            LineString([(-1.0, 60.0), (30.0, 60.0)]),
+            LineString([(70.0, 60.0), (101.0, 60.0)]),
+        ]
+        spec = dataclasses.replace(_spec(8.0), bridge_m=50.0)
+        report = BasemapReport()
+
+        assert sea_of(FRAME, broken, BUILDING, _spec(8.0), BasemapReport()).is_empty
+        assert sea_of(FRAME, broken, BUILDING, spec, report).area > 3000.0
+        assert report.bridges == 1 and report.bridged_m == pytest.approx(40.0)
+        # A gap past the reach stays open, and an end with a line beside it is not loose.
+        assert sea_of(
+            FRAME, broken, BUILDING, dataclasses.replace(spec, bridge_m=30.0), BasemapReport()
+        ).is_empty
+        joined = [*broken, LineString([(30.0, 60.0), (70.0, 60.0)])]
+        assert bridged(joined, 8.0, 50.0) == []
 
     def test_no_shoreline_is_no_sea(self) -> None:
         assert sea_of(FRAME, [], BUILDING, _spec(), BasemapReport()).is_empty

@@ -58,6 +58,9 @@ class Basemap:
     # How wide a gap in the shoreline is closed before the frame is cut along
     # it, in metres. The lines are surveyed per sheet and meet with gaps.
     seal_m: float
+    # The longest gap between two loose ends of the shoreline a line is drawn
+    # across (`Q365`), where the survey leaves it open at a pier or a terminal.
+    bridge_m: float
     # A piece is land where buildings cover more than this share of it.
     land_cover: float
     # Douglas-Peucker tolerance for the published outlines, in metres: under
@@ -163,6 +166,7 @@ def _basemap(body: Any, where: str, table: _MaterialTable) -> Basemap | None:
         park_codes=_codes(parks, "codes", f"{where}:parks"),
         buildings=_source_layer(_require(body, "buildings", where), f"{where}:buildings", ()),
         seal_m=_positive(body, "seal_m", where),
+        bridge_m=_positive(body, "bridge_m", where),
         land_cover=cover,
         simplify_m=_positive(body, "simplify_m", where),
         water_level_m=water_level_m,
