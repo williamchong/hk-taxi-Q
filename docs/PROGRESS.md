@@ -28,7 +28,8 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
 - **Phase 6:** `P6-1` (menu, options, credits and licences, pause, RESET CAR) built early;
   `P6-2` saves the run in play for CONTINUE (`Q253`).
 - **Phase 7:** `P7-1` 🟡 the landing page in `site/` is live at `hktaxiq.williamchong.cloud`
-  (`Q334`); the App Store button links to the live page, and Google Play reads "coming
+  (`Q334`), counting taps and sections with campaign-tagged store links and a player's copy
+  since 2027-01-01 (`Q369`; owed: `store_click` marked a key event in the stream); the App Store button links to the live page, and Google Play reads "coming
   soon" while it is in closed testing. Nuxt SEO writes its `robots.txt`, sitemap and Schema.org
   graph (`Q337`).
 - **Phase 4:** `P4-1` done; the 15 tunnels stay shut. **Phase 5:** all built but `P5-8` (content)

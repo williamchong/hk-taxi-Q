@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Hong Kong Taxi Ace: drive the streets you know",
-    "description": "An arcade taxi game on real Hong Kong streets. Drive a red urban taxi through Wan Chai and Causeway Bay, built from the Hong Kong Government's open map data. For iPhone, iPad and Android."
+    "description": "An arcade taxi game on real Hong Kong streets. Pick up passengers in Wan Chai and Causeway Bay, beat the traffic, drift past the trams and cash in before your shift ends. For iPhone, iPad and Android."
   },
   "name": "Hong Kong Taxi Ace",
   "nuxtSiteConfig": {
@@ -20,7 +20,7 @@
   "hero": {
     "edition": "Island Test Drive Edition",
     "tagline": "Drive the streets you know",
-    "lede": "An arcade taxi game on real Hong Kong streets. Pick up passengers in Wan Chai and Causeway Bay and get them where they're going before their patience runs out.",
+    "lede": "Take the wheel of a red taxi and work the streets of Wan Chai and Causeway Bay. Pick up passengers, beat the traffic and get them there before their patience runs out.",
     "more": "See the city"
   },
   "stats": {
@@ -32,7 +32,7 @@
   },
   "city": {
     "title": "Know this street?",
-    "body": "The streets, buildings, flyovers, tram rails, road markings, signs and taxi stands are built from the Hong Kong Government's open map data, not drawn from memory. If you know the area, you can find your way without the map.",
+    "body": "Every street, building, flyover and tram line is where it really is. If you know Wan Chai, you already know the way: take your own shortcuts, drive past your office, and leave the map alone.",
     "points": {
       "names": {
         "title": "Every street in its place",
@@ -51,7 +51,7 @@
   },
   "shift": {
     "title": "Pick up. Floor it. Cash in.",
-    "body": "A shift runs from 07:00 to 21:00, packed into fourteen minutes of driving. Passengers hail from taxi stands and from the kerb, and your takings at handover are your score.",
+    "body": "Your shift starts at 07:00 and ends at 21:00, and you have fourteen minutes to drive it. Passengers flag you down from taxi stands and from the kerb. Whatever is in the cash box at handover is your score.",
     "points": {
       "meter": {
         "title": "The real tariff",
@@ -70,7 +70,7 @@
   },
   "ace": {
     "title": "Drift on real Hong Kong streets",
-    "body": "The taxi handles like a real one, with assists you'll never notice. You are paid extra for driving like an ace, and docked for hitting things.",
+    "body": "Easy to pick up, and better the harder you push. Slide through a junction, squeeze past a bus, jump off a flyover: passengers tip you for driving like an ace, and you pay for every dent.",
     "skills": {
       "drift": "Drifts",
       "miss": "Near misses",
@@ -112,31 +112,12 @@
     },
     "offline": {
       "title": "Plays offline",
-      "body": "No account and no ads. Anonymous usage stats only, and you can turn them off."
+      "body": "No signal needed: on the MTR, on a flight, anywhere."
     },
-    "open": {
-      "title": "Open source",
-      "body": "The game and the pipeline that builds its city are on GitHub."
+    "noads": {
+      "title": "No account, no ads",
+      "body": "Download and drive. Anonymous usage stats only, and you can turn them off."
     }
-  },
-  "made": {
-    "title": "A city from open data",
-    "body": "Hong Kong publishes its buildings as plain extruded blocks and its roads as a network with every one-way street and banned turn. That is already a low-poly city, so the game looks the way the data does.",
-    "steps": {
-      "data": {
-        "title": "Open data",
-        "body": "Road network, 3D building blocks, topographic map, traffic signs, road markings and street furniture from four government departments."
-      },
-      "pipeline": {
-        "title": "One command",
-        "body": "A pipeline turns the datasets into building tiles, a drivable road surface, lanes, kerbs, tram rails, signs, signals, lamp posts and trees."
-      },
-      "game": {
-        "title": "A drivable city",
-        "body": "The game ships the finished city and plays offline. The test is whether a Hong Kong driver can find their way from memory."
-      }
-    },
-    "link": "Read the source"
   },
   "next": {
     "title": "Next stop",
@@ -163,6 +144,11 @@
         "body": "Saved runs and records, more settings, and accessibility."
       }
     }
+  },
+  "made": {
+    "title": "Built from the real map",
+    "body": "The city isn't drawn from memory. It's built from the Hong Kong Government's open map data, down to the road markings, signs and taxi stands, which is why it looks like the place you know. The game is open source, too.",
+    "link": "See how it's made"
   },
   "get": {
     "title": "Your shift starts here",

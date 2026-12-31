@@ -49,9 +49,8 @@ const also = [
   { key: 'lang', icon: 'i-lucide-languages' },
   { key: 'music', icon: 'i-lucide-music' },
   { key: 'offline', icon: 'i-lucide-wifi-off' },
-  { key: 'open', icon: 'i-lucide-code' },
+  { key: 'noads', icon: 'i-lucide-ban' },
 ]
-const steps = ['data', 'pipeline', 'game']
 const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
 </script>
 
@@ -263,52 +262,6 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
       </UContainer>
     </section>
 
-    <!-- How the city is made. -->
-    <section
-      id="made"
-      aria-labelledby="made-title"
-      class="py-16 sm:py-24"
-    >
-      <UContainer>
-        <SectionHeading
-          id="made"
-          plate-zh="製作過程"
-          plate-en="How it's made"
-          :title="t('made.title')"
-          :body="t('made.body')"
-          class="max-w-3xl"
-        />
-        <ol class="mt-10 grid gap-6 md:grid-cols-3">
-          <li
-            v-for="(step, index) in steps"
-            :key="step"
-            class="border-t-4 border-paint pt-5"
-          >
-            <p class="meter text-3xl font-bold">
-              0{{ index + 1 }}
-            </p>
-            <h3 class="mt-2 text-xl font-bold text-asphalt-50">
-              {{ t(`made.steps.${step}.title`) }}
-            </h3>
-            <p class="mt-2 leading-relaxed text-asphalt-200">
-              {{ t(`made.steps.${step}.body`) }}
-            </p>
-          </li>
-        </ol>
-        <UButton
-          :to="repo"
-          :label="t('made.link')"
-          icon="i-simple-icons-github"
-          color="neutral"
-          variant="outline"
-          size="lg"
-          class="mt-8 max-md:min-h-11"
-          @click="track('source_click', { placement: 'made' })"
-        />
-      </UContainer>
-    </section>
-    <div class="lane-line" />
-
     <!-- What the plan holds. -->
     <section
       id="next"
@@ -347,6 +300,36 @@ const next = ['stores', 'districts', 'harbour', 'elevated', 'progress']
             </div>
           </li>
         </ol>
+      </UContainer>
+    </section>
+    <div class="lane-line" />
+
+    <!-- Where the city comes from, for whoever reads this far: one paragraph
+         and the source. -->
+    <section
+      id="made"
+      aria-labelledby="made-title"
+      class="py-16 sm:py-24"
+    >
+      <UContainer>
+        <SectionHeading
+          id="made"
+          plate-zh="製作過程"
+          plate-en="How it's made"
+          :title="t('made.title')"
+          :body="t('made.body')"
+          class="max-w-3xl"
+        />
+        <UButton
+          :to="repo"
+          :label="t('made.link')"
+          icon="i-simple-icons-github"
+          color="neutral"
+          variant="outline"
+          size="lg"
+          class="mt-8 max-md:min-h-11"
+          @click="track('source_click', { placement: 'made' })"
+        />
       </UContainer>
     </section>
 
