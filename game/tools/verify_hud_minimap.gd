@@ -566,6 +566,7 @@ func _check_minimap_mesh() -> void:
 	_check_minimap_main_roads(road, field)
 	_check_minimap_ground(road, field)
 	_check_minimap_beacon()
+	_check_minimap_joined()
 
 	var wobble := PackedVector2Array([Vector2.ZERO, Vector2(50.0, 0.2), Vector2(100.0, 0.0)])
 	_expect(
@@ -574,6 +575,65 @@ func _check_minimap_mesh() -> void:
 		"a vertex 0.2 m off its road is dropped at a 0.5 m tolerance"
 	)
 	_expect(MinimapMeshScript.simplified(wobble, 0.1).size() == 3, "map", "and kept at a 0.1 m one")
+
+
+## A divided road through a junction (`Q363`): two carriageways bend in to a
+## node, one short stroke crosses the junction, and two leave. The short one
+## carries both, and each carriageway flares to it; a side street does not.
+func _check_minimap_joined() -> void:
+	var strokes: Array[MinimapMeshScript.Stroke] = []
+	for sign: float in [-1.0, 1.0]:
+		var arriving := MinimapMeshScript.Stroke.new()
+		arriving.points = PackedVector2Array(
+			[Vector2(-100.0, 6.0 * sign), Vector2(-10.0, 6.0 * sign), Vector2.ZERO]
+		)
+		arriving.width_m = 10.0
+		strokes.append(arriving)
+		var leaving := MinimapMeshScript.Stroke.new()
+		leaving.points = PackedVector2Array(
+			[Vector2(8.0, 0.0), Vector2(18.0, 6.0 * sign), Vector2(108.0, 6.0 * sign)]
+		)
+		leaving.width_m = 10.0
+		strokes.append(leaving)
+	var junction := _stroke(Vector2.ZERO, Vector2(8.0, 0.0), 0)
+	var side := _stroke(Vector2(0.0, 60.0), Vector2.ZERO, 0)
+	strokes.append(junction)
+	strokes.append(side)
+	MinimapMeshScript.joined(strokes)
+	_expect(
+		(
+			is_equal_approx(junction.start_width_m, 20.0)
+			and is_equal_approx(junction.end_width_m, 20.0)
+		),
+		"map",
+		(
+			"a junction's stroke carries both carriageways of the road through it (%.1f, %.1f m)"
+			% [junction.start_width_m, junction.end_width_m]
+		)
+	)
+	_expect(
+		is_equal_approx(strokes[0].end_width_m, 20.0) and strokes[0].start_width_m == 0.0,
+		"map",
+		"and a carriageway flares to it at the node alone (%.1f m)" % strokes[0].end_width_m
+	)
+	_expect(
+		side.start_width_m == 0.0 and side.end_width_m == 0.0,
+		"map",
+		"a side street meeting the junction keeps its own width"
+	)
+	var before := PackedVector2Array()
+	MinimapMeshScript._emit(before, strokes[0].points, 5.0)
+	var after := PackedVector2Array()
+	MinimapMeshScript._emit_tapered(after, strokes[0], 0.0)
+	var widest: float = 0.0
+	for vertex: Vector2 in after:
+		if vertex.x > -1.0:
+			widest = maxf(widest, absf(vertex.y))
+	_expect(
+		after.size() > before.size() and widest > 7.0,
+		"map",
+		"the flare is drawn: %.1f m either side of the node" % widest
+	)
 
 
 ## The target's arrow on the scope's rim (the user's call, round since

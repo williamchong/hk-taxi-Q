@@ -31,6 +31,14 @@ const BEVEL_MIN_SIN: float = 0.1
 ## How finely two stroke ends are told apart when their caps are shared, in
 ## metres. The graph's nodes are exact; this only has to absorb float noise.
 const NODE_SNAP_M: float = 0.1
+## How far from a node a stroke takes to return to its own width from the one
+## it meets there (`Q363`). A stroke no longer than two of these never returns.
+const TAPER_M: float = 12.0
+## Two ends at one node are one road running through where their directions
+## are within 30 degrees of opposite.
+const THROUGH_MAX_DOT: float = -0.866
+## How many short strokes in a row a width is handed through.
+const JOIN_PASSES: int = 3
 
 # 🔴 **The three above are what the map costs a frame.** Built naively — a cap a
 # stroke end, a bevel each side of every vertex, every published vertex kept —
@@ -44,6 +52,10 @@ const NODE_SNAP_M: float = 0.1
 class Stroke:
 	var points: PackedVector2Array = PackedVector2Array()
 	var width_m: float = 0.0
+	## The width at each end, where the road runs on through the node into a
+	## wider edge (`joined`); 0 is `width_m`.
+	var start_width_m: float = 0.0
+	var end_width_m: float = 0.0
 	var level: int = 0
 	## True where the law runs one way — along `points`, always: the ETL
 	## reverses a backward edge's polyline (`road_graph.gd`).
@@ -103,7 +115,61 @@ static func strokes_of(graph: RoadGraph, min_width_m: float, tolerance_m: float)
 		stroke.one_way = graph.is_one_way(edge_id)
 		stroke.main = graph.is_main(edge_id)
 		strokes.append(stroke)
+	joined(strokes)
 	return strokes
+
+
+## Carries a through road's width across each node (`Q363`). A divided road is
+## two strokes side by side that meet at a junction's node, and the junction
+## is one short stroke at one carriageway's width, so the band the pair draws
+## pinched to half at every crossroads. An end takes the summed width of the
+## strokes it runs on into, where that is wider than its own; a stroke too
+## short to return to its own width hands the wider on, `JOIN_PASSES` deep.
+static func joined(strokes: Array[Stroke]) -> void:
+	var ends: Dictionary[Vector3i, Array] = {}
+	var short: Dictionary[Stroke, bool] = {}
+	for stroke: Stroke in strokes:
+		var last: int = stroke.points.size() - 1
+		if last < 1:
+			continue
+		var length: float = _length(stroke.points)
+		short[stroke] = length <= TAPER_M * 2.0
+		# Where it comes from, read two tapers back: a divided road's
+		# carriageways bend in to the node over their last metres.
+		var reach: float = minf(1.0, TAPER_M * 2.0 / maxf(length, 0.001))
+		for at_start: bool in [true, false]:
+			var end: Vector2 = stroke.points[0 if at_start else last]
+			var back: PackedVector2Array = (
+				cut(stroke.points, 0.0, reach) if at_start else cut(stroke.points, 1.0 - reach, 1.0)
+			)
+			var inner: Vector2 = back[back.size() - 1 if at_start else 0]
+			var node := Vector2i((end / NODE_SNAP_M).round())
+			var key := Vector3i(node.x, node.y, stroke.level)
+			if not ends.has(key):
+				ends[key] = []
+			ends[key].append([stroke, at_start, (inner - end).normalized()])
+	for _pass: int in JOIN_PASSES:
+		for key: Vector3i in ends:
+			var here: Array = ends[key]
+			for mine: Array in here:
+				var onward: float = 0.0
+				for other: Array in here:
+					var away: Vector2 = other[2]
+					if other[0] == mine[0] or away.dot(mine[2]) >= THROUGH_MAX_DOT:
+						continue
+					var partner: Stroke = other[0]
+					var carried: float = partner.width_m
+					if short[partner]:
+						# Its far end's: what it met there is what it brings here.
+						var far: float = partner.end_width_m if other[1] else partner.start_width_m
+						carried = maxf(carried, far)
+					onward += carried
+				var stroke: Stroke = mine[0]
+				if onward > stroke.width_m:
+					if mine[1]:
+						stroke.start_width_m = onward
+					else:
+						stroke.end_width_m = onward
 
 
 ## The drawn route (`P3-46`) as one polyline in plan metres: `route`'s edges
@@ -283,9 +349,16 @@ static func _emit_pass(
 	var caps: Dictionary[Vector2i, float] = {}
 	var centres: Dictionary[Vector2i, Vector2] = {}
 	for stroke: Stroke in strokes:
-		var half: float = stroke.width_m * 0.5 + grow_m
-		_emit(vertices, stroke.points, half)
-		for end: Vector2 in [stroke.points[0], stroke.points[stroke.points.size() - 1]]:
+		_emit_tapered(vertices, stroke, grow_m)
+		# Each end's own width: one flared at one node is not at the other.
+		var ends: Array = [
+			[stroke.points[0], stroke.start_width_m],
+			[stroke.points[stroke.points.size() - 1], stroke.end_width_m]
+		]
+		for found: Array in ends:
+			var end: Vector2 = found[0]
+			var wide: float = found[1]
+			var half: float = maxf(stroke.width_m, wide) * 0.5 + grow_m
 			var key := Vector2i((end / NODE_SNAP_M).round())
 			caps[key] = maxf(caps.get(key, 0.0), half)
 			centres[key] = end
@@ -344,22 +417,74 @@ static func _emit_arrows(
 		walked += run
 
 
-## One stroke's triangles: a quad a segment, a bevel on the outside of a turn.
+## `stroke`'s triangles at its own width, flared to the width it meets at
+## either end over `TAPER_M`.
+static func _emit_tapered(vertices: PackedVector2Array, stroke: Stroke, grow_m: float) -> void:
+	var own: float = stroke.width_m * 0.5 + grow_m
+	if stroke.start_width_m <= 0.0 and stroke.end_width_m <= 0.0:
+		_emit(vertices, stroke.points, own)
+		return
+	var first: float = maxf(stroke.start_width_m, stroke.width_m) * 0.5 + grow_m
+	var last: float = maxf(stroke.end_width_m, stroke.width_m) * 0.5 + grow_m
+	var length: float = _length(stroke.points)
+	var points: PackedVector2Array = stroke.points
+	if length > TAPER_M * 2.0:
+		var share: float = TAPER_M / length
+		points = cut(points, 0.0, share)
+		var middle: PackedVector2Array = cut(stroke.points, share, 1.0 - share)
+		var tail: PackedVector2Array = cut(stroke.points, 1.0 - share, 1.0)
+		points.append_array(middle.slice(1))
+		points.append_array(tail.slice(1))
+	var halves := PackedFloat32Array()
+	var walked: float = 0.0
+	for index: int in points.size():
+		if index > 0:
+			walked += points[index - 1].distance_to(points[index])
+		if length > TAPER_M * 2.0:
+			var from_start: float = clampf(walked / TAPER_M, 0.0, 1.0)
+			var from_end: float = clampf((length - walked) / TAPER_M, 0.0, 1.0)
+			halves.append(maxf(lerpf(first, own, from_start), lerpf(last, own, from_end)))
+		else:
+			halves.append(lerpf(first, last, walked / maxf(length, 0.001)))
+	_emit_halves(vertices, points, halves)
+
+
+## A polyline's length in plan metres.
+static func _length(points: PackedVector2Array) -> float:
+	var length: float = 0.0
+	for index: int in points.size() - 1:
+		length += points[index].distance_to(points[index + 1])
+	return length
+
+
+## One stroke's triangles at one half-width.
 static func _emit(vertices: PackedVector2Array, points: PackedVector2Array, half: float) -> void:
-	var last_side := Vector2.ZERO
+	var halves := PackedFloat32Array()
+	halves.resize(points.size())
+	halves.fill(half)
+	_emit_halves(vertices, points, halves)
+
+
+## One stroke's triangles: a quad a segment, a bevel on the outside of a turn.
+static func _emit_halves(
+	vertices: PackedVector2Array, points: PackedVector2Array, halves: PackedFloat32Array
+) -> void:
+	var last_normal := Vector2.ZERO
 	for index: int in points.size() - 1:
 		var a: Vector2 = points[index]
 		var b: Vector2 = points[index + 1]
 		if a.is_equal_approx(b):
 			continue
-		var side: Vector2 = (b - a).normalized().orthogonal() * half
-		vertices.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
-		# `cross` of the two sides is `half^2 * sin(turn)`, signed by which way the
-		# road bends — which is also which side the notch opens on.
-		var turn: float = last_side.cross(side) / (half * half)
-		if last_side != Vector2.ZERO and absf(turn) > BEVEL_MIN_SIN:
+		var normal: Vector2 = (b - a).normalized().orthogonal()
+		var side: Vector2 = normal * halves[index]
+		var far: Vector2 = normal * halves[index + 1]
+		vertices.append_array([a - side, a + side, b + far, a - side, b + far, b - far])
+		# `cross` of the two normals is `sin(turn)`, signed by which way the road
+		# bends — which is also which side the notch opens on.
+		var turn: float = last_normal.cross(normal)
+		if last_normal != Vector2.ZERO and absf(turn) > BEVEL_MIN_SIN:
 			# `orthogonal()` is `(y, -x)`: right then down is a positive turn, and its
 			# notch is up and to the right — the `+side` of both segments.
-			var outer: float = signf(turn)
-			vertices.append_array([a, a + last_side * outer, a + side * outer])
-		last_side = side
+			var outer: float = signf(turn) * halves[index]
+			vertices.append_array([a, a + last_normal * outer, a + normal * outer])
+		last_normal = normal

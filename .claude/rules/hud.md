@@ -87,6 +87,9 @@ and `prims`. To hold, carrying with a route up: **14.9k prims / +7 draws** (naiv
   `MinimapProjection.compass_point`, upright, outside the field's clip. +16 prims / +2 draws on
   top of the number above. `compass_px` 0 builds none. A change owes a frame in each language;
   the Chinese letters are the 黑體's (see "Type").
+- **A through road's width is carried across a node** (`Q363`, `MinimapMesh.joined`): a divided
+  road's two strokes and the junction's one read as one band. The map's alone; a change owes a
+  frame at Hennessy Road and Fleming Road (`--spawn-at=374,3.8,1172`).
 - Owed: the web build's `clip_children` frame (`Q136`).
 
 ## Fare HUD — `fare_face.gd`, `fare_guide.gd`, `guide.tres`, `locale.gd`, `seven_segment.gd`
