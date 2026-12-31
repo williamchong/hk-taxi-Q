@@ -1145,12 +1145,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--accept-edges-over-travel",
         type=int,
-        default=32,
+        default=39,
         # Lowered from 87 with the `press` stage (`Q350`): central 136 → 31, Wan
         # Chai 37 → 6, Causeway Bay 48 → 13. What is left is mostly the
         # cut's own wall, read at the kerb line. 32 with `Q359`: central gained
         # a street, the tunnel approach `e782`, and it is one of these (+0.34 m
         # on 0.2 % of it, its cutting's wall); no edge already measured moved.
+        # 39 with `Q360`: central took in the strip north to 22.289, 769 owned
+        # edges to 917, and seven of the new streets are of these while the 32
+        # are the 32 (4.2 % of the region's edges before, 4.3 % now). The worst
+        # is not the cut's wall: the Bypass's exit ramp `e427` lies in a cutting
+        # inside a wider outline, and ground whose corners rest on the higher
+        # roads beside it is not asked between them (+0.97 m, 14.8 %).
         #
         # 🔴 **A regression ratchet, and it is NOT a standard** — the same
         # wording `--accept-share` above already carries, and the same honesty is

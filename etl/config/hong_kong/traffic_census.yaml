@@ -8,6 +8,8 @@ traffic_census:
   # Causeway Rd. `central`'s (`Q354`): TD's stations inside its bounds that
   # carry a data form, 1001 1007 1030 1031 1108 and 2210 2211 2212 2217 2403
   # 2408; the tool's station list names the ones with a VCO.
+  # The strip north to 22.289 (`Q360`) adds none: of TD's 24 stations in it
+  # only 1032 carries a data form, and it counts the Bypass's bore.
   stations:
     [
       "1002", "1020", "1024", "1028", "1029", "1107", "2214",
