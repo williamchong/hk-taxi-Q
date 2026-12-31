@@ -54,7 +54,9 @@ Keep rows to one line. A row that needs a paragraph belongs in `DECISIONS.md`.
   rolls they moved (two lanes bound for two roads turn in file where their ways cross or
   their lanes leave under two bodies apart). The press cuts a piece finer where it stood over the road between its corners
   (`ground_press.cell_m`): the Bypass's exit ramp had ground on its lanes, and edges past
-  the car's travel are 6, 18 and 29 from 7, 25 and 39. **Owed:** a hand drive and a handset run.
+  the car's travel are 6, 18 and 29 from 7, 25 and 39. **Owed:** the user's hand drive, and a handset run (TestFlight
+  `1.1.0-2612311022`, Play internal `1.1.0-29978546`; the lap on the iPhone was refused, the
+  phone locked).
 
 **Owed next**
 
