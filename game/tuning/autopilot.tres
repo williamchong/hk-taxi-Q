@@ -28,6 +28,7 @@ back_up_s = 1.5
 stuck_tries = 3
 parked_clear_m = 2.4
 pass_lead_m = 12.0
+post_clear_m = 1.3
 follow_look_m = 30.0
 follow_half_m = 1.5
 follow_gap_m = 7.0

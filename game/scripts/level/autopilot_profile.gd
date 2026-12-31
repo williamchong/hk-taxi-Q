@@ -58,6 +58,9 @@ const PATH: String = "res://tuning/autopilot.tres"
 ## either side.
 @export var parked_clear_m: float
 @export var pass_lead_m: float
+## A post standing this near a point of the route, centre to lane centre, is
+## passed the same way: one in the lane stops the car dead.
+@export var post_clear_m: float
 ## A moving vehicle within `follow_look_m`, ahead and inside `follow_half_m` of
 ## the car's line, is slowed for so as to stop `follow_gap_m` short of its
 ## centre; stood behind one for `wait_max_s`, the car is stuck after all.
@@ -100,6 +103,7 @@ func usable() -> bool:
 		"back_up_s": back_up_s,
 		"parked_clear_m": parked_clear_m,
 		"pass_lead_m": pass_lead_m,
+		"post_clear_m": post_clear_m,
 		"follow_look_m": follow_look_m,
 		"follow_half_m": follow_half_m,
 		"follow_gap_m": follow_gap_m,

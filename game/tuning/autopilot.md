@@ -11,7 +11,8 @@ with the traffic off, to Times Square — and are first numbers, not a tuned dri
 averaged 32 kph.
 
 - `lap`: the Convention Centre's line (`wan_chai/f_004`, where a run starts) and the Lockhart
-  Road stand (`wan_chai/f_005`): 3,822 m in 418 s with `central` resident (`Q347`). It was Times
+  Road stand (`wan_chai/f_005`): 3,822 m in 418 s with `central` resident (`Q347`), 378 s since the driver passes a post in its
+  lane (`Q368`). It was Times
   Square (`wan_chai/f_012`) until then, 1,501 m each way on the player's network for want of a
   legal route. `central` carries Expo Drive round to the line, so a legal way back exists
   (2,606 m), and it runs LEIGHTON ROAD e263 into a pier of the Canal Road flyover at (941, 828),
@@ -40,6 +41,10 @@ averaged 32 kph.
 - `parked_clear_m = 2.4`, `pass_lead_m = 12.0`: a parked vehicle within 2.4 m of the lane's
   centre is in it (half the taxi, half a van and a margin); the move a lane out is eased over
   12 m either side. The first lap without it ended behind a parked car on Marsh Road.
+- `post_clear_m = 1.3`: a post within 1.3 m of the lane's centre is in it too (half the taxi and
+  a margin), and is passed the same way (`Q368`). The lap is 378.4 s at 1.0 and 1.3 and 379.3 at
+  1.6, against 419.3 without: the signal post on the kerb build-out where STEWART ROAD e512
+  meets Hennessy Road stood the car four times.
 - `follow_look_m = 30.0`, `follow_half_m = 1.5`, `follow_gap_m = 7.0`, `wait_max_s = 25.0`: the
   moving vehicle ahead. 7 m is centre to centre, a bus's half length and the taxi's. After 25 s
   the vehicle is taken for one that will not move — a knocked car never does — and is passed like

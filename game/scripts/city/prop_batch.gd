@@ -9,6 +9,9 @@ extends RefCounted
 
 ## Boxes within this of one size share one shape (`boxes`).
 const SIZE_SNAP_M: float = 0.001
+## The group every body `posts` returns is in: what stands a car that drives
+## into it, for `Autopilot` to lay its route past.
+const POSTS_GROUP: StringName = &"prop_posts"
 
 
 ## `transforms.size()` copies of `mesh`, as one node. `custom`, when given, is
@@ -237,6 +240,8 @@ static func posts(
 		collision.shape = shape
 		collision.position = at * centre
 		body.add_child(collision)
+	for body: StaticBody3D in stood:
+		body.add_to_group(POSTS_GROUP)
 	return stood
 
 

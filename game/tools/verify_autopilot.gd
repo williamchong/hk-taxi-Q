@@ -16,8 +16,9 @@ extends "res://tools/verify_tool.gd"
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 ## Physics ticks left for the car to settle on its wheels and the driver to plan.
 const SETTLE_TICKS: int = 30
-## The longest a lap may take, in physics ticks: 450 s at 60 Hz. It takes 418.
-const LAP_TICKS: int = 27000
+## The longest a lap may take, in physics ticks: 410 s at 60 Hz. It takes 378,
+## and 419 with the car stood at one post in its lane (`Q368`).
+const LAP_TICKS: int = 24600
 ## The least route a lap passes: it is 3,822 m.
 const ROUTE_M: float = 2900.0
 ## The most the car may have dropped: one with no road under it falls further.

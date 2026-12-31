@@ -20,15 +20,18 @@ extends Node
 ## profile alone had no second stop.
 ##
 ## ⚠️ **It reads no signal and gives way to nothing.** It sees the parked
-## vehicles, which stand in the nearside lane it drives — the route moves a
-## lane out past each — and the car, bus or tram straight ahead, which it slows
-## for and waits behind (`FareSystem.obstacles_near`, what the near miss reads).
+## vehicles, which stand in the nearside lane it drives, and the posts that
+## stand in it (`PropBatch.POSTS_GROUP`) — the route moves a lane out past
+## each — and the car, bus or tram straight ahead, which it slows for and waits
+## behind (`FareSystem.obstacles_near`, what the near miss reads).
 ## A car that stops making ground backs up once, and is then put back on the
 ## road as RESET CAR puts it, and counted. This is a test driver, never the
 ## traffic's.
 
 const GeneratedFares = preload("res://scripts/city/generated_fares.gd")
 const ParkedLayer = preload("res://scripts/city/parked_layer.gd")
+const ParkedRoster = preload("res://scripts/city/parked_roster.gd")
+const PropBatch = preload("res://scripts/city/prop_batch.gd")
 
 const ARG: String = "--autopilot="
 ## One route: `AutopilotProfile.lap`, round and round.
@@ -39,6 +42,8 @@ const FARES: String = "fares"
 const INPUT: NodePath = ^"/root/InputRouter"
 const GRAVITY_MPS2: float = 9.81
 const KPH: float = 3.6
+## The side of a plan cell the posts are kept by, in metres.
+const POST_CELL_M: float = 4.0
 
 ## Set by `DriveLevel` before this enters the tree: the level, and the route
 ## `--autopilot=` named.
@@ -94,6 +99,10 @@ var _lead_mps: float = INF
 var _lead_at: Vector3 = Vector3.ZERO
 var _waited_out: PackedVector3Array = PackedVector3Array()
 var _follow_in_s: float = 0.0
+## Every post's place by plan cell, and how many bodies they were read off:
+## read again when that number changes.
+var _posts: Dictionary[Vector2i, PackedVector3Array] = {}
+var _post_bodies: int = -1
 ## Seconds until the car may be planned for again for being off its route: a
 ## car that stays off it is not planned for on every tick.
 var _replan_in_s: float = 0.0
@@ -497,7 +506,8 @@ func _plan_to(hit: RoadGraph.Hit, facing: RoadRouter.Facing, edge: int, t: float
 
 
 ## The route as points in the nearside lane, `sample_m` apart, a lane further
-## out past each parked vehicle and easing over `pass_lead_m` either side.
+## out past each parked vehicle and each post in the lane, easing over
+## `pass_lead_m` either side.
 func _lay(route: RoadRouter.Route, from_t: float, to_t: float) -> void:
 	var edges := PackedInt32Array()
 	var along_m := PackedFloat32Array()
@@ -520,10 +530,11 @@ func _lay(route: RoadRouter.Route, from_t: float, to_t: float) -> void:
 	var lanes := PackedFloat32Array()
 	lanes.resize(count)
 	var layers: Array[Node] = get_tree().get_nodes_in_group(ParkedLayer.GROUP)
+	_read_posts()
 	for index: int in count:
 		var point: Vector3 = _graph.lane_at(edges[index], along_m[index], ways[index] == 1)
 		_path.append(point)
-		var blocked: bool = _is_waited_out(point)
+		var blocked: bool = _is_waited_out(point) or _is_post_near(point)
 		for layer: Node in layers:
 			if blocked:
 				break
@@ -539,6 +550,41 @@ func _lay(route: RoadRouter.Route, from_t: float, to_t: float) -> void:
 			_path[index] = _graph.lane_at(
 				edges[index], along_m[index], ways[index] == 1, lanes[index]
 			)
+
+
+## Every post stood, by plan cell: lamp columns, sign poles, signal posts and
+## trunks, whichever layer stood them, one knocked down since included.
+func _read_posts() -> void:
+	var bodies: Array[Node] = get_tree().get_nodes_in_group(PropBatch.POSTS_GROUP)
+	if bodies.size() == _post_bodies:
+		return
+	_post_bodies = bodies.size()
+	_posts.clear()
+	for body: Node in bodies:
+		for child: Node in body.get_children():
+			var shape := child as CollisionShape3D
+			if shape == null:
+				continue
+			var at: Vector3 = shape.global_position
+			var cell: Vector2i = ParkedRoster.cell_of(at, POST_CELL_M)
+			var held: PackedVector3Array = _posts.get(cell, PackedVector3Array())
+			held.append(at)
+			_posts[cell] = held
+
+
+## Whether a post stands within `post_clear_m` of a point of the route, in plan.
+func _is_post_near(point: Vector3) -> bool:
+	var home: Vector2i = ParkedRoster.cell_of(point, POST_CELL_M)
+	var reach: int = ceili(_profile.post_clear_m / POST_CELL_M)
+	for dx: int in range(-reach, reach + 1):
+		for dz: int in range(-reach, reach + 1):
+			var held: PackedVector3Array = _posts.get(
+				Vector2i(home.x + dx, home.y + dz), PackedVector3Array()
+			)
+			for at: Vector3 in held:
+				if RoadGraph.plan_distance(at, point) <= _profile.post_clear_m:
+					return true
+	return false
 
 
 ## The speed each point is passed at: what its bend allows sideways, lowered so
