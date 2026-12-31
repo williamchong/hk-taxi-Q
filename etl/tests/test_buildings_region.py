@@ -770,7 +770,7 @@ class TestBuildRegion:
     def test_the_manifest_describes_the_grid(self, hong_kong, sources, tmp_path) -> None:
         self.build(hong_kong, sources, tmp_path)
         manifest = json.loads((tmp_path / "out" / "wan_chai" / BUILDINGS_MANIFEST_NAME).read_text())
-        assert manifest["grid"] == {"columns": 11, "rows": 6}
+        assert manifest["grid"] == {"columns": 11, "rows": 10}
         assert manifest["tile_size_m"] == 150.0
         assert [tile["id"] for tile in manifest["tiles"]] == ["t_00_00", "t_02_02"]
 

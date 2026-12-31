@@ -353,8 +353,9 @@ def _snap_rows(mesh: MeshData, source: MeshData) -> MeshData:
     source vertex. The slicer interpolates every channel, and a triangle
     welded across two objects by `collapse` carries two rows, so its cut
     vertex lands between them on a row nobody owns — `verify_tiles` refuses
-    it. The carriageway carve met none in 8 edges; the band met 117 in one
-    tile."""
+    it. The carriageway carve met none in 8 edges until the tile grid moved
+    with the north line (`Q360`: 21 in Wan Chai's `t_05_05`, coarse tier); the
+    band met 117 in one tile."""
     if mesh.uv2 is None or source.uv2 is None:
         return mesh
     rows = mesh.uv2[:, 1]
@@ -639,7 +640,7 @@ def _carve_plan(structure: MeshData | None, plan: EdgePlan, source: MeshData) ->
 
     left = [part for part in (aside, work, *kept) if part is not None]
     remaining = merge(left, name=structure.name) if len(left) > 1 else (left[0] if left else None)
-    if plan.band and remaining is not None:
+    if remaining is not None:
         remaining = _snap_rows(remaining, structure)
     kept_triangles = sum(part.triangle_count for part in kept)
     if not taken:

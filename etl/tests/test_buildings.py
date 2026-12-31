@@ -797,13 +797,15 @@ def test_real_blocks_reproduce_the_documented_counts(hong_kong) -> None:
         pytest.skip("requires fetched topography sheets")
 
     sheets = podium_blocks(hong_kong, "wan_chai")
-    assert len(sheets) == 6
+    assert len(sheets) == 9
 
     blocks = hong_kong.podiums.blocks
     types = np.concatenate([layer.column(blocks.field("block_type")) for _, layer in sheets])
     values, counts = np.unique(types.astype(str), return_counts=True)
     tally = dict(zip(values.tolist(), counts.tolist(), strict=True))
-    assert tally == {"OS": 76, "P": 280, "T": 1220, "TS": 19}
+    # `Q47`'s probe read six sheets: 76 / 280 / 1220 / 19. The three north of
+    # them arrived with `Q360`.
+    assert tally == {"OS": 78, "P": 280, "T": 1238, "TS": 21}
 
     # Levels are 100% filled on every tower and podium block; nulls live only
     # on open-sided and temporary structures.

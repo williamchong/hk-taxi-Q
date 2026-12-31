@@ -459,7 +459,10 @@ func _check_lanes(graph: RoadGraph, edges: Array) -> PackedStringArray:
 			)
 			break
 
-		if hit.lane_centre.distance_to(middle) < 0.5:
+		# Asked where the offset expected is itself that far: a share 1.80 m wide
+		# inside a junction's trim puts two lanes 0.45 m off its middle (`central`
+		# JOHNSTON ROAD (333, 0), `Q360`), and that is the offset, not its absence.
+		if expected >= 0.5 and hit.lane_centre.distance_to(middle) < 0.5:
 			problems.append(
 				(
 					"edge %d's lane centre sits on the middle of its drawn road"

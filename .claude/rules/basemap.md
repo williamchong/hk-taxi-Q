@@ -52,7 +52,7 @@ paths:
   fades over one ground triangle, so a long decimated triangle draws a green streak. Every
   open-space code is painted, paved ones included (user's call). Re-colouring owes the `facade`
   rule's one-commit clause (`Q33`).
-- **`water.tres`, `materials.sea_water`**: frames from `--camera=400,45,300 --look=250,0,60` and
+- **`water.tres`, `materials.sea_water`**: frames from `--camera=400,45,853 --look=250,0,613` and
   the skyline (`Q27`), `--debug-view=off --hud=off`. The albedo is diffuse (5–12%);
   `_check_reflectance` refuses a lighter one. The dial is `roughness_value` (0.45; 0.15 read as a
   near-white mirror). `facade`'s one-commit clause applies.

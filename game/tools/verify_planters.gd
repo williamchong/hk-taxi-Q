@@ -40,8 +40,10 @@ func _check(scene_root: Node3D) -> PackedStringArray:
 		scene_root, SURFACES, problems
 	)
 	var drawn := AABB()
+	var boxes: Array[AABB] = []
 	for cell: String in cells:
 		var mesh: Mesh = cells[cell]
+		boxes.append(mesh.get_aabb())
 		drawn = mesh.get_aabb() if drawn.size == Vector3.ZERO else drawn.merge(mesh.get_aabb())
 		for surface: int in mesh.get_surface_count():
 			var where: String = "%s surface %d" % [cell, surface]
@@ -52,14 +54,16 @@ func _check(scene_root: Node3D) -> PackedStringArray:
 			)
 	problems.append_array(MeshContract.check_collision_only(scene_root, COLLIDER_BODY))
 	if problems.is_empty():
-		problems.append_array(_check_walls_alone(scene_root, drawn))
+		problems.append_array(_check_walls_alone(scene_root, drawn, boxes))
 	return problems
 
 
 ## The body is the walls and none of the planting: it spans the drawn cells in
-## plan and stops short of their top. A collider built from the drawn mesh —
-## hedge and all — passes every other check here.
-func _check_walls_alone(scene_root: Node3D, drawn: AABB) -> PackedStringArray:
+## plan and, in some cell, stops short of the drawn top. A collider built from
+## the drawn mesh — hedge and all — passes every other check here. Asked a cell
+## at a time and not of the whole layer: the highest thing drawn can be a wall
+## with no bed (Causeway Bay's on Braemar Hill, 163.88 m, `Q360`).
+func _check_walls_alone(scene_root: Node3D, drawn: AABB, cells: Array[AABB]) -> PackedStringArray:
 	var shapes: Array[Node] = scene_root.find_children("*", "CollisionShape3D", true, false)
 	var faces: PackedVector3Array = (
 		((shapes[0] as CollisionShape3D).shape as ConcavePolygonShape3D).get_faces()
@@ -67,14 +71,24 @@ func _check_walls_alone(scene_root: Node3D, drawn: AABB) -> PackedStringArray:
 	var solid := AABB(faces[0], Vector3.ZERO)
 	for point: Vector3 in faces:
 		solid = solid.expand(point)
+	var planted: int = 0
+	for cell: AABB in cells:
+		var low: Vector3 = cell.position - Vector3.ONE * 0.01
+		var high: Vector3 = cell.end + Vector3.ONE * 0.01
+		var top: float = -INF
+		for point: Vector3 in faces:
+			if point.x >= low.x and point.x <= high.x and point.z >= low.z and point.z <= high.z:
+				top = maxf(top, point.y)
+		if cell.end.y > top + 0.01:
+			planted += 1
 	var problems: PackedStringArray = []
-	if solid.end.y >= drawn.end.y:
+	if planted == 0:
 		(
 			problems
 			. append(
 				(
-					"the collider tops out at %.2f m and the drawn planters at %.2f m: it holds the planting"
-					% [solid.end.y, drawn.end.y]
+					"the collider tops out at the drawn planters' top in each of %d cells: it holds the planting"
+					% cells.size()
 				)
 			)
 		)

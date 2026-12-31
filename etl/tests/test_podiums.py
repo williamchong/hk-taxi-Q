@@ -298,7 +298,9 @@ def test_real_join_reproduces_both_frames(hong_kong, tmp_path) -> None:
     # overlap, exact meets by float-equal levels.
     towers = [block for block in blocks if block.kind == "T"]
     pods = [block for block in blocks if block.kind == "P"]
-    assert len(towers) == 1220 and len(pods) == 280
+    # 1220 towers in `Q47`'s box; 18 more since the north line moved (`Q360`),
+    # none of them over a podium, so the record's 668 and 247 stand.
+    assert len(towers) == 1238 and len(pods) == 280
 
     def overlaps(a: podiums.Block, b: podiums.Block) -> bool:
         ax0, az0, ax1, az1 = a.aabb
@@ -307,7 +309,7 @@ def test_real_join_reproduces_both_frames(hong_kong, tmp_path) -> None:
 
     met = [[p for p in pods if overlaps(t, p)] for t in towers]
     assert sum(1 for m in met if m) == 668
-    assert round(100.0 * 668 / len(towers), 1) == 54.8
+    assert round(100.0 * 668 / len(towers), 1) == 54.0
     assert (
         sum(1 for t, m in zip(towers, met, strict=True) if any(t.base == p.roof for p in m)) == 247
     )
@@ -317,16 +319,16 @@ def test_real_join_reproduces_both_frames(hong_kong, tmp_path) -> None:
     document = podiums.build_podiums(hong_kong, "wan_chai", out_root=tmp_path)
     assert document is not None
     assert document["stitch"] == {
-        "pieces": 1595,
-        "logical": {"OS": 76, "P": 251, "T": 1134, "TS": 19},
-        "cross_sheet_groups": 104,
-        "towers": 1134,
+        "pieces": 1617,
+        "logical": {"OS": 78, "P": 251, "T": 1150, "TS": 21},
+        "cross_sheet_groups": 106,
+        "towers": 1150,
     }
     assert document["join"] == {
         "towers_with_podium": 458,
         "pairs": 538,
         "exact_level_meets": 228,
-        "stems_read": 1385,
+        "stems_read": 1400,
         "stems_with_boundary": 310,
     }
 

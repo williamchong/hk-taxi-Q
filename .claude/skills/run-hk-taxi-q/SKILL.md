@@ -92,7 +92,7 @@ frame does not depend on this machine's saved options.
 | `--camera-to=x,y,z` | glide the placed camera from `--camera` to here over the run, at an even speed and still turned to `--look`: a drone shot (`tools/site_media.sh`'s `city` clip) |
 | `--camera-view=far\|near\|hood\|bumper` | the drive's camera view (OPTIONS → DISPLAY → CAMERA), beating the saved pick; `drive.sh` pins `near` |
 | `--spawn-fare=<region>/<id>` | start the drive on that fare node, no setback (`wan_chai/f_004` is the start line itself). |
-| `--spawn-at=x,y,z` + `--spawn-facing=x,y,z` | put the car at a point in engine metres facing another; the way to start on a deck (`--spawn-at=268,10.5,531 --spawn-facing=268,10,600` is Fleming Road's flyover) |
+| `--spawn-at=x,y,z` + `--spawn-facing=x,y,z` | put the car at a point in engine metres facing another; the way to start on a deck (`--spawn-at=268,10.5,1084 --spawn-facing=268,10,1153` is Fleming Road's flyover) |
 | `--tyres=res://tuning/<table>.tres` | run the car's tyre model on a trial table (the shipped car is on `tyre.tres`) |
 | `--trace=<file>` | a line per physics tick (position, velocity, nose, collider under the car, wall hits, bodies entering or leaving). Diff two traces for the first divergent tick; same `--shots` on both |
 | `--hide-layers=a,b` | hide layers by `generated_layer.gd` id (`roadmarks`, `arrows`, …) to cost them off `prims` and `draws` |
@@ -131,16 +131,16 @@ or measured, needs both `--debug-view=off` and `--hud=off`.
 ```bash
 # the whole region from the air
 .claude/skills/run-hk-taxi-q/drive.sh --scene=res://scenes/dev/city_preview.tscn \
-  --seconds=1 --shots=0.8 --camera=100,220,520 --look=250,0,50 --out=build/driver/preview
+  --seconds=1 --shots=0.8 --camera=100,220,1073 --look=250,0,603 --out=build/driver/preview
 
 # the two fixed colour viewpoints (Q27) — use both
 # street: Hennessy Road canyon looking WSW
 .claude/skills/run-hk-taxi-q/drive.sh --scene=res://scenes/dev/city_preview.tscn \
-  --seconds=1 --shots=0.8 --camera=270,5.5,691 --look=30,4.5,719 \
+  --seconds=1 --shots=0.8 --camera=270,5.5,1244 --look=30,4.5,1272 \
   --debug-view=off --out=build/driver/street
 # skyline: from over the harbour looking south — the streamer is still loading at 0.8 s
 .claude/skills/run-hk-taxi-q/drive.sh --scene=res://scenes/dev/city_preview.tscn \
-  --seconds=3 --shots=2.0 --camera=520,130,180 --look=520,45,640 \
+  --seconds=3 --shots=2.0 --camera=520,130,733 --look=520,45,1193 \
   --debug-view=off --out=build/driver/skyline
 
 # one authored asset under the shipped rig, no city needed

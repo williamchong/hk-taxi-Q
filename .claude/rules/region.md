@@ -48,7 +48,7 @@ A territory is a share, never a `width_m`, a corridor or a carriageway (`Q57`). 
   `_publish_territory_table`, `_LANE_SPAN_PERCENTILE`, `rail_tolerance_m`, the level-0 floors**:
   `tools/battery.py surface-region --region <r> --before <root>`, plus the surface stage's
   `region:` line and triangle count, the throttle route's `draws`, and two frames a side at
-  `--camera=235,45,265 --look=235,0,195` and `--camera=270,5.5,691 --look=30,4.5,719`.
+  `--camera=235,45,818 --look=235,0,748` and `--camera=270,5.5,1244 --look=30,4.5,1272`.
   - `clearance` and `roadmarks` read `corridor_*` (kerb to kerb through every share). A new
     corridor reader takes the pair (`_lib.ribbon.corridors`): half-width and offset. The painted
     count is `lanes_painted`: the territory as a one-sided ceiling, `lanes` untouched.

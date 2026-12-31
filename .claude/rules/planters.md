@@ -15,8 +15,8 @@ feature's walls close into a ring.
 
 - `tools/battery.py planters`, both regions: `rings` = `beds` + `in_carriageway` + `cut_away` +
   `no_ground`; `bed_area_m2`, `road_cut_m2`, `building_cut_m2`, `triangles`,
-  `collider_triangles`. Frames: `--camera=238,11,142 --look=221,5,92` (the 75 m median),
-  `--camera=302,10,506 --look=282,4,482` (the island round a lift tower).
+  `collider_triangles`. Frames: `--camera=238,11,695 --look=221,5,645` (the 75 m median),
+  `--camera=302,10,1059 --look=282,4,1035` (the island round a lift tower).
 - Only where a wall is surveyed (the trees' rule, the user's): no bed between two walls that do
   not close, no planter where HyD draws none.
 - Every height and the planting are authored; the publisher gives a line. The look is the user's

@@ -15,8 +15,8 @@ wide-footpath edges at 0.3 m, `FP` narrow-footpath centrelines at 1.0 m.
 
 - `tools/battery.py paths`, both regions: `read_m` = `on_road_m` + `in_sea_m` + `no_ground_m` +
   `too_steep_m` + `too_short_m` + `drawn_m`; `triangles`, `stations_kept`. Frames
-  (`--debug-view=off --hud=off`): `--camera=700,60,230 --look=700,0,110` (the waterfront),
-  `--camera=1700,200,420 --look=1700,0,150` and `--camera=1800,12,260 --look=1650,2,200`
+  (`--debug-view=off --hud=off`): `--camera=700,60,783 --look=700,0,663` (the waterfront),
+  `--camera=1700,200,973 --look=1700,0,703` and `--camera=1800,12,813 --look=1650,2,753`
   (Victoria Park, from the air and from the ground).
 - Only where a line is surveyed (the trees' rule). Nothing is filled between two lines: the
   publisher draws margins and centrelines, not faces.

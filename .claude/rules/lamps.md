@@ -51,9 +51,9 @@ The stage grades itself: every failure renders as a well-drawn lamp post or as n
   Under any other drawn face between `overhead_clear_m` and its top (`trees.shipped_faces`), a
   column is stood shorter (`soffit_gap_m`) and refused only under `min_column_height_m`. Shorter
   is the stand's `Y` scale, not a second mesh. `lamps` runs after `carve`, and a `materials:`
-  ground colour moves `under_structure`. Frames: `--spawn-at=734,12.3,407
-  --spawn-facing=743,12,457 --fares=off --traffic=off --trams=off`, and `city_preview.tscn
-  --camera=1535,9,400 --look=1575,7,450`. Open: a few deck columns stand just off the slab.
+  ground colour moves `under_structure`. Frames: `--spawn-at=734,12.3,960
+  --spawn-facing=743,12,1010 --fares=off --traffic=off --trams=off`, and `city_preview.tscn
+  --camera=1535,9,953 --look=1575,7,1003`. Open: a few deck columns stand just off the slab.
 - **Light** (`Q160`): the lantern is lit at night only — `lantern_glow` times the rig's
   `night_lights`, on faces the ETL marks with `COLOR_0` alpha 0 (`library_lit_vertices`);
   `lamp_pools.tres` throws the pool. Do not raise `sheeting_glow`: it lights the whole column at

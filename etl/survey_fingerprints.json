@@ -11,6 +11,16 @@
       "rows": 9,
       "sha256": "58bc43a8c6141e3e4e7d405dbdbc12bd4ff69bdd693ec5314701095907460712"
     },
+    "facade_colour/facade_lab.11-SE-6A.json": {
+      "bytes": 202683,
+      "rows": 386,
+      "sha256": "f6ecec3248ebdd94d22c860d8aa8a870742791817dc01d125e33ae6b7608f660"
+    },
+    "facade_colour/facade_lab.11-SE-6B.json": {
+      "bytes": 157603,
+      "rows": 295,
+      "sha256": "c19a4094c3179c2e1782990188cbe1e9071e3fbb1e68a2ba383e928ca952b30d"
+    },
     "facade_colour/facade_lab.11-SE-6C.json": {
       "bytes": 124045,
       "rows": 237,
@@ -20,6 +30,16 @@
       "bytes": 13478,
       "rows": 27,
       "sha256": "83a850e6b28ff059a01856b965cb2d20ccf88ad49cb4d9fbc9102ef0819311c2"
+    },
+    "facade_colour/facade_lab.11-SW-10A.json": {
+      "bytes": 2,
+      "rows": 0,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "facade_colour/facade_lab.11-SW-10B.json": {
+      "bytes": 940,
+      "rows": 2,
+      "sha256": "465cb3811b1401dc77a3a9312967248a7d3abeefce6f4c135e94662999c2e033"
     },
     "facade_colour/facade_lab.11-SW-10C.json": {
       "bytes": 81476,
@@ -56,10 +76,25 @@
       "rows": 438,
       "sha256": "9b4147addfa760f03029d2bab3faf37a5e7a92fb2d8d6b2e10134f96ce71e87b"
     },
+    "facade_colour/facade_lab.11-SW-8B.json": {
+      "bytes": 91768,
+      "rows": 169,
+      "sha256": "0159a78645f5bf68cf0373969ed4944918e0ab45fca9064d5f4151f60ce41d33"
+    },
     "facade_colour/facade_lab.11-SW-8D.json": {
       "bytes": 444086,
       "rows": 781,
       "sha256": "a7e1552724c68fd964bb151e45f686bb0e5053f393d0db014c49d6a8ea91f9f0"
+    },
+    "facade_colour/facade_lab.11-SW-9A.json": {
+      "bytes": 6215,
+      "rows": 15,
+      "sha256": "e6b88beef0faf751315a3c4abc4a90898f83493d4902f6ee1f010f1a7d242038"
+    },
+    "facade_colour/facade_lab.11-SW-9B.json": {
+      "bytes": 2,
+      "rows": 0,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
     },
     "facade_colour/facade_lab.11-SW-9C.json": {
       "bytes": 35765,
@@ -72,14 +107,14 @@
       "sha256": "7121c79377c07e6112fb2871a78ee193c0bbbd4aa091e7cade29d04a45510540"
     },
     "facade_colour/facade_lab.json": {
-      "bytes": 2312094,
-      "rows": 4279,
-      "sha256": "c6298dc9eb9cfffa6dc683ae8bf9f22c1b9cc3b5bc535c89c9311d772b8b47c3"
+      "bytes": 2771293,
+      "rows": 5146,
+      "sha256": "1c6954c40edbf21a883505e10becbce9f69a336191294c67fd4e6178c6ffe606"
     },
     "signboard_colour/signboard_colour.json": {
-      "bytes": 420270,
-      "rows": 4110,
-      "sha256": "a42e73dea8dcb00f6dfe1c84ff7757de1f2538095eb23ae5274ffc0354488047"
+      "bytes": 290007,
+      "rows": 2831,
+      "sha256": "08e86de916a46a1f8c1f31b8b434cde4fd25843541b41d68ef24c5481d1f292a"
     }
   }
 }

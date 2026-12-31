@@ -196,6 +196,12 @@ def _offsets(plan: np.ndarray, half_m: float) -> np.ndarray:
     return mitre * (half_m / cosine)[:, None]
 
 
+# The share of a triangle's normal that must point up for it to be drawn. Over
+# `mesh_contract.gd`'s `MIN_FACING_UP` (0.1), which reads the shipped float32:
+# Causeway Bay's Braemar Hill laid one sliver at 0.08 the wrong way (`Q360`).
+_MIN_UP = 0.2
+
+
 class _Cells:
     """One `ColouredBuilder` a plan cell: `meshbuild.CellBuilder`'s rule, for a
     ribbon that is not flat."""
@@ -213,8 +219,10 @@ class _Cells:
         if cell not in self._cells:
             self._cells[cell] = ColouredBuilder(PATHS_MATERIAL)
         for corners in (points[[0, 1, 2]], points[[0, 2, 3]]):
-            up = np.cross(corners[1] - corners[0], corners[2] - corners[0])[1]
-            if abs(up) > MIN_TWICE_AREA_M2:
+            normal = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+            up = normal[1]
+            # A sliver stood on edge has no up to wind to: float32 turns it over.
+            if abs(up) > max(MIN_TWICE_AREA_M2, _MIN_UP * float(np.linalg.norm(normal))):
                 self._cells[cell].polygon(corners if up > 0.0 else corners[::-1], _UP, colour)
 
     def build(self) -> list[MeshData]:

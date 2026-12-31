@@ -59,8 +59,8 @@ per-stage reports (`buildings.json`, `clearance.json`, `signs.json`, …). The g
   taxis; `{}` where no stand lies in the region. Never null.
 - The game finds its files through the manifest only: an exported `res://` is a PCK that
   `DirAccess.get_files_at` will not enumerate.
-- `bounds_game` is the union of the content, not the region rectangle (Wan Chai: 1650 × 887 m
-  declared, 1737 × 997 m drawn).
+- `bounds_game` is the union of the content, not the region rectangle (Wan Chai: 1650 × 1440 m
+  declared since `Q360`, 2505 × 1598 m drawn with its neighbours' roads).
 - `generated_utc` is the only field that differs between two builds of identical inputs.
 
 `carriageway[]` — one row per edge, one value per station of that edge's `roadgraph.json` polyline.

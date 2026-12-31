@@ -70,10 +70,12 @@ game_z = -(northing - origin_northing)
 
 ## Regions and sheets
 
-Regions are `hong_kong.yaml` `regions:` — `wan_chai` (114.172–114.188 E, 22.276–22.284 N, ~1.65 ×
-0.9 km), `causeway_bay` (adjacent east), `sha_tin`, `mong_kok`, all the same 0.016 × 0.008° box.
+Regions are `hong_kong.yaml` `regions:` — `wan_chai` (114.172–114.188 E, 22.276–22.289 N, ~1.65 ×
+1.44 km), `causeway_bay` (adjacent east), `central` (adjacent west), all three north to 22.289
+since `Q360`; `sha_tin` and `mong_kok` keep the 0.016 × 0.008° box the three had first.
 
-Wan Chai is six 1:1000 sheets (`11-SW-9D`, `10C`, `10D`, `14B`, `15A`, `15B`). Never hardcode a
+Wan Chai is nine 1:1000 sheets (`11-SW-9B`, `9D`, `10A`, `10B`, `10C`, `10D`, `14B`, `15A`,
+`15B`). Never hardcode a
 sheet list: `fetch.py` intersects the region bounds with the fetched sheet index. Hong Kong Island
 uses **red urban taxis**; green (NT) or blue (Lantau) livery there reads as wrong.
 

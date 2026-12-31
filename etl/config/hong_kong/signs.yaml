@@ -472,7 +472,9 @@ signs:
     # states (SCMP 2016); Wan Chai's olive is zh.wikipedia's 橄欖綠, and its
     # 車站色系 names three more (read 2026-12-29, `Q356`): Central 磚紅色, Hong
     # Kong 銀色 and 雪色, Admiralty 藍色. It gives a name and no value, so each
-    # hex is still authored to the name. Every other is read off memory of the
+    # hex is still authored to the name. Fortress Hill's, in `causeway_bay`
+    # since the north line moved (`Q360`), is the value its article's infobox
+    # gives for 綠色 (read 2026-12-31). Every other is read off memory of the
     # platform walls and is a guess.
     mtr_central: "#a8322c"
     mtr_hong_kong: "#cfd2d4"
@@ -481,6 +483,7 @@ signs:
     mtr_exhibition_centre: "#3b8fb0"
     mtr_causeway_bay: "#7a4b9a"
     mtr_tin_hau: "#d9822b"
+    mtr_fortress_hill: "#4b8842"
     mtr_mong_kok: "#c8302f"
     mtr_yau_ma_tei: "#7d7f85"
     mtr_mong_kok_east: "#9aa0a6"

@@ -96,6 +96,7 @@ fares:
       - {en: Exhibition Centre, zh: 會展, at: [114.1755, 22.2814], colour: mtr_exhibition_centre}
       - {en: Causeway Bay, zh: 銅鑼灣, at: [114.1840, 22.2803], colour: mtr_causeway_bay}
       - {en: Tin Hau, zh: 天后, at: [114.1919, 22.2827], colour: mtr_tin_hau}
+      - {en: Fortress Hill, zh: 炮台山, at: [114.1935, 22.2880], colour: mtr_fortress_hill}
       - {en: Mong Kok, zh: 旺角, at: [114.1694, 22.3196], colour: mtr_mong_kok}
       - {en: Yau Ma Tei, zh: 油麻地, at: [114.1705, 22.3131], colour: mtr_yau_ma_tei}
       - {en: Mong Kok East, zh: 旺角東, at: [114.1725, 22.3221], colour: mtr_mong_kok_east}

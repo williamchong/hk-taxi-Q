@@ -62,7 +62,10 @@ fence:
   # it. It is here so the invariant above is **total** — a level-2 edge arriving
   # in a later region is closed until something measures it, rather than opening
   # by omission.
-  touchdown_levels: [-1, 2]
+  #
+  # Level -2 (`Q360`) is one 44 m run of the Bypass under the harbour front,
+  # shut as the level above it is.
+  touchdown_levels: [-2, -1, 2]
 
   # How near the region's own rectangle an open dead end lies to be read as a
   # street the clip cut, and closed there (Q143, 2026-09-25, the user's call).

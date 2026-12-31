@@ -180,8 +180,8 @@ class ClearanceReport:
     # *at the shipped spacing* and nothing in the document or the code would say
     # the measurement had changed shape.
     levels: tuple[int, ...] = LEVELS
-    # Off-grade stubs left unmeasured and so closed to the game (`P4-3`); see
-    # `stubs`.
+    # Off-grade edges left unmeasured and so closed to the game: `stubs`
+    # (`P4-3`) and `cut_off` (`Q360`).
     closed: list[int] = field(default_factory=list)
 
     def count(self, occupancy: _Occupancy) -> None:
@@ -300,6 +300,38 @@ def stubs(graph: dict) -> set[int]:
     }
 
 
+def cut_off(graph: dict) -> set[int]:
+    """Off-grade edges no street leads to, closed as a stub is (`Q360`).
+
+    A deck whose roads, followed at and above ground, reach no level-0 edge and
+    no neighbour's run is entered only out of a bore the region keeps shut:
+    `central`'s unnamed flyover the Bypass rises into, on its structure 17 m up
+    and ended at the west line. It is no stub, since it stands on its deck, and
+    measured it was fenced for a pinch nobody can drive to, with no mouth to
+    stand a barrier at. A bore open at both ends is a street (`Q351`).
+    """
+    bores = through_bores.ids(graph)
+    root: dict[int, int] = {}
+
+    def find(node: int) -> int:
+        while root.setdefault(node, node) != node:
+            root[node] = root[root[node]]
+            node = root[node]
+        return node
+
+    def level(edge: dict) -> int:
+        return 0 if int(edge["id"]) in bores else int(edge.get("elevation_level", 0))
+
+    edges = [e for e in graph["edges"] if "from" in e and "to" in e]
+    linked = [e for e in graph.get("foreign_edges", []) if "from" in e and "to" in e]
+    above = [e for e in [*edges, *linked] if level(e) >= 0]
+    for edge in above:
+        root[find(int(edge["from"]))] = find(int(edge["to"]))
+    led_to = {find(int(e["from"])) for e in above if level(e) == 0}
+    led_to |= {find(int(e["from"])) for e in linked if level(e) >= 0}
+    return {int(e["id"]) for e in edges if level(e) > 0 and find(int(e["from"])) not in led_to}
+
+
 def walk(
     graph: dict,
     drawn: dict[int, dict],
@@ -352,7 +384,7 @@ def walk(
     # annotation does not stop a caller passing a list, and `report.levels` is
     # compared with `!=` against a tuple constant.
     report = ClearanceReport(along_m=along_m, levels=tuple(levels))
-    closed = stubs(graph)
+    closed = stubs(graph) | cut_off(graph)
     report.closed = sorted(closed)
     open_bores = through_bores.ids(graph) if bores else frozenset()
     xs: list[np.ndarray] = []

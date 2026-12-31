@@ -18,9 +18,14 @@ schema_version: 5
 # Level -1 is the Cross-Harbour Tunnel and the Central-Wan Chai Bypass, and it
 # confirms the defensive mapping that was added before any negative was seen.
 #
+# Level -2 arrived with the north line's move (`Q360`): one feature, 44 m of
+# the Central-Wan Chai Bypass under the harbour front, a closed bore nothing
+# sees. It takes one more step of the level below it.
+#
 # These are offsets from ground level, not absolute heights — see `roads.ground`
 # and Q11. Level 0 is 0.0 by definition: the ground *is* the ground.
 elevation_levels:
+  -2: -16.0
   -1: -8.0
   0: 0.0
   1: 6.0
@@ -50,12 +55,15 @@ regions:
     name: Wan Chai to Causeway Bay
     # North-shore corridor. Natural map edges on all four sides: Victoria
     # Harbour north, the Mid-Levels escarpment south, Admiralty west,
-    # Victoria Park east. Roughly 1.65 km x 0.9 km.
+    # Victoria Park east. Roughly 1.65 km x 1.44 km: the north line stood at
+    # 22.284 until 2026-12-31 and cut EXPO DRIVE EAST's turnaround and the
+    # ground under the Convention Centre's new wing, so the row's three boxes
+    # moved to 22.289 together, past the Central ferry piers (`Q360`).
     bounds:
       west: 114.172
       east: 114.188
       south: 22.276
-      north: 22.284
+      north: 22.289
     tile_size_m: 150.0
 
   causeway_bay:
@@ -63,13 +71,13 @@ regions:
     # Adjacent to `wan_chai`, sharing its east edge at 114.188 exactly, so the
     # pair is also the fixture `P5-7`'s graph cut needs: today `roads.py` clips
     # to the rectangle, and two regions built that way meet at a hard edge with
-    # no continuing graph (`Q116`). Same 0.016 x 0.008 box as `wan_chai`, so
-    # bytes per square kilometre compare without normalising.
+    # no continuing graph (`Q116`). The same box as `wan_chai`, 0.016 x 0.013
+    # since `Q360`; the measurement regions keep 0.016 x 0.008.
     bounds:
       west: 114.188
       east: 114.204
       south: 22.276
-      north: 22.284
+      north: 22.289
     tile_size_m: 150.0
 
   sha_tin:
@@ -77,7 +85,8 @@ regions:
     # A New Territories new town: towers and podium malls, but also the Shing
     # Mun River, open space and hillside. Chosen as the density CONTRAST to
     # `wan_chai`, and it is the sparse end as expected — 10.7 MB/km2 against
-    # 27.4. Same 0.016 x 0.008 box, so bytes compare without normalising.
+    # 27.4, in the 0.016 x 0.008 box `wan_chai` had then (22.276 to 22.284), so
+    # bytes compared without normalising.
     bounds:
       west: 114.180
       east: 114.196
@@ -91,7 +100,8 @@ regions:
     # Built to test whether "dense" is one number, and it is NOT: this region is
     # 35% denser than `wan_chai` (37.0 MB/km2 against 27.4, 2,061 buildings
     # against 1,419) and is the reason every scaling figure anchored on Wan Chai
-    # was low rather than conservative (`Q120`). Same 0.016 x 0.008 box.
+    # was low rather than conservative (`Q120`). The 0.016 x 0.008 box
+    # `wan_chai` had then.
     bounds:
       west: 114.162
       east: 114.178
@@ -118,13 +128,15 @@ regions:
     # West of `wan_chai`, sharing its west edge at 114.172 exactly: the third
     # box of one row, the layout `Q311`'s fold was built for (`P5-8`, `Q6`).
     # Admiralty, Queensway and the east of Central as far as Pedder Street;
-    # 48.5 km of centreline against Wan Chai's 56.1, 45 runs off grade. Same
-    # 0.016 x 0.008 box, so bytes per square kilometre compare.
+    # 48.5 km of centreline against Wan Chai's 56.1, 45 runs off grade, in
+    # the 0.016 x 0.008 box it had first. North to 22.289 since `Q360`: the
+    # IFC and ferry-pier streets (MAN YIU, FINANCE, MAN CHEUNG and MAN KWONG
+    # STREET) lie up to 432 m past the old line.
     bounds:
       west: 114.156
       east: 114.172
       south: 22.276
-      north: 22.284
+      north: 22.289
     tile_size_m: 150.0
 
 # How far past its own bounds a region READS, on the sides where a declared
@@ -136,11 +148,14 @@ regions:
 # roads stage stopping and naming the figure each time (`Q312`): `central`'s
 # HENNESSY ROAD runs 275.6 m into `wan_chai` before its next junction, and
 # `wan_chai`'s CENTRAL-WAN CHAI BYPASS TUNNEL 569.1 m into `central`, a tunnel
-# with no junction to end at — so 570 is the measured reach, not a margin. It
+# with no junction to end at — so 570 was the measured reach, not a margin.
+# 901 since `Q360` moved the north line: the tunnel is no longer cut at it
+# under the harbour, and `causeway_bay`'s run of it goes 900.8 m into
+# `wan_chai`. It
 # widens sheet selection, the road and survey source reads
 # and the height fields, and nothing else; `bounds` and the tile grid do not
 # move (Q10), and a region with no neighbour reads exactly what it read before.
 # Whether anything found in the margin is PUBLISHED is `roads.py`'s ownership
 # rule, which is `P5-7e`.
 join:
-  reach_m: 570.0
+  reach_m: 901.0

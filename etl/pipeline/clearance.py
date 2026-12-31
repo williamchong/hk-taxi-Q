@@ -482,8 +482,8 @@ def main(argv: list[str] | None = None) -> int:
     log.info("  %d edges measured, bar is one lane at %.2f m", report.edges, bar_m)
     if report.closed:
         log.info(
-            "  %d off-grade stubs on nothing and leading nowhere left unmeasured, so closed "
-            "(P4-3): %s",
+            "  %d off-grade edges left unmeasured, so closed, stubs on nothing leading "
+            "nowhere (P4-3) and decks no street leads to (Q360): %s",
             len(report.closed),
             ", ".join(f"e{i}" for i in report.closed),
         )

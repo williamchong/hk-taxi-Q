@@ -40,7 +40,7 @@ paths:
   banked structure under two ribbons, with a seam left along the centre line.
 - The cut face is capped at the deck plus `parapets.face_above_m` (`EdgePlan.face_above_m`,
   `test_the_wall_is_capped_at_the_face_top`, `Q147`). A change owes the `e99` frame
-  (`--camera=261,7,384 --look=229,5,422`) and a drive off `e99`.
+  (`--camera=261,7,937 --look=229,5,975`) and a drive off `e99`.
 - **Parapet band** (`carve.parapets`, `Q147`): a carved ramp's edge is jumpable (user's call). A
   listed edge takes the band whole. The by-rule populations (`levels`, `on_structure`) ship off:
   the band over every flyover edge was built and withdrawn on the user's call. Flip them on his

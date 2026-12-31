@@ -25,10 +25,10 @@ water round it. Kowloon is the far-only region `tsim_sha_tsui`. Another region s
   (`fetch` and `backdrop` only) and needs the driven regions' sheets its reach meets — Mong Kok's
   included. Re-sync after: `tools/sync_generated.sh wan_chai causeway_bay` ships every other built
   far version as `regions.json`'s `far`.
-- Frames: `--spawn-at=212,5.6,40 --spawn-facing=212,5,0` (Expo Drive East, Kowloon) by day, at
+- Frames: `--spawn-at=212,5.6,593 --spawn-facing=212,5,553` (Expo Drive East, Kowloon) by day, at
   `--time-of-day=1.0`, and under `--rendering-method gl_compatibility` (run `godot` with the driver
   directly: `drive.sh` refuses the flag). A region's own far version: Hennessy Road looking east,
-  `--spawn-at=270,5.5,691 --spawn-facing=510,5,663` — the gap at the street's far end holds the
+  `--spawn-at=270,5.5,1244 --spawn-facing=510,5,1216` — the gap at the street's far end holds the
   rest of Wan Chai and Causeway Bay. `--hud=off --traffic=off --trams=off`.
 - Cost against `--hide-layers=backdrop`, facing the harbour AND facing away (`212,5,80`). Shipped:
   +15,834 / +7 draws and +5,264 / +2.

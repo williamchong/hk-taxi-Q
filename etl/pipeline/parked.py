@@ -560,8 +560,10 @@ def _terminal_candidates(
         else:
             # An interchange laid back off the carriageway: its own, wider snap.
             snap = street.segments.nearest(float(stop["plan"][0]), float(stop["plan"][1]))
-            if snap.distance_m <= terminals.max_snap_m:
-                edge_id, t, side = snap.edge, snap.t, street.kerb_side(snap)
+            # An edge with no ribbon has no kerb to ask: it stays unsnapped.
+            if snap.distance_m <= terminals.max_snap_m and snap.edge in street.ribbons:
+                edge_id, t = snap.edge, snap.t
+                side = street.kerb_side(snap)
                 resnapped = True
         if edge_id < 0 or edge_id not in street.ribbons:
             # Before the re-snap is counted: one onto an edge with no ribbon is

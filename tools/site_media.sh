@@ -32,7 +32,7 @@ CLIPS=(
 	"hero|12|2|--hud=off --spawn-fare=wan_chai/f_016 --autopilot=fares --day-cycle=off"
 	"shift|12|1|--mode=shift --spawn-fare=wan_chai/f_018 --autopilot=fares --fare-seed=7 --day-cycle=off"
 	"drift|4|1.8|--day-cycle=off --hold=accelerate@0.3+5.7 --hold=steer_right@3.0+1.5 --hold=handbrake@3.0+1.5"
-	"city|9|2.5|--hud=off --scene=res://scenes/dev/city_preview.tscn --time-of-day=0.86 --camera=440,125,180 --camera-to=720,135,200 --look=520,45,640"
+	"city|9|2.5|--hud=off --scene=res://scenes/dev/city_preview.tscn --time-of-day=0.86 --camera=440,125,733 --camera-to=720,135,753 --look=520,45,1193"
 	"night|10|2|--hud=off --time-of-day=0.95 --spawn-fare=wan_chai/f_017 --autopilot=fares --day-cycle=off"
 )
 # name | the frame's time | the run

@@ -324,6 +324,7 @@ roads:
     # be the same and the measurement does not exist, and this file's floors are
     # all measured. A second deck arriving is what should add it, with a number.
     floor_by_elevation_level:
+      -2: 0.0
       -1: 0.0
       1: 0.0
 

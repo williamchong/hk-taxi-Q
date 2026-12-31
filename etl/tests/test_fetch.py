@@ -469,21 +469,32 @@ def fetch_once(city, root: Path, **kwargs):
     not (fetch.source_dir("buildings") / fetch.INDEX_NAME).exists(),
     reason="requires a fetched sheet index",
 )
-def test_real_index_selects_the_six_documented_sheets_plus_the_reach(hong_kong) -> None:
+def test_real_index_selects_the_documented_sheets_plus_the_reach(hong_kong) -> None:
     """Against the live index, not a fixture.
 
-    docs/DATA_SOURCES.md names six sheets as covering the region. They are not
+    docs/DATA_SOURCES.md names the sheets covering the region. They are not
     configured anywhere — the point is that intersecting the bounds with the
     published index re-derives exactly that list. Since `P5-7c` the selection
     reaches `join.reach_m` past each edge shared with a neighbour, which adds
-    the two sheets on the far side of `causeway_bay`'s line and the two on the
-    far side of `central`'s and nothing else — but only for the reader that
-    asks, so the default selection is still the six.
+    the sheets on the far side of `causeway_bay`'s line and of `central`'s and
+    nothing else — but only for the reader that asks, so the default selection
+    is still the region's own.
 
     Through `cached_tiles` because that is what `buildings.py` calls, so this
     exercises the real path rather than an equivalent one assembled here.
     """
-    documented = ["11-SW-10C", "11-SW-10D", "11-SW-14B", "11-SW-15A", "11-SW-15B", "11-SW-9D"]
+    # Three more since the north line moved (`Q360`): 10A, 10B and 9B.
+    documented = [
+        "11-SW-10A",
+        "11-SW-10B",
+        "11-SW-10C",
+        "11-SW-10D",
+        "11-SW-14B",
+        "11-SW-15A",
+        "11-SW-15B",
+        "11-SW-9B",
+        "11-SW-9D",
+    ]
     region, source = hong_kong.region("wan_chai"), hong_kong.tiled_sources["buildings"]
 
     def selected(**kwargs) -> list[str]:
@@ -493,7 +504,18 @@ def test_real_index_selects_the_six_documented_sheets_plus_the_reach(hong_kong) 
 
     assert selected() == documented
     assert selected(bounds=hong_kong.read_bounds("wan_chai")) == sorted(
-        [*documented, "11-SE-11A", "11-SE-6C", "11-SW-14A", "11-SW-9C"]
+        [
+            *documented,
+            "11-SE-11A",
+            "11-SE-11B",
+            "11-SE-6A",
+            "11-SE-6B",
+            "11-SE-6C",
+            "11-SE-6D",
+            "11-SW-14A",
+            "11-SW-9A",
+            "11-SW-9C",
+        ]
     )
 
 

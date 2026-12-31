@@ -22,6 +22,13 @@ Read the `join` rule first (`.claude/rules/join.md`); it loads with `city.yaml`.
   and territory-wide source the box touches.
 - An owned run past the read box stops `roads` and names the `join.reach_m` it needs (`Q312`).
 
+- **Moving a bound of a region already driven** (`Q360`): neighbours share a whole edge, so
+  they move together. A north or west move shifts every game coordinate: the `--camera`,
+  `--look` and `--spawn-at` points the rules, skills and media scripts cite, and
+  `verify_traffic`'s `RING_JUNCTION` / `ROUTED_JUNCTION` ids. Edge and node ids renumber;
+  config names a road by `[source_id, run]`. Build one region at a time: two fetches race on
+  the shared sheets.
+
 ## 2. Hand-run inputs — `fetch` does not do these
 
 Each writes under gitignored `etl/sources/` and the build falls back without a word when one is

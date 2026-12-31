@@ -32,7 +32,7 @@ def test_hong_kong_loads(hong_kong) -> None:
 def test_wan_chai_region_matches_the_documented_corridor(hong_kong) -> None:
     bounds = hong_kong.projected_bounds("wan_chai")
     assert bounds.width_m == pytest.approx(1650.0, abs=50.0)
-    assert bounds.height_m == pytest.approx(900.0, abs=50.0)
+    assert bounds.height_m == pytest.approx(1440.0, abs=50.0)
 
 
 def test_game_transform_puts_the_region_next_to_the_origin(hong_kong) -> None:
@@ -46,7 +46,7 @@ def test_game_transform_puts_the_region_next_to_the_origin(hong_kong) -> None:
     bounds = hong_kong.projected_bounds("wan_chai")
     x, _, z = transform.to_game(bounds.max_easting, bounds.min_northing)
     assert 0.0 < x < 2000.0
-    assert 0.0 < z < 1000.0
+    assert 0.0 < z < 2000.0
 
 
 class TestCityOffset:
@@ -676,8 +676,8 @@ class TestRegionJoin:
             doc["regions"]["causeway_bay"]["bounds"] = {
                 "west": 114.188,
                 "east": 114.204,
-                "south": 22.284,
-                "north": 22.290,
+                "south": 22.289,
+                "north": 22.291,
             }
 
         city = load_config(rewrite(corner))
@@ -774,7 +774,7 @@ class TestBasemapBlock:
                 "west": 114.204,
                 "east": 114.220,
                 "south": 22.276,
-                "north": 22.284,
+                "north": 22.289,
             }
 
         with pytest.raises(ValueError, match="far_only and shares an edge with causeway_bay"):

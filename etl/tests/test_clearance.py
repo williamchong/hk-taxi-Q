@@ -57,6 +57,7 @@ from pipeline.clearance import (
     walk,
     wears,
 )
+from pipeline.clearance_corridor import cut_off
 from pipeline.config import load_config
 from pipeline.surface import mitres
 
@@ -142,6 +143,26 @@ class TestStubs:
     def test_a_street_is_never_a_stub(self) -> None:
         graph = {"edges": [_linked(1, (0, 1), level=0)]}
         assert stubs(graph) == set()
+
+    def test_a_deck_only_a_shut_bore_leads_to_is_cut_off(self) -> None:
+        """`Q360`: `central`'s flyover out of the Bypass, on its structure."""
+        graph = {
+            "edges": [
+                _linked(811, (673, 413), level=-1),
+                _linked(467, (413, 447), level=1, on_structure=True),
+                _linked(1, (673, 2), level=0),
+            ]
+        }
+        assert cut_off(graph) == {467}
+        assert stubs(graph) == set()
+
+    def test_a_deck_a_street_or_a_neighbour_leads_to_is_not(self) -> None:
+        deck = _linked(9, (5, 6), level=1, on_structure=True)
+        above = _linked(8, (4, 5), level=2, on_structure=True)
+        assert cut_off({"edges": [deck, above, _linked(1, (6, 7), level=0)]}) == set()
+        foreign = {"id": 900, "from": 3, "to": 4, "elevation_level": 1}
+        assert cut_off({"edges": [deck, above], "foreign_edges": [foreign]}) == set()
+        assert cut_off({"edges": [deck, above]}) == {8, 9}
 
     def test_a_stub_is_published_unmeasured(self) -> None:
         graph = {"edges": [_linked(425, (396, 388), level=1), _linked(413, (388, 1), level=0)]}

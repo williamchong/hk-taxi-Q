@@ -63,10 +63,12 @@ PLACE_M = 25.0
 # Two more left when the bores open at both ends took a floor (`Q351`): 48. The
 # ten largest looked at (`Q353`): interchange levels on the hillside, a dead end
 # climbing an embankment and the height rules' own refusals; none fixed.
+# 9 / 25 / 48 before the north line moved (`Q360`, 2026-12-31): 2, 34 and 14
+# of the places now counted lie in the strip it added.
 EXPECT = {
-    "wan_chai": 9,
-    "causeway_bay": 25,
-    "central": 48,
+    "wan_chai": 10,
+    "causeway_bay": 67,
+    "central": 63,
 }
 
 
