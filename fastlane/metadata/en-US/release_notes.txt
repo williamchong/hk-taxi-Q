@@ -1,7 +1,9 @@
 • New district: Central and Admiralty, with the Pedder Street and Lung Wo Road underpasses open
+• All three districts now run north to the harbour: IFC, the Central piers, Expo Drive and the Golden Bauhinia
 • Causeway Bay's buildings take their real colours
 • Look around as you drive: drag from the taxi to turn the view, or down to look behind
 • Tilt controls, with switches under OPTIONS → CONTROLS
+• Compass points on the minimap
 • Traffic no longer locks up at junctions or behind parked vehicles, and buses reach their stops
 • Mended the ramps on Tung Lo Wan Drive
 • Android: frame pacing changed to stop the game settling at 30 fps
