@@ -312,6 +312,10 @@ class Hung:
     # A flag per station of each of `areas`' `rails`, as `rails`: that road is one.
     sunk_rails: Sequence[np.ndarray] = ()
 
+    def is_drop(self, rise_m: float, run_m: float) -> bool:
+        """Both bars at once, as a triangle is asked: taller and steeper."""
+        return abs(rise_m) > self.max_rise_m and abs(rise_m) > self.max_grade * run_m
+
 
 def _heights(
     centreline: np.ndarray, plan: np.ndarray, values: np.ndarray | None = None
@@ -541,6 +545,7 @@ def areas(
             island_band if island_band is not None else island_rings(region),
             road_height,
             mouths,
+            hung,
         ),
         int(steep.sum()) + int(raised.sum()),
     )
@@ -592,6 +597,50 @@ def island_tops(region: Region, centrelines: dict[Key, np.ndarray]) -> np.ndarra
     return _face_up(np.vstack(out))
 
 
+class _AreaSurface:
+    """The triangulated areas as a height field, for a plan point that is no
+    vertex of theirs: `keys` and `heights` a row per triangle corner, as
+    `areas` hands them to `_kerb_lines`."""
+
+    def __init__(self, keys: np.ndarray, heights: np.ndarray) -> None:
+        self._plan = (np.asarray(keys, dtype=np.float64) * _GRID_M).reshape(-1, 3, 2)
+        self._heights = np.asarray(heights, dtype=np.float64).reshape(-1, 3)
+        self._tree = shapely.STRtree(shapely.polygons(self._plan))
+
+    def height(self, point: np.ndarray, beside: float | None = None) -> float | None:
+        """The height a triangle within the grid of `point` has there, or None
+        where none is. Where several meet at different heights, the foot and the
+        top of a laid-flat area's face, the one nearest `beside`, the line's own
+        height next to the point: the lowest stood ten kerbs on `central` down a
+        face 4 to 13 m tall. With nothing beside it, the lowest: a kerb stands on
+        the ground, as `areas` says of a shared vertex."""
+        found = self._tree.query(shapely.points(point), predicate="dwithin", distance=2.0 * _GRID_M)
+        here = [
+            self._on_nearest_side(self._plan[index], self._heights[index], point) for index in found
+        ]
+        if not here:
+            return None
+        return min(here) if beside is None else min(here, key=lambda y: abs(y - beside))
+
+    @staticmethod
+    def _on_nearest_side(corners: np.ndarray, heights: np.ndarray, point: np.ndarray) -> float:
+        """The height along the side of the triangle nearest `point`. The point
+        is on an area's boundary, so on a side to the grid; no plane is solved,
+        since a sliver's throws a point a grid off it metres along."""
+        best_m = np.inf
+        here = float(heights[0])
+        for first in range(3):
+            a, b = corners[first], corners[(first + 1) % 3]
+            along = b - a
+            length_sq = float(along @ along)
+            t = 0.0 if length_sq == 0.0 else float(np.clip((point - a) @ along / length_sq, 0, 1))
+            off_m = float(np.hypot(*(a + t * along - point)))
+            if off_m < best_m:
+                ya, yb = heights[first], heights[(first + 1) % 3]
+                best_m, here = off_m, float(ya + t * (yb - ya))
+        return here
+
+
 def _kerb_lines(
     whole: BaseGeometry,
     rest: BaseGeometry,
@@ -604,6 +653,7 @@ def _kerb_lines(
     island_band: BaseGeometry | None = None,
     road_height: Callable[[np.ndarray], np.ndarray] | None = None,
     mouths: BaseGeometry | None = None,
+    hung: Hung | None = None,
 ) -> list[np.ndarray]:
     """Where an area meets R's own boundary: a kerb no ribbon draws.
 
@@ -669,6 +719,7 @@ def _kerb_lines(
         if part.geom_type == "LineString" and part.length > 0.0
     ]
     height_at = {tuple(key): y for key, y in zip(keys, heights, strict=True)}
+    surface: _AreaSurface | None = None
     shapely.prepare(whole)
     out: list[np.ndarray] = []
     for line in lines:
@@ -682,10 +733,36 @@ def _kerb_lines(
             plan = plan[::-1]
         y = [height_at.get(tuple(key)) for key in _key_of(plan)]
         if any(value is None for value in y):
-            # A vertex the overlay made and the triangulation did not: between
-            # two that it did, so it takes the line's own interpolation.
+            # A vertex the overlay made and the triangulation did not — where a
+            # ribbon's kerb, the clip or a mouth cut the line, so nearly always
+            # its END: it stands on an area's edge and takes that triangle's own
+            # height there. 🔴 Not the line's interpolation by index (`Q377`):
+            # that holds the last known height out to each end, and a line with
+            # one known vertex was dead level — 612 of Causeway Bay's 1,008, one
+            # hanging 3 m over TIN HAU TEMPLE ROAD.
+            if surface is None:
+                surface = _AreaSurface(keys, heights)
+            measured = [index for index, value in enumerate(y) if value is not None]
+            for index, point in enumerate(plan):
+                if y[index] is not None:
+                    continue
+                # Beside the nearest vertex the triangulation gave, or with none
+                # in the line, the one just filled.
+                beside = min(measured, key=lambda known: abs(known - index), default=index - 1)
+                if beside < 0 or y[beside] is None:
+                    y[index] = surface.height(point)
+                    continue
+                here = surface.height(point, y[beside])
+                # ⚠️ Not up or down a face: where the only area at the cut end
+                # is the other side of a drop `areas` laid flat, by its own two
+                # bars, the kerb holds the line's height as it always did.
+                run_m = float(np.hypot(*(point - plan[beside])))
+                if here is not None and hung is not None and hung.is_drop(here - y[beside], run_m):
+                    here = y[beside]
+                y[index] = here
             known = np.flatnonzero([value is not None for value in y])
             if len(known):
+                # Off every triangle by more than the grid: the line's own.
                 y = np.interp(np.arange(len(y)), known, [y[index] for index in known])
             elif road_height is not None:
                 # No area touches it: an island lying wholly under a ribbon.

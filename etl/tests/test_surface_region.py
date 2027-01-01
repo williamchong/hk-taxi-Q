@@ -387,6 +387,40 @@ class TestAreasCarryTheirOwnKerb:
         assert length == pytest.approx(30.0 - 0.5, abs=0.05)
 
 
+def test_a_point_on_an_areas_edge_takes_the_triangles_height_there() -> None:
+    # `Q377`: a kerb line's cut end is no vertex of the triangulation. One
+    # triangle falling 6 m along x, keyed on the stage's grid.
+    plan = np.array([(0.0, 0.0), (12.0, 0.0), (0.0, 4.0)])
+    surface = surface_region._AreaSurface(surface_region._key_of(plan), np.array([10.0, 4.0, 10.0]))
+    assert surface.height(np.array([6.0, 0.0])) == pytest.approx(7.0)
+    assert surface.height(np.array([0.0, 2.0])) == pytest.approx(10.0)
+    assert surface.height(np.array([30.0, 30.0])) is None
+
+
+def test_a_kerbs_cut_end_stands_on_the_lower_of_two_areas_and_never_off_a_sliver() -> None:
+    # Two triangles share the side x = 0..12 at different heights (a wall's
+    # foot and its top): the kerb stands on the ground. And a sliver a grid
+    # under the point gives its near side's height, not a corner's 5 m along.
+    wall = [(0.0, 0.0), (12.0, 0.0), (0.0, 4.0), (0.0, 0.0), (12.0, 0.0), (0.0, -4.0)]
+    plan = np.array([*wall, (20.0, 0.0), (30.0, 0.0), (25.0, 0.001)])
+    heights = np.array([10.0, 4.0, 10.0, 13.0, 7.0, 13.0, 0.0, 10.0, 5.0])
+    surface = surface_region._AreaSurface(surface_region._key_of(plan), heights)
+    assert surface.height(np.array([6.0, 0.0])) == pytest.approx(7.0)
+    # Beside a line already up on the wall, its top: the kerb does not dive.
+    assert surface.height(np.array([6.0, 0.0]), beside=10.5) == pytest.approx(10.0)
+    assert surface.height(np.array([25.0, -0.002])) == pytest.approx(5.0)
+
+
+def test_a_kerbs_cut_end_does_not_climb_a_drop() -> None:
+    # `Q377`: taller than the rise AND steeper than the grade, both; a slope
+    # the road itself climbs is neither.
+    hung = surface_region.Hung(max_grade=0.30, max_rise_m=1.0)
+    assert hung.is_drop(-9.8, 6.0)
+    assert not hung.is_drop(2.95, 26.0)
+    assert not hung.is_drop(0.9, 1.0)
+    assert not hung.is_drop(1.19, 5.3)
+
+
 def test_a_short_edge_is_not_one_bump_between_its_two_wedges() -> None:
     # A territory pinches to a wedge at each node, so an edge shorter than the
     # window is, end to end, one bump. The first build collapsed HENNESSY ROAD

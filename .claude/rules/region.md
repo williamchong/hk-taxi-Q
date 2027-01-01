@@ -81,6 +81,10 @@ A territory is a share, never a `width_m`, a corridor or a carriageway (`Q57`). 
     side; a side let go of its kerb clears its kerb flag.
   - The area kerb excludes stretches within `kerb_width_m` of a ribbon's own kerbed rail. Its
     codec value is a one-lane one-way kerb, never "no lanes". The inward wobble is left.
+  - An area kerb's cut end is no vertex of the triangulation and takes the height of the
+    nearest side of the area triangle it lies on (`_AreaSurface`, `Q377`), the lowest where two
+    meet. Never the line's interpolation by index: that held the last known height to each end
+    and stood a kerb 3 m over a falling road. No plane is solved (a sliver's throws the point).
 - **`region._closed`, `islands_of`, `_through`, the across refusal in `rails`, `seam_m`,
   `surface_region.island_tops` / `island_rings`** (`Q131`): the region stage's `R:`, `seams:` and
   `islands:` lines and the `|stage - tool|` line, both regions, then the `surface-region` battery

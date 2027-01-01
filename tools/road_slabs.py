@@ -65,10 +65,13 @@ PLACE_M = 25.0
 # climbing an embankment and the height rules' own refusals; none fixed.
 # 9 / 25 / 48 before the north line moved (`Q360`, 2026-12-31): 2, 34 and 14
 # of the places now counted lie in the strip it added.
+# `central` 63 to 64 when an area kerb's cut end took the area's own height
+# (`Q377`): one kerb triangle, 1.3 m2 and 1.19 m, at HARCOURT ROAD's ramp foot
+# (909.9, 1009.7), where the kerb had hung level over ground that climbs.
 EXPECT = {
     "wan_chai": 10,
     "causeway_bay": 67,
-    "central": 63,
+    "central": 64,
 }
 
 
