@@ -12,7 +12,9 @@
 #                                    --only=break coasts into a lamp column,
 #                                    a sign pole and a railing's panel at
 #                                    15–60 kph through the game's
-#                                    BreakawayPosts (Q288, Q373)
+#                                    BreakawayPosts (Q288, Q373), and into
+#                                    a run of railing at 15° and 35° off
+#                                    the path: a slide holds, a hit breaks
 #                                    --only=technique runs the three P3-54
 #                                    techniques with their controls, printed
 #                                    in windows from each one's own input

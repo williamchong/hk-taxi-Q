@@ -241,6 +241,10 @@ const TRAFFIC_SIZE := Vector3(1.8, 1.5, 4.5)
 ## against `kept`, what a plastic hit on that mass leaves: the two agree, and
 ## the coast drag after it is the `coast` row's. A `panel` row (`Q373`) stands
 ## a panel of the layer's own class across the path instead, at `panels_kg`'s mass.
+## A `deg` row turns a `long_m` run of it to that angle off the path, so the car
+## meets its face and never its end: the bar is read on the closing speed along
+## the contact's normal, `kph x sin(deg)`, so a slide along a fence is a wall's
+## and `kept`, the square hit's figure, is not its pace.
 const BREAK_ROWS: Dictionary[String, Dictionary] = {
 	"lamp15": {"kph": 15.0, "layer": "lamps"},
 	"lamp30": {"kph": 30.0, "layer": "lamps"},
@@ -249,6 +253,8 @@ const BREAK_ROWS: Dictionary[String, Dictionary] = {
 	"rail15": {"kph": 15.0, "layer": "railings", "panel": true},
 	"rail30": {"kph": 30.0, "layer": "railings", "panel": true},
 	"rail60": {"kph": 60.0, "layer": "railings", "panel": true},
+	"rail60@15": {"kph": 60.0, "layer": "railings", "panel": true, "deg": 15.0, "long_m": 12.0},
+	"rail60@35": {"kph": 60.0, "layer": "railings", "panel": true, "deg": 35.0, "long_m": 12.0},
 }
 const BREAK_AHEAD_M: float = 5.0
 ## The pad's post: a lamp column's 90 mm radius, 9 m up. Its size moves where
@@ -1512,7 +1518,9 @@ func _break_post(row: String, into: Result) -> void:
 	var stood: Array[Transform3D] = [Transform3D(Basis.IDENTITY, foot)]
 	if panel:
 		# Across the path, its middle on the car's line.
-		stood[0] = Transform3D(Basis.looking_at(Vector3.UP.cross(along)), foot)
+		var across: Vector3 = along.rotated(Vector3.UP, deg_to_rad(float(plan.get("deg", 90.0))))
+		var long: float = float(plan.get("long_m", BREAK_PANEL.size.z)) / BREAK_PANEL.size.z
+		stood[0] = Transform3D(Basis.looking_at(across).scaled_local(Vector3(1.0, 1.0, long)), foot)
 		kg = owner.profile.panel_mass_of(layer)
 		run = BreakawayPosts.PANEL_RUN
 	var mesh := CylinderMesh.new()
