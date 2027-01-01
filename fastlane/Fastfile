@@ -47,6 +47,25 @@ def review_information
   }
 end
 
+# A release note for Play's build alone: a line that opens "Android:" after
+# its bullet, with the colon of either script.
+ANDROID_ONLY_NOTE = /\A\W*Android\s*[:：]/i
+
+# fastlane/metadata as the App Store takes it, under build/appstore/metadata:
+# one text serves both stores, and App Review refuses a listing that names
+# another platform, so a note for Android alone is left out of this copy.
+def app_store_metadata(root)
+  out = File.join(root, "build", "appstore", "metadata")
+  FileUtils.rm_rf(out)
+  FileUtils.mkdir_p(File.dirname(out))
+  FileUtils.cp_r(File.join(root, "fastlane", "metadata"), out)
+  Dir.glob(File.join(out, "*", "release_notes.txt")).each do |path|
+    kept = File.readlines(path, encoding: "UTF-8").reject { |line| line.match?(ANDROID_ONLY_NOTE) }
+    File.write(path, kept.join)
+  end
+  out
+end
+
 # Each locale's release notes as supply reads them, <locale>/changelogs/default.txt
 # under build/play/release: the notes it gives a release when no file is named
 # for the bundle's version code. One over Play's limit goes up with none.
@@ -80,7 +99,7 @@ platform :ios do
     Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
   end
 
-  desc "Send the name, description, release notes, keywords, URLs, categories, age rating, review notes and screenshots to App Store Connect"
+  desc "Send the name, description, release notes less any line for Android alone, keywords, URLs, categories, age rating, review notes and screenshots to App Store Connect"
   lane :metadata do
     # With no .json key, the action reads the .p8 and its two IDs from the
     # environment and hands the key on to deliver.
@@ -88,7 +107,7 @@ platform :ios do
     deliver(
       app_identifier: APP_IDENTIFIER,
       app_version: APP_VERSION,
-      metadata_path: "fastlane/metadata",
+      metadata_path: app_store_metadata(File.expand_path("..", __dir__)),
       app_rating_config_path: "fastlane/age_rating.json",
       app_review_information: review_information,
       skip_binary_upload: true,
@@ -131,7 +150,7 @@ platform :ios do
       # follow the withdrawal, in the same run.
       reject_if_possible: replace,
       skip_metadata: !replace,
-      metadata_path: "fastlane/metadata",
+      metadata_path: app_store_metadata(File.expand_path("..", __dir__)),
       automatic_release: false,
       skip_screenshots: true,
       submit_for_review: true,

@@ -360,6 +360,9 @@ tools/android.sh [<version code>]                   # signed AAB for Play; keyst
   screenshots `tools/store_screenshots.sh` takes; `fastlane submit` sends the version to review.
   Both want an App Store Connect API key in the environment (the `Fastfile`'s header). The
   description carries the data credit verbatim (hard rule 6).
+  Both send a copy of `fastlane/metadata/` (`build/appstore/metadata`) whose release notes leave
+  out each line that opens `Android:`: the notes are written once for both stores, and App Review
+  refuses a listing that names another platform. Play's notes keep the line.
 - The Play listing is the same text: `fastlane android metadata` takes the name and description
   from `fastlane/metadata/`, the short description from `fastlane/play/`, the 16:9 phone
   screenshots and the feature graphic (`tools/feature_graphic.py`, the title over a HUD-less
