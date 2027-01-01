@@ -467,6 +467,16 @@ roads:
     # geometry to sample. See Q21.
     tolerance_m: 0.10
 
+  # Streets the player alone drives, by `[source_id, run]`: published `closed`
+  # as Q359's street is, so the router sends no traffic down them and the
+  # seeded drives stay the ones from before. Each is a ramp a carve opened to
+  # the car whose way on is under the traffic's lane bar (Q376, Q379): opened
+  # to the traffic too, its spawn weight moved every roll and Wan Chai's and
+  # central's drives failed three gates.
+  players_alone:
+    - [1414, 0] # wan_chai e124, GLOUCESTER ROAD's up ramp; the flyover beyond reads 2.50 m
+    - [15733, 0] # central e410 HARCOURT ROAD, 2.50 m before its carve and never the traffic's
+
   # How Q359 finds a tunnel's open approach: the publisher marks a tunnel
   # feature below ground for its whole length, the cutting down to its portal
   # included, and the survey's ground shows where the roof begins. Walking in

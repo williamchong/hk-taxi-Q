@@ -302,9 +302,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   ground, a ramp's lower lane lines on its deck — owed: his drive of each; and `Q374`'s reset in
   a queue ·
 - `Q376`, `Q379` GLOUCESTER ROAD's up ramp (its barrier) and HARCOURT ROAD's flyover foot (the
-  light grey piece): each carve built, measured and withdrawn, since the newly routable ramp
-  re-rolls the seeded traffic and fails three gates — his call whether to carve and take the
-  traffic work ·
+  light grey piece) carved, the ramp and HARCOURT ROAD eastbound the player's alone — owed: his
+  drive of each, and each entry his to keep or strike ·
 - `Q375` CLOUD VIEW ROAD's minibuses off both kerbs, the parked roster rolled on where a vehicle
   stands (every region's parked street re-rolled once) — owed: his drive of the road ·
 - `Q371` the listed glass and metal towers: the look, the list's rows, and whether the far version

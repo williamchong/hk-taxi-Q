@@ -626,3 +626,18 @@ class TestGroundProfile:
 
         with pytest.raises(ValueError, match="tolerance_m"):
             load_config(rewrite(spoil))
+
+
+class TestPlayersAlone:
+    """`Q376`, `Q379`: the streets published `closed` by hand."""
+
+    def test_each_is_a_ramp_a_carve_opened(self, hong_kong) -> None:
+        carved = {key for keys in hong_kong.carve.edges.values() for key in keys}
+        assert hong_kong.roads.players_alone == {(1414, 0), (15733, 0)}
+        assert hong_kong.roads.players_alone <= carved
+
+    def test_a_city_that_omits_it_closes_none(self, rewrite) -> None:
+        def drop(doc: dict[str, Any]) -> None:
+            del doc["roads"]["players_alone"]
+
+        assert load_config(rewrite(drop)).roads.players_alone == frozenset()

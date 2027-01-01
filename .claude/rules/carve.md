@@ -35,10 +35,11 @@ paths:
   an authored 6.40 m because the obstruction is interior and every width rule that catches it
   fences 59–67 edges (`Q19`). On `e99` the carve moves the wall to the carriageway edge, so a
   corridor reading barely changes (4.50 → 5.00 m); on `e207` it removes three flyover piers from
-  the lane (1.95 → 4.96 m) and the ramp overhead stands on nothing there. `e125` (now `e124`) and `e781` stay
-  unlicensed: `e124`'s carve was built and withdrawn (`Q376`), as HARCOURT ROAD's `e410` /
-  `e445` in `central` (`Q379`). ⚠️ A carve that lifts an edge past the LANE bar adds it to the
-  router and re-rolls every seeded traffic drive: it owes `check.sh` whole and
+  the lane (1.95 → 4.96 m) and the ramp overhead stands on nothing there. `e781` stays unlicensed; `e124` (once `e125`) is carved
+  since `Q376`, as HARCOURT ROAD's `e410` / `e445` in `central` (`Q379`). ⚠️ A carve that lifts
+  an edge past the LANE bar adds it to the router and re-rolls every seeded traffic drive (three
+  gates failed on those two): list it in `roads.players_alone` too, which publishes it `closed`
+  (the player's alone, `Q359`) and needs the whole pipeline, and it owes `check.sh` whole and
   `tools/reachability.py`'s tables, not the carve battery alone. Causeway Bay's `e8` and `e46` are cut at the same authored width (`Q336`): one
   banked structure under two ribbons, with a seam left along the centre line.
 - The cut face is capped at the deck plus `parapets.face_above_m` (`EdgePlan.face_above_m`,

@@ -534,6 +534,10 @@ class RoadNetwork:
     # street. `None` leaves every road below ground whole and under the terrain.
     approach: Approach | None
 
+    # Streets published `closed` as `Q359`'s are, by `(source_id, run)`: the
+    # player's alone, no traffic sent down them (`Q376`).
+    players_alone: frozenset[tuple[int, int]]
+
     # How `P3-13` sources the kerbside no-stopping line (`Q54`). `None` is a
     # city whose sources carry no such layer, and it draws none.
     kerbside: KerbsideRestrictions | None
@@ -624,6 +628,9 @@ def _road_network(body: dict[str, Any], where: str, table: _MaterialTable) -> Ro
             _ground_profile(profile, f"{where}:ground_profile") if profile is not None else None
         ),
         approach=_approach(approach, f"{where}:approach") if approach is not None else None,
+        players_alone=frozenset(
+            (int(source), int(run)) for source, run in (body.get("players_alone") or ())
+        ),
         kerbside=_kerbside(body.get("kerbside_restrictions"), f"{where}:kerbside_restrictions"),
         street_class=_street_class_for(body, layers["centrelines"], where),
     )

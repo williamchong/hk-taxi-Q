@@ -380,10 +380,10 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q373`](decisions/Q373.md) — The pedestrian railing's panels break when the taxi hits them hard enough
 - [`Q374`](decisions/Q374.md) — A reset lands clear of every vehicle, and a second one does not land where the first did
 - [`Q375`](decisions/Q375.md) — CLOUD VIEW ROAD's minibus jam: a stop's vehicle on a two-way road leaves a way each way, nothing drawn stands in a route's stop, and the roster rolls on where a vehicle stands
-- [`Q376`](decisions/Q376.md) — GLOUCESTER ROAD's up ramp to the flyover: why it is barred, the carve that opens it, and why that is not shipped
+- [`Q376`](decisions/Q376.md) — GLOUCESTER ROAD's up ramp to the flyover: why it was barred, the carve that opens it, and the player's alone
 - [`Q377`](decisions/Q377.md) — An area kerb's cut end stands on the area under it, not at the line's last known height
 - [`Q378`](decisions/Q378.md) — Street paint the street refuses under a drawn deck is stood on that deck
-- [`Q379`](decisions/Q379.md) — The light grey piece on HARCOURT ROAD is the flyover's foot standing proud of both carriageways; carved and not shipped
+- [`Q379`](decisions/Q379.md) — The light grey piece on HARCOURT ROAD is the flyover's foot standing proud of both carriageways; carved, the eastbound side the player's alone
 
 ## Tasks
 

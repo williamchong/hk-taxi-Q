@@ -161,9 +161,9 @@ log = logging.getLogger(__name__)
 # pipeline's count when such a deck was closed like a stub, and is the
 # grader's alone (35 / 37 / 12 → 34 / 37 / 13, `Q360`).
 EXPECT = {
-    "wan_chai": (25, 31, 8),
+    "wan_chai": (24, 30, 8),
     "causeway_bay": (21, 27, 6),
-    "central": (34, 37, 13),
+    "central": (33, 36, 13),
 }
 # Edges the two disagree about: 3 the grader condemns and the pipeline clears
 # (`e207`, `e485`, `e781`), plus `e702` the other way. ⚠️ `e207` left both starved

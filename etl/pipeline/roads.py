@@ -675,6 +675,13 @@ def build_region(
             runs_of=runs_of,
         )
 
+    pending = [
+        replace(item, edge=replace(item.edge, closed=True))
+        if (item.edge.source_id, item.edge.run) in style.players_alone
+        else item
+        for item in pending
+    ]
+
     edges_of_source: dict[int, list[int]] = {}
     for item in pending:
         edges_of_source.setdefault(item.edge.source_id, []).append(item.edge.id)

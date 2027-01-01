@@ -33,6 +33,7 @@ class TestCarve:
             (12873, 0),
             (1134, 0),
             (2198, 0),
+            (1414, 0),
         )
         # e8 and e46, the two ramps of TUNG LO WAN DRIVE (`Q336`).
         assert hong_kong.carve.edges_for("causeway_bay") == ((455, 0), (2581, 0))

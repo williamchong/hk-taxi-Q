@@ -90,6 +90,7 @@ carve:
       - [12873, 0] # e327 WAN CHAI INTERCHANGE
       - [1134, 0] # e99 FLEMING ROAD, on the user's call
       - [2198, 0] # e207 CANAL ROAD EAST, on the user's call
+      - [1414, 0] # e124, GLOUCESTER ROAD's up ramp to the flyover, its own foot proud of it (Q376)
     causeway_bay:
       - [455, 0] # e8 TUNG LO WAN DRIVE, the up ramp, on the user's call (Q336)
       - [2581, 0] # e46 TUNG LO WAN DRIVE, the down ramp, on the user's call (Q336)
@@ -101,6 +102,8 @@ carve:
       - [18697, 0] # e420 EDINBURGH PLACE, on the user's call (Q348)
       - [1527, 0] # e137 CONNAUGHT ROAD CENTRAL, the same slab's last piece (Q348)
       - [15742, 0] # e355 GLOUCESTER ROAD, the ramp's own structure proud of it (Q353)
+      - [15733, 0] # e410 HARCOURT ROAD, the flyover's foot proud of it (Q379)
+      - [15861, 0] # e445 HARCOURT ROAD, the same foot the other way (Q379)
 
   # How finely the ribbon is walked; the prism is rebuilt per station, so this
   # is how closely the cut follows a ramp's curve. Half `carriageway`'s own 4 m
