@@ -64,13 +64,10 @@ Keep rows to one line. A row that needs a paragraph belongs in its `decisions/` 
 
 **Owed next**
 
-- The user's drive of nearly every 🟡 row below; the largest are one fare start to finish (`B1`), a
-  whole shift to 交更 (`P3-74`), a night drive (`P3-69`), and the touch scheme on a handset (`Q238`,
-  `Q239`, `Q230`, `Q241`, and `Q251`'s spin or slide, the spin now raw at `spin_curve` 1.0;
-  `Q255`'s wheel arrows lit amber on the side turned, from any input; `Q276`'s CONTROL SIZE). Also a look at traffic
-  changing lanes: it is drawn turned 6–7° now (`Q244`), and on a slope it is drawn pitched
-  (`Q258`); its wheels turn as it rolls (`Q279`); through a junction it rides the roads it crosses
-  rather than sinking under a crest, as a knocked car rides the road it slides onto (`Q340`).
+- The user's drive of nearly every 🟡 row below; the largest are the 1.1.0 build with `central`,
+  one fare start to finish (`B1`), a whole shift to 交更 (`P3-74`), a night drive (`P3-69`), and the
+  touch scheme on a handset (`Q238`, `Q239`, `Q230`, `Q241`, `Q251`, `Q255`, `Q276`). Also a look at
+  traffic changing lanes, on a slope and through a junction (`Q244`, `Q258`, `Q279`, `Q340`).
 - `P0-3b`: FPS on an A13, an Android build, then `P2-6` and the handset re-take of `traffic.tres`
   `cars`.
 - The Phase 3 gate: `P3-9` is marked passed and the user calls the driving fun (both
@@ -261,28 +258,20 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 - `Q13` Nothing ramps between levels in the source. Left: the 15 bores — needs a vertical
   instrument, not a wider `levels`.
 - `Q14` Stands carry operating hours `P1-5` discards. Deferred.
-- `Q19` Solid geometry in the carriageway. Left: the building half, a drive of `e99` and of
-  `e207` (carved 2026-11-18), the carve-wall arm (`Q104`), and a drive of Causeway Bay's Tung Lo
-  Wan Drive ramps (e8, e46), re-heighted and carved 2026-12-22 on a player's report (`Q336`): a
-  seam along the centre line and a ragged outer kerb are left. The slab an area drew from a
-  ramp's deck to the street beside it is laid flat (`Q338`); `tools/road_slabs.py` holds what
-  still stands, 10 places in Wan Chai and 25 in Causeway Bay: none a slab hung from a structure,
-  one a kerb that climbs 1.1 m from under the Tung Lo Wan Drive ramp back to its deck.
+- `Q19` Solid geometry in the carriageway. Left: the building half, drives of `e99`, `e207` and
+  Causeway Bay's Tung Lo Wan Drive ramps (`Q336`: a seam along the centre line and a ragged outer
+  kerb), the carve-wall arm (`Q104`), and what `tools/road_slabs.py` still lists (`Q338`).
 - `Q21` Should level −1 be drawn at all? 11 of 30 ends clipped at the region boundary. The bores
   open at both ends are driven (`Q351`, five in `central`); the question is the rest.
 - `Q22` Off-grade carriageway hangs past its structure; no width rule reaches the rest.
 - `Q24` The road is a plane and the ground is not. Three mechanisms, none assigned
   (`ground_clearance.py`).
 - `Q30` Shipped façade palette exceeds `ART_DESIGN.md`, on purpose; `strength` cannot fix it.
-- `Q341` Causeway Bay's façades surveyed (2026-12-23, the user's question about the Central
-  Library): 539 of 549 buildings carry a measured colour, was 47. Open: the user's look at the
-  library, an ochre tower over an orange podium at strength 3.0; `ring_weights.py`'s warm bin
-  re-derives 0.45 / 0.21 / 0.34 against the shipped 0.46 / 0.18 / 0.36, not moved.
-- `Q343` The signal heads' 23 short junctions, traced (2026-12-24); posts of pedestrian codes
-  alone no longer stand as vehicle heads (Wan Chai 368 to 310, Causeway Bay 64 to 59, no stage
-  lost). Open: the user's call on `ANGLE` for the posts the kerb's side refuses (61 of 72
-  junctions against 56, about one head in six on another stage's light), and on the 12 the
-  survey leaves short.
+- `Q341` Causeway Bay's façades surveyed. Open: the user's look at the Central Library at
+  strength 3.0; `ring_weights.py`'s warm bin re-derives 0.45 / 0.21 / 0.34 against the shipped
+  0.46 / 0.18 / 0.36, not moved.
+- `Q343` The signal heads' short junctions, traced. Open: the user's call on `ANGLE` for the posts
+  the kerb's side refuses, and on the 12 the survey leaves short.
 - `Q31` The value range has an empty middle; needs a sky-visibility bake. `Q39` (`wall_sky_tint`
   uniform) is free once that exists.
 - `Q35` Per-building material draw gives a salt-and-pepper skyline. Candidates: spatial hash,
@@ -290,10 +279,9 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 - `Q62` Sign facing is derived and ungraded.
 - `Q115`, `Q116` Props and the two-region seam: built; a stub across the seam joins nothing.
 - `Q120` Scaling numbers extrapolated from Wan Chai (`P4-5`).
-- `Q315` `sha_tin` / `mong_kok` graded by the road tools (2026-12-19). Open, each its own task:
-  off-grade (`overhang` 80.0 % and 54.4 % against 11 %, 12 and 9 edges with no structure under
-  the centreline, level 2 unmeasured), Sha Tin's `ground_clearance` (6.66 % against 3.5 %) and
-  `node_step` (3 of 18), and 7 and 22 level-0 edges under the lane bar with no carve licence.
+- `Q315` `sha_tin` / `mong_kok` graded by the road tools. Open, each its own task: off-grade
+  `overhang`, Sha Tin's `ground_clearance` and `node_step`, and the level-0 edges under the lane
+  bar with no carve licence.
 - `Q121` Mesh contract vs a DCC workflow: `P5-14` left.
 - `Q122` Two one-line calls for the user: the far-tier occluder (culls nothing, 4.63 MB) and a
   web bundle without occluders.
@@ -375,14 +363,9 @@ Residue:
   seeds on e128 and e179, more and on more roads with more traffic moving. Axle steering did not
   help (`Q308`), and every vehicle swept is a published bay, which the stage does not refuse
   (`parked.md`): no refusal there.
-- **Cars meeting**: 13 over 54 drives. Mid-road, each printed by `meeting:`: Wan Chai's 4 are
-  e682 / e195, Wan Chai Road and Canal Road West closing on node 86 (seeds 3, 11, 13, 15); the
-  joined drive's 2 are e556 / e555, Hysan Avenue and Lee Garden Road closing on node 491 (seeds
-  12, 15), uncovered by `Q310`. Traced (`Q323`): neither is a merge to file up. Node 86 is a
-  dead end to the traffic: its road out e53 is a real 2.67 m lane, under the 3.2 m lane bar
-  (`P3-33e`). At node 491 the two roads are drawn side by side for 26 m before the node, where
-  the street joins them at a give-way line; shutting e555's second position was built and
-  withdrawn (Wan Chai −19 % of its metres, the pair still meeting).
+- **Cars meeting**: 13 over 54 drives. Mid-road, each printed by `meeting:`: Wan Chai's 4 close on
+  node 86 (e682 / e195) and the joined drive's 2 on node 491 (e556 / e555). Traced (`Q323`):
+  neither is a merge to file up, and a lane rule was built and withdrawn.
 - **A car turns in behind one still under way and stands in the box when that one stops**. The
   box rule was built twice and withdrawn on its cost (`Q303`).
 - **A 12 m bus enters a short link only when no car waits on it**: the 32–42 m links from e7 to
@@ -409,11 +392,10 @@ Plan, in order, each graded on the 18-seed table before and after:
 - **Building meshes blow the triangle budget** — High. `wan_chai` 128%, `mong_kok` 184% of 300k;
   LOD0 carries 84–91%. The lever is LOD0's cell and radius (`P4-5`), not the LOD1 ratio.
 - **Perf misses 60 fps on the device floor** — Medium. Only an iPhone Air has run it (`P2-6`).
-  A player's Galaxy Z Flip8 is reported under 60; a Sony `XQ-DE72` and a Samsung `SM-S9260` each
-  ran a median of exactly 30 at cap 60, the second with the occlusion cull still on and fewer 3D
-  pixels than the iPhone Air. No `run_frames` has arrived (read 2026-12-24). Likely Swappy's
-  automatic rate, the engine's default `swappy_mode` 2; set to 0 on trial in 29967463 on
-  Play's closed test, and owed a handset read with it (`Q339`): none had opened it by 2026-12-25.
+  A player's Galaxy Z Flip8 is reported under 60, and a Sony `XQ-DE72` and a Samsung `SM-S9260`
+  each ran a median of exactly 30 at cap 60: likely Swappy's automatic rate, set to `swappy_mode` 0
+  on trial in Play build 29967463 (`Q339`). Owed: a handset read with it; none had opened it and no
+  `run_frames` had arrived by 2026-12-25.
 - **A shader the desk compiles fails on a handset** — Medium. An Adreno gives a shader 13 varyings
   where Apple gives 16, and the batched vehicles' 14 drew white and fell over on a player's
   handset; packed to 8 and counted by `check.sh`'s `shaders` step (`Q332`). Owed: a start and a
@@ -468,13 +450,13 @@ Budget
 
 | Metric | Target | Latest |
 |---|---|---|
-| FPS on device floor | 60 | — (`P0-3b`); iPhone Air, the user's 100 s drive under `--max-fps 120` (2026-12-20, `build/perf/`): 110.5 fps, p50 9.8 / p95 14.9 / p99 20.7 ms, worst 28.4; 2.4% of frames over 16.7 ms (270, 12 with a tile), none over 33.3; ten-second fps fell 119 → 97 across the run |
-| Scripted lap, iPhone Air | — | `tools/ios.sh perf 120`, traffic and trams off, two runs (2026-12-20, `Q328`): 118.8 / 114.1 fps, p50 8.56 / 9.07 ms, p99 11.08 / 12.19, 13 / 20 frames over 16.7 ms, none over 33.3; 106 tiles and the same primitives in both |
+| FPS on device floor | 60 | — (`P0-3b`). iPhone Air, the user's 100 s drive under `--max-fps 120` (2026-12-20): 110.5 fps, p50 9.8 / p95 14.9 / p99 20.7 ms, 2.4% of frames over 16.7 ms, none over 33.3 |
+| Scripted lap, iPhone Air | — | 1.1.0, `tools/ios.sh perf 60` (2026-12-31, `Q360`): p50 9.07 / p95 11.01 / p99 12.19 ms, 20 of 11,407 frames over 16.7 ms, none over 33.3 |
 | Video memory, iPhone Air | — | 411 MB median on the 2026-12-20 drive, 0.75 scale, MSAA 2x; 235.9 MB when `Q236` measured it — the rise is unexplained |
 | Draw calls | < 150 | iPhone Air drive, HUD and traffic on: median 208, 106–268 (2026-12-20); throttle route 116–122 with traffic, HUD off (`Q214`) |
-| Resident triangles, worst camera | < 300k | 2026-12-31 (`Q360`), with paint and far shore: `wan_chai` 190%, `causeway_bay` 154%, `central` 168%, from 188 / 121 / 152. Before: 128% / 82%; with paint 178% / 108% (the pedestrian lines are 5 and 14 points of it, `Q250`); buildings alone 110% / 73% (`tools/resident_budget.py`, 2026-11-18). `mong_kok` 184%, `sha_tin` 47% (2026-09) |
-| Texture memory | < 128 MB | one 1536 x 256 atlas, 119,611 B (`signs_text.png`) |
-| Bundle size (PCK) | < 200 MB | web 100,260,504 B (`build/web/index.pck`, 2026-11-22), from 110,760,456 B before the 2026-11-22 size pass: shadow meshes dropped on non-casting layers −5.73 MB (`Q271`), synced JSON compacted −4.70 MB (`Q272`), the road, lettering and stop furniture welded −0.32 MB, planters cut into cells, the glyph atlases lossless +0.25 MB (`Q273`); the app icon (`Q277`) +305,960 B, by `--export-pack` A/B, 2026-12-08; iOS app 116,032,712 B (`build/ios/app`, 2026-11-17). Re-export before quoting |
+| Resident triangles, worst camera | < 300k | With paint and far shore (2026-12-31, `Q360`): `wan_chai` 190%, `causeway_bay` 154%, `central` 168%; `mong_kok` 184%, `sha_tin` 47% (2026-09). Buildings alone were 110% / 73% of it in the old bounds (`tools/resident_budget.py`) |
+| Texture memory | < 128 MB | the signs' atlas is 1536 x 256, 119,679 B (`signs_text.png`); the signboards' and direction signs' atlases are not summed here |
+| Bundle size (PCK) | < 200 MB | web 100,260,504 B (`build/web/index.pck`, 2026-11-22) and iOS app 116,032,712 B (2026-11-17), both two regions, before `central`. Re-export before quoting |
 | First load, web, cold shader cache | — | 14.0–14.8 s boot, then the cover ~6 s (`Q184`) |
 | First frame, iOS fresh install | — | ~12 s with baked shaders; relaunch ~4 s (`Q207`) |
 | Traffic tick, 60 cars | — | 1.67 ms bench, 2.59 ms p50 in game (`Q219`) |

@@ -82,6 +82,16 @@ sat under there, moved verbatim (`Q319`). The task IDs are stable; a task's reco
 | `P3-1a` | ✅ `FareSystem` — TD's tariff on what was driven, the time left as a tip (`Q141`) |
 | `P3-5a` | ✅ Minimal fare HUD (`Q142`) |
 
+### Build `B3` — "The streets are alive"
+
+| ID | Task |
+|---|---|
+| `P3-77` | ✅ Trees from HyD's and LCSD's inventories (`Q171`) |
+| `P3-80` | ✅ The 成績表 saved as a picture (`Q188`) |
+| `P3-3a` | ✅ Signalled junctions — `pipeline/signals.py` → `signals_plan.json` |
+| `P3-3b` | ✅ Phase controller — `signal_controller.gd`, `signal_plan.tres`, `verify_signals` |
+| `P3-3e` | ✅ The signal heads, lit by the controller (`Q173`) |
+
 ### Build `B4` — "It's a game"
 
 | ID | Task |

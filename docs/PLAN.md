@@ -159,8 +159,7 @@ All 5 done: [`PLAN_DONE.md`](PLAN_DONE.md).
 **Review:** drive the `B1` fare again among the streets, by day and at night | web build |
 **Harder in a good way, or just annoying?** — and do the near misses pay where a player expects?
 
-Done: `P3-77` ✅ trees from HyD's and LCSD's inventories (`Q171`) · `P3-3e` ✅ the signal heads,
-lit by the controller (`Q173`) · `P3-80` ✅ the 成績表 saved as a picture (`Q188`).
+Done, in [`PLAN_DONE.md`](PLAN_DONE.md): `P3-77`, `P3-80`, `P3-3a`, `P3-3b`, `P3-3e`.
 
 Built, something owed (🟡). Each is checked by its verify tool; the row names what is left.
 
@@ -173,8 +172,6 @@ Built, something owed (🟡). Each is checked by its verify tool; the row names 
 | `P3-75` | The parked roster, detailed (`Q166`) | The user's look |
 | `P3-76` | The 黃紙's names, a 成績表 and a lifetime record (`Q169`) | The user's look, a whole shift to 交更; no red-light row until `P3-3d` is decided |
 | `P3-3` | `TrafficSystem`, built as `P3-3a`–`g` (`Q173`). **Accept:** traffic obeys direction, turn bans and signals; density scales by perf tier | The perf tier (none exists; `P0-3b`); the handset re-take |
-| `P3-3a` | Signalled junctions — `pipeline/signals.py` → `signals_plan.json` | — |
-| `P3-3b` | Phase controller — `signal_controller.gd`, `signal_plan.tres`, `verify_signals` | — |
 | `P3-3c` | The AI cars — `traffic.tres`, `verify_traffic` (`Q214`, `Q219`) | The user's drive |
 | `P3-3d` | The player at a red — counted (`ran_red`), neither paid nor docked | The user's call: bonus or penalty |
 | `P3-3f` | Cars pass the parked ones (`P3-3f1`), indicators (`P3-3f2`), hazards (`P3-3f3`) | The user's drive |
