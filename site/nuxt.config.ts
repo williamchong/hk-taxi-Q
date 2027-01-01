@@ -66,7 +66,8 @@ export default defineNuxtConfig({
     prerender: { crawlLinks: true, routes: ['/', '/zh-hant'] },
   },
 
-  // Nuxt SEO's llms.txt would add little to one page. The other two modules
+  // Nuxt SEO's generated llms.txt would add little to one page: the one served
+  // is public/llms.txt, written by hand (Q370). The other two modules
   // that are off, ogImage and skewProtection, are at the end of the file: the
   // nuxt/nuxt-config-keys-order lint rule fixes the order of the keys.
   aiReady: false,

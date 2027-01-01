@@ -37,6 +37,9 @@ Keep rows to one line. A row that needs a paragraph belongs in its `decisions/` 
   (`Q369`). The App Store button links to the live page; Google Play reads "coming soon" while it
   is in closed testing. Owed: `store_click` marked a key event in the stream; the third district
   on the page once 1.1.0 is released.
+- **Credit asked of a reuser (`Q370`, 2027-01-01) ✅.** One wording in `LICENSING.md`, carried by
+  `AGENTS.md`, `CLAUDE.md`, the README, `CITATION.cff` and the site's `llms.txt`. Not built: a
+  header on each source file, the only carrier a file copied alone keeps.
 - **`central` (`P5-8`) 🟡 resident, built as 1.1.0, not released.** West of Wan Chai: 917 owned
   edges, 96 tiles, folded into the pair with 48 foreign copies matched and 0 unmatched. Its
   records are `Q346`–`Q359`; the traffic's right of way is `Q347`'s module.

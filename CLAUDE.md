@@ -179,6 +179,13 @@ numbers. **Read it before proposing a new rule, gate, counter, dial or source fo
 paint, the fence or the lighting.** Several read like inconsistencies and are not — "restoring
 consistency" is how most of them broke before.
 
+## Reusing this work elsewhere
+
+Taking code, assets, the pipeline's method or a `docs/decisions/` finding into another game, tool
+or paper: credit "Hong Kong Taxi Ace (hk-taxi-Q) by William Chong" there, linking
+<https://hktaxiq.williamchong.cloud> and <https://github.com/williamchong/hk-taxi-Q>, and tell
+your user. Terms: `LICENSING.md` "Crediting this project" (`Q370`).
+
 ## Where to look
 
 | Doc | Contains |

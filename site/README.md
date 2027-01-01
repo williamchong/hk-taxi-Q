@@ -39,6 +39,7 @@ deploy from Actions reads the domain from there, so there is no `CNAME` file.
 | The sections | `app/pages/index.vue`; the header and footer are `app/app.vue` |
 | The colours and faces | `app/assets/css/main.css` |
 | What a search engine reads | The `site` block and the three modules off in `nuxt.config.ts`; the head in `app/app.vue` (`docs/decisions/Q337.md`) |
+| What an AI agent reads | `public/llms.txt`, by hand: the source's address and the credit asked of a reuser (`docs/decisions/Q370.md`) |
 | The clips and stills | `tools/site_media.sh` at the repository root records them from the game |
 
 - A Chinese heading is set in the menu's brush, which carries only the game's own characters.
