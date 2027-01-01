@@ -6,7 +6,8 @@
 2. The driving is fun.
 3. The city reads as Hong Kong to Hong Kong drivers.
 
-**Out of scope for the slice:** monetisation, art polish, Central.
+**Out of scope for the slice:** monetisation, art polish, Central. The slice's gate is passed but
+for the device floor's frame rate; `central` came after it, as `P5-8` (`Q346`).
 
 Task IDs are stable — reference them in commits and in `PROGRESS.md`. Live status and measured
 numbers live in `PROGRESS.md`'s task board; a task's record is `docs/decisions/<ID>.md`, the `Q`
@@ -45,8 +46,10 @@ All 5 done: [`PLAN_DONE.md`](PLAN_DONE.md).
 ### `P0-3b` Mobile device build verification 🟡
 
 - **Built:** the real bundle identifier in `export_presets.cfg`; a signed build on the user's
-  iPhone Air through `tools/ios.sh`, also on TestFlight; a signed Play AAB through `tools/android.sh`.
-- **Remains:** a build on both floor handsets (`Q4`: A13 / Adreno 618) — FPS on an A13, and Android.
+  iPhone Air through `tools/ios.sh`, also on TestFlight; a signed Play AAB through `tools/android.sh`,
+  on Play's closed test and run on players' handsets.
+- **Remains:** a build on both floor handsets (`Q4`: A13 / Adreno 618) — FPS on an A13, and a start
+  on an Adreno 618 (`Q333`).
 - **Accept:** the current scene runs on-device with the FPS counter visible; measured FPS recorded.
 - Blocks `P2-4`'s and `P2-6`'s reviews.
 
@@ -190,7 +193,7 @@ Built, something owed (🟡). Each is checked by its verify tool; the row names 
 | `P3-87` | Pressed panels on the vehicles (`Q232`) | The user's pick of the dials |
 | `P3-88` | The tram's doors and lamps (`Q234`) | A moving tram seen from the taxi |
 | `P3-89` | Stop and stand paint — `pipeline/stopmarks.py`: `RM1048` / `RM1049` boxes, `RM1045` (`Q242`) | The user's look and drive; the handset's frame time |
-| `P3-100` | The far shore — `pipeline/backdrop.py`: each region's far version, its skyline from iB1000 roof levels as one capped silhouette mesh, its shore and the water round it, drawn past the 400 m far plane by a depth squeeze and hidden past `far_view.tres`'s reach; Kowloon a far-only region (`Q249`) | — (iPhone Air: 120 fps with it and without) |
+| `P3-100` | The far shore — `pipeline/backdrop.py`: each region's far version, its skyline from iB1000 roof levels as one capped silhouette mesh, its shore and the water round it, drawn past the 400 m far plane by a depth squeeze and hidden past `far_view.tres`'s reach; Kowloon a far-only region (`Q249`) | The handset at night (`Q252`); by day the iPhone Air holds 120 fps with it and without |
 | `P3-101` | The waterfront — `pipeline/paths.py`: iB1000 pedestrian lines as ribbons on the ground; `pipeline/shore.py`: the ground cut to a vertical quay along a published sea wall or breakwater; the land outside the tiles drawn flat in `water.glb` (`Q250`) | The user's pick of the line tone (25 / 30 / 35 / 40 / 50% rendered); the handset's frame time |
 | `P3-103` | Signboards — `pipeline/signboards.py`: BD's registered boards as coloured boxes on the shipped walls, turned to the street they face, coloured from their photos by `tools/signboard_colour.py`, the faces lit at night (`Q260`). Then generic trade names lettered on them (`pipeline/signboard_text.py`), then the authored screens on a generic animated shader; canopies later and apart | The user's look, day and night; the handset's frame time |
 | `P3-102` | A moored Star Ferry at Wan Chai Ferry Pier — `tools/make_landmark.py`'s `StarFerry`, placed by an `afloat` landmark at `basemap.water_level_m` and rocked by `moored.gd` on `moored.tres` (`Q254`) | The user's look and amplitude pick; the PCK |
@@ -286,7 +289,7 @@ drivers, handset, cut — are not recorded.
 
 ### Phase 5 — Content, and the modularisation that precedes it
 
-Everything but `P5-8` and `P3-1b` is built. Refused, with numbers in `Q115`: a road kit, runtime extrusion,
+Everything but `P3-1b` is built; `P5-8` owes its drive and its release. Refused, with numbers in `Q115`: a road kit, runtime extrusion,
 decals, the conformed paint layers as props, reuse across the ETL registrations; a whole-city
 mesh (`Q116`).
 
@@ -294,7 +297,7 @@ mesh (`Q116`).
 |---|---|
 | `P5-9e` | 🚫 Libraries shared across regions — built, measured, reverted: +3 to +11 draw calls on the seam drive. Re-measure if a region list gives a long sightline onto a neighbour's props |
 | `P5-9f` | 🟡 The drive across the join — scripted pass; the user's verdict owed |
-| `P5-8` | ⬜ **Content** — Causeway Bay, then Central (`Q6`); outline only, after `P3-9`. `Q120`: 200 MB buys 5–15 km² at current fidelity, so which regions ship is a fidelity question first |
+| `P5-8` | 🟡 **Content** — Causeway Bay, then `central` (`Q346`–`Q349`), and all three north to the harbour's edge (`Q360`); resident and built as 1.1.0. Owed: the user's hand drive, the release, and the open items on `PROGRESS.md`. `Q120`: 200 MB buys 5–15 km² at current fidelity, so which regions ship next is a fidelity question first |
 | `P3-1b` | ⬜ Remaining fare types — cross-harbour and long haul, moved here from Phase 3 on the user's call (2026-12-20): they wait for the new regions. **Accept:** a cross-harbour fare works |
 
 ### Phase 5b — The asset seam (`Q121`)
@@ -356,9 +359,9 @@ four `InputRouter` signals.
 - **Phase 7 — Ship:** free-slice boundary, one-time unlock IAP, store assets, web demo, HK press
   outreach, legal sight-check of landmark depiction. `P7-1` 🟡 the landing page in `site/`
   (`Q334`): built, in English and Traditional Chinese; live at
-  `hktaxiq.williamchong.cloud`; owed: the Google Play address in `site/app/app.config.ts` once
-  the game is public there, and the
-  user's read of the copy. `marketing_url` points at it, each language at its own page.
+  `hktaxiq.williamchong.cloud`, counting taps and sections, its copy a player's (`Q369`); owed: the
+  Google Play address in `site/app/app.config.ts` once the game is public there, `store_click`
+  marked a key event in the stream, and the third district on the page once 1.1.0 is released. `marketing_url` points at it, each language at its own page.
 
 Phases 6 and 7 are not broken down; the slice will change the assumptions.
 
