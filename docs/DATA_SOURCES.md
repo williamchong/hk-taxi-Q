@@ -402,7 +402,7 @@ positions quantised to whole metres on the HK1980 grid.
 | `taxi_pudo` | `td_rcd_1697082382328_14459` (`hk-td-tis_38`) | `Status_EN` `Taxi PU/DF` hail and deliver, `Taxi DF` drop-off only → `fares.json` `pickup` / `dropoff` |
 | `tram_stops` | `td_rcd_1638875413253_59498` | `poi` fare nodes. Publishes no name (`OBJECTID`, `STOP_ID`, `LAST_UPDATE_DATE`): `name: null` |
 | `bus_stops` | `td_rcd_1638874475129_49745` | Parked buses at stops (`Q161`); `STOP_ID` is the routes file's `stopId` |
-| `gmb_termini` | `td_rcd_1638874728005_80512` | Parked minibuses at termini |
+| `gmb_termini` | `td_rcd_1638874728005_80512` | Parked minibuses at stops. ⚠️ The layer is every green-minibus stop (4,776 points, `STOP_ID` alone), not the termini (`Q375`) |
 
 - Taxi stands' `Status_EN` is free text — sixteen spellings, some with an operating-time note
   after an embedded newline — mapped to `urban`, `urban_and_nt`, `nt`, `cross_harbour`, `lantau`.

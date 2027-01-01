@@ -77,6 +77,13 @@ paths:
   `ceil(departures × layover_min / 60)` buses (≤ `queue`) behind each route's first stop, a rank
   per `hour_windows` run. Paste `terminals_read`, `terminal_routes`, `terminals_resnapped`,
   `terminals_unsnapped`, `terminal_off_edge`, `terminal_windows` for both regions.
+- ⚠️ **The 18-seed table reads the roster's re-roll, not the change** (`Q375`):
+  `ParkedRoster.present` draws `chance` on a placement's index in the file, so a count that moves
+  re-rolls every vehicle after it. Two CLOUD VIEW ROAD placements moved to the list's end, both
+  still standing, took Causeway Bay's stops served 63 → 0. Grade a change that moves the count
+  against that control (same placements, reordered), never against the old roster. Two rules
+  for that road's opposed minibuses were built and withdrawn on it; `Q297`'s number is the same
+  kind.
 - **A taxi's licence is the stands'** (`Q183`): `taxi`, `taxi_nt`, `taxi_lantau` are three meshes
   of one kind. A stand's taxi wears its category's shares; others draw on the mix of every stand
   in the DISTRICTS the region's stands lie in (not the box: Sha Tin's holds 3 urban stands of 52).

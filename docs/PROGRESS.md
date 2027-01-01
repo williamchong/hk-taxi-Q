@@ -298,6 +298,16 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 
 ### Picks owed by the user on built work
 
+- `Q377`, `Q378`, from his handset drive of 1.1.0 (2027-01-02): an area kerb's cut end on the
+  ground, a ramp's lower lane lines on its deck — owed: his drive of each; and `Q374`'s reset in
+  a queue ·
+- `Q376`, `Q379` GLOUCESTER ROAD's up ramp (its barrier) and HARCOURT ROAD's flyover foot (the
+  light grey piece): each carve built, measured and withdrawn, since the newly routable ramp
+  re-rolls the seeded traffic and fails three gates — his call whether to carve and take the
+  traffic work ·
+- `Q375` CLOUD VIEW ROAD's opposed minibuses still stand: whether to key the parked roster's roll
+  on the placement (a re-roll of every region, and Causeway Bay's routed gate re-founded), and a
+  way out for two opposed queues ·
 - `Q371` the listed glass and metal towers: the look, the list's rows, and whether the far version
   should carry them ·
 - `Q372` the railing's thinner members, after HyD's drawing of the Type 2 railing ·
