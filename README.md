@@ -3,11 +3,11 @@
 An arcade taxi game set in Hong Kong, built from Hong Kong government open geodata.
 
 Real road topology from the Transport Department's Road Network. Real building massing from the
-Lands Department's 3D Visualisation Map and iB1000 topographic map. Wan Chai and Causeway Bay,
-reconstructed to the point where a Hong Kong driver can navigate them from memory, then tuned until
+Lands Department's 3D Visualisation Map and iB1000 topographic map. Central, Wan Chai and Causeway
+Bay, reconstructed to the point where a Hong Kong driver can navigate them from memory, then tuned until
 it's fun to drive badly.
 
-> **Status:** playable on desktop, in a browser and on an iPhone. One command turns the
+> **Status:** playable on desktop, in a browser, on an iPhone and on Android. One command turns the
 > government's datasets into a drivable city: building tiles, a road graph with turn restrictions,
 > a road surface, fare nodes, and the markings, tram rails, railings, signs, signals, lamp posts and
 > trees the government publishes. Fares, traffic, trams, a day-to-night cycle and a start menu are
@@ -32,7 +32,7 @@ The design goal is narrow and testable:
 | Engine | Godot 4.8, GDScript, Jolt physics, Mobile renderer |
 | Pipeline | Python 3.11+ — `pyogrio` (ships its own GDAL), `shapely`, `pyproj`, `numpy` — see `etl/pyproject.toml` |
 | Targets | iOS, Android, desktop; web export for a demo slice |
-| Region | Wan Chai → Causeway Bay, ~1.5 km² |
+| Region | Central → Wan Chai → Causeway Bay, three boxes of 1.65 × 1.44 km along the harbour |
 
 ## Layout
 
@@ -47,7 +47,8 @@ hk-taxi-Q/
 └── site/          # the landing page: Nuxt, published to GitHub Pages
 ```
 
-The ETL runs **at build time only**. The game ships static assets and makes no network calls.
+The ETL runs **at build time only**. The game ships static assets and makes no network calls but
+one: anonymous usage events, which the player can switch off ([`PRIVACY.md`](PRIVACY.md)).
 
 ## Getting started
 
@@ -65,13 +66,14 @@ python3 -m venv .venv && .venv/bin/pip install -e "etl/[dev]"
 cd etl
 ../.venv/bin/python -m pipeline --region wan_chai --jobs 4
 ../.venv/bin/python -m pipeline --region causeway_bay --jobs 4
-../.venv/bin/python -m pipeline.join --region-a wan_chai --region-b causeway_bay
+../.venv/bin/python -m pipeline --region central --jobs 4
+../.venv/bin/python -m pipeline.join --region-a wan_chai --region-b causeway_bay --then central
 cd ..
-tools/sync_generated.sh wan_chai causeway_bay   # copies exactly what each city.json names
+tools/sync_generated.sh wan_chai causeway_bay central   # copies exactly what each city.json names
 ```
 
 Wan Chai alone also works: build it and run `tools/sync_generated.sh wan_chai` (add `--drop`
-first on a tree that already holds Causeway Bay). See
+first on a tree that already holds the others). See
 [`etl/README.md`](etl/README.md).
 
 **Look at it.** Open the project (`open -a Godot --args --path "$PWD/game"`) and press **F5** to

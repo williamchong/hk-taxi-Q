@@ -70,7 +70,7 @@ game_z = -(northing - origin_northing)
 
 ## Regions and sheets
 
-Regions are `hong_kong.yaml` `regions:` — `wan_chai` (114.172–114.188 E, 22.276–22.289 N, ~1.65 ×
+Regions are `etl/config/hong_kong/city.yaml` `regions:` — `wan_chai` (114.172–114.188 E, 22.276–22.289 N, ~1.65 ×
 1.44 km), `causeway_bay` (adjacent east), `central` (adjacent west), all three north to 22.289
 since `Q360`; `sha_tin` and `mong_kok` keep the 0.016 × 0.008° box the three had first.
 
@@ -249,7 +249,7 @@ source. Motorcycle bays are ~1 m apart, car bays ~5 m.
   specification and index plans `…/traffic-aids-drawings-v2/dataspec/tadrawings_dataspec.zip`.
   The 1st generation (`tis_8`) is withdrawn.
 - The gdb holds **no coded domains** (`Q101`): every `LINETYPE` / `REFNAME` table in
-  `hong_kong.yaml` is a whitelist read off code strings.
+  `etl/config/hong_kong/` is a whitelist read off code strings.
 - The specification zip is **read by the build**: `pipeline/sign_text.py` crops `TS102`'s lettering
   from `CT174/51-1(1)C` into the sign atlas, through `pipeline/sign_sheets.py`. The sheets have no
   text layer, so a cell's code is counted from the filename's range and grid position. The TS
@@ -280,7 +280,7 @@ source. Motorcycle bays are ~1 m apart, car bays ~5 m.
 
 **Marking codes** are defined in `Index Plan/(RM 1001 - 1080).pdf` (`CT174/51-5(1)F`) and
 `(RM 1101 - 1180).pdf` (`CT174/51-5(2)G`) inside the specification zip, in mm. The codes in use
-and their dimensions are `road_marks.marks` in `hong_kong.yaml`.
+and their dimensions are `road_marks.marks` in `road_marks.yaml`.
 
 - `LINES SPACING` is the clear gap, not a centre-to-centre pitch.
 - Colour is read off the description column: `RM1040`–`RM1045` are yellow, `RM1046`–`RM1048`

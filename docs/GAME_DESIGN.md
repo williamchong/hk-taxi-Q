@@ -159,7 +159,8 @@ isotropic and cannot break lateral grip while keeping traction.
 | Traffic signals | Built (`Q173`): an authored phase plan, heads showing what it runs |
 | Parked vehicles from published bays, stops, termini and stands | Built (`Q161`) |
 | Bus lanes, reds and double yellows as penalties | Refused until something in the world enforces them (`Q181`) |
-| Bamboo scaffolding, cross-harbour tunnel queue, neon signage | Not built |
+| Bamboo scaffolding, cross-harbour tunnel queue | Not built |
+| Neon signage | A tube round each registered signboard's face at night (`Q260`) |
 
 Neon is the highest-value gap: "the streets are bare" and "the streets are wrong" have different
 fixes, and the handset round should listen for which.

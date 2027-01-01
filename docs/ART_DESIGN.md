@@ -245,7 +245,7 @@ unused.
   `tuning/day_to_night.tres` (morning, noon, afternoon, dusk, twilight, night, dawn), never two
   rigs cross-fading. Night is a realistic one with lit touches — lantern pools, floodlit blocks,
   lit paint. A lit layer multiplies the rig's `night_lights`; nothing lights
-  by day. `lit_window_share` ships 0.0; neon signage is not built.
+  by day. `lit_window_share` ships 0.0; a signboard's face is lit and edged with a neon tube (`Q260`).
 - Shade is lit by the street (`Q215`): sky contribution 0.4, the rest a warm grey bounce. A
   saturated sky paints dark asphalt blue; do not reach for the road palette.
 - `adjustment_contrast` stays at 1.0 (`Q31`): Godot's contrast pivots about mid-grey and at 1.14

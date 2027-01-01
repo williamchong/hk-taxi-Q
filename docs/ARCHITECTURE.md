@@ -157,11 +157,12 @@ fastlane/                   the App Store and Google Play listings
 site/                       the landing page (Nuxt, static, GitHub Pages; `Q334`): the only Node here
 ```
 
-Stage order (30): `fetch`, `podiums`, `basemap`, `buildings`, `landmarks`, `roads`, `carve`,
-`region`, `surface`, `clearance`, `fence`, `fares`, `tramway`, `arrows`, `boxjunctions`,
+Stage order (`STAGES` in `pipeline/__main__.py`): `fetch`, `podiums`, `basemap`, `buildings`, `landmarks`, `roads`, `carve`,
+`region`, `surface`, `press`, `clearance`, `fence`, `fares`, `tramway`, `arrows`, `boxjunctions`,
 `crossings`, `stopmarks`, `roadtext`, `roadmarks`, `railings`, `signs`, `lamps`, `trees`, `signals`,
 `tramlines`,
-`busroutes`, `parked`, `stops`, `planters`, `paths`, `backdrop`, `export`.
+`busroutes`, `parked`, `stops`, `planters`, `paths`, `signboards`, `direction_signs`, `backdrop`,
+`export`.
 
 `scenes/dev/` and `scripts/dev/` are not shipped. A fresh clone boots to an empty world with a
 `push_warning`, because the level needs the gitignored `assets/generated/`.
@@ -284,8 +285,8 @@ from the saved option), the response (`--touch-steer=`, `touch.tres`'s `steer_cu
 whether the controls stand still (`--touch-anchor=relative|fixed`, default fixed, `Q239`) and
 whether the wheel is spun or slid (`--touch-wheel=spin|slide`, default spin, `Q251`).
 
-- `handbrake` is settled as a held offset on the steering thumb's vertical axis (`Q83`), not built.
-  Nothing else goes on that axis.
+- `handbrake` is a pad beside the pedals, slid onto by the driving thumb or held by a second
+  finger (`Q291`); the held offset on the steering thumb's vertical axis (`Q83`) was not built.
 - Zone geometry is `tuning/hud_layout.tres` through `HudLayout`'s placer, shared with the HUD so
   both resolve in one frame with one safe-area inset. `touch_zone_*` is where taps are detected and
   the HUD may overlap it; `thumb_rest_*` is what a fingertip covers and the HUD may not (`Q80`).
@@ -320,12 +321,12 @@ library under a `MultiMesh` per `prop_cells.tres` cell (`Q115`); occluders.
 ## Build pipeline
 
 ```sh
-python -m pipeline --region wan_chai                # etl/, repo-root .venv; all 26 stages
+python -m pipeline --region wan_chai                # etl/, repo-root .venv; every stage
 python -m pipeline --region wan_chai --from roads   # resume mid-chain
 python -m pipeline --region wan_chai --jobs 4       # stages side by side, same bytes
 python -m pipeline.buildings --region wan_chai      # one stage alone
 python -m pipeline.export --region wan_chai --check # the cross-document checks alone
-tools/sync_generated.sh wan_chai causeway_bay       # → game/assets/generated/ + regions.json
+tools/sync_generated.sh wan_chai causeway_bay central   # → game/assets/generated/ + regions.json
 godot --headless --path game --import && tools/check.sh
 tools/export.sh [macos|web|android|ios]             # default: macos + web
 tools/android.sh [<version code>]                   # signed AAB for Play; keystore from GODOT_ANDROID_KEYSTORE_RELEASE_*

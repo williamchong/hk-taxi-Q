@@ -6,7 +6,7 @@ game-space metres. Each reader holds a `SCHEMA_VERSION` constant matching the wr
 
 | Document | Schema | Writer | Reader |
 |---|---|---|---|
-| `city.json` | 54 | `export.py` `CITY_SCHEMA` | `scripts/city/city_manifest.gd` |
+| `city.json` | 56 | `export.py` `CITY_SCHEMA` | `scripts/city/city_manifest.gd` |
 | `roadgraph.json` | 15 | `roads.py` | `generated_road_graph.gd`, `road_graph.gd` |
 | `fares.json` | 1 | `fares.py` | `generated_fares.gd` |
 | `landmarks.json` | 2 | `export.py` (`export_shipped.py` `LANDMARKS_SCHEMA`) | `generated_landmarks.gd` |
@@ -27,7 +27,7 @@ per-stage reports (`buildings.json`, `clearance.json`, `signs.json`, …). The g
 
 ```json
 {
-  "schema_version": 46, "city_id": "hong_kong", "region_id": "wan_chai",
+  "schema_version": 56, "city_id": "hong_kong", "region_id": "wan_chai",
   "source_crs": "EPSG:2326",
   "origin": { "easting": 835765.0, "northing": 816125.0, "elevation": 0.0 },
   "city_offset": [38379.0, 0.0, 32826.0],
@@ -52,7 +52,8 @@ per-stage reports (`buildings.json`, `clearance.json`, `signs.json`, …). The g
 - `OPTIONAL_ASSET_KEYS`, each nullable: `tramway`, `arrows`, `arrows_placements`, `boxjunctions`,
   `crossings`, `stopmarks`, `roadtext`, `stops`, `stops_placements`, `planters`, `paths`, `backdrop`, `lamps`, `lamps_placements`, `railings`, `railings_placements`, `signs`,
   `signs_text_atlas`, `signs_placements`, `roadmarks`, `water`, `parked_placements`, `trees`,
-  `trees_placements`, `signals_plan`, `signal_heads_placements`, `tram_lines`, `bus_routes`. Null
+  `trees_placements`, `signals_plan`, `signal_heads_placements`, `tram_lines`, `bus_routes`,
+  `signboards`, `signboards_text_atlas`, `direction_signs`, `direction_signs_text_atlas`. Null
   where the estate publishes no such layer or every feature failed the join; a stage names its
   asset from what it drew. `city_manifest.gd`'s `shipped()` mirrors the list in order.
 - `taxi_licences` (`Q183`): each taxi licence's mesh in `parked.glb` to its share of the region's
