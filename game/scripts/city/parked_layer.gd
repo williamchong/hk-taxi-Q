@@ -67,6 +67,9 @@ class Entry:
 	## on, by the region's own edge id (-1 where none was published).
 	var source: String = ""
 	var edge: int = -1
+	## What its chance and its livery are drawn on (`ParkedRoster.key_of`):
+	## where it stands, never its place in the list.
+	var key: int = 0
 	## The colour `ParkedRoster.livery` drew, clear for the authored one.
 	var livery: Color = ParkedRoster.NO_LIVERY
 	## What `near` hands out, made once: the GLOBAL transform and an id unique
@@ -170,8 +173,9 @@ func _boot() -> void:
 		var edge: Variant = raw.get("edge")
 		entry.edge = int(edge) if edge != null else -1
 		var index: int = _entries.size()
+		entry.key = ParkedRoster.key_of(entry.at.origin)
 		entry.livery = ParkedRoster.livery(
-			index, _profile.liveries.get(entry.mesh_name, PackedColorArray())
+			entry.key, _profile.liveries.get(entry.mesh_name, PackedColorArray())
 		)
 		entry.obstacle = {
 			"transform": global_transform * entry.at,
@@ -288,7 +292,7 @@ func _build(cell: Cell) -> bool:
 	var due := PackedInt32Array()
 	for index: int in cell.indices:
 		var entry: Entry = _entries[index]
-		if ParkedRoster.present(index, entry.hours, entry.chance, hour, _roll):
+		if ParkedRoster.present(entry.key, entry.hours, entry.chance, hour, _roll):
 			due.append(index)
 	if cell.node != null and due == cell.standing:
 		cell.built_hour = floori(hour)

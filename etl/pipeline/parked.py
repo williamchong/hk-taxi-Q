@@ -152,6 +152,11 @@ FAST_STREET = "fast_street"
 ON_TRAM_LINE = "on_tram_line"
 NARROW_FOR_ROUTE = "narrow_for_route"
 NARROW_FOR_TRAFFIC = "narrow_for_traffic"
+AT_ROUTE_STOP = "at_route_stop"
+
+# The sources whose vehicle the stage draws itself, against one the publisher
+# or the timetable names: what a route's stop is kept clear of (`Q375`).
+_DRAWN_BY_THE_STAGE = (SOURCE_LAYBY, SOURCE_FRONTAGE, SOURCE_FILL)
 
 
 # A stretch along or across a road, metres; a placement's hours, `None` all day.
@@ -929,23 +934,67 @@ class _Room:
         self.taken.setdefault(edge, []).append((along, across, windows))
 
 
+def _stop_kerbs(
+    spec: Parked, street: _Street, routes: list[dict]
+) -> dict[tuple[int, int], list[Span]]:
+    """The kerb each route's stop keeps for its own vehicle, by edge and kerb:
+    the vehicle's length about the stop and the fill's gap past each end
+    (`Q375`). A lay-by the kerb line draws at a bus stop is the bus's: a taxi
+    drawn into it stood where the routed bus pulls up, and the game places no
+    bus at a stop a parked vehicle stands in."""
+    kerbs: dict[tuple[int, int], list[Span]] = {}
+    for route in routes:
+        reach_m = spec.vehicle(route["kind"]).length_m / 2.0 + spec.clearances.gap_m
+        for stop in route["stops"]:
+            edge = int(stop["edge"])
+            if edge in street.ribbons:
+                at_m = float(stop["t"]) * street.length_m(edge)
+                kerbs.setdefault((edge, int(stop["side"])), []).append(
+                    (at_m - reach_m, at_m + reach_m)
+                )
+    return kerbs
+
+
+def _in_a_stop(
+    spec: Parked, street: _Street, candidate: Candidate, kerbs: dict[tuple[int, int], list[Span]]
+) -> bool:
+    """Whether a vehicle the stage draws would stand in a route's stop."""
+    if candidate.source not in _DRAWN_BY_THE_STAGE:
+        return False
+    half_m = spec.vehicle(candidate.kind).length_m / 2.0
+    at_m = candidate.t * street.length_m(candidate.edge)
+    return any(
+        at_m + half_m > low and at_m - half_m < high
+        for low, high in kerbs.get((candidate.edge, int(candidate.side)), ())
+    )
+
+
 def _widened(across: Span, by_m: float) -> Span:
     return across[0] - by_m, across[1] + by_m
 
 
 def _room_needed(
-    candidate: Candidate, traffic: Passing, routes: dict[int, Passing]
+    candidate: Candidate, traffic: Passing, routes: dict[int, Passing], two_way: bool = False
 ) -> list[Passing]:
     """Who `candidate` must leave room for; no one where it stands as found.
 
     What the stage invents leaves the traffic its room, and a route its own on
     its stops' roads (`Q296`). A bay, a lay-by, a terminus rank and a stop's
     own vehicle stand where the publisher or the timetable put them: a stop's
-    vehicle owing the room was built and withdrawn (`Q297`)."""
-    if candidate.source in AS_FOUND:
+    vehicle owing the room was built and withdrawn (`Q297`).
+
+    ⚠️ But for a stop's vehicle on a TWO-WAY road (`Q375`), which owes the
+    traffic a way EACH way, and a route its own: the streets `Q297` found one
+    closing were one-way, their junctions the fault. A two-way road left one
+    way is shared by both, and each queue stands on the other: CLOUD VIEW
+    ROAD, 1.70 m left a car on e266, and 4.37 m on e267 where two taxis met
+    head on past the one minibus left."""
+    found = candidate.source in AS_FOUND
+    if found and not (candidate.source == SOURCE_STOP and two_way):
         return []
     route = routes.get(candidate.edge)
-    return [traffic] if route is None else [traffic, route]
+    ways = Passing(2.0 * traffic.need_m, traffic.length_m) if found else traffic
+    return [ways] if route is None else [ways, route]
 
 
 def _widest(chord: Span, taken: list[Span]) -> float:
@@ -1285,6 +1334,7 @@ def build_region(
     traffic_kind = spec.vehicle(clear.traffic_kind)
     traffic = Passing(traffic_kind.width_m + 2.0 * clear.route_side_m, traffic_kind.length_m)
     route_passing = _route_passing(spec, routes, route_room)
+    stop_kerbs = _stop_kerbs(spec, street, routes)
 
     # ---- the shared refusals, in precedence ----
     candidates.sort(key=lambda c: (_PRIORITY[c.source], c.edge, c.t, c.side))
@@ -1301,6 +1351,9 @@ def build_region(
         placed = _stand(street, spec, candidate, route_room)
         if isinstance(placed, str):
             report.refuse(candidate.source, placed)
+            continue
+        if _in_a_stop(spec, street, candidate, stop_kerbs):
+            report.refuse(candidate.source, AT_ROUTE_STOP)
             continue
         if (
             keep_out_tree is not None
@@ -1327,7 +1380,9 @@ def build_region(
         if any(
             room.left_m(candidate.edge, placed.footprint, windows, passing.length_m)
             < passing.need_m
-            for passing in _room_needed(candidate, traffic, route_passing)
+            for passing in _room_needed(
+                candidate, traffic, route_passing, not street.one_way(candidate.edge)
+            )
         ):
             report.refuse(candidate.source, NARROW_FOR_TRAFFIC)
             continue

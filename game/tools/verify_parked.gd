@@ -335,6 +335,20 @@ func _check_roster() -> void:
 		if ParkedRoster.draw(5, roll) != ParkedRoster.draw(5, roll + 1):
 			differs = true
 	_holds(differs, "and the next roll draws another")
+	_holds(
+		(
+			ParkedRoster.key_of(Vector3(12.34, 5.0, 7.0))
+			== ParkedRoster.key_of(Vector3(12.31, 5.0, 7.0))
+		),
+		"a placement is keyed on where it stands, to 0.1 m"
+	)
+	_holds(
+		(
+			ParkedRoster.key_of(Vector3(12.3, 5.0, 7.0))
+			!= ParkedRoster.key_of(Vector3(12.5, 5.0, 7.0))
+		),
+		"and its neighbour on another key"
+	)
 	var stood: int = 0
 	for index: int in 1000:
 		if ParkedRoster.present(index, [], 0.35, 12.0, 0):

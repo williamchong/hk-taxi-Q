@@ -77,13 +77,17 @@ paths:
   `ceil(departures × layover_min / 60)` buses (≤ `queue`) behind each route's first stop, a rank
   per `hour_windows` run. Paste `terminals_read`, `terminal_routes`, `terminals_resnapped`,
   `terminals_unsnapped`, `terminal_off_edge`, `terminal_windows` for both regions.
-- ⚠️ **The 18-seed table reads the roster's re-roll, not the change** (`Q375`):
-  `ParkedRoster.present` draws `chance` on a placement's index in the file, so a count that moves
-  re-rolls every vehicle after it. Two CLOUD VIEW ROAD placements moved to the list's end, both
-  still standing, took Causeway Bay's stops served 63 → 0. Grade a change that moves the count
-  against that control (same placements, reordered), never against the old roster. Two rules
-  for that road's opposed minibuses were built and withdrawn on it; `Q297`'s number is the same
-  kind.
+- **A placement's chance and livery are drawn on where it stands** (`Q375`,
+  `ParkedRoster.key_of`), never its index in the file: on the index, one placement fewer
+  re-rolled every vehicle after it, and the 18-seed table read that re-roll (two placements
+  moved to the list's end, both standing: Causeway Bay's stops served 63 → 0). `Q297`'s number
+  is of that kind.
+- **Nothing the stage draws stands in a route's stop** (`Q375`, `_in_a_stop`, `at_route_stop`):
+  a lay-by, a frontage or the fill on the stop's kerb within the routed vehicle's length. The
+  game places no bus at a stop a parked vehicle stands in; a lay-by at a bus stop is the bus's.
+- **A stop's vehicle on a two-way road leaves the traffic a way each way** (`Q375`,
+  `_room_needed(two_way=)`): CLOUD VIEW ROAD, shut both ways by minibuses on both kerbs. One
+  way alone met two taxis head on past the one left. `Q297` stands for a one-way street.
 - **A taxi's licence is the stands'** (`Q183`): `taxi`, `taxi_nt`, `taxi_lantau` are three meshes
   of one kind. A stand's taxi wears its category's shares; others draw on the mix of every stand
   in the DISTRICTS the region's stands lie in (not the box: Sha Tin's holds 3 urban stands of 52).

@@ -55,6 +55,7 @@ from pipeline.parked import (
     _fill_candidates,
     _flow_heading,
     _footprint,
+    _in_a_stop,
     _layby_candidates,
     _licence,
     _region_licences,
@@ -64,6 +65,7 @@ from pipeline.parked import (
     _route_room,
     _share_an_hour,
     _stand,
+    _stop_kerbs,
     _Street,
     _tram_path,
     _widest,
@@ -535,6 +537,37 @@ class TestTheRoomLeft:
         assert _room_needed(_candidate("taxi", 0.5, 1.0, SOURCE_STAND), car, {}) == [car]
         for found in (SOURCE_BAY, SOURCE_LAYBY, SOURCE_TERMINAL, SOURCE_STOP):
             assert _room_needed(_candidate("car", 0.5, 1.0, found), car, routes) == []
+
+    def test_a_stops_vehicle_on_a_two_way_road_owes_the_traffic_its_room(self) -> None:
+        """`Q375`: it owes the traffic a way each way and a route its own.
+        Nothing else found owes any on a two-way road either."""
+        car, bus = Passing(2.4, 4.5), Passing(3.1, 12.0)
+        stop = _candidate("minibus", 0.5, 1.0, SOURCE_STOP)
+        assert stop.edge == 7
+        ways = Passing(4.8, 4.5)
+        assert _room_needed(stop, car, {7: bus}, two_way=True) == [ways, bus]
+        assert _room_needed(stop, car, {}, two_way=True) == [ways]
+        fill = _candidate("car", 0.5, 1.0, SOURCE_FILL)
+        assert _room_needed(fill, car, {}, two_way=True) == [car]
+        assert _room_needed(stop, car, {7: bus}, two_way=False) == []
+        for found in (SOURCE_BAY, SOURCE_LAYBY, SOURCE_TERMINAL):
+            assert _room_needed(_candidate("car", 0.5, 1.0, found), car, {}, two_way=True) == []
+
+    def test_nothing_the_stage_draws_stands_in_a_routes_stop(self, spec) -> None:
+        """`Q375`: a lay-by at a bus stop is the bus's. The 200 m road's stop
+        at 100 m keeps a 12 m bus and 0.4 m each end on its own kerb."""
+        street = self._bent()
+        routes = [{"kind": "bus", "stops": [{"edge": 7, "t": 0.5, "side": 1}, {"edge": -1}]}]
+        kerbs = _stop_kerbs(spec, street, routes)
+        assert kerbs == {(7, 1): [(pytest.approx(93.6), pytest.approx(106.4))]}
+        for drawn in (SOURCE_LAYBY, SOURCE_FILL, SOURCE_FRONTAGE):
+            assert _in_a_stop(spec, street, _candidate("car", 0.5, 1.0, drawn), kerbs)
+        # 4.5 m long: its tail at 106.35 m is in, at 106.45 m out.
+        assert _in_a_stop(spec, street, _candidate("car", 0.543, 1.0, SOURCE_LAYBY), kerbs)
+        assert not _in_a_stop(spec, street, _candidate("car", 0.5435, 1.0, SOURCE_LAYBY), kerbs)
+        assert not _in_a_stop(spec, street, _candidate("car", 0.5, -1.0, SOURCE_LAYBY), kerbs)
+        for named in (SOURCE_BAY, SOURCE_STOP, SOURCE_TERMINAL, SOURCE_STAND):
+            assert not _in_a_stop(spec, street, _candidate("car", 0.5, 1.0, named), kerbs)
 
     def test_a_route_passes_with_its_longest_vehicle(self, spec) -> None:
         routes = [

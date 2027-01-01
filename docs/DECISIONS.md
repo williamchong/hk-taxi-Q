@@ -379,7 +379,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q372`](decisions/Q372.md) — The HyD standard drawings source an authored size; the railing's members follow H2130I and its panel does not
 - [`Q373`](decisions/Q373.md) — The pedestrian railing's panels break when the taxi hits them hard enough
 - [`Q374`](decisions/Q374.md) — A reset lands clear of every vehicle, and a second one does not land where the first did
-- [`Q375`](decisions/Q375.md) — CLOUD VIEW ROAD's minibus jam: the cause found, two parked rules built and withdrawn, and the 18-seed table found to read the roster's re-roll
+- [`Q375`](decisions/Q375.md) — CLOUD VIEW ROAD's minibus jam: a stop's vehicle on a two-way road leaves a way each way, nothing drawn stands in a route's stop, and the roster rolls on where a vehicle stands
 - [`Q376`](decisions/Q376.md) — GLOUCESTER ROAD's up ramp to the flyover: why it is barred, the carve that opens it, and why that is not shipped
 - [`Q377`](decisions/Q377.md) — An area kerb's cut end stands on the area under it, not at the line's last known height
 - [`Q378`](decisions/Q378.md) — Street paint the street refuses under a drawn deck is stood on that deck

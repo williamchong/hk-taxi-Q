@@ -305,9 +305,8 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
   light grey piece): each carve built, measured and withdrawn, since the newly routable ramp
   re-rolls the seeded traffic and fails three gates — his call whether to carve and take the
   traffic work ·
-- `Q375` CLOUD VIEW ROAD's opposed minibuses still stand: whether to key the parked roster's roll
-  on the placement (a re-roll of every region, and Causeway Bay's routed gate re-founded), and a
-  way out for two opposed queues ·
+- `Q375` CLOUD VIEW ROAD's minibuses off both kerbs, the parked roster rolled on where a vehicle
+  stands (every region's parked street re-rolled once) — owed: his drive of the road ·
 - `Q371` the listed glass and metal towers: the look, the list's rows, and whether the far version
   should carry them ·
 - `Q372` the railing's thinner members, after HyD's drawing of the Type 2 railing ·

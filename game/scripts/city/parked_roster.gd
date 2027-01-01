@@ -34,6 +34,14 @@ static func in_window(hour: float, hours: Array) -> bool:
 	return hour >= low or hour < high
 
 
+## What a placement is drawn on: where it stands in its region, to 0.1 m.
+## 🔴 Never its index in the list (`Q375`): one placement fewer re-rolled every
+## vehicle listed after it, so a change to two vehicles on one road changed
+## which stood on every other.
+static func key_of(at: Vector3) -> int:
+	return hash(Vector3i((at * 10.0).round()))
+
+
 ## The draw for one placement on one roll, in [0, 1): a hash, so it is the
 ## same every time it is asked and different on the next roll.
 static func draw(index: int, roll: int) -> float:
