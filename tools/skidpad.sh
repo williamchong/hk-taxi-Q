@@ -9,9 +9,10 @@
 #                                    (corner, liftoff, drift, tap, brake, coast,
 #                                    wall, traffic, break, bump, lift, hold, catch, turn,
 #                                    turnin, flick, trailbrake, handbrake).
-#                                    --only=break coasts into a lamp column
-#                                    and a sign pole at 15–60 kph through the
-#                                    game's BreakawayPosts (Q288)
+#                                    --only=break coasts into a lamp column,
+#                                    a sign pole and a railing's panel at
+#                                    15–60 kph through the game's
+#                                    BreakawayPosts (Q288, Q373)
 #                                    --only=technique runs the three P3-54
 #                                    techniques with their controls, printed
 #                                    in windows from each one's own input

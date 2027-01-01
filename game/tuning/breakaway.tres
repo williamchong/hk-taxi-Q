@@ -9,6 +9,9 @@ masses_kg = Dictionary[String, float]({
 "lamps": 140.0,
 "signs": 25.0
 })
+panels_kg = Dictionary[String, float]({
+"railings": 50.0
+})
 fall_s = 0.7
 lie_s = 6.0
 sink_s = 1.0

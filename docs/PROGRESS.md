@@ -150,7 +150,8 @@ Phase 3 — `B2` and the road
   (`Q245`, 2,154 triangles) — owed: the user's look.
 - `P3-83` 🟡 Posts collide — owed: `phys` on the throttle route.
 - `P3-108` 🟡 Posts break (`Q288`): a lamp column or sign pole hit at 25 kph or more falls with its
-  faces and pool, the taxi losing a plastic hit on 140 / 25 kg — owed: the user's drive.
+  faces and pool, the taxi losing a plastic hit on 140 / 25 kg; a pedestrian railing's panel
+  breaks the same way on 50 kg (`Q373`) — owed: the user's drive into each.
 - Refused lamp columns keep their pool of light (`Q344`) — owed: the user's night drive, and the
   handset's frame with up to twice the pools.
 - `P3-84` 🟡 Detail lines on vehicles — owed: the weight pick (1.2 / 2 / 3 cm), a night frame.

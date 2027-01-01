@@ -85,8 +85,10 @@ signal built(low: Vector3, high: Vector3)
 
 ## Let the taxi knock every post `posts` stands down (`Q288`): a hit at
 ## `breakaway.tres`' `break_kph` or more breaks it, and it falls with what hangs
-## on it. `BreakawayPosts` owns them; on for the lamps and the signs alone, and
-## `region.md` says why. Needs `posts`.
+## on it. `BreakawayPosts` owns them; on for the lamps, the signs and the
+## railings, and `region.md` says why. Needs `posts`, or `collides`: then a
+## panel breaks where `breakaway.tres`' `panels_kg` names its library mesh, and
+## every other kind of fence stays a wall (`Q373`).
 @export var breakaway: bool = false
 
 ## The posts the taxi can knock down, or null for a layer that has none.
@@ -256,8 +258,8 @@ func _place(library: Node3D) -> Dictionary:
 	elif cells.cell_m <= 0.0:
 		push_error("%s: %s cuts it into cells of no size" % [layer, PropCellProfile.PATH])
 		cells = null
-	if breakaway and not posts:
-		push_error("%s: breakaway is on and posts is off, so nothing stands to break" % layer)
+	if breakaway and not (posts or collides):
+		push_error("%s: breakaway is on with no posts or boxes to break" % layer)
 	elif breakaway:
 		breakaway_posts = BreakawayPosts.make(self, layer)
 	if trunks and cells == null:
@@ -286,8 +288,18 @@ func _place(library: Node3D) -> Dictionary:
 		if collides:
 			if not local.has_volume():
 				push_error("%s: library mesh %s is flat and cannot collide" % [layer, mesh_name])
-			for body: StaticBody3D in PropBatch.boxes(local, batch, mesh_name + "_col", cells):
+			var walls: Array[StaticBody3D] = PropBatch.boxes(
+				local, batch, mesh_name + "_col", cells
+			)
+			for body: StaticBody3D in walls:
 				add_child(body)
+			var panel_kg: float = (
+				0.0 if breakaway_posts == null else breakaway_posts.profile.panel_mass_of(mesh_name)
+			)
+			if panel_kg > 0.0:
+				breakaway_posts.stand(
+					mesh, batch, drawn, walls, cells, panel_kg, BreakawayPosts.PANEL_RUN
+				)
 		if posts:
 			var post: AABB = PropBatch.post_of(mesh)
 			if post.has_volume():
@@ -298,7 +310,9 @@ func _place(library: Node3D) -> Dictionary:
 				for body: StaticBody3D in bodies:
 					add_child(body)
 				if breakaway_posts != null:
-					stood = breakaway_posts.stand(mesh, batch, drawn, bodies, cells)
+					stood = breakaway_posts.stand(
+						mesh, batch, drawn, bodies, cells, breakaway_posts.profile.mass_of(layer)
+					)
 			elif breakaway_posts != null:
 				breakaway_posts.hang(mesh, batch, drawn, cells)
 		if trunk_table.is_empty():

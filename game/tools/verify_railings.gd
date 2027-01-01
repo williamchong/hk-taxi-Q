@@ -55,6 +55,12 @@ const CLASS_MATERIALS: Dictionary = {
 	"barriers": "res://tuning/barriers.tres",
 }
 
+## The classes whose panels the taxi knocks down (`Q373`): the pedestrian
+## railing alone. A barrier is vehicle restraint and a bollard is cast iron, so
+## a row for either in `breakaway.tres`' `panels_kg` is a design change and is
+## made here too.
+const BREAKS: PackedStringArray = ["railings"]
+
 ## What the shader's render mode must say.
 ##
 ## ⚠️ **This asset's version of the failure that fails to nothing, and it is not
@@ -130,6 +136,14 @@ func _check(scene_root: Node3D) -> PackedStringArray:
 		)
 	)
 	problems.append_array(_check_has_no_collision(scene_root))
+	# The pedestrian railing's panels break and no other class's (`Q373`).
+	var breakaway := load(BreakawayProfile.PATH) as BreakawayProfile
+	for class_id: String in CLASS_MATERIALS:
+		if breakaway != null and (breakaway.panel_mass_of(class_id) > 0.0) != (class_id in BREAKS):
+			problems.append(
+				"'%s' breaks against %s, and BREAKS here says otherwise" % [class_id, BREAKS]
+			)
+	problems.append_array(VerifyLayer.check_breakaway(GeneratedLayer.RAILINGS, 0, true))
 	return problems
 
 

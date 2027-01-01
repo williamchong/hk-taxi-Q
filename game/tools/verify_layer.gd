@@ -179,24 +179,42 @@ static func check_posts(layer: String, library: Dictionary[String, Mesh]) -> Pac
 ## placement and the broken post's instances hidden; run the tool windowed for it.
 ## `hangs` is how many draws other than its own each post must carry: the lamp's
 ## pool of light, 0 for a sign, whose faces are counted against the document.
-static func check_breakaway(layer: String, hangs: int) -> PackedStringArray:
+##
+## `panels` is a layer that collides as boxes (`Q373`): its posts are the
+## panels of the kinds `panels_kg` names and of no other, each one's shape the
+## box over its own placement, and nothing hangs on one.
+static func check_breakaway(layer: String, hangs: int, panels: bool = false) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var profile := load(BreakawayProfile.PATH) as BreakawayProfile
 	var node: Node3D = CityLayer.new()
 	node.layer = layer
-	node.posts = true
+	node.posts = not panels
+	node.collides = panels
 	node.breakaway = true
 	node._ready()
 	var owner: BreakawayPosts = node.breakaway_posts
 	if owner == null or profile == null:
 		node.free()
 		return ["%s: breakaway is on and stood no posts" % layer]
+	var document: Dictionary = GeneratedPlacements.load_placements(
+		GeneratedLayer.placements_path(layer), GeneratedLayer.noun(layer)
+	)
+	var placed: Array = document.get("placements", []) as Array
 	var shapes: Array[CollisionShape3D] = []
 	cylinders_under(node, POSTS, shapes)
+	var breakable: int = shapes.size()
+	if panels:
+		breakable = 0
+		for entry: Dictionary in placed:
+			if profile.panel_mass_of(String(entry.get("mesh", ""))) > 0.0:
+				breakable += 1
 	var posts: Array[BreakawayPosts.Post] = owner.posts()
-	if posts.size() != shapes.size():
+	if posts.size() != breakable or (panels and breakable == 0):
 		problems.append(
-			"%s: %d breakable posts for %d post shapes" % [layer, posts.size(), shapes.size()]
+			(
+				"%s: %d breakable posts for %d %s"
+				% [layer, posts.size(), breakable, "panels that break" if panels else "post shapes"]
+			)
 		)
 	var cells := load(PropCellProfile.PATH) as PropCellProfile
 	if cells != null and (layer not in cells.layers or cells.cell_m <= 0.0):
@@ -210,6 +228,10 @@ static func check_breakaway(layer: String, hangs: int) -> PackedStringArray:
 		# The runtime looks a post up by this index; the engine must agree.
 		var body := post.shape.get_parent() as CollisionObject3D
 		if body.shape_owner_get_owner(body.shape_find_owner(post.shape_index)) != post.shape:
+			misplaced += 1
+		# `boxes` and `batches` cut the same cells in the same order, or a hit
+		# on one panel would fell another.
+		if panels and not _is_own_box(post, profile):
 			misplaced += 1
 		var column: BreakawayPosts.Draw = post.draws[0]
 		var cell: Vector2i = Vector2i.ZERO if cells == null else cells.cell_of(post.at.origin)
@@ -240,10 +262,7 @@ static func check_breakaway(layer: String, hangs: int) -> PackedStringArray:
 		problems.append(
 			"%s: %d breakable posts without their %d hanging draws" % [layer, unhung, hangs]
 		)
-	var document: Dictionary = GeneratedPlacements.load_placements(
-		GeneratedLayer.placements_path(layer), GeneratedLayer.noun(layer)
-	)
-	var hanging: int = (document.get("placements", []) as Array).size() - posts.size()
+	var hanging: int = 0 if panels else placed.size() - posts.size()
 	if faces != hanging:
 		problems.append("%s: %d faces fall with a post, %d hang on one" % [layer, faces, hanging])
 	if not posts.is_empty():
@@ -252,6 +271,18 @@ static func check_breakaway(layer: String, hangs: int) -> PackedStringArray:
 	if problems.is_empty():
 		print("  ok    %d %s posts break, %d faces fall with them" % [posts.size(), layer, faces])
 	return problems
+
+
+## Whether a panel's shape is the box `PropBatch.boxes` stood over its own
+## placement, in the body of a kind that breaks.
+static func _is_own_box(post: BreakawayPosts.Post, profile: BreakawayProfile) -> bool:
+	var kind: String = String(post.shape.get_parent().name).get_slice("_col", 0)
+	var centre: Vector3 = post.at * post.mesh.get_aabb().get_center()
+	return (
+		post.shape.shape is BoxShape3D
+		and profile.panel_mass_of(kind) > 0.0
+		and post.shape.position.distance_to(centre) <= 1e-3
+	)
 
 
 ## One post knocked three times: held just under the bar, broken just over it,

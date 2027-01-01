@@ -377,6 +377,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q370`](decisions/Q370.md) — A reuser, person or agent, is asked for a credit and a link, in one wording held in `LICENSING.md`
 - [`Q371`](decisions/Q371.md) — Listed towers are drawn as glass or metal, from a hand-confirmed list
 - [`Q372`](decisions/Q372.md) — The HyD standard drawings source an authored size; the railing's members follow H2130I and its panel does not
+- [`Q373`](decisions/Q373.md) — The pedestrian railing's panels break when the taxi hits them hard enough
 
 ## Tasks
 

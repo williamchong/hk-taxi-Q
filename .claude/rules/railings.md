@@ -58,5 +58,7 @@ paths:
 - `ALPHA` is coverage, not translucency: no opacity dial.
 - **Colliders** (`Q159`, `Q217`): the placer's, never the asset's — `city_layer.gd`'s `collides`
   stands `PropBatch.boxes`, one body a plan cell. `railings.glb` stays collider-free
-  (`verify_railings.gd`). A moved fence is a moved wall: re-count panels across a road centreline
+  (`verify_railings.gd`). A `railings` panel breaks and a `barriers` or `bollards` one never does
+  (`Q373`): the kinds are `breakaway.tres`' `panels_kg`, graded by `VerifyLayer.check_breakaway`
+  and `tools/skidpad.sh --only=break`. A moved fence is a moved wall: re-count panels across a road centreline
   at their own level (0 / 0).

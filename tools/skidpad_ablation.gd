@@ -239,17 +239,24 @@ const TRAFFIC_SIZE := Vector3(1.8, 1.5, 4.5)
 ## `BreakawayPosts` at `breakaway.tres`' bar and that layer's mass. `down` says
 ## whether it broke; `through` is the car's pace on the tick of the touch,
 ## against `kept`, what a plastic hit on that mass leaves: the two agree, and
-## the coast drag after it is the `coast` row's.
+## the coast drag after it is the `coast` row's. A `panel` row (`Q373`) stands
+## a panel of the layer's own class across the path instead, at `panels_kg`'s mass.
 const BREAK_ROWS: Dictionary[String, Dictionary] = {
 	"lamp15": {"kph": 15.0, "layer": "lamps"},
 	"lamp30": {"kph": 30.0, "layer": "lamps"},
 	"lamp60": {"kph": 60.0, "layer": "lamps"},
 	"sign30": {"kph": 30.0, "layer": "signs"},
+	"rail15": {"kph": 15.0, "layer": "railings", "panel": true},
+	"rail30": {"kph": 30.0, "layer": "railings", "panel": true},
+	"rail60": {"kph": 60.0, "layer": "railings", "panel": true},
 }
 const BREAK_AHEAD_M: float = 5.0
 ## The pad's post: a lamp column's 90 mm radius, 9 m up. Its size moves where
 ## the touch is, not whether it breaks.
 const BREAK_POST := AABB(Vector3(-0.09, 0.0, -0.09), Vector3(0.18, 9.0, 0.18))
+## The pad's panel, in a library panel's frame: 2 m along `Z` about its origin,
+## 1.1 m up.
+const BREAK_PANEL := AABB(Vector3(-0.02, 0.0, -1.0), Vector3(0.04, 1.1, 2.0))
 
 ## The subset that can possibly move when a `DRIFT_FIELD_PREFIX` field does — the
 ## only ones such a sweep re-runs. Nothing else holds the handbrake, so nothing
@@ -1477,8 +1484,9 @@ func _meet_traffic(row: String, into: Result) -> void:
 
 
 ## Stands `BREAK_ROWS`' `row` ahead of the car as the city stands a post —
-## `PropBatch.batches` draws it, `PropBatch.posts` stands its cylinder and a
-## `BreakawayPosts` of the row's layer owns it — and coasts into it square.
+## `PropBatch.batches` draws it, `PropBatch.posts` stands its cylinder, or
+## `PropBatch.boxes` a panel's box, and a `BreakawayPosts` of the row's layer
+## owns it — and coasts into it square.
 func _break_post(row: String, into: Result) -> void:
 	var plan: Dictionary = BREAK_ROWS[row]
 	var along: Vector3 = _vehicle.linear_velocity
@@ -1497,15 +1505,33 @@ func _break_post(row: String, into: Result) -> void:
 		holder.free()
 		_fail("%s: %s stands no breakable post" % [into.name, BreakawayProfile.PATH])
 		return
+	var panel: bool = plan.get("panel", false)
+	var layer: String = plan["layer"]
+	var kg: float = owner.profile.mass_of(layer)
+	var run: Vector3 = Vector3.ZERO
 	var stood: Array[Transform3D] = [Transform3D(Basis.IDENTITY, foot)]
+	if panel:
+		# Across the path, its middle on the car's line.
+		stood[0] = Transform3D(Basis.looking_at(Vector3.UP.cross(along)), foot)
+		kg = owner.profile.panel_mass_of(layer)
+		run = BreakawayPosts.PANEL_RUN
 	var mesh := CylinderMesh.new()
 	var drawn: Array[MultiMeshInstance3D] = PropBatch.batches(mesh, stood, "post", null)
-	var bodies: Array[StaticBody3D] = PropBatch.posts(BREAK_POST, stood, "post_posts", null)
+	var bodies: Array[StaticBody3D] = (
+		PropBatch.posts(BREAK_POST, stood, "post_posts", null)
+		if not panel
+		else PropBatch.boxes(BREAK_PANEL, stood, "post_col", null)
+	)
 	for node: MultiMeshInstance3D in drawn:
 		holder.add_child(node)
 	for body: StaticBody3D in bodies:
 		holder.add_child(body)
-	var post: BreakawayPosts.Post = owner.stand(mesh, stood, drawn, bodies, null)[0]
+	var posts: Array[BreakawayPosts.Post] = owner.stand(mesh, stood, drawn, bodies, null, kg, run)
+	if posts.is_empty():
+		holder.free()
+		_fail("%s: %s gives the post no mass" % [into.name, BreakawayProfile.PATH])
+		return
+	var post: BreakawayPosts.Post = posts[0]
 	_vehicle.call("take_impact_mps")
 	Input.action_release(&"accelerate")
 
@@ -1532,7 +1558,7 @@ func _break_post(row: String, into: Result) -> void:
 			into.through_kph = _vehicle.linear_velocity.dot(along) * 3.6
 	into.seconds = t
 	into.post_down = post.down
-	into.pushed_kg = (load(BreakawayProfile.PATH) as BreakawayProfile).mass_of(plan["layer"])
+	into.pushed_kg = kg
 	holder.queue_free()
 	if is_inf(hit_at):
 		_fail("%s: the post was never met in %.0f s" % [into.name, MANOEUVRE_S])

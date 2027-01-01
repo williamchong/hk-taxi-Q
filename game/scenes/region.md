@@ -31,7 +31,10 @@ below.
   purpose: it reads them once they are built, so it must be ready after them.
 - `Railings` (`P3-19`): one panel per class tiled by `railings_placements.json` (`P5-5`), standing
   on the kerb the ribbon drew. `collides = true` (`Q159`, the user's call): a box body per panel,
-  the panel's own extent, so a bumper stops flat. `false` is the off switch.
+  the panel's own extent, so a bumper stops flat. `false` is the off switch. `breakaway = true`
+  (`Q373`, the user's ask): a panel of the pedestrian railing hit at `break_kph` or more falls
+  flat, and the `barriers` and `bollards` classes stay walls, having no row in `breakaway.tres`'
+  `panels_kg`. Off, every panel is the wall it was.
 - `Lamps` (`P3-26`): the published lamp posts on the drawn kerb. `posts = true` (`Q191`, the
   user's call): an upright cylinder up each column (`PropBatch.post_of`), nothing for the arm or
   lantern, one static body per plan cell. `false` is the off switch. `breakaway = true` (`Q288`,

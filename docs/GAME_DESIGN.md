@@ -18,7 +18,7 @@ Real geometry fights arcade fun, and fun wins. The open data is a skeleton, not 
 |---|---|
 | Road topology, widths and connectivity | Kerb heights — flattened for mountability |
 | One-way directions, turn restrictions and signals (for AI traffic) | Player rule-breaking — always allowed, never penalised (`Q181`) |
-| Building massing and position | Street furniture — railings, lamp columns, sign and signal posts are solid (`Q159`, `Q191`) and do not break away |
+| Building massing and position | Street furniture — railings, lamp columns, sign and signal posts are solid (`Q159`, `Q191`); a lamp column, a sign pole and a pedestrian railing's panel break when hit hard (`Q288`, `Q373`) |
 | Landmark placement, street and place names | Ramps, jumps, shortcuts — hand-added, sparingly |
 
 The player may break every traffic rule; the AI obeys them. A breach is paid for only when
@@ -178,6 +178,8 @@ Built (`.claude/rules/signals.md`, `traffic.md`, `busroutes.md`, `trams.md`, `pa
 - A lamp column or sign pole hit at 25 kph or more breaks (`Q288`): it falls with its plates and
   its pool of light, the lantern out, and the taxi carries on less the post's mass. The hit costs
   the fare as a wall's does. Softer, it is a wall.
+- A pedestrian railing's panel breaks the same way (`Q373`) and falls flat, so a median fence is
+  a way through at speed. Crash barriers, bollards and the closure fence never break.
 - One turn restriction in the region excludes taxis and `roadgraph.json` has no field for that, so
   the graph forbids a turn a real red taxi may make. Adding it is a schema change on both sides.
 
