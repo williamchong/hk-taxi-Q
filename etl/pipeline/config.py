@@ -1126,9 +1126,9 @@ def _check_declared_sources(city: Config, node: Any, where: str) -> None:
         _check_declared_source(city, node, f"{where}.source")
     if dataclasses.is_dataclass(node) and not isinstance(node, type):
         separator = ":" if node is city else "."
-        for field in dataclasses.fields(node):
+        for member in dataclasses.fields(node):
             _check_declared_sources(
-                city, getattr(node, field.name), f"{where}{separator}{field.name}"
+                city, getattr(node, member.name), f"{where}{separator}{member.name}"
             )
     elif isinstance(node, (tuple, list)):
         for index, item in enumerate(node):
