@@ -51,6 +51,7 @@ import shapely
 
 from pipeline.carve_prisms import _structure
 from pipeline.config import SurfaceClass
+from pipeline.facade import surface_classes
 from pipeline.gltf import MeshData, normalise, triangle_cross
 from pipeline.mesh import merge
 
@@ -89,7 +90,7 @@ def _ground_under(mesh: MeshData, points: np.ndarray) -> np.ndarray:
     under = np.full(len(points), np.nan)
     if mesh.uv2 is None or not len(points):
         return under
-    classes = np.floor(mesh.uv2[:, 0]).astype(int)
+    classes = surface_classes(mesh.uv2)
     ground = classes[mesh.triangles].min(axis=1) == int(SurfaceClass.GROUND)
     corners = mesh.positions[mesh.triangles[ground]].astype(np.float64)
     plan = corners[:, :, [0, 2]]
@@ -117,7 +118,7 @@ def _facade(mesh: MeshData) -> np.ndarray:
     `_structure` reads a structure's."""
     if mesh.uv2 is None:
         return np.zeros(len(mesh.triangles), dtype=bool)
-    classes = np.floor(mesh.uv2[:, 0]).astype(int)
+    classes = surface_classes(mesh.uv2)
     return classes[mesh.triangles].max(axis=1) == int(SurfaceClass.FACADE)
 
 

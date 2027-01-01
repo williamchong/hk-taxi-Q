@@ -2,6 +2,9 @@
 paths:
   - "etl/config/hong_kong/materials.yaml"
   - "etl/config/hong_kong/buildings.yaml"
+  - "etl/config/hong_kong/facade_materials.yaml"
+  - "etl/pipeline/config_blocks/facade_materials.py"
+  - "tools/facade_materials.py"
   - "etl/pipeline/config_blocks/buildings.py"
   - "tools/ring_weights.py"
   - "tools/facade_*.py"
@@ -55,6 +58,23 @@ paths:
   `MODAL_SHARE` above 1.0: it must differ from the shipped table on zero rows. A repeated GREY is
   `Q37`'s channel tie and stays out of the colour set. `facade_lab.json` is under gitignored
   `etl/sources/`; `superseded/` is the only way back.
+- **Listed materials** — `facade_materials.yaml`, `FacadeClass`, `material_code`, `MATERIAL_BASE`,
+  the `listed_glass` / `listed_metal` uniforms (`Q371`): `tools/facade_materials.py --check` after a
+  build of every resident region, then frames of a listed tower by day, at `--time-of-day=0.71`
+  (the glint) and `1.0` (the night glow), and a frame with no listed tower in it against the commit
+  before — it must not move by a pixel (Hennessy Road, the `street` camera, measured 0).
+  - Precision is the list's only bar: a row is there because somebody is sure. Never fill it from
+    a statistic or a model (`Q40`, `Q102`); `source:` says which rows are OpenStreetMap's (ODbL).
+  - A listed wall is a material and a floor band, nothing else (the user's call): no mullions,
+    bays, pane bow or panel joints, and no `draw()`. Nothing publishes how a tower is divided.
+  - `TEXCOORD_1.x`'s integer is `surface_class + 8 x material`; read the class through
+    `facade.surface_classes`, never a bare `floor` (`carve_prisms`, `footing`, `press`). A new
+    class or field bumps `CITY_SCHEMA` and moves `FacadeClass`, the shader's constants and
+    `test_facade_materials.py` together.
+  - Painted, never `METALLIC`, and no glint off the moon: both sun terms carry
+    `1 - night_lights`. The far version (`backdrop`) does not carry the list.
+  - Tried and withdrawn (`Q371`): a lit crown by height (Bank of China's mesh top is its masts); a
+    storey height a tower (OSM height over levels runs 3.3 to 5.5 m, the podium's floors in it).
 - **The day cycle** — `lighting_rig.gd`, `rig_cycle.gd`, `rig_keyframe.gd`, `day_clock.gd`,
   `day_to_night.tres`, a keyframe's environment (`Q160`, `Q222`, `Q225`): `tools/check.sh` (runs
   `verify_day_cycle`), the `street` camera by day shot twice a side against the commit before, and

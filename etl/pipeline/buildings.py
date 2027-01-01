@@ -68,6 +68,7 @@ from pipeline.config import (
     BuildingStyle,
     Config,
     RegionConfig,
+    SurfaceClass,
     load_config,
 )
 from pipeline.config_blocks.landmarks import landmark_in_region
@@ -91,6 +92,7 @@ from pipeline.facade import (  # noqa: F401
     facade_hue,
     facade_uv,
     identity_uv2,
+    material_code,
     material_for,
     podium_blocks,
     podium_code,
@@ -295,6 +297,10 @@ class BuildReport:
     # Stems that shipped a podium line on `COLOR_0.a` (`Q195`). Zero with a
     # `podiums:` block declared is the stage-order failure again.
     podium_lines: set[str] = field(default_factory=set)
+    # Stems that shipped a façade material in `TEXCOORD_1.x` (`Q371`): the
+    # list's rows this region holds. `tools/facade_materials.py --check` reads
+    # it across regions, because a typo'd stem draws nothing anywhere.
+    materials: set[str] = field(default_factory=set)
     # Stems drawn in more than one colour (`Q197`), and those whose survey cut
     # its podium band at another line than the one this build ships — a survey
     # older than the podiums it should have read, which drops that band rather
@@ -760,6 +766,14 @@ def build_region(
             podium = podium_code(line_m)
             if podium != PODIUM_NO_LINE:
                 report.podium_lines.add(key)
+            listed = (
+                city.facade_materials.get(key)
+                if style.surface_class(class_id) == SurfaceClass.FACADE
+                else None
+            )
+            if listed is not None:
+                report.materials.add(key)
+            material = material_code(listed)
             banding = bands.get(key)
             if banding is not None and line_mpd is not None and not _same_line(banding, line_mpd):
                 report.band_line_stale.add(key)
@@ -776,7 +790,7 @@ def build_region(
                 placed,
                 colours=colour_for(style, class_id, placed, bounds=bounds, hue=hue, podium=podium),
                 uvs=facade_uv(style, class_id, placed, bounds),
-                uv2=identity_uv2(style, class_id, placed, ordinal),
+                uv2=identity_uv2(style, class_id, placed, ordinal, material),
             )
             placements = list(assign(coloured, place.grid, bounds))
             for tile, piece in placements:
@@ -1419,6 +1433,8 @@ def _write_manifest(
             "ground_park_vertices": report.greened,
             # Stems whose `COLOR_0.a` carries a podium line (`podium_lines`).
             "podium_lines": len(report.podium_lines),
+            # The listed stems this region drew as a material (`Q371`), sorted.
+            "facade_materials": {"stems": sorted(report.materials)},
             # Stems drawn in more than one colour up their walls (`Q197`).
             "banded": len(report.banded),
             # Stems placed per class, and those the photo survey has a row for;

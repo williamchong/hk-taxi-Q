@@ -63,6 +63,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from _lib.bundle import bundle_arguments, load_bundle, log_bundle  # noqa: E402
 from pipeline.buildings import BUILDINGS_MANIFEST_NAME, build_region  # noqa: E402
 from pipeline.config import SurfaceClass, load_config  # noqa: E402
+from pipeline.facade import surface_classes  # noqa: E402
 from pipeline.gltf import MeshData, read_glb, split_colliders  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -144,7 +145,7 @@ def _classes(mesh: MeshData) -> np.ndarray:
     """Each vertex's `SurfaceClass` name, off `TEXCOORD_1.x`'s integer part."""
     if mesh.uv2 is None:
         return np.full(len(mesh.positions), "unclassed")
-    markers = np.floor(mesh.uv2[:, 0]).astype(int)
+    markers = surface_classes(mesh.uv2)
     names = {int(member): member.name for member in SurfaceClass}
     return np.array([names.get(int(marker), "unclassed") for marker in markers])
 

@@ -40,5 +40,19 @@ Six values separate this from `A‴`, and a `diff` should show only these:
   wall at `night_spot_strength` 0.55; the cones widen with `night_spot_spread` 2.5 into one wash,
   which dims to `night_spot_top` 0.3 by `night_spot_reach_m` 120 m and holds to the roofline. Walls
   only, the wall's own colour, multiplied by the rig's `night_lights`.
+- **Listed towers** (`Q371`; read only on a building in `facade_materials.yaml`, inert elsewhere):
+  - `tower_glass_colour` with `tower_glass_tint_pull` 0.6: one pane colour, its chroma pulled that
+    far to the building's surveyed colour, so Far East Finance Centre is gold and Lippo is blue.
+  - `tower_glass_reflect` 0.8 at grazing, `tower_glass_face_on` 0.4 of it square on: the painted
+    sky. No pane bow, so the wall is one mirror.
+  - `tower_band_ratio` 0.1 of each `tower_floor_m` 3.8 m (the user's pick over flat and 0.3): an
+    opaque band a storey at `tower_band_tone` 0.7 of the pane. 3.8 is the median of OSM's height
+    over levels on the listed towers; one value for all.
+  - `sun_glint_strength` 2.0, `sun_glint_sharpness` 48, `sun_glint_colour`: the sun's highlight,
+    off the rig's `sun_toward`. Gone at night.
+  - `neon_strength` 0.3, `neon_colour`, `neon_reach_m` 45 from `neon_street_y` 4: the street's
+    light on the glass at night. 1.0 read as a pink stripe.
+  - `metal_sheen_strength` 1.5, `metal_sheen_sharpness` 48, `metal_sheen_stretch` 0.6,
+    `metal_roughness` 0.4: brushed metal's vertical streak on the wall's own colour.
 - `lit_window_share`, `emission_strength` 0.0: reserved. The user refused lit windows and an
   all-over glow.

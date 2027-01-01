@@ -170,3 +170,7 @@ night_lights={
 "type": "float",
 "value": 0.0
 }
+sun_toward={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}

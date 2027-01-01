@@ -6,7 +6,7 @@ game-space metres. Each reader holds a `SCHEMA_VERSION` constant matching the wr
 
 | Document | Schema | Writer | Reader |
 |---|---|---|---|
-| `city.json` | 56 | `export.py` `CITY_SCHEMA` | `scripts/city/city_manifest.gd` |
+| `city.json` | 57 | `export.py` `CITY_SCHEMA` | `scripts/city/city_manifest.gd` |
 | `roadgraph.json` | 15 | `roads.py` | `generated_road_graph.gd`, `road_graph.gd` |
 | `fares.json` | 1 | `fares.py` | `generated_fares.gd` |
 | `landmarks.json` | 2 | `export.py` (`export_shipped.py` `LANDMARKS_SCHEMA`) | `generated_landmarks.gd` |
@@ -27,7 +27,7 @@ per-stage reports (`buildings.json`, `clearance.json`, `signs.json`, …). The g
 
 ```json
 {
-  "schema_version": 56, "city_id": "hong_kong", "region_id": "wan_chai",
+  "schema_version": 57, "city_id": "hong_kong", "region_id": "wan_chai",
   "source_crs": "EPSG:2326",
   "origin": { "easting": 835765.0, "northing": 816125.0, "elevation": 0.0 },
   "city_offset": [38379.0, 0.0, 32826.0],
@@ -103,7 +103,7 @@ mesh, one material, one draw call, no texture.
 | `COLOR_0.a` | The podium line (`Q195`), constant per source object: codes 1–254 are metres above the object's base in 0.5 m steps (`buildings.PODIUM_STEP_M`); 255 is no line, and the shader reads 0 as no line too. Not opacity: enabling transparency on a tile renders lined buildings see-through |
 | `TEXCOORD_0.x` | Metres along the wall, by the world axis the normal picks (`buildings.along_m`) |
 | `TEXCOORD_0.y` | Metres above that source object's own base |
-| `TEXCOORD_1.x` | `floor()` is the `SurfaceClass` (0 façade, 1 ground, 2 structure); `fract()` a per-object phase in 1/256 steps |
+| `TEXCOORD_1.x` | `floor()` is `SurfaceClass + 8 × material`: the class in the low three bits (0 façade, 1 ground, 2 structure), and above it a listed façade's material (`Q371`, `facade.material_code`): `FacadeClass` in two bits (1 glass, 2 metal), then `whole`. 0 off the list. `fract()` a per-object phase in 1/256 steps |
 | `TEXCOORD_1.y` | The object row: an integer indexing the mesh `extras` table |
 | Mesh `extras` | `{"objects": [{"id", "class", "aabb"}, …]}`, one row per source object in the tier. Read by `building_index.gd` (`object_at`); `ROW_SLACK_M` is 8 m. Custom `_` vertex attributes are dropped by the importer |
 | Material name | `city_facade` → `tuning/city_facade.tres`. The name is the contract; `generated_scene_import.gd` dispatches on it |

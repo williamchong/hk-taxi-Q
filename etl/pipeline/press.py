@@ -64,6 +64,7 @@ from pipeline.clearance_occupiers import lattice
 from pipeline.config import Config, SurfaceClass, load_config
 from pipeline.documents import read_document, write_document
 from pipeline.drawnsurface import DrawnSurface
+from pipeline.facade import surface_classes
 from pipeline.gltf import MeshData, is_collider, is_occluder, partition, read_glb, write_glb
 from pipeline.mesh import merge, select_triangles, weld
 from pipeline.roads import ROADGRAPH_NAME, read_graph
@@ -503,7 +504,7 @@ def _ground(mesh: MeshData) -> np.ndarray:
     """Which triangles are the ground's, read off `TEXCOORD_1.x` as the carve reads structure."""
     if mesh.uv2 is None:
         return np.zeros(len(mesh.triangles), dtype=bool)
-    classes = np.floor(mesh.uv2[:, 0]).astype(int)
+    classes = surface_classes(mesh.uv2)
     return classes[mesh.triangles].min(axis=1) == int(SurfaceClass.GROUND)
 
 

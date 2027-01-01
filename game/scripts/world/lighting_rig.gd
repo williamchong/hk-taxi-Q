@@ -352,6 +352,12 @@ func _set_globals(sky_light: Color, night_lights: float) -> void:
 		&"sky_light", Vector3(sky_light.r, sky_light.g, sky_light.b)
 	)
 	RenderingServer.global_shader_parameter_set(&"night_lights", night_lights)
+	# Where the sun is, for the façades' glint (`Q371`): written with the other
+	# two so it is right on ready, after every blend and after `rest()`.
+	# `SunGlint.toward` owns the sign, as it does for the car and the lamps.
+	var sun: DirectionalLight3D = sun_light()
+	if sun != null and sun.is_inside_tree():
+		RenderingServer.global_shader_parameter_set(SunGlint.PARAMETER, SunGlint.toward(sun))
 	var was_lit: bool = night_lights_now > 0.0
 	night_lights_now = night_lights
 	if was_lit != (night_lights > 0.0) and is_inside_tree():

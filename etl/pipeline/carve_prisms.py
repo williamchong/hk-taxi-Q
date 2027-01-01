@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from pipeline.config import Carve, SurfaceClass
+from pipeline.facade import surface_classes
 from pipeline.gltf import MeshData, normalise, read_render
 from pipeline.mesh import select_triangles
 from pipeline.polyline import plan_lengths, true_runs
@@ -404,5 +405,5 @@ def _structure(mesh: MeshData) -> np.ndarray:
     """
     if mesh.uv2 is None:
         return np.zeros(len(mesh.triangles), dtype=bool)
-    classes = np.floor(mesh.uv2[:, 0]).astype(int)
+    classes = surface_classes(mesh.uv2)
     return classes[mesh.triangles].min(axis=1) == int(SurfaceClass.STRUCTURE)

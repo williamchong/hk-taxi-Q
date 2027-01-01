@@ -34,7 +34,8 @@
 //   UV.x   metres along the wall — the ETL's `along_m`, the rule this shader's
 //          vertex stage used to compute from world position, transcribed
 //   UV.y   metres above this object's own base
-//   UV2.x  `floor()` is the surface marker, `fract()` is a per-object phase
+//   UV2.x  `floor()` is the surface marker plus 8 x a listed material (`Q371`),
+//          `fract()` is a per-object phase
 //   UV2.y  the object's row in the tile's `extras` table — unread here
 //
 // ⚠️ `TEXCOORD_0` is a real planar UV now, and that is the point (`Q121`): an

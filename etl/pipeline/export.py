@@ -359,7 +359,12 @@ log = logging.getLogger(__name__)
 # 56 since `P3-105` (`Q265`): the manifest names `direction_signs.glb` and
 # `direction_signs_text_atlas`, TD's gantry boards over the road. A v55 reader
 # ships a region without them.
-CITY_SCHEMA = 56
+# 57 since `Q371`: the integer part of a tile's `TEXCOORD_1.x` is
+# `surface_class + 8 * material` — a façade on `facade_materials.yaml` carries
+# its class and `whole` above the marker. A v56 reader
+# compares the integer with its three markers and draws a listed tower as
+# nothing at all: no wall colour treatment, no grid, no ground normal.
+CITY_SCHEMA = 57
 
 
 @dataclass(frozen=True)

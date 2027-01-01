@@ -32,15 +32,16 @@ Read the `join` rule first (`.claude/rules/join.md`); it loads with `city.yaml`.
 ## 2. Hand-run inputs — `fetch` does not do these
 
 Each writes under gitignored `etl/sources/` and the build falls back without a word when one is
-missing. Do all three before judging a frame.
+missing. Do all four before judging a frame.
 
 | Input | Steps | Proof it reached the region |
 |---|---|---|
 | Façade colour (`Q37`) | Download the textured sheet for every sheet in the region's `buildings` list to `etl/sources/individualised/<sheet>.zip`: the URL is the sheet's `Format_glTF` in `etl/sources/buildings/index.geojson` with `/GLTF0/` → `/GLTF/` (0.6 to 9 GB a sheet; never write the key into a committed file). Build `podiums` for the region first. Copy `facade_lab*.json` to `etl/sources/facade_colour/superseded/<label>/`. Then `tools/facade_survey.py <new sheets> --merge --regions <every driven region>` — `--merge` keeps the sheets surveyed before. Rebuild with `python -m pipeline --region <r> --from buildings --jobs 4` (the carve and everything after read the tiles), join and sync. | The buildings stage's `facade hue: BUILDING n of m surveyed` line, and `hue_surveyed` in `buildings.json`. Rows of older sheets must not move. Then the `facade` rule: `ring_weights.py`, `facade_chroma.py` into `docs/ART_DESIGN.md`. |
 | Signboard colour (`Q260`) | `tools/signboard_colour.py --regions <every driven region>`, then rebuild `signboards`. | `signboards.json`'s `colour_surveyed` against `drawn`. |
+| Façade materials (`Q371`) | Which towers are glass or metal is a hand-confirmed list, `etl/config/hong_kong/facade_materials.yaml`, and a new region adds none by itself. Paste `tools/facade_materials.py`'s `OVERPASS_QUERY` into Overpass with the region's `south,west,north,east`, save the answer to `etl/sources/osm_buildings/buildings.json`, run `tools/facade_materials.py --regions <r> --osm <that file>`. Add only the rows somebody is sure of (`source: osm`), and any tower you know that OSM misses (`source: hand`); strike podiums, mixed stone-and-glass and anything unnamed. Rebuild `--from buildings`. | `buildings.json`'s `facade_materials.stems`, and `tools/facade_materials.py --check` exits 0. A tower past 400 m is its region's far version and stays flat. |
 | Traffic census (`Q186`, `Q198`) | Add TD's counting stations and detectors inside the new bounds to `traffic_census.yaml`, run `tools/traffic_census.py`, paste its tables into `traffic.tres`. | The tool's station list names the new ones. |
 
-After any of them: `tools/survey_fingerprint.py --write`, and commit `etl/survey_fingerprints.json`
+After any of the three surveys: `tools/survey_fingerprint.py --write`, and commit `etl/survey_fingerprints.json`
 with the change (`Q342`). The tables stay out of git; the record is how git knows one moved, and
 `check.sh` fails until it is written.
 

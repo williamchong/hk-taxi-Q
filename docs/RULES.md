@@ -9,7 +9,7 @@ carries the same triggers with their commands. `CLAUDE.md` carried both lists un
 
 | Rule | Read it when the change touches |
 |---|---|
-| `facade` | Height ramp, façade survey, `facade_hue.strength`, `materials:` colours or `bounds:`, the rigs' `exposure_anchor`, the filler guard (`is_filler`, `MODAL_SHARE`, `MODAL_STRIDE`) |
+| `facade` | Height ramp, façade survey, `facade_hue.strength`, `materials:` colours or `bounds:`, the rigs' `exposure_anchor`, the filler guard (`is_filler`, `MODAL_SHARE`, `MODAL_STRIDE`), the listed materials (`facade_materials.yaml`, `FacadeClass`, `facade.material_code`, the `listed_*` uniforms) |
 | `handling` | `VehicleController`'s drive model, `HandlingProfile`, `handling.tres`, a car's own table (`CarSpec`, `tuning/cars/`), the pace (`pace.tres`), the car's systems (`tuning/systems/`), any drift dial — `tools/skidpad.sh` before and after |
 | `lanes` | `lanes`, `lanes_source`, `LANE_FLOOR`, `_ROW_MIN`, `_deck_lane_ceiling`, the drawn ribbon's width |
 | `carriageway` | `pipeline/carriageway.py`, `carriageway_area.py`, the `carriageway_survey` block, `width_m`, `surface.floor_*`, `lane_width_m`, `MIN_STATIONS` and the two-station / HyD-strip licences, `confirm_within_m`, `width_evidence.py`, a station normal, any centreline rule |

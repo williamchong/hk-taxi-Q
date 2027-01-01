@@ -1,0 +1,65 @@
+# Buildings drawn as a material rather than as flat colour (`Q371`), keyed by
+# stem — DATA_SOURCES.md's cross-dataset building key, the one `landmarks.yaml`
+# and the façade survey use.
+#
+# 🔴 **Hand-confirmed, and precision is the only bar.** A building is here
+# because somebody is sure of it; what the list misses is not a defect. No
+# dataset can fill it: the imagery statistic was measured shut (`Q40`) and the
+# vision reader withdrawn (`Q102`). `tools/facade_materials.py` proposes rows
+# from OpenStreetMap's `building:material` tags and a person strikes and adds.
+#
+# ⚠️ **`source: osm` rows are OpenStreetMap's, under ODbL** — © OpenStreetMap
+# contributors, credited in `LICENSING.md`. `source: hand` rows are this
+# project's own knowledge. Keep the column honest: it is what says which rows
+# the share-alike reaches.
+#
+# A row:
+#   material: glass | metal   what the wall is.
+#   whole: true               draw it from the ground. Without it a stem that
+#                             ships a podium line (`Q195`) keeps its podium as
+#                             built and the material starts at the line.
+#   name:                     for the reader; never drawn (`Q42`).
+#
+# ⚠️ The government mesh usually ships a tower and its podium as two stems
+# (Lippo Centre: two towers and one podium). List the tower. A podium stem
+# carries whatever else stands on it.
+#
+# Struck from OSM's candidates on 2027-01-01, as mixed or unsure: New World
+# Tower, 8 Queen's Road Central, Henley Building, Shanghai Commercial Bank
+# Tower, Hang Seng Bank Headquarters, Ruttonjee House, Dina House, Silver
+# Fortune Plaza, Sun Hung Kai Centre, China Resources Building, Wan Chai
+# Swimming Pool, Harbour Road Sports Centre, Park Commercial Centre, every
+# unnamed stem and every podium. The Henderson matches no stem: the sheets
+# predate it. Central Plaza is a landmark (`landmarks.yaml`): its stem ships
+# no tile mesh to mark, and the config refuses it here.
+facade_materials:
+  # --- Central and Admiralty ---
+  B344541627001063: { material: glass, name: Two International Finance Centre, source: osm }
+  B342131624601063: { material: glass, name: One International Finance Centre, source: osm }
+  B342351638501063: { material: glass, name: Four Seasons Place, source: osm }
+  B341841641401063: { material: glass, name: Four Seasons Hotel, source: osm }
+  B346831557701063: { material: glass, name: Bank of China Tower, source: osm }
+  B345831563001063: { material: glass, name: Cheung Kong Center, source: osm }
+  B347161582601063: { material: glass, name: AIA Central, source: osm }
+  B346811583601063: { material: glass, name: CCB Tower, source: osm }
+  B343791591901063: { material: glass, name: Chater House, source: osm }
+  B343121574501063: { material: glass, name: York House, source: osm }
+  B349431568801063: { material: glass, name: Far East Finance Centre, source: osm }
+  B349111558201063: { material: glass, name: Lippo Centre Tower 1, source: osm }
+  B348641561601063: { material: glass, name: Lippo Centre Tower 2, source: osm }
+  B350711550101063: { material: glass, name: United Centre, source: osm }
+  B350521562801063: { material: glass, name: Admiralty Centre Tower 1, source: osm }
+  B350991560401063: { material: glass, name: Admiralty Centre Tower 2, source: osm }
+  # Steel and aluminium over glass: OSM tags its parts both ways, and it reads
+  # as metal from the street.
+  B344751569101063: { material: metal, name: HSBC Main Building, source: osm }
+  # --- Wan Chai ---
+  B357491563701063: { material: glass, name: Revenue Tower, source: osm }
+  B358691563901063: { material: glass, name: Immigration Tower, source: osm }
+  B357261571601063: { material: glass, name: Shui On Centre, source: osm }
+  B359481578101063: { material: glass, name: Convention Plaza Office Tower, source: osm }
+  B360631577901063: { material: glass, name: Great Eagle Centre, source: osm }
+  B361351578501063: { material: glass, name: Harbour Centre, source: osm }
+  B362171559501063: { material: glass, name: Allied Kajima Building, source: osm }
+  # --- Causeway Bay: OSM tags nothing here ---
+  B369841565801063: { material: glass, name: Hysan Place, source: hand }

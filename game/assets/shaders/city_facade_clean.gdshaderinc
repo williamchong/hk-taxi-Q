@@ -16,6 +16,10 @@ global uniform float exposure_anchor;
 // scene with no rig, and a rig that never moves, draw what they always drew.
 global uniform vec3 sky_light;
 global uniform float night_lights;
+// The unit vector toward the key light (`Q371`), written by the rig beside the
+// two above. The project default is straight up: no rig, no glint at street
+// level.
+global uniform vec3 sun_toward;
 
 // ⚠️ **Read at BOTH sites `COLOR` is consumed here, and that is not a
 // convenience.** The vertex stage takes the building's colour into CIELAB to
@@ -29,6 +33,13 @@ global uniform float night_lights;
 const float MARKER_FACADE = 0.0;
 const float MARKER_GROUND = 1.0;
 const float MARKER_STRUCTURE = 2.0;
+
+// `floor(UV2.x)` is `marker + MATERIAL_BASE * material` (`Q371`,
+// `facade.material_code`): class in two bits, then `whole`; 0 off the list.
+// ⚠️ A wire format, like the markers: `FacadeClass` in the ETL.
+const float MATERIAL_BASE = 8.0;
+const float LISTED_GLASS = 1.0;
+const float LISTED_METAL = 2.0;
 
 // The ETL quantises the phase to `k / 256` (`_PHASES` in `buildings.py`), so the
 // integer seed round-trips exactly. Hashing the integer rather than the fraction
@@ -324,6 +335,55 @@ uniform float fade_end_m : hint_range(0.0, 800.0) = 244.0;
 // muted the whole city rather than the small-or-occluded stock it was written
 // for.
 
+group_uniforms listed_glass;
+// The towers on the hand-confirmed list (`Q371`, `facade_materials.yaml`).
+// 🔴 **A material and nothing else** (the user's call): no mullions, bays,
+// pane bow or panel joints, because the list says what a tower is made of and
+// nothing says how it is divided — but for the floor band below. Drawn outside
+// the hashed grid, reading no `draw()`, and not faded with distance.
+//
+// The mirror is the hashed panes' painted sky at its own strength: a wall that
+// is all pane reads far darker at numbers tuned for window-sized openings.
+uniform float tower_glass_reflect : hint_range(0.0, 1.0) = 0.8;
+uniform float tower_glass_face_on : hint_range(0.0, 1.0) = 0.4;
+// The glass itself, before the mirror: `tower_glass_colour` with its
+// chromaticity pulled this far to the building's own surveyed colour — what
+// makes a gold tower gold and a black one black with no tint in the list.
+uniform vec3 tower_glass_colour : source_color = vec3(0.21, 0.27, 0.33);
+uniform float tower_glass_tint_pull : hint_range(0.0, 1.0) = 0.6;
+// A spandrel at every floor (the user's pick over the flat wall):
+// `tower_band_ratio` of each `tower_floor_m` is the pane at `tower_band_tone`,
+// mirroring nothing; 0 is flat. ⚠️ One storey height for every tower, the
+// median of OSM's 3.3 to 5.5 m: the right scale, not the building's count.
+// Faded with the grid, for `fade_end_m`'s reason.
+uniform float tower_floor_m : hint_range(2.0, 8.0) = 3.8;
+uniform float tower_band_ratio : hint_range(0.0, 0.9) = 0.0;
+uniform float tower_band_tone : hint_range(0.0, 2.0) = 0.7;
+// The sun in the glass: `pow(dot(bounced, sun_toward), sharpness)`, the taxi's
+// glint (`P3-11c`). Scaled by `sky_light` and by `1 - night_lights`, so it
+// sets with the sun and the moon gets none.
+uniform vec3 sun_glint_colour : source_color = vec3(1.0, 0.95, 0.85);
+uniform float sun_glint_strength : hint_range(0.0, 8.0) = 0.0;
+uniform float sun_glint_sharpness : hint_range(1.0, 512.0) = 48.0;
+// The street's light in the glass at night. ⚠️ Painted, not reflected: one
+// colour, strongest at `neon_street_y` (world metres), gone `neon_reach_m`
+// above it, scaled by `night_lights`.
+uniform vec3 neon_colour : source_color = vec3(1.0, 0.45, 0.6);
+uniform float neon_strength : hint_range(0.0, 8.0) = 0.0;
+uniform float neon_reach_m : hint_range(2.0, 200.0) = 60.0;
+uniform float neon_street_y : hint_range(-20.0, 100.0) = 4.0;
+
+group_uniforms listed_metal;
+// Metal cladding: the wall's own colour under a sun sheen stretched up the
+// wall, the way brushed panels smear a highlight.
+// ⚠️ **Painted, never `METALLIC`**: the only environment is sky, and metal
+// rendered the tram rails sky blue (`ART_DESIGN.md`, `rail_metallic`).
+uniform float metal_sheen_strength : hint_range(0.0, 8.0) = 0.0;
+uniform float metal_sheen_sharpness : hint_range(1.0, 512.0) = 24.0;
+// 0 is a round highlight, 1 a streak the full height of the wall.
+uniform float metal_sheen_stretch : hint_range(0.0, 1.0) = 0.8;
+uniform float metal_roughness : hint_range(0.0, 1.0) = 0.4;
+
 group_uniforms night;
 // Reserved and shipped at zero, as in the sibling. `ART_DESIGN.md` calls night a
 // strong later variant and says to plan the emissive channel now. ⚠️ Still
@@ -381,6 +441,14 @@ varying float along_m;
 // rather than work.
 varying vec3 world_pos;
 varying vec3 world_n;
+// A listed façade's material (`Q371`), unpacked in the vertex stage where the
+// integer is exact: x class, y `whole`. Both zero off the list. With
+// `listed_pane` that is eleven varyings of `Q332`'s thirteen, and `flat` for
+// `phase`'s reason.
+varying flat vec2 listed;
+// A listed glass wall's pane colour, resolved per vertex for
+// `fallback_pane`'s reason. Unwritten off the list, where nothing reads it.
+varying flat vec3 listed_pane;
 
 // CIELAB to *linear* sRGB — the inverse of `etl/pipeline/colour.py`'s
 // `srgb_to_lab`: the same D65 white point and IEC 61966-2-1 primaries, minus
@@ -475,8 +543,21 @@ float draw(float seed, float n) {
 void vertex() {
 	along_m = UV.x;
 	height_m = UV.y;
-	marker = floor(UV2.x);
+	// Every divisor is a power of two, so each step is exact in float.
+	float packed = floor(UV2.x);
+	marker = mod(packed, MATERIAL_BASE);
+	float material = floor(packed / MATERIAL_BASE);
+	listed = vec2(mod(material, 4.0), mod(floor(material / 4.0), 2.0));
 	phase = fract(UV2.x);
+	if (abs(listed.x - LISTED_GLASS) < 0.5) {
+		// `pane_hue_pull`'s maths (`Q45`) with no hash in it: one authored
+		// glass, its (a*, b*) pulled to the building's own on the exposed
+		// colour.
+		vec3 pane_lab = linear_to_lab(tower_glass_colour);
+		vec3 building_lab = linear_to_lab(vertex_srgb_to_linear(COLOR.rgb) * exposure_anchor);
+		pane_lab.yz = mix(pane_lab.yz, building_lab.yz, tower_glass_tint_pull);
+		listed_pane = lab_to_linear(pane_lab);
+	}
 	float podium_code = floor(COLOR.a * 255.0 + 0.5);
 	podium_line_m = podium_code >= 1.0 && podium_code <= 254.0
 		? podium_code * PODIUM_STEP_M
@@ -601,6 +682,10 @@ void fragment() {
 	float fresnel = 0.0;
 
 	float roughness = wall_roughness;
+	// What a listed material adds to `EMISSION` (`Q371`), summed apart and
+	// added last so it neither puts out nor is put out by the lit windows and
+	// the floodlights.
+	vec3 glow = vec3(0.0);
 
 	if (is_facade) {
 		fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), fresnel_power);
@@ -922,6 +1007,63 @@ void fragment() {
 		}
 	}
 
+	if (is_facade && listed.x > 0.5 && upness < wall_normal_max) {
+		// A listed wall (`Q371`), over whatever the branch above drew.
+		vec3 to_surface = normalize(world_pos - INV_VIEW_MATRIX[3].xyz);
+		vec3 bounced = reflect(to_surface, normalize(world_n));
+		// No moon's glint: `sky_light` alone lit a whole metal wall blue at night.
+		vec3 sunlit = sky_light * (1.0 - night_lights);
+		// From the ground on a `whole` row or a stem with no podium line — the
+		// tower of a tower-and-podium pair; else from the line up.
+		float cover = listed.y > 0.5 || podium_line_m < 0.0
+			? 1.0
+			: over(height_m, podium_line_m);
+		if (listed.x < LISTED_GLASS + 0.5) {
+			vec3 mirrored = mix(
+				ground_reflection,
+				mix(sky_horizon, sky_zenith, clamp(bounced.y, 0.0, 1.0)),
+				smoothstep(-0.08, 0.08, bounced.y)
+			) * sky_light;
+			vec3 glazing = mix(
+				listed_pane, mirrored, tower_glass_reflect * mix(tower_glass_face_on, 1.0, fresnel)
+			);
+			if (tower_band_ratio > 0.0) {
+				float band_fade = 1.0 - smoothstep(fade_start_m, fade_end_m, length(VERTEX));
+				glazing = mix(
+					glazing,
+					listed_pane * tower_band_tone,
+					band(height_m / tower_floor_m, 0.0, tower_band_ratio) * band_fade
+				);
+			}
+			albedo = mix(albedo, glazing, cover);
+			roughness = mix(roughness, glass_roughness, cover);
+			glow += sun_glint_colour * sunlit
+				* (
+					pow(max(dot(bounced, sun_toward), 0.0), sun_glint_sharpness)
+					* sun_glint_strength * cover
+				);
+			if (night_lights > 0.0 && neon_strength > 0.0) {
+				float climb = max(world_pos.y - neon_street_y, 0.0) / neon_reach_m;
+				glow += neon_colour
+					* (
+						(1.0 - smoothstep(0.0, 1.0, climb))
+						* mix(tower_glass_face_on, 1.0, fresnel)
+						* neon_strength * night_lights * cover
+					);
+			}
+		} else {
+			// Metal: the mirror direction with its vertical miss scaled down, so
+			// the highlight stands up the wall as a streak.
+			roughness = mix(roughness, metal_roughness, cover);
+			bounced.y = mix(bounced.y, sun_toward.y, metal_sheen_stretch);
+			glow += albedo * sunlit
+				* (
+					pow(max(dot(normalize(bounced), sun_toward), 0.0), metal_sheen_sharpness)
+					* metal_sheen_strength * cover
+				);
+		}
+	}
+
 	// Sky bounce on everything the grid did not turn into glass. Applied last so
 	// it lifts the accent bands and the podium too — a white city without it
 	// reads as grey card wherever the sun is not directly on it. `fresnel` is
@@ -944,6 +1086,8 @@ void fragment() {
 				* (cone * fall * night_spot_strength * night_lights);
 		}
 	}
+
+	EMISSION += glow;
 
 	ALBEDO = albedo;
 	METALLIC = 0.0;

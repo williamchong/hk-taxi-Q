@@ -182,6 +182,16 @@ Layers read:
 Unread: `CartoPedLine` (pavement margin, steps, footbridges), hydrants, `UtilityNumber` lamp-post
 numbers (`Q65`). `Tree` is Old and Valuable Trees only (9 in Wan Chai), not a street canopy.
 
+### OpenStreetMap — a proposer, never a source of geometry (`Q371`)
+
+No government set carries a façade material. OpenStreetMap's `building:material` does for a few
+towers (158 of 3,066 building elements over Central to Causeway Bay, 2027-01-01), under ODbL 1.0.
+`tools/facade_materials.py` holds the Overpass query and turns an answer saved to gitignored
+`etl/sources/osm_buildings/buildings.json` into candidate rows by stem; a person confirms each one
+into `etl/config/hong_kong/facade_materials.yaml`. Hand-run, never in `fetch`, and the build reads
+the list alone. OSM has tags only: no textures, no window layout, and `building:levels` with
+`height` on 17 of the 25 listed towers. Nearly nothing east of Wan Chai is tagged.
+
 ### Rejected
 
 - **3D Visualisation Map, tile-based models** —

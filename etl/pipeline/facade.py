@@ -23,6 +23,7 @@ from pipeline.colour import chroma_and_hue, with_hue, with_lightness
 from pipeline.config import (
     BuildingStyle,
     Config,
+    FacadeMaterial,
     Material,
     PodiumBlocks,
 )
@@ -577,7 +578,34 @@ def facade_uv(
     return uvs
 
 
-def identity_uv2(style: BuildingStyle, class_id: str, mesh: MeshData, ordinal: int) -> np.ndarray:
+# `TEXCOORD_1.x`'s integer part is `surface_class + MATERIAL_BASE * material`
+# (`Q371`): the three low bits stay the `SurfaceClass` every reader compared
+# against, and a listed façade's material rides above them. An unlisted vertex
+# ships the integer it always shipped.
+MATERIAL_BASE = 8
+
+
+def material_code(row: FacadeMaterial | None) -> int:
+    """A listed mesh's material field (class, then `whole`), 0 off the list.
+
+    At most 7, so with the surface class below it the integer part of
+    `TEXCOORD_1.x` stays under 64 and the 8-bit phase is exact beside it.
+    """
+    return 0 if row is None else row.code
+
+
+def surface_classes(uv2: np.ndarray) -> np.ndarray:
+    """Each vertex's `SurfaceClass` as an int, read back off `TEXCOORD_1`.
+
+    Read it through here: a bare `floor` also holds a listed façade's material
+    (`Q371`) and would read such a wall as no class at all.
+    """
+    return np.floor(uv2[:, 0]).astype(int) % MATERIAL_BASE
+
+
+def identity_uv2(
+    style: BuildingStyle, class_id: str, mesh: MeshData, ordinal: int, material: int = 0
+) -> np.ndarray:
     """One `TEXCOORD_1` row per vertex: the surface marker, the phase, and which
     object the vertex belongs to (`P5-11`).
 
@@ -585,6 +613,8 @@ def identity_uv2(style: BuildingStyle, class_id: str, mesh: MeshData, ordinal: i
       belongs to, because a tile is one merged primitive and nothing else
       distinguishes a façade from a viaduct. The fraction is a per-object phase,
       so neighbouring towers do not line their window rows up.
+      A listed façade's `material` (`material_code`, `Q371`) rides above the
+      class in the same integer; `surface_classes` reads the class back.
     - **`y` is the object's ordinal**, region-wide here and remapped by
       `_write_tile` to a row of the tier's `extras` table. Constant per mesh, so
       it survives `collapse` taking one representative per cluster — the rule
@@ -598,7 +628,7 @@ def identity_uv2(style: BuildingStyle, class_id: str, mesh: MeshData, ordinal: i
     the channel honest again.
     """
     uv2 = np.empty((len(mesh.positions), 2), dtype=np.float32)
-    uv2[:, 0] = float(style.surface_class(class_id)) + _phase(mesh)
+    uv2[:, 0] = float(style.surface_class(class_id) + MATERIAL_BASE * material) + _phase(mesh)
     uv2[:, 1] = float(ordinal)
     return uv2
 

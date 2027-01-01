@@ -45,6 +45,12 @@ const COLLIDER_BODY_SUFFIX: String = "_collision"
 ## `etl/pipeline/config.py`: 0 facade, 1 ground, 2 structure.
 const MARKER_MAX: int = 2
 
+## A listed façade carries its material above the marker (`Q371`,
+## `facade.material_code`): the integer is `marker + MATERIAL_BASE * material`,
+## material a class (1 glass, 2 metal) plus 4 for `whole`, on a façade only.
+const MATERIAL_BASE: int = 8
+const MATERIAL_MAX: int = 6
+
 ## The decimation slack every vertex is held to, the picker's own.
 const ROW_SLACK_M: float = BuildingIndex.ROW_SLACK_M
 
@@ -220,6 +226,7 @@ func _check_identity(
 
 	var bad_row: int = 0
 	var bad_marker: int = 0
+	var bad_material: int = 0
 	var outside: int = 0
 	# The first vertex each row owns, `-1` where it owns none in this tier —
 	# recorded on this walk so the picker probe below needs no second one.
@@ -233,9 +240,16 @@ func _check_identity(
 			continue
 		if first_vertex_of_row[index] < 0:
 			first_vertex_of_row[index] = i
-		var marker: int = int(floor(uv2[i].x))
-		if marker < 0 or marker > MARKER_MAX:
+		var packed: int = int(floor(uv2[i].x))
+		var marker: int = packed % MATERIAL_BASE
+		@warning_ignore("integer_division")
+		var material: int = packed / MATERIAL_BASE
+		if packed < 0 or marker > MARKER_MAX:
 			bad_marker += 1
+		elif (
+			material > 0 and (material > MATERIAL_MAX or material % 4 not in [1, 2] or marker != 0)
+		):
+			bad_material += 1
 		if not boxes[index].has_point(vertices[i]):
 			outside += 1
 	if bad_row > 0:
@@ -244,6 +258,10 @@ func _check_identity(
 		)
 	if bad_marker > 0:
 		problems.append("%s: %d vertices carry a marker above %d" % [where, bad_marker, MARKER_MAX])
+	if bad_material > 0:
+		problems.append(
+			"%s: %d vertices carry a material the shader has no class for" % [where, bad_material]
+		)
 	if outside > 0:
 		problems.append(
 			(

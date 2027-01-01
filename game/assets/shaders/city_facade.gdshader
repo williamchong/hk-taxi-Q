@@ -19,7 +19,8 @@
 //         nothing about which floor a wall vertex is on. Metres rather than a
 //         0-1 fraction because the floor *count* is the signature: normalised, a
 //         3-storey shophouse and a 40-storey tower get the same number of rows.
-//   UV2.x `floor()` is the surface marker, `fract()` is a per-object phase.
+//   UV2.x `floor()` is the surface marker plus 8 x a listed material (`Q371`), which this look
+//         ignores; `fract()` is a per-object phase.
 //         A tile is one merged primitive, so nothing else tells a facade from a
 //         viaduct soffit from the pavement, and without a phase every tower in
 //         a block lines its window rows up.
@@ -148,7 +149,9 @@ float band(float u, float low, float high) {
 void vertex() {
 	along_m = UV.x;
 	height_m = UV.y;
-	marker = floor(UV2.x);
+	// The low three bits: a listed façade's material rides above them (`Q371`)
+	// and this look draws it as the façade it is.
+	marker = mod(floor(UV2.x), 8.0);
 	phase = fract(UV2.x);
 
 	vec3 world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);

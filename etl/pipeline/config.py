@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -108,6 +108,12 @@ from pipeline.config_blocks.crossings import (  # noqa: F401
     _crossings,
 )
 from pipeline.config_blocks.direction_signs import DirectionSigns, _direction_signs
+from pipeline.config_blocks.facade_materials import (  # noqa: F401
+    FacadeClass,
+    FacadeMaterial,
+    _facade_materials,
+    check_no_material_on_a_replaced_stem,
+)
 from pipeline.config_blocks.fares import (  # noqa: F401
     _FARE_OPTIONAL_ROLES,
     _FARE_ROLES,
@@ -538,6 +544,8 @@ class Config:
     # without any: the building stage then excludes nothing and the export
     # writes an empty landmarks document.
     landmarks: tuple[Landmark, ...] = ()
+    # Glass and metal buildings by stem (`Q371`).
+    facade_materials: dict[str, FacadeMaterial] = field(default_factory=dict)
     # Committed CA certificates that complete a publisher's TLS chain, resolved
     # to absolute paths at load. For hosts that serve their chain without the
     # issuing intermediate; verification is never relaxed, only completed.
@@ -968,6 +976,9 @@ def load_config(path: Path | None = None) -> Config:
             table,
             None if basemap is None else basemap.water_level_m,
         ),
+        facade_materials=_facade_materials(
+            document.get("facade_materials"), f"{path}:facade_materials"
+        ),
         extra_cas=_extra_cas(document.get("extra_cas"), path),
     )
     _check_regions_lie_within_the_city(city, path)
@@ -1022,6 +1033,7 @@ def load_config(path: Path | None = None) -> Config:
         _check_source_exists(city, city.bus_routes.frequencies, f"{path}:bus_routes.frequencies")
         _check_source_exists(city, city.bus_routes.calendar, f"{path}:bus_routes.calendar")
     _check_landmarks_lie_within_a_region(city, path)
+    check_no_material_on_a_replaced_stem(city.facade_materials, city.landmarks, path)
     _check_carve_regions_are_declared(city, path)
     _check_steep_descent_regions_are_declared(city, path)
     unread = _unread(reads)

@@ -41,6 +41,7 @@ any key equal to its default; such a key stays in force.
 | `[shader_globals] exposure_anchor` | `float` `1.0` | The rig's exposure (`Q38`, `Q33`), set by `LightingRig`. Applied after `vertex_srgb_to_linear`, never to a `.tres` colour. Type pinned: an undeclared global resolves to zero (black city, green checks), an `int` truncates |
 | `[shader_globals] outline_speed` | `float` `0.0` | Car speed as a share of `car_outline.tres`'s `full_speed_kph` (`Q158`). One writer: `car_outline.gd` on the player's car |
 | `[shader_globals] sky_light`, `night_lights` | `vec3 (1,1,1)`, `float 0.0` | The rig's hour (`Q160`): reflected sky, and the scale of every lit layer. Defaults are noon |
+| `[shader_globals] sun_toward` | `vec3 (0,1,0)` | The unit vector toward the key light (`Q371`), written by `LightingRig` with the two above, for the listed façades' glint. The default is straight up: a scene with no rig glints off nothing seen from the street |
 
 `[importer_defaults]` seeds only a newly created `.import`. After changing a key, delete the sidecars
 and re-import; `check.sh`'s `sidecars` step fails a stale one.

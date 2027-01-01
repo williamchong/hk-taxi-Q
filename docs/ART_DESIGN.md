@@ -87,6 +87,11 @@ contract in `ARCHITECTURE.md`). `tools/generated_scene_import.gd` binds the ETL'
 - `city_facade_clean.gdshaderinc` is the clean shader's body, shared with
   `city_facade_cel.gdshader` (banded sun — built, not shipped: on flat-shaded buildings it only
   moves whole faces 3–6 `L*` and hardens the shadow map's stair, `Q158`).
+- **Listed towers are a material** (`Q371`, the one exception to `C`'s flat colour): the buildings
+  in `facade_materials.yaml` are drawn as glass — a pane pulled to the building's own hue, the
+  painted sky, a sun glint, a narrow band at every storey, a street glow at night — or as metal,
+  a vertical sun sheen on the wall's colour. No mullions, bays or panel joints: the list says what
+  a tower is made of, and nothing says how it is divided. Painted, not `METALLIC`.
 - `Q26` chose `C` on the user's call. The web build (Compatibility renderer) cannot reopen it
   (`Q76`); that needs a handset round.
 - The sidecars (`city_facade*.md`) hold each dial's reason. The `.tres` values are the authority,

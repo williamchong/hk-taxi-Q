@@ -275,7 +275,7 @@ const NOT_MEASURED: float = -1.0
 ##
 ## 56 since `P3-105` (`Q265`): the manifest names `direction_signs.glb` and
 ## `direction_signs_text_atlas`, TD's gantry boards over the road.
-const SCHEMA_VERSION: int = 56
+const SCHEMA_VERSION: int = 57
 
 
 ## One entry of `tiles` — a square of the city, at every tier the ETL built.

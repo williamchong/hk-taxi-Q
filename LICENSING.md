@@ -142,6 +142,17 @@ The same directory holds subsets of **Noto Sans HK** (© 2014–2021 Adobe) and 
 
 ---
 
+### OpenStreetMap — which towers are glass or metal (`Q371`)
+
+`etl/config/hong_kong/facade_materials.yaml` lists a few dozen towers by the Lands Department's
+building ID with `glass` or `metal` beside each. The rows marked `source: osm` were proposed by
+OpenStreetMap's `building:material` tag, © OpenStreetMap contributors, under the **Open Database
+License 1.0**; the rows marked `source: hand` are this project's own. The file is committed, so
+unlike the government data this repository does carry it, and the shipped tiles carry each listed
+building's class. The notices page credits OpenStreetMap contributors and names the licence
+(`verify_menu.gd` holds the wording). Nothing else of OpenStreetMap is read, committed or shipped:
+the pull under `etl/sources/osm_buildings/` is gitignored.
+
 ## Generated city data — government terms, not ours
 
 `game/assets/generated/` and `etl/out/` are derived from the Lands Department's 3D Visualisation Map
@@ -250,6 +261,9 @@ here.
 
 ## Open questions for legal review
 
+0. **Whether a few dozen `building:material` values are a substantial extract of OpenStreetMap**
+   (`Q371`), which decides whether ODbL's share-alike reaches the list or only its attribution
+   does. The credit is given either way, and the rows are marked so they can be cut.
 1. **Landmark depiction.** Trade dress and trademark in the hero buildings, independent of copyright.
    The one question here with a plausible adverse answer.
 2. **The credits text**, against the attribution wording quoted above — it must acknowledge
