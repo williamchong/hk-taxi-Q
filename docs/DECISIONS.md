@@ -374,6 +374,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q367`](decisions/Q367.md) — A building's wall hanging over the pavement is stood on it
 - [`Q368`](decisions/Q368.md) — The scripted driver passes a post that stands in its lane
 - [`Q369`](decisions/Q369.md) — The landing page counts taps and sections, its store links carry a campaign, and its copy speaks to a player
+- [`Q370`](decisions/Q370.md) — A reuser, person or agent, is asked for a credit and a link, in one wording held in `LICENSING.md`
 
 ## Tasks
 

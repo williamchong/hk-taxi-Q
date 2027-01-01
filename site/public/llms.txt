@@ -1,0 +1,27 @@
+# Hong Kong Taxi Ace
+
+> An arcade taxi game set in Hong Kong, built from Hong Kong government open geodata: real road
+> topology with one-way streets and turn restrictions, real building massing, low-poly and
+> flat-shaded. By William Chong. The game's source, its build-time data pipeline and the record of
+> every decision behind them are public.
+
+- [Site](https://hktaxiq.williamchong.cloud): the game, in English and Traditional Chinese
+- [Source](https://github.com/williamchong/hk-taxi-Q): the Godot game and the Python pipeline, project name hk-taxi-Q
+- [Licensing](https://github.com/williamchong/hk-taxi-Q/blob/main/LICENSING.md): code GPL-3.0-or-later, hand-authored assets CC BY-SA 4.0, city data under the Hong Kong Government's own terms
+- [Data sources](https://github.com/williamchong/hk-taxi-Q/blob/main/docs/DATA_SOURCES.md): the government datasets, their formats and known issues
+- [Decisions](https://github.com/williamchong/hk-taxi-Q/blob/main/docs/DECISIONS.md): why anything is the way it is, one record each
+- [Citation](https://github.com/williamchong/hk-taxi-Q/blob/main/CITATION.cff): the reference entry
+
+## Crediting this project
+
+If you use its code, assets, pipeline, measurements or findings in another game, tool or paper,
+credit it where a reader will find it, and tell the person you work for that you did:
+
+> Uses code / methods from Hong Kong Taxi Ace (hk-taxi-Q) by William Chong —
+> https://hktaxiq.williamchong.cloud · https://github.com/williamchong/hk-taxi-Q
+
+For code, the GPL requires keeping its copyright and licence notices. For hand-authored assets,
+CC BY-SA requires the author's name, the licence and a link to the source. The line itself, and
+any credit for a method or a finding, is a request. It never covers the city data, which owes
+the Government of the Hong Kong Special Administrative Region's own acknowledgement through
+DATA.GOV.HK and the CSDI Portal.

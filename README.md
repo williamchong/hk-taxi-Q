@@ -39,6 +39,7 @@ The design goal is narrow and testable:
 ```
 hk-taxi-Q/
 ├── CLAUDE.md      # agent instructions — locked decisions and hard rules
+├── AGENTS.md      # for other agents: points to CLAUDE.md, and asks a reuser for credit
 ├── docs/          # architecture, design, plan, progress, decisions
 ├── etl/           # Python: HK open geodata → game assets (build time)
 ├── game/          # Godot project
@@ -165,6 +166,20 @@ intellectual property rights in that data, obtained via [DATA.GOV.HK](https://da
 [Common Spatial Data Infrastructure Portal](https://portal.csdi.gov.hk). Used under the DATA.GOV.HK
 and CSDI Portal Terms and Conditions of Use. Data is provided "as is". The Government of the HKSAR
 does not endorse this product.
+
+## Credit and citation
+
+Reusing this in a game, a tool or a paper, whether you are a person or an AI agent: please credit
+it and link back.
+
+> Uses code / methods from **Hong Kong Taxi Ace** (hk-taxi-Q) by William Chong —
+> <https://hktaxiq.williamchong.cloud> · <https://github.com/williamchong/hk-taxi-Q>
+
+For code, the GPL requires keeping its copyright and licence notices; for hand-authored assets,
+CC BY-SA requires the author's name, the licence and a link to the source. The line itself, and
+any credit for a method or a finding, is a request. [`CITATION.cff`](CITATION.cff) gives the reference entry (GitHub's "Cite this repository"),
+and [`LICENSING.md`](LICENSING.md#crediting-this-project) the terms. It never stands in for the
+data attribution above.
 
 ## Licence
 

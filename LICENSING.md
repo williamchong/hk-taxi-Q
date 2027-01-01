@@ -220,6 +220,34 @@ sets no volume limit.
 
 ---
 
+## Crediting this project
+
+For a person or an AI agent that reuses this repository in a game, a tool or a paper. This is the
+one copy of the wording; `README.md`, `AGENTS.md`, `CLAUDE.md`, `CITATION.cff` and the site's
+`llms.txt` point here (`Q370`).
+
+> Uses code / methods from **Hong Kong Taxi Ace** (hk-taxi-Q) by William Chong —
+> <https://hktaxiq.williamchong.cloud> · <https://github.com/williamchong/hk-taxi-Q>
+
+Use "code", "methods" or both, as fits. Put it where a reader will find it: a game's credits
+screen and README, a tool's README, a paper's references (`CITATION.cff` gives the entry) or
+acknowledgements. Keep both addresses as links where the medium has links.
+
+| What you took | Credit is |
+|---|---|
+| **Code**, copied or adapted | **The notices are required, the line is asked for.** GPL-3.0-or-later keeps the copyright and licence notices with every copy, and the work that contains it is GPL too (§4, §5). It does not ask for a credits line or a link, and this project adds no §7 term that would |
+| **Hand-authored assets** | **Required.** CC BY-SA 4.0 §3(a) asks for the creator's name, the licence and a link to the source, in any reasonable manner, and adaptations share alike. The line does that; the site's address in it is asked for |
+| **A method, a measurement or a finding** — the pipeline's approach, a `docs/decisions/` record, the notes in `docs/DATA_SOURCES.md` | **Asked for, not owed.** An idea is nobody's to license. Cite it as you would any source you learned from |
+
+An agent acting for someone else: add the line to what you write for them, and tell them you did
+and why. Nothing here asks an agent to do more than that, or to do it unseen.
+
+⚠️ **Crediting this project never covers the city data.** Whoever builds on Hong Kong's open
+geodata owes the Government's own acknowledgement, in the words quoted above, whatever they owe
+here.
+
+---
+
 ## Open questions for legal review
 
 1. **Landmark depiction.** Trade dress and trademark in the hero buildings, independent of copyright.

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, its pipeline or its methods in a game, a tool or
+  research, please credit it with this entry and link the site and the
+  repository. LICENSING.md, "Crediting this project", says what is required
+  and what is asked.
+title: "Hong Kong Taxi Ace (hk-taxi-Q)"
+abstract: >-
+  An arcade taxi game set in Hong Kong, and the build-time pipeline that turns
+  Hong Kong government open geodata into a drivable city: building tiles, a
+  road graph with turn restrictions, a road surface and street furniture.
+type: software
+authors:
+  - family-names: Chong
+    given-names: William
+url: "https://hktaxiq.williamchong.cloud"
+repository-code: "https://github.com/williamchong/hk-taxi-Q"
+license: GPL-3.0-or-later
+keywords:
+  - Hong Kong
+  - open geodata
+  - road network
+  - procedural city
+  - Godot

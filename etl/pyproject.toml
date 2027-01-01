@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Build-time pipeline turning HK government open geodata into game-ready assets"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
+authors = [{ name = "William Chong" }]
 dependencies = [
     "fonttools>=4.50",
     "numpy>=1.26",
