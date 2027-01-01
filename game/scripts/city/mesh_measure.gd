@@ -47,6 +47,19 @@ static func bounds(node: Node) -> AABB:
 	return union(boxes)
 
 
+## `bounds` with `node`'s own transform left out: the box in the node's local
+## frame, whichever way it is turned. `affine_inverse() * bounds(node)` is not
+## this — it re-encloses a box already squared to the parent's axes, so a car
+## standing at 45° measures half as wide again.
+static func local_bounds(node: Node) -> AABB:
+	var spatial := node as Node3D
+	var boxes: Array[AABB] = []
+	_collect(
+		node, spatial.transform.affine_inverse() if spatial != null else Transform3D.IDENTITY, boxes
+	)
+	return union(boxes)
+
+
 ## The smallest box containing every box given, or a zero-size one for none.
 ##
 ## Seeded from the first entry rather than from `AABB()`, which is not a neutral

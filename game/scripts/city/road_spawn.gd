@@ -275,6 +275,59 @@ static func at_node(
 	return pose
 
 
+## How far above or below a landing a vehicle is on another level: under the
+## 5 m a flyover clears its street by, over any road's rise in a car's length.
+const LEVEL_APART_M: float = 3.0
+
+
+## The landing nearest `first` that stands clear of every vehicle in `standing`
+## (the user's report, 2027-01-01: a reset set the taxi down inside a queued bus,
+## and every reset after it in the same place).
+##
+## `first` itself where nothing overlaps it; otherwise points `step_m` apart
+## along the landing's own heading, ahead and behind by turns, each re-asked of
+## `nearest_edge` under the same `accept`: a straight line and not the road's
+## own, so past a bend or the edge's end it lands on whichever road the reset
+## may use lies nearest. A vehicle more than `LEVEL_APART_M` above or below is
+## on another deck and is not in the way. `box` is the car's own, in its own
+## frame, already grown by the room it is owed. `first` again where all
+## `tries` steps each way are taken: a car in a queue can still push clear,
+## and the start line is no better an answer to a jam.
+static func clear_landing(
+	graph: RoadGraph,
+	first: RoadGraph.Hit,
+	accept: Callable,
+	box: AABB,
+	standing: Array[Dictionary],
+	step_m: float,
+	tries: int
+) -> RoadGraph.Hit:
+	if not first.hit() or lands_clear(first, box, standing):
+		return first
+	for step: int in range(1, tries + 1):
+		for way: float in [1.0, -1.0]:
+			var hit: RoadGraph.Hit = graph.nearest_edge(
+				first.lane_centre + first.forward * (way * step_m * float(step)),
+				first.forward,
+				RoadGraph.NEAREST_REACH_M,
+				accept
+			)
+			if hit.hit() and lands_clear(hit, box, standing):
+				return hit
+	return first
+
+
+static func lands_clear(hit: RoadGraph.Hit, box: AABB, standing: Array[Dictionary]) -> bool:
+	var at := Transform3D(basis_facing(hit.forward), hit.lane_centre)
+	for obstacle: Dictionary in standing:
+		var stood: Transform3D = obstacle["transform"]
+		if absf(stood.origin.y - at.origin.y) > LEVEL_APART_M:
+			continue
+		if TrafficTurns.boxes_overlap(at, box, stood, obstacle["extent"]):
+			return false
+	return true
+
+
 ## Whether a run may start on `pose` unseen (`Q227`): a start drawn at play
 ## time has no `verify_spawn` run behind it, so everything that tool refuses on
 ## the shipped line is refused here — unresolved, on a road no car is allowed

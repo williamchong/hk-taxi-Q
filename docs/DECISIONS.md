@@ -378,6 +378,7 @@ Open the record a citation names (`Q316` is `decisions/Q316.md`); search this pa
 - [`Q371`](decisions/Q371.md) — Listed towers are drawn as glass or metal, from a hand-confirmed list
 - [`Q372`](decisions/Q372.md) — The HyD standard drawings source an authored size; the railing's members follow H2130I and its panel does not
 - [`Q373`](decisions/Q373.md) — The pedestrian railing's panels break when the taxi hits them hard enough
+- [`Q374`](decisions/Q374.md) — A reset lands clear of every vehicle, and a second one does not land where the first did
 
 ## Tasks
 

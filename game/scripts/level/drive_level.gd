@@ -34,6 +34,7 @@ signal shift_over
 const GeneratedBasemap = preload("res://scripts/city/generated_basemap.gd")
 const GeneratedFares = preload("res://scripts/city/generated_fares.gd")
 const GeneratedRegions = preload("res://scripts/city/generated_regions.gd")
+const MeshMeasure = preload("res://scripts/city/mesh_measure.gd")
 
 ## How far the resolved start line may sit from the Taxi's authored transform
 ## before it is worth saying so, in metres.
@@ -75,6 +76,14 @@ const AUTHORED_DRIFT_M: float = 1.0
 ## the car's roof: the origin is at the hubs, so at 1 m under the surface the
 ## car is submerged, and a wheel clipping the water's edge at the quay is not.
 @export var drown_depth_m: float = 1.0
+
+## The room a reset's landing keeps from every vehicle, on each side of the
+## taxi's own box; how far along the road each try moves it, and how many tries
+## each way; and how soon a second reset counts as "the first did not free me".
+@export var reset_clear_m: float = 0.5
+@export var reset_step_m: float = 6.0
+@export var reset_tries: int = 10
+@export var reset_again_s: float = 15.0
 
 ## Fare node the drive starts at. See `RoadSpawn.DEFAULT_FARE_ID`.
 @export var spawn_fare_id: String = RoadSpawn.DEFAULT_FARE_ID
@@ -149,6 +158,9 @@ var _sea: PackedVector2Array = PackedVector2Array()
 var _checked_for_road: bool = false
 ## The player's network a reset reads (`_drives_away`), built at the first one.
 var _reset_router: RoadRouter = null
+# Where the last reset set the car down, and when (`_clear_of_vehicles`).
+var _landed: Transform3D = Transform3D.IDENTITY
+var _landed_ms: int = -1
 
 
 func _ready() -> void:
@@ -629,6 +641,7 @@ func _back_onto_road() -> int:
 		hit = graph.nearest_edge(
 			vehicle.global_position, -hit.forward, RoadGraph.NEAREST_REACH_M, accept
 		)
+	hit = _clear_of_vehicles(graph, hit, accept)
 	var pose: Transform3D = _spawn
 	if hit.edge_id >= 0:
 		var lift: float = vehicle.car.ray_length_m() + RoadSpawn.DROP_CLEARANCE_M
@@ -637,7 +650,33 @@ func _back_onto_road() -> int:
 		regions.hold_ground_at(pose.origin)
 	vehicle.place_at(pose)
 	_snap_camera()
+	_landed = pose
+	_landed_ms = Time.get_ticks_msec()
 	return hit.edge_id
+
+
+## `hit` moved along its road until the taxi's box stands clear of the traffic,
+## the trams and the parked vehicles (`RoadSpawn.clear_landing`). A reset asked
+## again within `reset_again_s`, the car still within a step of where the last
+## one set it down, reads that landing as taken too: it did not free the car.
+func _clear_of_vehicles(graph: RoadGraph, hit: RoadGraph.Hit, accept: Callable) -> RoadGraph.Hit:
+	if hit.edge_id < 0:
+		return hit
+	var box: AABB = MeshMeasure.local_bounds(vehicle).grow(reset_clear_m)
+	var standing: Array[Dictionary] = FareSystem.obstacles_near(
+		get_tree(),
+		hit.lane_centre,
+		reset_step_m * float(reset_tries) + RoadGraph.NEAREST_REACH_M,
+		0.0
+	)
+	var since_s: float = float(Time.get_ticks_msec() - _landed_ms) / 1000.0
+	if (
+		_landed_ms >= 0
+		and since_s < reset_again_s
+		and RoadGraph.plan_distance(vehicle.global_position, _landed.origin) < reset_step_m
+	):
+		standing.append({"transform": _landed, "extent": box})
+	return RoadSpawn.clear_landing(graph, hit, accept, box, standing, reset_step_m, reset_tries)
 
 
 ## Whether driving `edge_id` its `along` way arrives at another road, in the

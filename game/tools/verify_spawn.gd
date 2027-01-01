@@ -195,6 +195,7 @@ func _init() -> void:
 	# most needs to know its checks still work.
 	var problems: PackedStringArray = _check(graph, fares, car)
 	problems.append_array(_check_the_guard_can_fire(car.ray_length_m()))
+	problems.append_array(_check_a_landing_stands_clear())
 	_report(problems, GeneratedFares.path())
 
 
@@ -543,4 +544,89 @@ func _check_the_guard_can_fire(ride: float) -> PackedStringArray:
 
 	if problems.is_empty():
 		print("  guard: all %d built start lines answered as published" % cases.size())
+	return problems
+
+
+## A reset's landing against standing vehicles (`RoadSpawn.clear_landing`), on a
+## built street: 400 m along +X, two lanes, a queue of boxes down the lane the
+## car is set in.
+func _check_a_landing_stands_clear() -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var lane_m: float = 3.20
+	var manifest := CityManifest.new()
+	manifest.lane_width_m = lane_m
+	manifest.carriageway_half_width_m = {1: PackedFloat32Array([lane_m, lane_m])}
+	manifest.carriageway_clear_width_m = {1: PackedFloat32Array([9.0, 9.0])}
+	var graph: RoadGraph = (
+		RoadGraph
+		. from_document(
+			{
+				"edges":
+				[
+					{
+						"id": 1,
+						"polyline": [[0.0, 0.0, 0.0], [400.0, 0.0, 0.0]],
+						"direction": "both",
+						"elevation_level": 0,
+						"width_m": lane_m * 2.0,
+						"lanes": 2,
+						"road_name": {"en": "QUEUE"},
+					}
+				],
+				"nodes": [],
+				"turn_restrictions": [],
+			},
+			manifest
+		)
+	)
+	var box := AABB(Vector3(-1.0, 0.0, -2.5), Vector3(2.0, 1.5, 5.0))
+	var step_m: float = 6.0
+	var first: RoadGraph.Hit = graph.nearest_edge(Vector3(200.0, 0.0, 0.5), Vector3.RIGHT)
+	var queue: Array[Dictionary] = []
+	# A bus over the landing and a car a step either side of it, in the lane.
+	for along: float in [-step_m, 0.0, step_m]:
+		(
+			queue
+			. append(
+				{
+					"transform":
+					Transform3D(
+						RoadSpawn.basis_facing(first.forward),
+						first.lane_centre + first.forward * along
+					),
+					"extent": box,
+				}
+			)
+		)
+	var none: Array[Dictionary] = []
+	var free: RoadGraph.Hit = RoadSpawn.clear_landing(
+		graph, first, Callable(), box, none, step_m, 10
+	)
+	if free != first:
+		problems.append("a landing with nothing standing on it was moved")
+	var moved: RoadGraph.Hit = RoadSpawn.clear_landing(
+		graph, first, Callable(), box, queue, step_m, 10
+	)
+	var shift_m: float = RoadGraph.plan_distance(moved.lane_centre, first.lane_centre)
+	if not RoadSpawn.lands_clear(moved, box, queue):
+		problems.append("a landing in a queue was left overlapping a vehicle")
+	# Clear of the last box is 2 steps out; anything past 3 skipped free road.
+	if shift_m < step_m * 1.5 or shift_m > step_m * 3.0:
+		problems.append("a landing in a queue moved %.1f m, not the 12 m to its end" % shift_m)
+	if absf(moved.lane_centre.z - first.lane_centre.z) > 0.01:
+		problems.append("a landing moved out of its lane to stand clear")
+	var boxed: RoadGraph.Hit = RoadSpawn.clear_landing(
+		graph, first, Callable(), box, queue, step_m, 1
+	)
+	if boxed != first:
+		problems.append("a landing with no free step in reach did not fall back to the first")
+	var overhead: Array[Dictionary] = []
+	for obstacle: Dictionary in queue:
+		var lifted: Transform3D = obstacle["transform"]
+		lifted.origin.y += 6.0
+		overhead.append({"transform": lifted, "extent": box})
+	if RoadSpawn.clear_landing(graph, first, Callable(), box, overhead, step_m, 10) != first:
+		problems.append("a landing was moved for vehicles on a deck 6 m overhead")
+	if problems.is_empty():
+		print("  landing: clear of a queue %.1f m along, in its lane" % shift_m)
 	return problems
