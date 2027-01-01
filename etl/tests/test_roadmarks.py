@@ -836,7 +836,10 @@ class TestTheHeightJoin:
         # Clockwise in `(x, z)`, as `band_quads` winds them; the second edge
         # runs along the marking, as `_band_quad`'s does.
         astride = np.array([[4.0, 0.1], [14.0, 0.1], [14.0, -0.1], [4.0, -0.1]])
-        _place(builder, drawn, astride, spec.lift_m, report, 0.0, above)
+        handed: list = []
+        _place(builder, drawn, astride, spec.lift_m, report, 0.0, above, handed)
+        # The piece under the deck is handed back whole, for the deck (`Q378`).
+        assert [piece[:, 0].min() for _, piece in handed] == [pytest.approx(10.0)]
         assert report.polygons_split == 1
         assert report.stations_on_drawn_structure == 1
         assert report.on_drawn_structure_m == pytest.approx(4.0)

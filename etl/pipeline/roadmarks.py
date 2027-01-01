@@ -61,6 +61,7 @@ from pipeline.roadmark_bands import (  # noqa: F401
     Marking,
     Network,
     RoadMarkReport,
+    UnderDeck,
     _check_marks_clear_the_lattice,
     _cuts,
     _deck_runs,
@@ -162,6 +163,8 @@ def build_region(
     above = list(DrawnSurface.decks(surface).values())
 
     builder = CellBuilder(ROADMARKS_MATERIAL, spec.cell_m)
+    # Each painted marking's pieces the street refused under a drawn deck (`Q378`).
+    to_decks: list[tuple[Marking, list[UnderDeck]]] = []
     report.import_quantum_m = round(_import_quantum_m(markings), 6)
     thinness_bar_m = 2.0 * report.import_quantum_m
     _check_marks_clear_the_lattice(spec, thinness_bar_m)
@@ -231,8 +234,13 @@ def build_region(
             surveyed.append(marking)
         painted.append(marking)
         heights: list[float] = []
+        under_deck: list[UnderDeck] = []
         for quad in band_quads(marking, spec):
-            heights.extend(_place(builder, drawn, quad, spec.lift_m, report, thinness_bar_m, above))
+            heights.extend(
+                _place(builder, drawn, quad, spec.lift_m, report, thinness_bar_m, above, under_deck)
+            )
+        if under_deck:
+            to_decks.append((marking, under_deck))
 
         if marking.is_chevron:
             report.chevrons += 1
@@ -279,7 +287,9 @@ def build_region(
     # in the first** (`P3-37`): `build` writes `slivers_dropped` into the report
     # it is handed, and the level-0 report must not move. Merged cell by cell,
     # the street's half first, so level-0 stays an identical prefix of each.
-    on_decks = draw_decks(graph, surface, on_deck, spec, report.deck, thinness_bar_m)
+    on_decks = draw_decks(
+        graph, surface, on_deck, spec, report.deck, thinness_bar_m, under_deck=to_decks
+    )
     # And the bores' carried lines a third (`Q352`), on the same terms.
     carried = BoreLineReport()
     in_bores = draw_bores(graph, surface, drawn, painted, spec, carried, thinness_bar_m)

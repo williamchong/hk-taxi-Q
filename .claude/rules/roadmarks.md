@@ -50,6 +50,13 @@ and `paint_clearance.py --layer roadmarks`; run it for every bullet below, both 
   level-0 geometry an identical prefix of each cell / the stands. `deck.under_another_deck` is a
   finding; no rule picks the deck. Not built: `A03`, the bores (`Q21`), an inferred join
   off-grade, a slot fallback for deck arrows. Re-import before a frame.
+  - **Street paint under a deck is the deck's** (`Q378`): TD files a ramp's lower lines with no
+    `ELEVATION`, so the pieces the street refuses under a drawn deck
+    (`stations_on_drawn_structure`) are handed to `draw_decks(under_deck=)`, hosted among the
+    deck's edges under the street's own bars and placed after the coded paint. Paste the
+    `deck.carried_*` four beside `on_drawn_structure_m`; every other `deck` key and the level-0
+    report stay byte-identical but the mesh totals. `carried_refused` is a line crossing under a
+    flyover and is not a fault.
 - **Bores** (`road_marks.through_bores`, `roadmark_bores.py`, `Q352`): the second inferred
   placement, on the user's instruction. A bore open at both ends (`Q351`) carries the surveyed
   line that ends at one mouth through to the line that ends at the other. Paste the `bores`

@@ -27,6 +27,7 @@ from pipeline.roadmark_bands import (
     DeckReport,
     Marking,
     Network,
+    UnderDeck,
     _drawn_widths,
     _length_along,
     _on_its_own_carriageway,
@@ -42,6 +43,8 @@ def draw_decks(
     spec: RoadMarks,
     report: DeckReport,
     thin_m: float,
+    *,
+    under_deck: Sequence[tuple[Marking, Sequence[UnderDeck]]] = (),
 ) -> dict[Cell, MeshData]:
     """TD's surveyed paint on the decks, by `roadmarks.glb`'s cell, hosted and
     stood at the deck's own level.
@@ -59,11 +62,17 @@ def draw_decks(
     whatever the deck's drawn surface does not cover. ⚠️ **Levels above the
     street only**; a bore is `A03`'s and is not in `deck_codes` (`Q21`).
     🚫 No inferred join up here (`Q125`): a deck is never a source.
+
+    `under_deck` is street paint the street refused under a drawn deck, piece by
+    piece (`Q378`, `DeckReport.carried_*`): a ramp's lower lines, filed with no
+    level. Each marking is hosted as the rest are and only its refused pieces
+    are placed, after everything coded, so the coded paint's bytes come first.
     """
     decks = DrawnSurface.decks(surface)
     edges = [edge for edge in graph["edges"] if int(edge["elevation_level"]) in decks]
-    if not markings or not edges:
+    if not edges or not (markings or under_deck):
         report.no_edge_in_range += len(markings)
+        report.carried_refused += len(under_deck)
         report.check()
         return {}
     level_of = {int(edge["id"]): int(edge["elevation_level"]) for edge in edges}
@@ -99,6 +108,26 @@ def draw_decks(
         crossed_m = _metres_under(others, marking.line)
         report.under_another_deck += int(crossed_m > 0.0)
         report.under_another_deck_m += crossed_m
+    for marking, pieces in under_deck:
+        host = transverse_host(network, marking, spec)
+        if (
+            host is None
+            or not _on_its_own_carriageway(marking, host)
+            or host.residual_deg > spec.bearing_tolerance_deg
+        ):
+            report.carried_refused += 1
+            continue
+        deck = decks[level_of[host.edge_id]]
+        placed = 0
+        for quad, piece in pieces:
+            off_deck_m = report.off_deck_m
+            stood = _place_on_deck(builder, deck, piece, spec.lift_m, report, thin_m)
+            placed += stood
+            if stood:
+                # Less what the deck's rim refused of it, which is `off_deck_m`'s.
+                report.carried_m += _length_along(quad, piece) - (report.off_deck_m - off_deck_m)
+        report.carried_markings += int(placed > 0)
+        report.carried_pieces += placed
     report.check()
     meshes = builder.build(ROADMARKS_MESH_NAME, thin_m, report)
     report.triangles = sum(mesh.triangle_count for mesh in meshes.values())
@@ -167,6 +196,10 @@ def _deck_document(deck: DeckReport) -> dict:
         "off_deck_m": round(deck.off_deck_m, 3),
         "under_another_deck": deck.under_another_deck,
         "under_another_deck_m": round(deck.under_another_deck_m, 3),
+        "carried_markings": deck.carried_markings,
+        "carried_refused": deck.carried_refused,
+        "carried_pieces": deck.carried_pieces,
+        "carried_m": round(deck.carried_m, 3),
         "slivers_dropped": deck.slivers_dropped,
         "triangles": deck.triangles,
     }

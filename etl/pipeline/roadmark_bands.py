@@ -56,6 +56,11 @@ ROADMARKS_MATERIAL = "roadmarks"
 _MIN_MARK_M = 1e-6
 
 
+# A piece the street refused under a drawn deck, with the band quad it was cut
+# from (`Q378`): the deck's to place.
+UnderDeck = tuple[np.ndarray, np.ndarray]
+
+
 @dataclass
 class DeckReport:
     """TD's surveyed paint on the decks (`P3-37`, `Q134`), counted APART.
@@ -114,6 +119,22 @@ class DeckReport:
     # deck is right, so nothing is moved on its authority (`Q54`).
     under_another_deck: int = 0
     under_another_deck_m: float = 0.0
+
+    # 🔴 **Street paint the street refused for lying under a drawn deck, stood
+    # on that deck (`Q378`), counted apart from everything above.** TD files a
+    # ramp's lower lines with no `ELEVATION` code, so they come down the street
+    # path, find no level-0 road under them and a deck over them, and were
+    # refused there (`RoadMarkReport.stations_on_drawn_structure`) while
+    # `deck_codes` never saw them: the lane lines stopped where a road climbed
+    # onto its bridge. The pieces, never the marking: what the street placed
+    # stays the street's. Hosted among the deck's own edges under the street's
+    # own bars, as every deck marking is; a marking those refuse carries
+    # nothing (`carried_refused`), and a piece the deck does not cover is
+    # `stations_off_deck`'s, as any deck piece.
+    carried_markings: int = 0
+    carried_refused: int = 0
+    carried_pieces: int = 0
+    carried_m: float = 0.0
 
     slivers_dropped: int = 0
     triangles: int = 0
@@ -1072,8 +1093,12 @@ def _place(
     report: RoadMarkReport,
     thin_m: float = 0.0,
     above: Sequence[DrawnSurface] = (),
+    carried: list[UnderDeck] | None = None,
 ) -> list[float]:
     """One band quad onto the road under it, each vertex at its own drawn height.
+
+    A piece refused for lying under a drawn deck is handed back in `carried`
+    where the caller passes one: the deck's to place (`Q378`).
 
     `paintplace.place`, for this layer: the same `DrawnSurface.sample` per
     vertex (`Q92`), the same counters, and 🔴 **the same cut along the road's
@@ -1111,6 +1136,8 @@ def _place(
         ):
             report.stations_on_drawn_structure += 1
             report.on_drawn_structure_m += _length_along(quad, piece)
+            if carried is not None:
+                carried.append((quad, piece))
             continue
         report.pieces_placed += 1
         piece_heights = [sample.height_m for sample in drawn_here]
