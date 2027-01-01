@@ -15,4 +15,5 @@ balusters, no rails. A bollard is a flat masked quad, `cull_disabled`, not a rou
   width and zero-height bands are the shader's "off" convention.
 - `post_pitch_m` 1.5, `post_width_m` 0.16: the bollard itself, authored. No source carries spacing
   or diameter: `SYMBOL_STEP_1` / `SYMBOL_SIZE_1` are plot sizes, and no bollard feature populates
-  them (`Q60`).
+  them (`Q60`). HyD's standard drawings bracket it: the Type 1 bollard (H2278A) is 0.1 m across and
+  the G.I. bollard (H2179C) 0.15 m bore (`Q372`).

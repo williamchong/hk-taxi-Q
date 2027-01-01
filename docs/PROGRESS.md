@@ -299,6 +299,7 @@ change. Closed questions are not listed here: see the index, `DECISIONS.md`.
 
 - `Q371` the listed glass and metal towers: the look, the list's rows, and whether the far version
   should carry them ·
+- `Q372` the railing's thinner members, after HyD's drawing of the Type 2 railing ·
 - `Q154` spark colours and tiers · `Q196` ink weight · `Q235` dawn / dusk / morning strength · `Q213`
   headlamp beam loudness · `Q229` whether RESET CAR costs anything · `Q208` a slang rank ladder ·
   `Q234` glazed or open upper tram leaves · `Q220` steering curve 2.0 against 1.5.

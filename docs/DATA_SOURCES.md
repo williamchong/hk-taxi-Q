@@ -351,6 +351,33 @@ Table 3.4.2.1 — Minimum Carriageway Widths in Urban Areas, per carriageway (m)
   `dual_max_m` 14.6, `dual_min_m` 6.75, `median_max_m` 5.5 (reported, never refused).
 - The table is headed *Minimum*, and 3.4.2.2 lets trunk widths fall below it.
 
+### HyD Standard Drawings — read, not fetched (`Q372`)
+
+`https://www.hyd.gov.hk/en/technical_references/standard_drawings/hyd_standard_drawings/index.html`,
+Highways Department. PDF only, a sheet a drawing, in six sections; Section 2 is street furniture
+(H2101 to H2314) and Section 6 holds the passenger shelters. On `hyd.gov.hk`, not an open-data
+dataset, and **not under the DATA.GOV.HK or CSDI terms**: the site's notice
+(`https://www.hyd.gov.hk/en/notices/index.html`) allows copies for personal or internal use with
+the source acknowledged, and sends re-sale or commercial distribution to the Intellectual Property
+Department. So a drawing is read for a dimension and an authored number cites its sheet; no
+drawing, and nothing traced from one, is committed or shipped. Like the manual above, a standard
+is not a survey: it sources an authored size, never where a thing stands.
+
+Read on 2027-01-01, against what the game draws:
+
+| Sheet | Says | The game |
+|---|---|---|
+| H2130I, H2131D Type 2 railing | top rail 1.0 m over the footway, panel 1.5 m at most, 16 mm bars at 125 mm centres at most, 40 mm post, 40 x 15 mm flats | `railings.tres`'s members follow it but the panel, 2.0 m |
+| H2135C tubular amenity railing | 1.0 m high, 50 mm tube, hoops 1.5 to 2.5 m | not drawn |
+| H2278A Type 1 bollard | 100 mm across, 0.9 m high, 2.0 to 2.5 m apart at most | `bollards`: 0.16 m, 0.85 m, 1.5 m |
+| H2179C G.I. bollard | 150 mm bore, 1.0 m high | the same class; inside the two |
+| H2147G single post sign support | 76.1 mm tube, posts of 3, 3.5 and 4 m, mounting height TPDM Vol. 3 2.2.3.1 | `signs.pole_radius_m` 0.032, 64 mm across |
+| H6123B, H6124B passenger shelter Type A | 2.6 m high, 2.2 m clear at least, roof about 1.7 m deep, posts 1.0 m apart | not drawn; the tram shelter (2.7 m, 1.4 m deep) is the tramway's own and no sheet of HyD's |
+
+Not a sheet here: a lighting column, a bus stop flag. Road Sign Factory
+(`https://roadsignfactory.hk`) draws 84 of these sheets as 3D models; its terms are non-commercial,
+so it is a viewer to look at and nothing of it is taken.
+
 ### Rejected for kerbside restrictions (`Q56`)
 
 A sweep of all 60 TD datasets on DATA.GOV.HK, the CSDI catalogue and 3,810 packages by keyword
